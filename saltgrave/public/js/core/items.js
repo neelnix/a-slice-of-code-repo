@@ -45,6 +45,7 @@ function rollMods(it, rng) {
 }
 export function makeItem({ lvl, rar = 0, slot, base, unique, seed = randomSeed() }) {
   const rng = new Rng(seed);
+  if (rar === 3 && !unique) { const all = UNIQUES.filter(u => !u.only && u.lvl <= Math.max(3, lvl) && (!slot || baseById[u.base].slot === slot)); if (all.length) unique = rng.pick(all).id; else rar = 2; }
   if (unique) {
     const u = uniqueById[unique];
     return { id: newId(), base: u.base, lvl: Math.max(lvl, u.lvl), rar: 3, u: unique, q: Math.round(rng.range(80, 110)), mods: [] };
@@ -60,7 +61,8 @@ export function makeItem({ lvl, rar = 0, slot, base, unique, seed = randomSeed()
   rollMods(it, rng);
   return it;
 }
-export function itemName(it) {
+export const itemName = it => plainName(it) + (it.t ? ` +${it.t}` : '');
+function plainName(it) {
   const b = baseOf(it), base = b.names[band(it.lvl)];
   if (it.rar === 3) return uniqueById[it.u].name;
   if (it.rar === 2) return it.nm;
@@ -77,24 +79,28 @@ export const baseName = it => baseOf(it).names[band(it.lvl)];
 export function itemStats(it) {
   const b = baseOf(it), out = {};
   const add = (k, v) => { out[k] = (out[k] || 0) + v; };
-  if (b.imp) for (const k in b.imp) add(k, Math.round(b.imp[k] + (b.impGrow || 0) * it.lvl));
+  if (b.imp) for (const k in b.imp) add(k, Math.round((b.imp[k] + (b.impGrow || 0) * it.lvl) * temper(it)));
   if (b.def) add(b.def, defenceOf(it));
   if (it.rar === 3) {
     const u = uniqueById[it.u].stats, q = (it.q || 100) / 100;
-    for (const k in u) add(k, FIXED.includes(k) ? u[k] : Math.round(u[k] * q * 10) / 10);
-  } else for (const m of it.mods) { const a = AFFIXES.find(x => x.id === m.a); if (a) add(a.stat, m.v); }
+    for (const k in u) add(k, FIXED.includes(k) ? u[k] : Math.round(u[k] * q * (u[k] > 0 ? temper(it) : 1) * 10) / 10);
+  } else for (const m of it.mods) { const a = AFFIXES.find(x => x.id === m.a); if (a) add(a.stat, Math.round(m.v * temper(it) * 10) / 10); }
   return out;
 }
-export const defenceOf = it => { const b = baseOf(it); return b.def ? Math.round((b.def === 'ward' ? 4 + it.lvl * 1.3 : 9 + it.lvl * 4) * b.k) : 0; };
-export const weaponInfo = it => { const b = baseOf(it); return { dmg: weaponDmg(it.lvl) * b.dmg * (it.rar === 3 ? 1.15 : 1), rate: b.rate, fam: b.fam }; };
+export const defenceOf = it => { const b = baseOf(it); return b.def ? Math.round((b.def === 'ward' ? 4 + it.lvl * 1.3 : 9 + it.lvl * 4) * b.k * temper(it)) : 0; };
+// Tempering: salt makes everything on an item a little stronger, ten times over.
+export const TEMPER = 10, TEMPER_STEP = 3;
+export const temper = it => 1 + (it.t || 0) * TEMPER_STEP / 100;
+export const temperCost = it => Math.round(40 * it.lvl * 1.55 ** (it.t || 0) * [.6, .8, 1, 1.5][it.rar] / 10) * 10;
+export const weaponInfo = it => { const b = baseOf(it); return { dmg: weaponDmg(it.lvl) * b.dmg * (it.rar === 3 ? 1.15 : 1) * temper(it), rate: b.rate, fam: b.fam }; };
 export const statText = (k, v) => (STATS[k] || `${k} #`).replace('#', String(Math.abs(v) >= 10 ? Math.round(v) : Math.round(v * 10) / 10)).replace('+-', '-').replace(/^-([\d.]+)% increased/, '$1% reduced').replace(/^-([\d.]+)% more/, '$1% less');
 export function describe(it) {
   const b = baseOf(it), imp = [], mods = [];
   if (b.slot === 'weapon') { const w = weaponInfo(it); imp.push(`${Math.round(w.dmg * .8)}–${Math.round(w.dmg * 1.2)} damage`, `${Math.round(w.rate * 100)}% base speed`); }
   if (b.def) imp.push(statText(b.def, defenceOf(it)));
-  if (b.imp) for (const k in b.imp) imp.push(statText(k, Math.round(b.imp[k] + (b.impGrow || 0) * it.lvl)));
-  if (it.rar === 3) { const u = uniqueById[it.u].stats, q = (it.q || 100) / 100; for (const k in u) mods.push(statText(k, FIXED.includes(k) ? u[k] : u[k] * q)); }
-  else for (const m of it.mods) { const a = AFFIXES.find(x => x.id === m.a); if (a) mods.push(statText(a.stat, m.v)); }
+  if (b.imp) for (const k in b.imp) imp.push(statText(k, Math.round((b.imp[k] + (b.impGrow || 0) * it.lvl) * temper(it))));
+  if (it.rar === 3) { const u = uniqueById[it.u].stats, q = (it.q || 100) / 100; for (const k in u) mods.push(statText(k, FIXED.includes(k) ? u[k] : u[k] * q * (u[k] > 0 ? temper(it) : 1))); }
+  else for (const m of it.mods) { const a = AFFIXES.find(x => x.id === m.a); if (a) mods.push(statText(a.stat, m.v * temper(it))); }
   return { imp, mods, flavour: it.rar === 3 ? uniqueById[it.u].text : null };
 }
 // An item that arrived from another player: rebuilt field by field, or refused.
@@ -102,6 +108,7 @@ export function safeItem(raw) {
   if (!raw || typeof raw !== 'object' || !BASES.some(b => b.id === raw.base)) return null;
   const n = (v, a, b) => typeof v === 'number' && isFinite(v) ? Math.min(b, Math.max(a, v)) : a, it = { id: Math.random().toString(36).slice(2, 11), base: raw.base, lvl: Math.round(n(raw.lvl, 1, 200)), rar: Math.round(n(raw.rar, 0, 3)), mods: [] };
   if (it.rar === 3) { if (!uniqueById[raw.u] || uniqueById[raw.u].base !== raw.base) return null; it.u = raw.u; if (raw.q !== undefined) it.q = n(raw.q, 50, 150); }
+  if (raw.t) it.t = Math.round(n(raw.t, 0, 10));
   for (const m of Array.isArray(raw.mods) ? raw.mods.slice(0, 6) : []) { const a = AFFIXES.find(x => x.id === m?.a); if (a && typeof m.v === 'number' && isFinite(m.v)) it.mods.push({ ...Object.fromEntries(Object.entries(m).filter(([, v]) => typeof v === 'number')), a: a.id }); }
   if (it.rar === 2) it.nm = typeof raw.nm === 'string' && raw.nm ? raw.nm.slice(0, 24) : 'Nameless find'; return it;
 }

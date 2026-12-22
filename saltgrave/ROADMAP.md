@@ -31,7 +31,9 @@ Work through this from the top. Tick items when they are done, tested and pushed
 - [x] Party soak test with lost messages (tools/soak.mjs); two disagreements found and fixed.
 - [x] Bounties: a board in town with three small jobs; the zones they send you to have grown to your level; every fifth pays a unique.
 - [x] Logbook: every monster and boss, how many you have beaten, a line about each, and marks that find rarer items.
-- [ ] A look at the last ten levels: what is there to chase after the Long Dark?
+- [x] After the story: tempering (salt makes gear stronger), mystery items at Odile's, and Today's Sounding with a sure unique once a day.
+- [ ] Endgame wall: bots stall near tier 11 to 12. Measure again with tempering.
+- [ ] More to find: new uniques for the empty slots, and sets of two or three that work together.
 
 ## Upkeep
 - [x] Save compatibility test with a saved character from each released version (add one to test/saves when the format changes).

@@ -1,5 +1,6 @@
 // Bounties and the logbook: reasons to go back.
-import { ZONES, ZONE_ORDER, QUESTS, MONSTERS, CURRENCY, RUNES, SHRINES, xpNeed } from './data.js';
+import { ZONES, ZONE_ORDER, QUESTS, MONSTERS, CURRENCY, RUNES, DEEP_MODS, BASES, xpNeed } from './data.js';
+import { Rng } from './rng.js';
 import { makeItem } from './items.js';
 import { gainXp, BAG } from './character.js';
 
@@ -39,6 +40,23 @@ export function claimJob(ch, i) {
 }
 export const jobReward = j => [`${j.salt} salt`, j.cur ? `${j.cn} ${CURRENCY[j.cur].name.toLowerCase()}` : j.rune ? `the rune ${RUNES[j.rune].name}` : 'a rare item'].join(', ');
 export function safeJobs(raw) { return (Array.isArray(raw) ? raw : []).filter(j => j && KINDS[j.k] && ZONES[j.z] && !ZONES[j.z].town && Number.isFinite(j.lvl + j.n + j.got + j.salt + j.xp) && (j.k !== 'slay' || MONSTERS[j.type]) && (!j.cur || CURRENCY[j.cur]) && (!j.rune || RUNES[j.rune])).slice(0, 3); }
+
+// ---------- today's Sounding ----------
+// The same boss and wagers for everyone on a given day, at a depth that suits you. The first win of the day pays.
+export const today = (d = new Date()) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+export function daily(ch, day = today()) {
+  const rng = new Rng('daily' + day), boss = rng.pick(['pinch', 'morrow', 'bishop', 'gaoler', 'crucible', 'fathom', 'anglermother', 'saint', 'returning']), mods = rng.shuffle(Object.keys(DEEP_MODS)).slice(0, 2), tier = Math.max(1, Math.min(ch.deep || 1, Math.floor((ch.lvl - 20) / 2)));
+  const tail = `.${mods.map(k => k[0]).sort().join('')}.${boss}`; return { id: `deep${tier}${tail}`, tail, tier, boss, mods, done: ch.day === day, day };
+}
+export function winDaily(ch, zoneId, lvl) {
+  const d = daily(ch); if (d.done || !zoneId.endsWith(d.tail) || +zoneId.slice(4).split('.')[0] < d.tier - 1) return null; ch.day = d.day; ch.cur.making = (ch.cur.making || 0) + 3; ch.cur.chaos = (ch.cur.chaos || 0) + 3; return makeItem({ lvl, rar: 3 });
+}
+// ---------- Odile's mystery items ----------
+export const mysteryCost = ch => 30 + ch.lvl * 40;
+export function mystery(ch, slot) {
+  if (ch.salt < mysteryCost(ch) || ch.bag.length >= BAG) return null; ch.salt -= mysteryCost(ch); const r = Math.random(), rar = r < .05 ? 3 : r < .4 ? 2 : 1, fam = { breaker: 'melee', harpooner: 'ranged', tidecaller: 'caster' }[ch.cls];
+  const it = makeItem({ lvl: ch.lvl + 1, rar, slot, base: slot === 'weapon' && rar < 3 ? pick(BASES.filter(b => b.slot === 'weapon' && b.fam === fam)).id : undefined }); ch.bag.push(it); return it;
+}
 
 // ---------- logbook ----------
 export const STEPS = { mob: [20, 150, 600], boss: [1, 5, 20], once: [1, 3, 10] };
