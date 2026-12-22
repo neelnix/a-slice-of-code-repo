@@ -10,6 +10,7 @@ import { computeStats, skillNumbers, usable, mitigate, evadeChance } from './sta
 import { rollLoot, itemName, makeItem, safeItem, gearCode, uniqueById } from './items.js';
 import { gainXp, xpFactor, finishQuest, findUnique, BAG } from './character.js';
 import { MobBrain, makeMob, RANK_LIFE } from './mobs.js';
+import { Trade, giftName } from './trade.js';
 import { Outbox, Inbox, packMobs, unpackMobs, packBits, unpackBits } from '../net/link.js';
 import { clamp, dist, angDiff, randomSeed, Rng } from './rng.js';
 
@@ -73,6 +74,7 @@ export class World {
     for (const c of zone.chests) if (!c.open && dist(me.x, me.y, c.x, c.y) < 1.7 && this.event?.id !== c.id) return { k: 'chest', c, label: c.cursed ? 'Break the curse' : 'Open chest' };
     for (const c of zone.shrines) if (!c.used && dist(me.x, me.y, c.x, c.y) < 1.8) return { k: 'shrine', c, label: SHRINES[c.k].name };
     if (zone.exit && this.exitOpen() && dist(me.x, me.y, zone.exit.x, zone.exit.y) < 1.8) { const d = zone.def; return { k: 'exit', label: d.deep || d.base ? 'Return to Lantern Quay' : `Go to ${zoneDef(d.next).name}` }; }
+    if (this.asked) return { k: 'trade', label: `Trade with ${this.asked.name}` };
     return null;
   }
   interact(n = this.nearby()) {
@@ -253,22 +255,41 @@ export class World {
 
   // ---------- party ----------
   // The giver keeps hold of the item until the other side says it arrived.
-  give(p, item) {
+  give(p, item, key) {
     const ch = this.ch, i = ch.bag.indexOf(item); if (i < 0 || item.lock || !p.fresh) return false;
-    ch.bag.splice(i, 1); this.gifts.set(item.id, { item, name: p.name, t: this.time }); this.send(['g', p.id, item]); return true;
+    ch.bag.splice(i, 1); this.gifts.set(item.id, { item, name: p.name, t: this.time }); this.send(['g', p.id, item, key]); return true;
   }
+  giveSalt(p, salt, key) { const id = 'salt' + Math.random().toString(36).slice(2, 10); this.ch.salt -= salt; this.gifts.set(id, { salt, name: p.name, t: this.time }); this.send(['g', p.id, { id, salt }, key]); }
+  takeBack(g) { if (g.salt) this.ch.salt += g.salt; else this.ch.bag.push(g.item); }
+  // ask someone to trade, or sit down at the table they have set
+  startTrade(p) { if (!p || !p.fresh) return false; if (this.trade?.id === p.id) return true; this.endTrade(); const q = this.asked?.id === p.id ? this.asked : null; this.asked = null; this.trade = new Trade(this, p); if (q) this.trade.heard(q.rev, q.items, q.salt); this.trade.say(); return true; }
+  endTrade(why) { const t = this.trade; if (!t) return; this.trade = null; this.send(['tr-', t.id]); if (why) this.say(why, 'bad'); this.fx.push({ t: 'party' }); }
   look(p) { this.looks.set(p.id, {}); this.send(['i?', p.id]); }
   ping(x, y) { this.pings = this.pings.filter(q => q.name !== 'You').concat({ x, y, t: 0, name: 'You' }); this.send(['pi', R(x), R(y)]); this.fx.push({ t: 'sfx', k: 'ping' }); }
-  returnGifts() { for (const g of this.gifts.values()) this.ch.bag.push(g.item); this.gifts.clear(); }
+  returnGifts() { this.endTrade(); for (const g of this.gifts.values()) this.takeBack(g); this.gifts.clear(); }
   stepParty(dt) {
     for (const q of this.pings) q.t += dt; if (this.pings.some(q => q.t > 8)) this.pings = this.pings.filter(q => q.t <= 8);
-    for (const [id, g] of this.gifts) if (this.time - g.t > 7) { this.gifts.delete(id); this.ch.bag.push(g.item); this.say(`${itemName(g.item)} came back. ${g.name} could not be reached.`, 'bad'); this.fx.push({ t: 'save' }, { t: 'party' }); }
+    for (const [id, g] of this.gifts) if (this.time - g.t > 7) { this.gifts.delete(id); this.takeBack(g); this.say(`${giftName(g)} came back. ${g.name} could not be reached.`, 'bad'); this.fx.push({ t: 'save' }, { t: 'party' }); }
+    const t = this.trade, q = t && this.peers.get(t.id); if (t && !q?.fresh) this.endTrade(`${t.name} left the table`); else if (t && this.time - t.t > 3) { t.t = this.time; t.say(); if (t.ok) this.send(['tr+', t.id, t.rev, t.theirRev]); } // said again now and then, in case it was lost
+    if (this.asked && (this.time - this.asked.t > 20 || !this.peers.get(this.asked.id)?.fresh)) this.asked = null;
   }
+  hearTrade(p, m) {
+    const k = m[0], t = this.trade?.id === p.id ? this.trade : null, rev = num(m[2]);
+    if (k === 'tr') { if (!t) { if (!this.asked || this.asked.id !== p.id) { this.say(`${p.name} wants to trade`, 'good'); this.fx.push({ t: 'sfx', k: 'ping' }); } this.asked = { id: p.id, name: p.name, rev, items: m[3], salt: m[4], t: this.time }; } else if (rev > t.theirRev) { const first = !t.theirRev; t.heard(rev, m[3], m[4]); this.fx.push({ t: 'party' }); if (first) t.say(); } }
+    else if (k === 'tr+') { if (t && rev === t.theirRev && m[3] === t.rev && !t.theirOk) { t.theirOk = true; if (!t.settle()) this.fx.push({ t: 'party' }); } }
+    else if (k === 'tr$') this.lateDeal(p, m[2]);
+    else if (k === 'tr-') { if (this.asked?.id === p.id) this.asked = null; if (t) { this.trade = null; this.say(`${p.name} left the table`, 'bad'); this.fx.push({ t: 'party' }); } }
+  }
+  // They have settled, so they saw us agree. If we have not heard their yes yet, this is it.
+  lateDeal(p, key) { if (this.settled?.key === key && this.settled.id === p.id) return true; const t = this.trade; if (t?.id === p.id && t.ok && t.key === key) { t.theirOk = true; return t.settle(); } return false; }
   hearParty(p, m) {
     const ch = this.ch, k = m[0], mine = m[1] === this.id;
     if (k === 'pi') { if (p.zone === this.zone.id && p.zs === this.zone.seed) { this.pings = this.pings.filter(q => q.name !== p.name).concat({ x: num(m[1]), y: num(m[2]), t: 0, name: p.name }); this.fx.push({ t: 'sfx', k: 'ping' }); } }
+    else if (k[0] === 't') { if (mine) this.hearTrade(p, m); }
+    else if (k === 'g' && mine && m[2]?.salt) { const v = Math.max(0, Math.min(1e9, Math.floor(num(m[2].salt)))), yes = !m[3] || this.lateDeal(p, m[3]); this.send(['g!', p.id, m[2].id, yes ? 1 : 0]); if (yes) { ch.salt += v; this.say(`${p.name} gave you ${v.toLocaleString('en')} salt`, 'good'); this.fx.push({ t: 'save' }, { t: 'party' }); } }
+    else if (k === 'g' && mine && m[3] && !this.lateDeal(p, m[3])) this.send(['g!', p.id, m[2]?.id, 0]); // part of a deal we are not in
     else if (k === 'g' && mine) { const it = safeItem(m[2]), full = ch.bag.length >= BAG; this.send(['g!', p.id, m[2]?.id, it && !full ? 1 : 0]); if (it && !full) { ch.bag.push(it); this.say(`${p.name} gave you ${itemName(it)}`, 'good'); this.fx.push({ t: 'sfx', k: 'rare' }, { t: 'save' }, { t: 'party' }); } else if (full) this.say(`${p.name} tried to give you something, but your bag is full`, 'bad'); }
-    else if (k === 'g!' && mine) { const g = this.gifts.get(m[2]); if (!g) return; this.gifts.delete(m[2]); if (m[3]) this.say(`${g.name} has your ${itemName(g.item)}`, 'good'); else { ch.bag.push(g.item); this.say(`${g.name} has no room for that`, 'bad'); } this.fx.push({ t: 'save' }, { t: 'party' }); }
+    else if (k === 'g!' && mine) { const g = this.gifts.get(m[2]); if (!g) return; this.gifts.delete(m[2]); if (m[3]) this.say(`${g.name} has your ${giftName(g)}`, 'good'); else { this.takeBack(g); this.say(`${giftName(g)} came back from ${g.name}`, 'bad'); } this.fx.push({ t: 'save' }, { t: 'party' }); }
     else if (k === 'i?' && mine) { for (const s in ch.gear) if (ch.gear[s]) this.send(['i!', p.id, s, ch.gear[s]]); }
     else if (k === 'i!' && mine) { const l = this.looks.get(p.id), it = safeItem(m[3]); if (l && it && /^[a-z]+\d?$/.test(m[2])) { l[m[2]] = it; this.fx.push({ t: 'party' }); } }
   }
@@ -356,7 +377,7 @@ export class World {
       const moved = p.zone !== d.z || p.zs !== d.zs;
       Object.assign(p, { name: String(d.n).slice(0, 16), cls: d.c, lvl: num(d.l), zone: d.z, zs: d.zs, zt: num(d.zt), ow: !!d.ow, tx: num(d.x), ty: num(d.y), face: num(d.f), life: clamp(num(d.h), 0, 1), dead: !!d.de, wep: String(d.wp || '').slice(0, 60), acks: d.ak || {}, kill: num(d.ki) }); const mn = Array.isArray(d.mn) ? d.mn.slice(0, 12) : []; p.minions.length = Math.min(p.minions.length, mn.length >> 1); for (let i = 0; i + 1 < mn.length; i += 2) { const o = p.minions[i >> 1] ||= { id: `${id}m${i}`, x: num(mn[i]), y: num(mn[i + 1]), walk: 0, moving: false, left: false, swing: 0 }; o.tx = num(mn[i]); o.ty = num(mn[i + 1]); } if (moved) { p.x = p.tx; p.y = p.ty; p.dash = null; }
       const here = p.zone === this.zone.id && p.zs === this.zone.seed;
-      for (const m of this.inbox.get(id).take(d.q)) { if (!Array.isArray(m)) continue; if (m[0] === 't') { this.fx.push({ t: 'chat', who: p.name, text: String(m[1]).slice(0, 140) }); continue; } if (/^(pi|g!?|i[?!])$/.test(m[0])) { try { this.hearParty(p, m); } catch (e) { console.warn('bad message', m, e); } continue; } if (here) try { this.hear(p, m); } catch (e) { console.warn('bad message', m, e); } }
+      for (const m of this.inbox.get(id).take(d.q)) { if (!Array.isArray(m)) continue; if (m[0] === 't') { this.fx.push({ t: 'chat', who: p.name, text: String(m[1]).slice(0, 140) }); continue; } if (/^(pi|g!?|i[?!]|tr[-+$]?)$/.test(m[0])) { try { this.hearParty(p, m); } catch (e) { console.warn('bad message', m, e); } continue; } if (here) try { this.hear(p, m); } catch (e) { console.warn('bad message', m, e); } }
       if (here && p.zone === this.zone.id && p.ow && !this.owner && typeof d.s === 'string') { this.snapshot(d); if (Array.isArray(d.ev) && !this.event && this.zone.chests[d.ev[0]]) this.event = { id: d.ev[0], wave: num(d.ev[1]), t: this.time }; else if (this.event && !d.ev && this.time - this.event.t > 3) { if (this.event.wave > 2) this.lifted(this.event.id); else this.event = null; } else if (d.ev && this.event && num(d.ev[1]) > this.event.wave) { this.event.wave = num(d.ev[1]); this.event.t = this.time; } } // after messages, so kills pay out first
     }
     for (const [id, p] of this.peers) if (!seen.has(id)) { this.peers.delete(id); this.inbox.delete(id); this.fx.push({ t: 'left', name: p.name }); }

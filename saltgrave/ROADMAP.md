@@ -42,4 +42,10 @@ Work through this from the top. Tick items when they are done, tested and pushed
 ## Act 3: where the sea went
 - [x] Three zones past the Brink (the Drain, the Tideworks, the Sea Above), each with its own shape, look and danger, nine monsters, three bosses and an ending.
 - [x] Balanced with bots of all four classes (3 to 4 deaths in a whole story); deep Soundings use Act 3 monsters and bosses.
-- [ ] Balance check for parties again after the class and skill changes.
+- [x] Balance check for parties again (tools/party.mjs): fights take about as long for four as for one, with a similar number of deaths.
+
+## After Act 3
+- [x] Trading: a two-sided table for party members. Tested with random button mashing on a bad line: nothing lost, nothing copied.
+- [ ] One-life characters: an option when you make a character, with a memorial for the fallen.
+- [ ] Gamepad support, including the menus.
+- [ ] Lantern Quay changes once the story is over: the sea is back.
