@@ -1,6 +1,6 @@
 // First-steps hints. One at a time, only when it matters, and never again once done.
 import { SKILLS, CLASSES } from '../core/data.js';
-import { passivePoints } from '../core/character.js';
+import { passivePoints, equip } from '../core/character.js';
 import { callingPoints } from '../core/callings.js';
 import { baseOf, itemReq, slotOf } from '../core/items.js';
 import { computeStats, skillNumbers, runeSlots, usable } from '../core/stats.js';
@@ -10,6 +10,8 @@ export function isBetter(ch, st, it, score = scorer(ch), now = score(st)) {
   if (itemReq(it) > ch.lvl) return false; const k = slotOf(it), slot = k === 'ring' ? (ch.gear.ring1 ? 'ring2' : 'ring1') : k; if (k === 'weapon' && baseOf(it).fam !== st.weapon.fam) return false;
   return !ch.gear[slot] || score(computeStats({ ...ch, gear: { ...ch.gear, [slot]: it } })) > now * 1.04;
 }
+// Puts on every upgrade in the bag, best first. Each step must make the character stronger, so it always ends.
+export function wearBest(ch) { let n = 0, st = computeStats(ch); const score = scorer(ch); for (let i = 0; i < 40; i++) { const now = score(st); let best = null; for (const it of ch.bag) { if (!isBetter(ch, st, it, score, now)) continue; for (const k of slotOf(it) === 'ring' ? ['ring1', 'ring2'] : [slotOf(it)]) { const v = score(computeStats({ ...ch, gear: { ...ch.gear, [k]: it } })) + (ch.gear[k] ? 0 : now * .002 * (1 + it.rar)); if (v > now * 1.0001 && (!best || v > best.v)) best = { v, it, k }; } } if (!best || equip(ch, best.it.id, best.k) !== 'ok') break; st = computeStats(ch); n++; } return n; }
 export const betterItem = (ch, st) => { const score = scorer(ch), now = score(st); return ch.bag.find(it => isBetter(ch, st, it, score, now)) || null; };
 export const betterIds = (ch, st) => { const score = scorer(ch), now = score(st); return new Set(ch.bag.filter(it => isBetter(ch, st, it, score, now)).map(it => it.id)); };
 // Skills a class would want on an empty slot the moment they open.

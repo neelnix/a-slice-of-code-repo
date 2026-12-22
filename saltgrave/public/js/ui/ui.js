@@ -15,7 +15,8 @@ import { zoneDef } from '../core/zone.js';
 import { itemIcon, SLOT_ICON, skillIcon, UI as IC } from './icons.js';
 import { store, save, saveStash, saveSettings, cloud } from '../save.js';
 import { sfx, setVolume, setMusic } from '../audio.js';
-import { betterIds } from './guide.js';
+import { betterIds, wearBest } from './guide.js';
+import { suggestNode } from '../core/advise.js';
 import { RAR } from '../render/renderer.js';
 
 export const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -51,7 +52,7 @@ export class GameUI {
       : m === 'stash' ? `<section class="shop"><h3>Locker, shared by your characters (${store.stash.length}/${STASH})</h3>${store.stash.length ? `<div class="grid">${store.stash.map(x => this.cell(x, 'stash')).join('')}</div>` : '<p class="dim">Empty. Pick an item from your bag to store it.</p>'}</section>`
         : m === 'bench' ? `<section class="shop"><h3>Pick an item, then a reagent</h3><p class="dim">Works on what you wear and what you carry. Reagents are random and final. Tempering costs salt and always works: 3% stronger each time, up to +10.</p></section>` : '';
     return [{ gear: 'Gear and bag', trader: 'Odile, salt trader', stash: 'Your locker', bench: 'Tinker\'s bench' }[m], `<div class="gearwrap m-${m}">${top}<section class="doll">${doll}</section><section class="stats"><dl>${stat('Life', fmt(st.maxLife))}${stat('Mana', fmt(st.maxMana))}${stat('Ward', fmt(st.maxWard))}${stat('Armour', fmt(st.armourT))}${stat('Evasion', fmt(st.evasionT))}${stat('Move speed', Math.round(st.moveT / 4.3 * 100) + '%')}${stat('Fire / cold / storm', `${Math.round(st.rFire)} / ${Math.round(st.rCold)} / ${Math.round(st.rStorm)}%`)}${stat('Str / dex / int', `${st.str} / ${st.dex} / ${st.int}`)}${stat(esc(main.sk.name), fmt(main.dps) + ' per second')}${stat('Critical', `${main.crit.toFixed(0)}% for ×${main.critMult.toFixed(2)}`)}</dl></section>
-      <section class="bagbox"><h3>Bag <span>${ch.bag.length}/${BAG}</span><span class="salt">${fmt(ch.salt)} salt</span><button class="btn sort" data-do="sort">Sort</button></h3><div class="grid">${bag}</div></section>${m === 'bench' && it ? '' : `<section class="curs">${cur}</section>`}</div>${it ? this.card(it, m === 'bench' ? `<div class="curs">${cur}</div>` : '') : ''}`];
+      <section class="bagbox"><h3>Bag <span>${ch.bag.length}/${BAG}</span><span class="salt">${fmt(ch.salt)} salt</span>${up.size ? '<button class="btn main sort" data-do="wearbest">Wear the best</button>' : ''}<button class="btn sort" data-do="sort">Sort</button></h3><div class="grid">${bag}</div></section>${m === 'bench' && it ? '' : `<section class="curs">${cur}</section>`}</div>${it ? this.card(it, m === 'bench' ? `<div class="curs">${cur}</div>` : '') : ''}`];
   }
   runeCost() { return 60 + this.ch.lvl * 25; }
   price(it) { return sellValue(it) * 7; }
@@ -76,7 +77,7 @@ export class GameUI {
   // ---------- passive tree ----------
   v_tree() { const ch = this.ch, p = passivePoints(ch), n = this.node !== undefined ? TREE[this.node] : null; let info = '<p class="dim">Drag to look around, pinch or scroll to zoom. Tap a node to see it. Taking a far node takes the whole path.</p>';
     if (n) { const own = ch.tree.includes(n.id), path = pathTo(ch.tree, startOf(ch), n.id), ref = own && canRefund(ch.tree, startOf(ch), n.id); info = `<h3 class="k-${n.kind}">${esc(n.name)}</h3><ul>${Object.entries(n.stats).map(([k, v]) => `<li class="mod">${esc(statText(k, v))}</li>`).join('')}</ul>${n.text ? `<p class="flav">${esc(n.text)}</p>` : ''}${n.kind === 'start' ? '' : own ? `<button class="btn" data-do="refund" ${ref && ch.salt >= refundCost(ch) ? '' : 'disabled'}>${ref ? `Refund for ${refundCost(ch)} salt` : 'Other nodes depend on this'}</button>` : `<button class="btn main" data-do="take" ${path && path.length <= p ? '' : 'disabled'}>Take ${path.length > 1 ? `path, ${path.length} points` : 'for 1 point'}</button>`}`; }
-    return [`Passive tree, ${p} point${p === 1 ? '' : 's'} to spend`, `<div class="treewrap"><canvas id="treecv"></canvas><button class="btn callbtn${callingPoints(ch) > 0 ? ' main' : ''}" data-do="calling">${ch.calling ? esc(CALLINGS[ch.calling.id].name) : ch.lvl >= CALL_LEVELS[0] ? 'Choose a calling' : `Calling at level ${CALL_LEVELS[0]}`}</button><aside class="nodeinfo">${info}</aside></div>`]; }
+    return [`Passive tree, ${p} point${p === 1 ? '' : 's'} to spend`, `<div class="treewrap"><canvas id="treecv"></canvas>${p > 0 ? '<button class="btn pickbtn" data-do="advise">Pick one for me</button>' : ''}<button class="btn callbtn${callingPoints(ch) > 0 ? ' main' : ''}" data-do="calling">${ch.calling ? esc(CALLINGS[ch.calling.id].name) : ch.lvl >= CALL_LEVELS[0] ? 'Choose a calling' : `Calling at level ${CALL_LEVELS[0]}`}</button><aside class="nodeinfo">${info}</aside></div>`]; }
   // ---------- callings ----------
   v_calling() {
     const ch = this.ch, mine = ch.calling, pts = callingPoints(ch), next = CALL_LEVELS.find(l => l > ch.lvl), line = o => Object.entries(o).map(([k, v]) => `<li class="mod">${esc(statText(k, v))}</li>`).join('');
@@ -174,6 +175,8 @@ export class GameUI {
     if (k === 'book') return this.show('book'); if (k === 'gojob') { const z = jobZone(ch.jobs[+d.i]); this.close(); return g.travel(z); } if (k === 'swapjob') { swapJob(ch, +d.i); return this.changed(); }
     if (k === 'claim') { const r = claimJob(ch, +d.i); if (r?.full) { w.say('Your bag is full', 'bad'); return; } if (r) { sfx(r.sure ? 'unique' : 'quest'); w.say(r.items.length ? `You got ${r.items.map(itemName).join(' and ')}` : 'Paid in full', 'good'); if (r.ups) { sfx('level'); w.say(`Level ${ch.lvl}`, 'good'); } } return this.changed(); }
     if (k === 'calling') return this.show('calling'); if (k === 'totree') return this.show('tree'); if (k === 'call') { if (chooseCalling(ch, d.id)) sfx('level'); return this.changed(); } if (k === 'perk') { if (takePerk(ch, +d.i)) sfx('level'); return this.changed(); } if (k === 'uncall') { leaveCalling(ch); return this.changed(); }
+    if (k === 'advise') { const g = suggestNode(ch); if (g && takeNode(ch, g.step)) { this.node = g.step; sfx('level'); } return this.changed(); }
+    if (k === 'wearbest') { const n = wearBest(ch); if (n) { ch.tips.wore = 1; sfx('equip'); w.say(`Put on ${n} better thing${n > 1 ? 's' : ''}`, 'good'); } this.pick = null; return this.changed(); }
     if (k === 'sort') { const o = SLOTS.map(x => x.replace(/\d/, '')); ch.bag.sort((a, b) => b.rar - a.rar || o.indexOf(slotOf(a)) - o.indexOf(slotOf(b)) || b.lvl - a.lvl); return this.render(); }
     if (k === 'close') return this.close(); if (k === 'pick') { this.pick = this.pick?.id === d.id ? null : { id: d.id, where: d.where }; return this.render(); } if (k === 'unpick') { this.pick = null; return this.render(); }
     if (k === 'equip' || k === 'equip2') { const r = equip(ch, it.id, k === 'equip2' ? 'ring2' : null); if (r === 'ok') { sfx('equip'); this.pick = null; } return this.changed(); } if (k === 'unequip') { const s = SLOTS.find(s => ch.gear[s]?.id === it.id); unequip(ch, s); this.pick = null; return this.changed(); }
