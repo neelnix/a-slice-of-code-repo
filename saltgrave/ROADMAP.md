@@ -56,3 +56,7 @@ Work through this from the top. Tick items when they are done, tested and pushed
 - [x] Hired hands: Bran draws monsters, Fenn shoots, Mother Oake heals. They help a little (bots: 42 minutes a story instead of 48) and stay home when friends are there.
 - [x] The Long Watch: keep a lighthouse lit against waves, alone or together, with a choice of help between them (bots last 5 to 10 waves alone, 10 to 15 in a party).
 - [x] Save codes: copy a character out as text and bring it back on another phone. Codes are treated as untrusted: every field is rebuilt from known values.
+
+## Fresh eyes
+- [x] Rocks and crates block the way at last, and you slip round small ones instead of snagging on them.
+- [ ] Play the first ten minutes at phone size as a newcomer and fix whatever is confusing or dull.

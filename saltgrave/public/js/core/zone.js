@@ -47,6 +47,13 @@ export class Zone {
     for (let i = 1; i < n; i++) if (!this.free(ax + (bx - ax) * i / n, ay + (by - ay) * i / n, r)) return false;
     return true;
   }
+  // Walking into something small: slip round the nearer side. Something wide still stops you.
+  slip(o, dx, dy, side = 0, r = .3) {
+    const x = o.x, y = o.y, v = Math.hypot(dx, dy); this.move(o, dx, dy, r); if (v < 1e-6 || Math.hypot(o.x - x, o.y - y) > v * .6) return 0;
+    const ux = dx / v, uy = dy / v; let best = null;
+    for (const k of side ? [side, -side] : [1, -1]) for (let w = .1; w < 1.25; w += .1) { const px = x - uy * k * w, py = y + ux * k * w; if (!this.free(px, py, r)) break; if (this.clear(px, py, px + ux * .9, py + uy * .9, r)) { const cost = w - (k === side ? .7 : 0); if (!best || cost < best.cost) best = { k, cost }; break; } }
+    if (!best) return 0; o.x = x; o.y = y; this.move(o, -uy * best.k * v, ux * best.k * v, r); return best.k; // remembers the side, so it never dithers
+  }
   nearestFree(x, y, r = .35) {
     if (this.free(x, y, r)) return { x, y };
     for (let d = .5; d < 12; d += .5) for (let a = 0; a < 6.28; a += .5) { const nx = x + Math.cos(a) * d, ny = y + Math.sin(a) * d; if (this.free(nx, ny, r)) return { x: nx, y: ny }; }

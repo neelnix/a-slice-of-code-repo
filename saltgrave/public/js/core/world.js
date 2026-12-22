@@ -313,7 +313,7 @@ export class World {
       let lost = false; for (const b of m.buffs) { b.t -= dt; if (b.t <= 0) lost = true; } if (lost) { m.buffs = m.buffs.filter(b => b.t > 0); this.refresh(); }
       if (m.act) { const a = m.act; a.t -= dt; if (a.recall) { if (m.moving) m.act = null; else if (a.t <= 0) { m.act = null; this.enter('quay'); return; } } else { if (!a.done && a.t <= a.dur - a.at) this.fire(a); if (a.t <= 0) m.act = null; } }
       m.moving = false;
-      if (!m.dash) { let l = Math.hypot(m.mx, m.my); if (l > .12) { l = Math.max(1, l); const v = s.moveT * (m.act && !m.act.free ? .45 : 1) * dt; z.move(m, m.mx / l * v, m.my / l * v); m.moving = true; m.walk += v; if (!m.act || m.act.free) m.face = Math.atan2(m.my, m.mx); } }
+      if (!m.dash) { let l = Math.hypot(m.mx, m.my); if (l > .12) { l = Math.max(1, l); const v = s.moveT * (m.act && !m.act.free ? .45 : 1) * dt; m.side = z.slip(m, m.mx / l * v, m.my / l * v, m.side); m.moving = true; m.walk += v; if (!m.act || m.act.free) m.face = Math.atan2(m.my, m.mx); } }
       for (const g of this.ground) if (!g.taken && g.t > .45 && dist(g.x, g.y, m.x, m.y) < (g.k === 'item' ? 1 : 2.1)) this.pickup(g);
     }
     m.still = m.moving || m.dash ? 0 : (m.still || 0) + dt; this.dash(m, dt);
