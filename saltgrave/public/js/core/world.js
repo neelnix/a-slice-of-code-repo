@@ -16,7 +16,7 @@ import { clamp, dist, angDiff, randomSeed, Rng } from './rng.js';
 const R = v => Math.round(v * 100) / 100, num = v => typeof v === 'number' && isFinite(v) ? v : 0;
 const NET = 1 / 15;
 const utf8 = typeof TextEncoder !== 'undefined' ? new TextEncoder() : null;
-export const PROTOCOL = 4; // goes up whenever zones or messages change, so mixed versions do not meet
+export const PROTOCOL = 5; // goes up whenever zones or messages change, so mixed versions do not meet
 
 export class World {
   constructor(ch, room) {
@@ -208,7 +208,7 @@ export class World {
     this.drop(rollLoot({ lvl: m.lvl, rank: m.rar, rarity: st.rarity, bossLoot: m.rar === 3 ? m.def.loot : null, bonus: this.zone.def.eff?.bonus }), m.x, m.y);
     if (m.def.boss) {
       if (this.zone.def.deep) { const prize = winDaily(ch, this.zone.id, m.lvl); if (prize) { this.drop([{ k: 'item', item: prize }], m.x, m.y); this.say('Today\'s Sounding is done', 'good'); } if (ch.deep <= this.zone.def.deep) { ch.deep = this.zone.def.deep + 1; this.say(`Sounding ${ch.deep} is open`, 'good'); } if (this.zone.def.deep > 4 && Math.random() < .3 + this.zone.def.deep * .015) { ch.teeth = (ch.teeth || 0) + 1; this.say(`You found a black tooth. You have ${ch.teeth}.`, 'good'); this.fx.push({ t: 'sfx', k: 'unique' }); } }
-      else { const q = finishQuest(ch, m.type); if (q) { this.fx.push({ t: 'quest', q }); this.refresh(); } }
+      else { const q = finishQuest(ch, m.type); if (q) { this.fx.push({ t: 'quest', q }); this.refresh(); if (q.id === 'q12') this.after(4, () => this.fx.push({ t: 'end' })); } }
       this.fx.push({ t: 'save' });
     }
   }
@@ -242,6 +242,9 @@ export class World {
     if (k === 'm') { const [id, ms, range, dmg, lvl, el] = v, m = this.mobs.get(id); if (!m) return; m.swing = { t: 0, dur: ms / 1000 }; this.fx.push({ t: 'go', m, x: m.x, y: m.y }); this.after(ms / 1000, () => { if (!m.dead && dist(m.x, m.y, me.x, me.y) < range + .15) this.hurt(num(dmg), el, lvl, true); }); }
     else if (k === 'p') { const [x, y, a, n, spread, sp, dmg, lvl, el] = v; for (let i = 0; i < Math.min(40, n); i++) { const b = a + (n > 1 ? (i / (spread > 6 ? n : n - 1) - .5) * spread : 0); this.shots.push({ x, y, vx: Math.cos(b) * sp, vy: Math.sin(b) * sp, life: 10 / sp + .3, r: .24, foe: true, dmg: num(dmg), lvl, el, kind: 'orb' }); } this.fx.push({ t: 'sfx', k: 'foe', x, y }); }
     else if (k === 'a') { const [x, y, r, ms, dmg, lvl, el] = v, dur = ms / 1000; this.marks.push({ k: 'circle', x, y, r, t: 0, dur, el, foe: true }); this.after(dur, () => { this.fx.push({ t: 'boom', x, y, r, el, foe: true }); if (dist(x, y, me.x, me.y) < r + .15) this.hurt(num(dmg), el, lvl); }); }
+    else if (k === 'w') { const [x, y, r, ms, dmg, lvl, el] = v, dur = ms / 1000, core = r * .42; this.marks.push({ k: 'whirl', x, y, r, core, t: 0, dur, el, foe: true }); this.fx.push({ t: 'sfx', k: 'whirl', x, y }); this.after(dur, () => { this.fx.push({ t: 'boom', x, y, r: core, el, foe: true }); if (dist(x, y, me.x, me.y) < core + .1) this.hurt(num(dmg), el, lvl); }); }
+    else if (k === 'j') { const [id, x, y] = v, m = this.mobs.get(id); if (!m || m.dead) return; this.fx.push({ t: 'pop', x: m.x, y: m.y, el: m.def.el || 'cold', r: 1 }, { t: 'pop', x, y, el: m.def.el || 'cold', r: 1 }); m.x = m.tx = num(x); m.y = m.ty = num(y); }
+    else if (k === 'u') { const [x, y, x2, y2] = v; this.fx.push({ t: 'bolt', pts: [[x, y], [x2, y2]], el: 'heal' }, { t: 'ring', x: x2, y: y2, r: 1.1, el: 'heal' }); }
     else if (k === 'z') { const [safe, ms, dmg, lvl, el] = v, dur = ms / 1000, spots = []; for (let i = 0; i + 1 < safe.length; i += 2) spots.push({ x: num(safe[i]), y: num(safe[i + 1]) }); if (!this.told) { this.told = 1; this.say('Stand in the light', 'bad'); } this.marks.push({ k: 'flood', spots, r: 1.7, t: 0, dur, el, foe: true }); this.fx.push({ t: 'sfx', k: 'curse' }); this.after(dur, () => { this.fx.push({ t: 'ring', x: me.x, y: me.y, r: 9, el, heavy: true }, { t: 'sfx', k: 'boom' }); if (!spots.some(s => dist(s.x, s.y, me.x, me.y) < 1.8)) this.hurt(num(dmg), el, lvl); }); }
     else if (k === 'b') { const [x, y, a, len, wd, ms, dmg, lvl, el] = v, dur = ms / 1000; this.marks.push({ k: 'strip', x, y, a, len, w: wd, t: 0, dur, el, foe: true }); this.after(dur, () => { const dx = me.x - x, dy = me.y - y, f = dx * Math.cos(a) + dy * Math.sin(a), s = Math.abs(-dx * Math.sin(a) + dy * Math.cos(a)); this.fx.push({ t: 'streak', x, y, a, len, w: wd, el }); if (f > -.4 && f < len + .3 && s < wd / 2 + .15) this.hurt(num(dmg), el, lvl); }); }
   }
@@ -294,7 +297,8 @@ export class World {
     if (this.owner && !z.def.town) { this.brain.step(dt); const e = this.event; if (e && this.time - e.t > 1.2 && ![...this.mobs.values()].some(m => m.add && !m.dead)) { if (e.wave < 3) { this.send(['cu', e.id, e.wave + 1]); this.curse(e.id, e.wave + 1); } else { this.send(['cd', e.id]); this.lifted(e.id); } } }
     for (const o of this.mobs.values()) { if (o.dead) continue; o.flash -= dt; if (o.swing) { o.swing.t += dt; if (o.swing.t > o.swing.dur + .15) o.swing = null; } if (!this.owner) { const ox = o.x, k = Math.min(1, dt * 11); if (dist(o.x, o.y, o.tx, o.ty) > 4) { o.x = o.tx; o.y = o.ty; } o.x += (o.tx - o.x) * k; o.y += (o.ty - o.y) * k; } if (o.st === 1) o.walk += dt * o.spd; }
     for (let i = 0; i < this.timers.length; i++) { const t = this.timers[i]; if (t.at <= this.time) { this.timers.splice(i--, 1); t.fn(); if (this.zone !== z) return; } }
-    for (const k of this.marks) k.t += dt; this.marks = this.marks.filter(k => k.t < k.dur); for (const f of this.fields) f.t += dt; this.fields = this.fields.filter(f => f.t < f.dur);
+    for (const k of this.marks) { k.t += dt; if (k.k === 'whirl' && !m.dead && !m.dash && m.safe <= 0) { const q = dist(k.x, k.y, m.x, m.y); if (q < k.r && q > .3) z.move(m, (k.x - m.x) / q * 2.1 * dt, (k.y - m.y) / q * 2.1 * dt); } } this.marks = this.marks.filter(k => k.t < k.dur); for (const f of this.fields) f.t += dt; this.fields = this.fields.filter(f => f.t < f.dur);
+    if (s.moonpull && !m.dead && (this.moonT = (this.moonT || 0) - dt) <= 0) { const near = this.near(m.x, m.y, 7).filter(o => o.awake); this.moonT = near.length ? 4 : .3; if (near.length) { this.fx.push({ t: 'ring', x: m.x, y: m.y, r: 7, el: 'cold', slow: true }); const n = { dmg: { phys: 0, fire: 0, cold: 5 + this.ch.lvl, storm: 0 }, total: 5 + this.ch.lvl, crit: 0, critMult: 1, el: 'cold', ailment: 0, bare: true }; for (const o of near) this.hit(o, n, { pull: 5, chill: true, fx: m.x, fy: m.y }); } }
     this.stepParty(dt); this.flyShots(dt); this.stepMinions(dt); this.stepTraps(dt); this.stepLamps(dt); this.reveal();
   }
   stepMinions(dt) {
@@ -360,7 +364,7 @@ export class World {
   }
   hear(p, m) {
     const k = m[0];
-    if ('mpabz'.includes(k)) { if (p.ow) this.onAttack(m); }
+    if ('mpabzwju'.includes(k)) { if (p.ow) this.onAttack(m); }
     else if (k === 'c') { const sk = SKILLS[m[1]]; if (!sk) return; p.act = { sid: m[1], t: .3, dur: .3 }; p.face = Math.atan2(num(m[5]) - num(m[3]), num(m[4]) - num(m[2])); if (dist(p.x, p.y, num(m[2]), num(m[3])) > .3) { p.x = num(m[2]); p.y = num(m[3]); } this.exec(p, m[1], num(m[4]), num(m[5]), { n: clamp(num(m[6]), 1, 24), area: clamp(num(m[7]), .2, 4), el: ELEMENTS[m[8]] || 'phys', chains: clamp(num(m[9]), 0, 14), pierce: num(m[11]), time: .7, total: 0 }, false, num(m[10])); }
     else if (k === 'h' && this.owner) for (let i = 1; i + 4 < m.length + 0; i += 5) { const o = this.mobs.get(m[i]); if (o) this.applyHit(o, Math.max(0, num(m[i + 1])), m[i + 2] | 0, p.id, num(m[i + 3]), num(m[i + 4])); }
     else if (k === 'k') { const o = this.mobs.get(m[1]); if (o) this.onKill(o, m[2]); }

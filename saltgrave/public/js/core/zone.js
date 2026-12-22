@@ -9,12 +9,12 @@ export function zoneDef(id) {
   const r = /^([a-z]+)\+(\d{1,2})$/.exec(id), was = r && ZONES[r[1]]; if (r) return !was || was.town || r[1] === 'maw' ? null : { ...was, base: r[1], lvl: Math.max(was.lvl, +r[2]), top: Math.max(was.lvl, +r[2]) + 1, next: null, prev: 'quay', blurb: `${was.blurb} Level ${Math.max(was.lvl, +r[2])} now.` }; // <zone>+<level>, for bounties
   const m = /^deep(\d{1,3})(?:\.([a-z]*))?(?:\.([a-z]+))?$/.exec(id); if (!m) return null; // deep<tier>.<wagers>.<boss>
   const tier = +m[1], rng = new Rng('deep' + tier);
-  const src = ZONES[rng.pick(['flats', 'wreck', 'chapel', 'crypt', 'foundry', 'throne', ...(tier > 5 ? ['shelf', 'glass', 'brink'] : [])])];
+  const src = ZONES[rng.pick(['flats', 'wreck', 'chapel', 'crypt', 'foundry', 'throne', ...(tier > 5 ? ['shelf', 'glass', 'brink'] : []), ...(tier > 8 ? ['drain', 'works', 'above'] : [])])];
   const own = rng.shuffle(Object.keys(DEEP_MODS)).slice(0, Math.min(4, 1 + Math.floor(tier / 3))), wagers = Object.keys(DEEP_MODS).filter(k => m[2]?.includes(k[0]) && !own.includes(k)), mods = own.concat(wagers);
   const all = Object.keys(MONSTERS).filter(k => !MONSTERS[k].boss && !MONSTERS[k].treasure);
   const eff = { hp: 1 + tier * .06, dmg: 1 + tier * .035, spd: 1, packs: 1, rares: 1, bonus: tier * 6, dark: false };
   for (const k of mods) { const d = DEEP_MODS[k]; for (const x of ['hp', 'dmg', 'spd', 'packs', 'rares']) if (d[x]) eff[x] *= d[x]; eff.bonus += Math.round(d.bonus * (wagers.includes(k) ? 1.6 : 1)); if (d.dark) eff.dark = true; if (d.cursed) eff.cursed = true; if (d.bossHp) eff.bossHp = d.bossHp; }
-  return { ...src, name: `Sounding ${tier}`, deep: tier, lvl: 23 + tier * 2, top: 24 + tier * 2, mobs: rng.shuffle(all).slice(0, 4), boss: MONSTERS[m[3]]?.boss && !MONSTERS[m[3]].hoard ? m[3] : rng.pick(['pinch', 'morrow', 'bishop', 'gaoler', 'crucible', 'fathom', ...(tier > 5 ? ['anglermother', 'saint', 'returning'] : [])]), next: null, prev: 'quay', mods, eff, blurb: mods.map(k => DEEP_MODS[k].name).join('. ') };
+  return { ...src, name: `Sounding ${tier}`, deep: tier, lvl: 23 + tier * 2, top: 24 + tier * 2, mobs: rng.shuffle(all).slice(0, 4), boss: MONSTERS[m[3]]?.boss && !MONSTERS[m[3]].hoard ? m[3] : rng.pick(['pinch', 'morrow', 'bishop', 'gaoler', 'crucible', 'fathom', ...(tier > 5 ? ['anglermother', 'saint', 'returning'] : []), ...(tier > 8 ? ['halloran', 'tidewinder', 'moon'] : [])]), next: null, prev: 'quay', mods, eff, blurb: mods.map(k => DEEP_MODS[k].name).join('. ') };
 }
 export class Zone {
   constructor(id, w, h) { this.id = id; this.w = w; this.h = h; this.t = new Uint8Array(w * h); this.props = []; this.mobs = []; this.chests = []; this.npcs = []; this.lights = []; this.shrines = []; }
@@ -81,6 +81,24 @@ function carveOpen(z, rng) {
   disc(z, 8, h - 9, 4); disc(z, tx, ty, 6);
   return { spawn: { x: 8.5, y: h - 8.5 }, boss: { x: tx + .5, y: ty + .5 } };
 }
+// a road that winds in towards the middle, with bays along it and two gaps in the wall between turns
+function carveSpiral(z, rng) {
+  const c = z.w / 2, a0 = rng.range(0, 6.28), dir = rng.chance(.5) ? 1 : -1, turns = 2.15, at = t => { const a = a0 + dir * t * turns * 6.283, r = c - 7 - t * (c - 9); return [c + Math.cos(a) * r, c + Math.sin(a) * r, a, r]; };
+  for (let t = 0; t <= 1; t += .0022) { const [x, y] = at(t); disc(z, x, y, 2.5 + Math.sin(t * 40) * .5); }
+  for (let i = 0; i < 9; i++) { const [x, y] = at(.05 + i * .09 + rng.range(0, .04)); disc(z, x, y, rng.range(3.6, 4.6)); }
+  for (const t of [rng.range(.12, .3), rng.range(.4, .5)]) { const [x, y, a, r] = at(t); for (let q = 0; q < (c - 9) / turns; q += .5) disc(z, c + Math.cos(a) * (r - q), c + Math.sin(a) * (r - q), 1.3); }
+  disc(z, c, c, 7); const [sx, sy] = at(.01); disc(z, sx, sy, 3.5); return { spawn: { x: (sx | 0) + .5, y: (sy | 0) + .5 }, boss: { x: c + .5, y: c + .5 } };
+}
+// islands with narrow bridges
+function carveIsles(z, rng) {
+  const isles = [{ cx: 0, cy: 0, r: 8 }]; Object.assign(isles[0], { cx: z.w / 2 + rng.range(-16, 16), cy: z.h / 2 + rng.range(-16, 16) });
+  for (let i = 0; i < 500 && isles.length < 17; i++) { const r = rng.range(3.8, 6.6), cx = rng.range(r + 4, z.w - r - 4), cy = rng.range(r + 4, z.h - r - 4); if (isles.every(o => Math.hypot(o.cx - cx, o.cy - cy) > o.r + r + 3)) isles.push({ cx, cy, r }); }
+  for (const o of isles) { disc(z, o.cx, o.cy, o.r); for (let i = 0; i < 4; i++) { const a = rng.range(0, 6.28); disc(z, o.cx + Math.cos(a) * o.r * .8, o.cy + Math.sin(a) * o.r * .8, o.r * .4); } }
+  const bridge = (a, b) => { const l = Math.hypot(b.cx - a.cx, b.cy - a.cy); for (let q = 0; q <= l; q += .5) disc(z, a.cx + (b.cx - a.cx) * q / l, a.cy + (b.cy - a.cy) * q / l, 1.45); };
+  const inT = [isles[0]], out = isles.slice(1); while (out.length) { let best = null; for (const a of inT) for (const b of out) { const d = Math.hypot(a.cx - b.cx, a.cy - b.cy); if (!best || d < best.d) best = { a, b, d }; } bridge(best.a, best.b); inT.push(best.b); out.splice(out.indexOf(best.b), 1); }
+  for (let i = 0; i < 6; i++) { const a = rng.pick(isles), b = rng.pick(isles); if (a !== b && Math.hypot(a.cx - b.cx, a.cy - b.cy) < 22) bridge(a, b); }
+  const d = z.flood(isles[0].cx, isles[0].cy), v = o => d[(o.cx | 0) + (o.cy | 0) * z.w], far = isles.reduce((a, b) => v(b) > v(a) ? b : a); return { spawn: { x: (far.cx | 0) + .5, y: (far.cy | 0) + .5 }, boss: { x: (isles[0].cx | 0) + .5, y: (isles[0].cy | 0) + .5 } };
+}
 const carveArena = z => { disc(z, z.w / 2, z.h / 2, 17.5); return { spawn: { x: 12.5, y: 33.5 }, boss: { x: 25.5, y: 19.5 } }; };
 const disc = (z, cx, cy, r) => { for (let y = Math.floor(cy - r); y <= cy + r; y++) for (let x = Math.floor(cx - r); x <= cx + r; x++) if (x > 1 && y > 1 && x < z.w - 2 && y < z.h - 2 && Math.hypot(x - cx, y - cy) <= r) z.set(x, y, FLOOR); };
 function carveRooms(z, rng) {
@@ -114,6 +132,7 @@ const PROPS = {
   flats: [['bones', 0], ['rock', 1], ['anchor', 1], ['salt', 0], ['boat', 1]], wreck: [['mast', 1], ['crate', 1], ['planks', 0], ['rope', 0], ['boat', 1]],
   chapel: [['pillar', 1], ['candles', 0, 1], ['pew', 1], ['bones', 0]], crypt: [['kelp', 0], ['coffin', 1], ['pillar', 1], ['glow', 0, 1], ['bones', 0]],
   foundry: [['vent', 0, 1], ['coral', 1], ['crate', 1], ['anvil', 1]], throne: [['pearl', 0, 1], ['pillar', 1], ['coral', 1], ['kelp', 0]], quay: [['crate', 1], ['rope', 0]],
+  drain: [['chain', 0], ['tap', 1], ['bones', 0], ['grate', 0], ['tubes', 1]], works: [['bigcog', 1], ['pipe', 1], ['gauge', 1, 1], ['grate', 0], ['anvil', 1]], above: [['moonrock', 1], ['starlamp', 0, 1], ['ribs', 0], ['anchor', 1], ['moonrock', 1]],
   shelf: [['tubes', 1], ['kelp', 0], ['starfish', 0], ['anchor', 1], ['boat', 1], ['starfish', 0]], glass: [['shard', 1, 1], ['shard', 1], ['pearl', 0, 1], ['starfish', 0]], brink: [['bell', 1], ['kelp', 0], ['pillar', 1], ['pearl', 0, 1], ['tubes', 1]],
 };
 export function makeZone(id, seed) {
@@ -123,7 +142,7 @@ export function makeZone(id, seed) {
   do { // reject the odd cramped roll
     rng = new Rng(hash(id + ':' + seed + ':' + tries++));
     z = new Zone(id, def.size, def.size); z.def = def; z.seed = seed;
-    spots = def.gen === 'open' ? carveOpen(z, rng) : def.gen === 'arena' ? carveArena(z) : carveRooms(z, rng);
+    spots = def.gen === 'open' ? carveOpen(z, rng) : def.gen === 'arena' ? carveArena(z) : def.gen === 'spiral' ? carveSpiral(z, rng) : def.gen === 'isles' ? carveIsles(z, rng) : carveRooms(z, rng);
     dist = z.flood(spots.spawn.x, spots.spawn.y);
     z.area = dist.reduce((n, d) => n + (d >= 0), 0);
   } while (tries < 12 && (z.area < 850 || dist[(spots.boss.x | 0) + (spots.boss.y | 0) * z.w] < 25));

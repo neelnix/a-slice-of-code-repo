@@ -28,6 +28,7 @@ export class MobBrain {
   step(dt) {
     const w = this.w, z = w.zone, players = w.targets(), wiped = w.me.dead && !w.inZone().some(p => p.fresh && !p.dead); this.time += dt;
     const crowd = 1 + .14 * w.inZone().length; // bigger parties are hit harder
+    if (z.def.hazard && players.length) this.hazard(z, players, dt);
     const live = [], decoys = players.length ? w.decoys() : [];
     for (const m of w.mobs.values()) {
       if (m.dead) continue; m.dmg = (m.dmg0 ||= m.dmg) * crowd;
@@ -56,6 +57,14 @@ export class MobBrain {
       z.move(a, -dx / d * push * wa, -dy / d * push * wa, .28); z.move(b, dx / d * push * wb, dy / d * push * wb, .28);
     }
   }
+  // The place itself: a slow, readable danger near whoever has left the entrance. Never near the boss, who is enough.
+  hazard(z, players, dt) {
+    this.hazT = (this.hazT ?? 5) - dt; if (this.hazT > 0) return; this.hazT = 3.4 + Math.random() * 1.6; const w = this.w, lvl = z.def.lvl, dmg = Math.round(mobDmg(lvl) * .8 * (z.def.eff?.dmg || 1)), rnd = v => (Math.random() - .5) * v;
+    for (const p of players) { if (dist(p.x, p.y, z.spawn.x, z.spawn.y) < 9 || dist(p.x, p.y, z.bossAt.x, z.bossAt.y) < 13) continue; const x = p.x + rnd(6), y = p.y + rnd(6);
+      if (z.def.hazard === 'whirl') w.attack(['w', R(x), R(y), 4.2, 2400, dmg, lvl, 'cold']);
+      else if (z.def.hazard === 'piston') { const a = Math.random() < .5 ? 0 : 1.57; for (const s of [-1, 1]) w.attack(['b', R(x - Math.cos(a) * 7 + (a ? s * 1.8 : 0)), R(y - Math.sin(a) * 7 + (a ? 0 : s * 1.8)), a, 14, 1.3, 1500, dmg, lvl, 'phys']); }
+      else for (let i = 0; i < 4; i++) w.attack(['a', R(p.x + rnd(8)), R(p.y + rnd(8)), 1.3, 1200 + i * 200, dmg, lvl, 'storm']); }
+  }
   wake(m) {
     m.awake = true; m.ret = 0; m.st = 1; m.t = 0;
     for (const o of this.w.mobs.values()) if (!o.dead && !o.awake && !o.def.boss && dist(o.x, o.y, m.x, m.y) < 4) { o.awake = true; o.st = 1; }
@@ -80,12 +89,15 @@ export class MobBrain {
     if (m.st === 3) { m.t -= dt * rate; if (m.t > 0) { if (def.ai === 'ranged' && d < 3.5) this.walk(m, p, d, dt, true); return; } m.st = 1; }
     if (def.boss) return this.boss(m, p, d, dt, rate);
     if (def.ai === 'flee') return this.flee(m, dt);
-    const see = z.sight(m.x, m.y, p.x, p.y), reach = def.range + (def.ai === 'melee' ? m.r * .5 : 0);
+    m.hop = (m.hop || 0) - dt; if (def.ai === 'mender' && this.mend(m, p, d, dt)) return;
+    const see = z.sight(m.x, m.y, p.x, p.y), reach = def.range + (def.ai === 'melee' ? m.r * .5 : 0) - (def.ai === 'mender' ? def.range - 1.3 : 0);
+    if (def.ai === 'blinker' && d > 1.7) { // steps through the air to stand behind you
+      if (d > def.range || !see || m.hop > 0) return this.walk(m, p, d, dt); m.hop = 4.5; m.st = 2; m.t = def.wind; m.act = () => { const a = Math.atan2(p.y - m.y, p.x - m.x), q = z.nearestFree(p.x + Math.cos(a) * 1.2, p.y + Math.sin(a) * 1.2); w.attack(['j', m.id, R(q.x), R(q.y)]); m.t = .12; }; return; }
     if (d < reach && see) {
       m.left = (p.x - m.x) - (p.y - m.y) < 0;
       const ang = Math.atan2(p.y - m.y, p.x - m.x), wind = def.wind, ms = Math.round(wind / rate * 1000), el = def.el || 'phys', dmg = Math.round(m.dmg);
       m.st = 2; m.t = wind; m.act = null;
-      if (def.ai === 'melee') w.attack(['m', m.id, ms, R(def.range + .45), dmg, m.lvl, el]);
+      if (def.ai === 'melee' || def.ai === 'blinker' || def.ai === 'mender') w.attack(['m', m.id, ms, R((def.ai === 'melee' ? def.range : 1.3) + .45), dmg, m.lvl, el]);
       else if (def.ai === 'ranged') m.act = () => w.attack(['p', R(m.x), R(m.y), R(Math.atan2(p.y - m.y, p.x - m.x)), def.n || 1, def.spread || 0, def.ps, dmg, m.lvl, el]);
       else if (def.ai === 'nova') m.act = () => w.attack(['p', R(m.x), R(m.y), R(ang), def.n, 6.283, def.ps, dmg, m.lvl, el]);
       else if (def.ai === 'caster') m.act = () => { const near = def.range < 4; w.attack(['a', R(near ? m.x + Math.cos(ang) * 1.3 : p.x), R(near ? m.y + Math.sin(ang) * 1.3 : p.y), def.tele, Math.round(def.delay * 1000), dmg, m.lvl, el]); };
@@ -93,11 +105,17 @@ export class MobBrain {
       else if (def.ai === 'lunger') this.charge(m, ang, Math.min(def.range + 1, d + 1), wind, dmg, el, rate);
     } else this.walk(m, p, d, dt);
   }
+  // Keeps its distance and patches up whoever is hurt worst. Returns false when it has nothing to mend.
+  mend(m, p, d, dt) {
+    const w = this.w; let best = null, low = .8; for (const o of w.mobs.values()) if (o !== m && !o.dead && o.awake && !o.def.boss && o.hp < low && dist(o.x, o.y, m.x, m.y) < m.def.range) { low = o.hp; best = o; }
+    if (!best || m.hop > 0) { if (d < 4 && d > 1.4 && best) { this.walk(m, p, d, dt, true); return true; } return false; }
+    m.hop = 2.2; m.st = 2; m.t = m.def.wind; m.act = () => { if (best.dead) return; best.hp = Math.min(1, best.hp + m.def.heal * (best.rar === 2 ? .4 : 1)); w.attack(['u', R(m.x), R(m.y), R(best.x), R(best.y)]); }; return true;
+  }
   // runs for somewhere far from everyone, and after a while is simply gone
   flee(m, dt) {
     const w = this.w, z = w.zone, ps = w.targets(); m.fled = (m.fled || 0) + dt; if (m.fled > 17) { w.send(['x', m.id]); w.escape(m); return; }
     const safe = (x, y) => Math.min(...ps.map(p => dist(x, y, p.x, p.y)));
-    m.goT = (m.goT || 0) - dt; if (!m.go || m.goT <= 0 || dist(m.x, m.y, m.go.x, m.go.y) < 1) { let best = -1; for (let i = 0; i < 14; i++) { const a = Math.random() * 6.28, r = 5 + Math.random() * 9, q = { x: m.x + Math.cos(a) * r, y: m.y + Math.sin(a) * r }; if (!z.free(q.x, q.y, .4)) continue; const v = safe(q.x, q.y) + (z.clear(m.x, m.y, q.x, q.y) ? 4 : 0) + safe((m.x + q.x) / 2, (m.y + q.y) / 2) * .8; if (v > best) { best = v; m.go = { id: 'flee' + m.id, ...q }; } } m.goT = 2.2; }
+    m.goT = (m.goT || 0) - dt; if (!m.go || m.goT <= 0 || dist(m.x, m.y, m.go.x, m.go.y) < 1) { m.go = null; let best = -1; for (let i = 0; i < 14; i++) { const a = Math.random() * 6.28, r = 5 + Math.random() * 9, q = { x: m.x + Math.cos(a) * r, y: m.y + Math.sin(a) * r }; if (!z.free(q.x, q.y, .4)) continue; const v = safe(q.x, q.y) + (z.clear(m.x, m.y, q.x, q.y) ? 4 : 0) + safe((m.x + q.x) / 2, (m.y + q.y) / 2) * .8; if (v > best) { best = v; m.go = { id: 'flee' + m.id, ...q }; } } m.goT = m.go ? 2.2 : .05; }
     if (m.go) this.walk(m, m.go, dist(m.x, m.y, m.go.x, m.go.y), dt);
   }
   charge(m, ang, len, wind, dmg, el, rate = 1) {
@@ -108,7 +126,7 @@ export class MobBrain {
     const w = this.w, z = w.zone, def = m.def, el = def.el || 'phys', D = k => Math.round(m.dmg * k), ang = Math.atan2(p.y - m.y, p.x - m.x), rng = Math.random, mad = m.hp < .5;
     const ready = def.moves.filter(k => m.cds[k] <= 0 && !(k === 'slam' && d > 4) && !(k === 'charge' && d < 2.5));
     if (ready.length) {
-      const k = ready[rng() * ready.length | 0]; m.cds[k] = { slam: 5, charge: 6, rain: 8, nova: 8, fan: 5, kegs: 8, cross: 9, summon: 17, spiral: 10, walls: 11, flood: 15 }[k]; m.left = Math.cos(ang) - Math.sin(ang) < 0;
+      const k = ready[rng() * ready.length | 0]; m.cds[k] = { slam: 5, charge: 6, rain: 8, nova: 8, fan: 5, kegs: 8, cross: 9, summon: 17, spiral: 10, walls: 11, flood: 15, pull: 13, hands: 11, stars: 7 }[k]; m.left = Math.cos(ang) - Math.sin(ang) < 0;
       m.st = 2; m.t = def.wind; m.act = null;
       const A = (x, y, r, ms, k2, e = el) => w.attack(['a', R(x), R(y), r, ms, D(k2), m.lvl, e]);
       if (k === 'slam') { A(m.x, m.y, 3.3, 950, 1.7); m.t = .95; }
@@ -119,6 +137,9 @@ export class MobBrain {
       else if (k === 'fan') m.act = () => w.attack(['p', R(m.x), R(m.y), R(ang), mad ? 9 : 7, 1.15, 8, D(.85), m.lvl, el]);
       else if (k === 'cross') { const n = mad ? 6 : 4; for (let i = 0; i < n; i++) w.attack(['b', R(m.x), R(m.y), R(ang + i / n * 6.283), 10, 1.3, 1100, D(1.5), m.lvl, el]); m.t = 1; }
       else if (k === 'flood') { const safe = [], n = mad ? 2 : 3; for (let i = 0; i < 40 && safe.length < n * 2; i++) { const t = w.targets()[i % w.targets().length] || p, a = rng() * 6.28, r = 2.5 + rng() * 3.5, x = t.x + Math.cos(a) * r, y = t.y + Math.sin(a) * r; if (z.free(x, y, .8)) safe.push(R(x), R(y)); } w.attack(['z', safe, mad ? 2100 : 2500, D(2.6), m.lvl, el]); m.t = mad ? 2.1 : 2.5; }
+      else if (k === 'pull') { const r = def.body === 'moon' ? 11 : 8; w.attack(['w', R(m.x), R(m.y), r, mad ? 2100 : 2500, D(2.1), m.lvl, el]); m.t = mad ? 2.1 : 2.5; }
+      else if (k === 'hands') { const dir = rng() < .5 ? 1 : -1, n = mad ? 17 : 12, x = m.x, y = m.y; for (let i = 0; i < n; i++) w.after(.2 + i * .21, () => { if (!m.dead && w.owner && m.awake) for (const [o, l] of [[0, 11], [3.14, mad ? 11 : 6]]) w.attack(['b', R(x), R(y), R(ang + .6 * dir + o + dir * i * .24), l, 1, 700, D(1.15), m.lvl, el]); }); m.t = .4 + n * .21; }
+      else if (k === 'stars') for (const o of mad ? [-1, -.5, 0, .5, 1] : [-.55, 0, .55]) for (let i = 1; i < 9; i++) A(m.x + Math.cos(ang + o) * i * 1.45, m.y + Math.sin(ang + o) * i * 1.45, 1.05, 620 + i * 95, 1.1);
       else if (k === 'spiral') { const dir = rng() < .5 ? 1 : -1, n = mad ? 18 : 13; for (let i = 0; i < n; i++) w.after(def.wind + i * .15, () => { if (!m.dead && w.owner && m.awake) w.attack(['p', R(m.x), R(m.y), R(ang + dir * i * .3), mad ? 4 : 3, 6.283, 5.2, D(.75), m.lvl, el]); }); m.t = def.wind + n * .15; }
       else if (k === 'walls') { const a = rng() * 3.14, cx = Math.cos(a), sy = Math.sin(a), px = p.x, py = p.y, row = (off, ms) => { for (let i = -2; i <= 2; i++) { const o = i * 3.4 + off; w.attack(['b', R(px - sy * o - cx * 8), R(py + cx * o - sy * 8), R(a), 16, 1.8, ms, D(1.4), m.lvl, el]); } }; row(0, 1150); w.after(mad ? .8 : 1.1, () => { if (!m.dead && w.owner && m.awake) row(1.7, 1150); }); m.t = 1.6; }
       else if (k === 'summon') { m.act = () => { let n = 0; for (const o of w.mobs.values()) if (o.add && !o.dead) n++; for (let i = n; i < 4 + w.targets().length; i++) { const a = rng() * 6.28; w.summon(def.adds, m.x + Math.cos(a) * 2.5, m.y + Math.sin(a) * 2.5, m.lvl - 1); } }; }

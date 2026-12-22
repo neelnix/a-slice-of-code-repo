@@ -26,7 +26,7 @@ export const STATS = {
   bloodMagic: 'Skills cost life instead of mana', noCrit: 'You cannot deal critical strikes', noEvade: 'You cannot evade',
   burst: 'Enemies you kill burst for #% of their life as cold damage', dashKeg: 'Travel skills leave a lit powder keg behind', minions: '+# drowned sailors when you call them',
   returning: 'Projectiles that run out of range fly back to you', fifth: 'Every fifth skill you use sends out a shockwave',
-  regenPct: '#% of life regenerated per second', lamps: '+# lantern', lampMore: 'Lanterns and little suns deal #% more damage', lampHaste: 'Lanterns shoot #% faster', nearLamp: '#% less damage taken near one of your lanterns', spread: 'Burning enemies set fire to others when they die',
+  moonpull: 'Every 4 seconds in a fight, nearby enemies are pulled to you and chilled', regenPct: '#% of life regenerated per second', lamps: '+# lantern', lampMore: 'Lanterns and little suns deal #% more damage', lampHaste: 'Lanterns shoot #% faster', nearLamp: '#% less damage taken near one of your lanterns', spread: 'Burning enemies set fire to others when they die',
   asFire: 'Gain #% of damage as extra fire', rooted: '#% less damage taken while standing still', thornsLife: 'Enemies that hit you take #% of your maximum life as damage', undying: 'Once a minute, a killing blow leaves you at a third of your life instead',
   lifeToDmg: 'Gain 1% increased damage per # maximum life', rage: 'Each kill makes you #% faster for 5 seconds, up to 10 times', finish: 'Your hits finish off enemies below #% life, except bosses', bossDmg: '#% more damage to rare enemies and bosses',
   powder: 'Enemies you kill explode for #% of their life as fire damage', critBlast: 'Critical strikes have a #% chance to set off a blast', scorched: '#% more damage to burning enemies', firstBlood: '#% more damage to enemies above nine tenths of their life',
@@ -199,6 +199,11 @@ export const UNIQUES = [
   { id: 'storm2', set: 'storm', name: 'Thunder', base: 'ringF', lvl: 28, stats: { addFire: 16, critMult: 30, atkSpeed: 8, castSpeed: 8 }, text: 'The other half.' },
   { id: 'storm3', set: 'storm', name: 'What Was Said Between Them', base: 'belt', lvl: 28, stats: { life: 90, resAll: 16, flask: 30 }, text: 'Nobody who heard it will repeat it.' },
   // only the Long Dark carries these
+  { id: 'halloran', name: 'Halloran\'s Last Breath', base: 'helmA', lvl: 31, stats: { lifeInc: 14, regenPct: 1.4, resCold: 28, dr: 5 }, text: 'There is a little left in there. Do not waste it.' },
+  { id: 'mainspring', name: 'Mainspring', base: 'belt', lvl: 33, stats: { cdr: 30, speed: 10, fifth: 1, life: 70 }, text: 'Wound once, a very long time ago, by someone in a hurry.' },
+  { id: 'longhand', name: 'The Long Hand', base: 'maul', lvl: 33, stats: { physInc: 110, addFire: 30, areaSize: 22, atkSpeed: 12 }, text: 'Always gets there in the end.' },
+  { id: 'moonring', name: 'Her Good Side', base: 'ringF', lvl: 35, stats: { moonpull: 1, eleInc: 45, ward: 60, critMult: 30 }, text: 'She never shows the other one.' },
+  { id: 'moonlamp', name: 'Night Light', base: 'lamp', lvl: 35, stats: { lamps: 1, lampHaste: 25, addCold: 34, nearLamp: 15 }, text: 'So the dark does not get lonely.' },
   { id: 'heart', only: true, name: 'Second Heart of the Long Dark', base: 'amulet', lvl: 36, stats: { lifeInc: 16, lifeRegen: 22, burst: 18, moreDmg: 10 }, text: 'It beats when yours does not.' },
   { id: 'rib', only: true, name: 'Rib of the World', base: 'maul', lvl: 36, stats: { physInc: 130, fifth: 1, areaSize: 25, str: 45 }, text: 'Everything above you is resting on it.' },
   { id: 'calm', only: true, name: 'The Calm', base: 'bodyW', lvl: 36, stats: { ward: 170, wardInc: 60, resAll: 22, cdr: 22 }, text: 'No wind. No birds. No reason.' },
@@ -243,6 +248,15 @@ export const MONSTERS = {
   prism:    { name: 'Reef prism', ai: 'nova', hp: 1.5, dmg: .9, spd: 1.1, r: .4, range: 6.5, wind: .7, rest: 1.5, el: 'fire', ps: 6, n: 6, fly: true, res: { fire: .4, cold: .4, storm: .4 }, body: 'crystal', col: ['#f3a6d6', '#9b4f9a', '#fff0fb'] },
   shade:    { name: 'Glass drowned', ai: 'melee', hp: 1.2, dmg: 1.25, spd: 3.5, r: .36, range: 1.3, wind: .35, rest: .5, res: { storm: .3 }, body: 'human', weapon: 'cutlass', col: ['#b9a3e0', '#6a559c', '#ffffff'] },
   swell:    { name: 'Walking swell', ai: 'caster', hp: 2, dmg: 1.45, spd: 2.2, r: .48, range: 3.2, wind: .45, rest: 1.1, el: 'cold', tele: 1.8, delay: .65, res: { cold: .6, phys: .2 }, big: 1.15, body: 'wave', col: ['#3f9fb8', '#1c5570', '#effcff'] },
+  diver:    { name: 'Lost diver', ai: 'lunger', hp: 1.9, dmg: 1.4, spd: 2, r: .42, range: 3.8, wind: .7, rest: 1.2, res: { phys: .3 }, body: 'human', weapon: 'spear', big: 1.15, col: ['#a07a4a', '#4f3a26', '#e2b765'] },
+  leech:    { name: 'Drain leech', ai: 'melee', hp: .6, dmg: .85, spd: 3.9, r: .3, range: 1.1, wind: .32, rest: .45, res: { cold: .3 }, body: 'eel', big: .85, col: ['#6f3b4c', '#371b28', '#ffb1a0'] },
+  sump:     { name: 'Sump spitter', ai: 'caster', hp: 1.35, dmg: 1.35, spd: 1.7, r: .45, range: 8, wind: .5, rest: 1.5, el: 'cold', tele: 1.6, delay: .85, body: 'blob', big: 1.1, col: ['#8a9a4a', '#46522a', '#e2f09a'] },
+  cog:      { name: 'Loose cog', ai: 'lunger', hp: 1.15, dmg: 1.2, spd: 3.1, r: .4, range: 6, wind: .55, rest: .9, res: { phys: .35 }, body: 'gear', big: .9, col: ['#c9963f', '#6e4a1c', '#ffe6a3'] },
+  winder:   { name: 'Winder', ai: 'mender', hp: 1.4, dmg: 1, spd: 2.5, r: .38, range: 7.5, wind: .7, rest: 1.1, heal: .22, body: 'human', col: ['#5f7f86', '#2b4046', '#ffd98a'] },
+  boiler:   { name: 'Boiler', ai: 'nova', hp: 2.3, dmg: 1.05, spd: 1.4, r: .5, range: 5.5, wind: .8, rest: 1.7, el: 'fire', ps: 5.5, n: 10, res: { fire: .5, phys: .2 }, body: 'boiler', big: 1.15, col: ['#b0583a', '#57291f', '#ffc46b'] },
+  ray:      { name: 'Star ray', ai: 'lunger', hp: 1.2, dmg: 1.25, spd: 3.6, r: .42, range: 4.6, wind: .45, rest: .9, fly: true, res: { storm: .3 }, body: 'ray', col: ['#3f4f9a', '#1d2556', '#ffe9a8'] },
+  pilgrim:  { name: 'Moon pilgrim', ai: 'blinker', hp: 1.25, dmg: 1.5, spd: 2.4, r: .36, range: 7.5, wind: .5, rest: .7, el: 'cold', res: { cold: .3 }, body: 'robe', col: ['#e9e4d2', '#8d90b8', '#6f7fd0'] },
+  fallen:   { name: 'Fallen star', ai: 'bomber', hp: .95, dmg: 2.2, spd: 3, r: .38, range: 1.4, wind: .7, rest: 0, el: 'storm', boom: 2.3, fly: true, body: 'star', col: ['#ffd76a', '#c9842f', '#fff8dc'] },
   // bosses: moves are chosen by cooldown; below half life they speed up
   pinch:    { name: 'Old Pinch', boss: true, hp: 26, dmg: 1.35, spd: 2.1, r: .95, range: 1.9, wind: .6, rest: .8, res: { phys: .2 }, body: 'crab', big: 2.3, col: ['#b8432f', '#5e1d20', '#ffd7a8'], moves: ['slam', 'charge', 'rain'], loot: 'pinch' },
   morrow:   { name: 'Captain Morrow', boss: true, hp: 40, dmg: 1.3, spd: 2.6, r: .55, range: 1.7, wind: .45, rest: .6, el: 'fire', body: 'human', weapon: 'gun', big: 1.55, hat: true, col: ['#7a2438', '#2f1a2b', '#e6d29a'], moves: ['fan', 'charge', 'kegs', 'summon'], adds: 'deckhand', loot: 'morrow' },
@@ -253,6 +267,9 @@ export const MONSTERS = {
   anglermother: { name: 'The Anglermother', boss: true, hp: 62, dmg: 1.45, spd: 2.5, r: 1, range: 2.2, wind: .55, rest: .6, res: { cold: .4 }, fly: true, body: 'angler', big: 2.7, col: ['#2f4a63', '#13202f', '#ffe27a'], moves: ['charge', 'spiral', 'summon', 'fan', 'slam'], adds: 'angler', loot: 'lure' },
   saint:    { name: 'The Glass Saint', boss: true, hp: 60, dmg: 1.4, spd: 1.7, r: .9, range: 2.1, wind: .6, rest: .6, el: 'storm', res: { storm: .5, fire: .3 }, fly: true, body: 'crystal', big: 2.6, col: ['#ffc4e6', '#8a4aa0', '#ffffff'], moves: ['spiral', 'walls', 'nova', 'summon'], adds: 'prism', loot: 'saint' },
   returning:{ name: 'The Returning Sea', boss: true, hp: 74, dmg: 1.5, spd: 2.1, r: 1, range: 2.4, wind: .6, rest: .5, el: 'cold', res: { cold: .6, phys: .15 }, body: 'wave', big: 2.7, col: ['#2f8fb0', '#123f5c', '#f2feff'], moves: ['walls', 'spiral', 'rain', 'summon', 'cross', 'slam'], adds: 'swell', loot: 'tide' },
+  halloran: { name: 'Halloran, Who Pulled the Plug', boss: true, hp: 72, dmg: 1.5, spd: 2.2, r: .85, range: 2.2, wind: .6, rest: .6, res: { phys: .25, cold: .2 }, body: 'human', weapon: 'maul', big: 2.2, col: ['#b58a4e', '#4a3522', '#f0c878'], moves: ['pull', 'slam', 'charge', 'summon', 'rain'], adds: 'leech', el: 'cold', loot: 'halloran' },
+  tidewinder: { name: 'The Tidewinder', boss: true, hp: 78, dmg: 1.45, spd: 1.8, r: 1, range: 2.3, wind: .6, rest: .55, el: 'fire', res: { fire: .4, phys: .2 }, body: 'gear', big: 2.7, col: ['#d9a84c', '#6b4717', '#fff0c0'], moves: ['hands', 'nova', 'summon', 'kegs', 'cross'], adds: 'cog', loot: 'mainspring' },
+  moon:     { name: 'The Moon', boss: true, hp: 98, dmg: 1.5, spd: 1.9, r: 1.05, range: 2.5, wind: .55, rest: .45, el: 'storm', res: { storm: .4, cold: .4 }, fly: true, body: 'moon', big: 2.6, col: ['#f3efdc', '#a9a8c8', '#6f86e0'], moves: ['stars', 'pull', 'spiral', 'flood', 'summon', 'walls'], adds: 'fallen', loot: 'moonring' },
   longdark: { name: 'The Long Dark', boss: true, hp: 105, dmg: 1.5, spd: 2.2, r: 1.1, range: 2.6, wind: .55, rest: .5, el: 'cold', res: { cold: .4, storm: .2 }, body: 'serpent', big: 2.7, col: ['#27304f', '#10142a', '#9fe8ff'], moves: ['flood', 'spiral', 'charge', 'walls', 'rain', 'summon', 'slam'], adds: 'angler', loot: 'heart', hoard: ['heart', 'rib', 'calm', 'spine'] },
   // not a fighter: it runs, and it is worth chasing
   snail:    { name: 'Runaway snail', ai: 'flee', hp: .75, dmg: 0, spd: 3.5, r: .42, range: 0, wind: 0, rest: 0, treasure: true, body: 'snail', big: 1.1, col: ['#f0c24a', '#9a6a1c', '#fbe9b8'] },
@@ -274,10 +291,13 @@ export const ZONES = {
   throne:   { name: 'The Abyssal Throne', lvl: 20, top: 23, set: 'throne', gen: 'rooms', size: 72, packs: 28, mobs: ['seer', 'jelly', 'knight', 'eel'], boss: 'fathom', next: 'shelf', prev: 'foundry', blurb: 'Where the sea went.' },
   shelf:    { name: 'The Weeping Shelf', lvl: 22, top: 25, set: 'shelf', gen: 'open', size: 70, packs: 26, mobs: ['urchin', 'shellback', 'angler', 'crab'], boss: 'anglermother', next: 'glass', prev: 'throne', blurb: 'The first wet ground in weeks.' },
   glass:    { name: 'The Glass Reef', lvl: 25, top: 28, set: 'glass', gen: 'open', size: 70, packs: 27, mobs: ['prism', 'shade', 'siren', 'urchin'], boss: 'saint', next: 'brink', prev: 'shelf', blurb: 'It remembers your face.' },
-  brink:    { name: 'The Brink', lvl: 28, top: 30, set: 'brink', gen: 'rooms', size: 74, packs: 29, mobs: ['swell', 'siren', 'angler', 'shellback'], boss: 'returning', prev: 'glass', blurb: 'The sea is on the other side.' },
+  brink:    { name: 'The Brink', lvl: 28, top: 30, set: 'brink', gen: 'rooms', size: 74, packs: 29, mobs: ['swell', 'siren', 'angler', 'shellback'], boss: 'returning', next: 'drain', prev: 'glass', blurb: 'The sea is on the other side.' },
+  drain:    { name: 'The Drain', lvl: 30, top: 32, set: 'drain', gen: 'spiral', size: 76, packs: 28, mobs: ['leech', 'diver', 'sump', 'shellback'], boss: 'halloran', next: 'works', prev: 'brink', hazard: 'whirl', blurb: 'Round and round and down.' },
+  works:    { name: 'The Tideworks', lvl: 32, top: 34, set: 'works', gen: 'rooms', size: 74, packs: 29, mobs: ['cog', 'boiler', 'winder', 'diver'], boss: 'tidewinder', next: 'above', prev: 'drain', hazard: 'piston', blurb: 'In, out. In, out. In.' },
+  above:    { name: 'The Sea Above', lvl: 34, top: 36, set: 'above', gen: 'isles', size: 76, packs: 30, mobs: ['ray', 'pilgrim', 'fallen', 'siren'], boss: 'moon', prev: 'works', hazard: 'star', blurb: 'So this is where she kept it.' },
   maw:      { name: 'The Long Dark', lvl: 40, top: 40, set: 'brink', gen: 'arena', size: 46, packs: 0, mobs: ['angler'], boss: 'longdark', next: 'quay', prev: 'quay', blurb: 'It was asleep.' },
 };
-export const ZONE_ORDER = ['quay', 'flats', 'wreck', 'chapel', 'crypt', 'foundry', 'throne', 'shelf', 'glass', 'brink'];
+export const ZONE_ORDER = ['quay', 'flats', 'wreck', 'chapel', 'crypt', 'foundry', 'throne', 'shelf', 'glass', 'brink', 'drain', 'works', 'above'];
 // Endgame: 'deep' zones are built from these by tier.
 export const SHRINES = {
   fury: { name: 'Bone of fury', text: 'You hit far harder', col: '#ff7a55', dur: 30, stats: { moreDmg: 35, atkSpeed: 20, castSpeed: 20 } },
@@ -302,6 +322,9 @@ export const QUESTS = [
   { id: 'q7', zone: 'shelf', boss: 'anglermother', title: 'Something in the shallows', text: 'Put out the light on the Weeping Shelf.', points: 1, rune: 'keen' },
   { id: 'q8', zone: 'glass', boss: 'saint', title: 'Seven years\' luck', text: 'Break the Glass Saint.', points: 2 },
   { id: 'q9', zone: 'brink', boss: 'returning', title: 'High water', text: 'Stand at the Brink and turn back the sea.', points: 3 },
+  { id: 'q10', zone: 'drain', boss: 'halloran', title: 'Who pulled the plug', text: 'Follow the water down the Drain.', points: 2, rune: 'reach' },
+  { id: 'q11', zone: 'works', boss: 'tidewinder', title: 'Time and tide', text: 'Stop the Tidewinder.', points: 2 },
+  { id: 'q12', zone: 'above', boss: 'moon', title: 'Give her back the night', text: 'Climb to the Sea Above and speak to the Moon.', points: 3 },
 ];
 
 // ---------- curves ----------

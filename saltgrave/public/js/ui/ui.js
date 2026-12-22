@@ -6,7 +6,7 @@ import { computeStats, runeFits, runeSlots, skillNumbers, usable } from '../core
 import { daily, mystery, mysteryCost, fillJobs, jobText, jobReward, jobZone, jobsOpen, claimJob, swapJob, swapCost, RUN, LORE, stars, starsOf, nextStep, STAR_RARITY } from '../core/jobs.js';
 import { sprite, lookOf } from '../render/sprites.js';
 import { CALLINGS, CALL_LEVELS, callingPoints, callingCost, chooseCalling, takePerk, leaveCalling } from '../core/callings.js';
-import { WICK, ODILE } from '../core/story.js';
+import { WICK, ODILE, END } from '../core/story.js';
 import { zoneDef } from '../core/zone.js';
 import { itemIcon, SLOT_ICON, skillIcon, UI as IC } from './icons.js';
 import { store, save, saveStash, saveSettings, cloud } from '../save.js';
@@ -127,6 +127,7 @@ export class GameUI {
     const doll = SLOTS.map(s => `<div class="slot s-${s}">${g[s] ? `<button class="cell r${g[s].rar}${this.lookAt === s ? ' on' : ''}" data-do="lookat" data-s="${s}" aria-label="${esc(itemName(g[s]))}">${itemIcon(baseOf(g[s]))}</button>` : `<span class="cell empty">${SLOT_ICON[s === 'weapon' ? 'cleaver' : s.replace(/\d/, '')]}</span>`}</div>`).join(''), it = g[this.lookAt], d = it && describe(it);
     return [`${p.name}'s gear`, `<p>Level ${p.lvl} ${CLASSES[p.cls].name}, ${Math.round(p.kill).toLocaleString('en')} kills</p><section class="doll">${doll}</section>${it ? `<aside class="card r${it.rar}"><h3>${esc(itemName(it))}</h3><p class="sub">${RARITIES[it.rar]} ${esc(baseName(it)).toLowerCase()}, item level ${it.lvl}</p><ul>${this.lines(it)}</ul>${d.flavour ? `<p class="flav">${esc(d.flavour)}</p>` : ''}</aside>` : '<p class="dim">Tap an item to read it.</p>'}`];
   }
+  v_end() { const ch = this.ch, h = Math.floor(ch.played / 3600), m = Math.floor(ch.played / 60) % 60; return ['High tide', `<div class="talk ending">${END.map(t => `<p>${esc(t)}</p>`).join('')}<h3>${esc(ch.name)}, level ${ch.lvl} ${esc(CLASSES[ch.cls].name)}</h3><p class="dim">${h ? `${h} hour${h > 1 ? 's' : ''} and ` : ''}${m} minute${m === 1 ? '' : 's'}, ${ch.kills.toLocaleString('en')} kills, ${ch.deaths} death${ch.deaths === 1 ? '' : 's'}, ${ch.found.length} of ${UNIQUES.length} uniques found.</p><p>The Soundings go down as far as you dare, and there is something asleep in the Long Dark.</p><button class="btn main" data-do="close">Stay a while</button></div>`]; }
   v_talk() { const ch = this.ch, q = nextQuest(ch); return ['Wick, lamp keeper', `<div class="talk">${WICK[Math.min(WICK.length - 1, ch.quests.length)].map(t => `<p>${esc(t)}</p>`).join('')}${q ? `<h3>${esc(q.title)}</h3><p>${esc(q.text)}</p><p class="dim">Reward: ${q.points} passive point${q.points > 1 ? 's' : ''}${q.rune ? ` and the rune ${RUNES[q.rune].name}` : ''}</p>` : ''}<button class="btn main" data-do="close">Leave</button></div>`]; }
   // ---------- menu ----------
   v_menu() {
