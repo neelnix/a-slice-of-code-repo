@@ -49,3 +49,10 @@ Work through this from the top. Tick items when they are done, tested and pushed
 - [x] One-life characters: better finds, death is final, and the fallen are listed on the title screen.
 - [x] Gamepad support, including the menus and the passive tree (npm run test:pad drives a simulated one).
 - [x] Lantern Quay stands on dry seabed until the Moon is beaten. Then the sea is back, with people, boats and fishing (16 fish, 8 letters in bottles).
+
+## The long game
+- [x] Looked at all of Act 3 at phone size: it fits.
+- [x] Music: a tune for each of the 13 sets plus the harbour's own tune in major once the sea is back; drums come in when monsters do. Levels measured, not heard.
+- [ ] A hired hand for people playing alone: someone from town who fights beside you, levels with you and can be sent home.
+- [ ] The Long Watch: defend the lighthouse against waves, alone or together, with a choice of help between waves.
+- [ ] Save codes: copy a character out and bring it back on another phone, in case cloud saving is not there.
