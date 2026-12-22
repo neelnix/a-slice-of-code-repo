@@ -1,6 +1,7 @@
 import { CLASSES, SKILLS, RUNES, RUNE_SLOT_LEVELS, ELEMENTS, weaponDmg } from './data.js';
 import { itemStats, weaponInfo } from './items.js';
 import { TREE } from './passives.js';
+import { callingStats } from './callings.js';
 import { clamp } from './rng.js';
 
 // Adds up gear, passives and buffs into one flat table of totals.
@@ -10,6 +11,7 @@ export function computeStats(ch, buffs = []) {
   add(c.innate);
   for (const slot in ch.gear) if (ch.gear[slot]) add(itemStats(ch.gear[slot]));
   for (const id of ch.tree) add(TREE[id].stats);
+  for (const p of callingStats(ch)) add(p);
   for (const b of buffs) add(b.stats);
   const g = k => s[k] || 0;
   s.str = c.str + g('str') + g('all'); s.dex = c.dex + g('dex') + g('all'); s.int = c.int + g('int') + g('all');
@@ -63,6 +65,7 @@ export function skillNumbers(sid, ch, s) {
   }
   let inc = g('dmgInc') + (tag('melee') ? g('meleeInc') + s.str * .3 : 0) + (tag('proj') ? g('projInc') : 0) + (tag('spell') ? g('spellInc') + s.int * .3 : 0) + (tag('area') ? g('areaInc') : 0) + (tag('attack') && !tag('melee') ? s.dex * .3 : 0);
   if (g('wardToDmg')) inc += s.maxWard / g('wardToDmg');
+  if (g('lifeToDmg')) inc += s.maxLife / g('lifeToDmg');
   const el = { phys: g('physInc'), fire: g('fireInc') + g('eleInc'), cold: g('coldInc') + g('eleInc'), storm: g('stormInc') + g('eleInc') };
   let total = 0;
   for (const e of ELEMENTS) { dmg[e] *= (1 + (inc + el[e]) / 100) * more; total += dmg[e]; }

@@ -1,0 +1,23 @@
+// Callings: from level 14 a character leans one way or the other. Four points in the end, five gifts to choose from.
+export const CALL_LEVELS = [14, 19, 24, 29];
+export const CALLINGS = {
+  anchorite: { cls: 'breaker', name: 'Anchorite', icon: 'drag', blurb: 'Pick a spot. Let them come. Let them regret it.', perks: [
+    ['Rooted', { rooted: 32 }], ['Barnacle hide', { thornsLife: 11, armourInc: 25 }], ['Not yet', { undying: 1, lifeRegen: 8 }], ['Dead reckoning', { lifeToDmg: 13, lifeInc: 8 }], ['Lee of the rock', { dr: 7, resAll: 14 }]] },
+  reaver: { cls: 'breaker', name: 'Reaver', icon: 'whirl', blurb: 'Every fall makes the next one quicker.', perks: [
+    ['Red tide', { rage: 3, lifeKill: 14 }], ['Clean cut', { finish: 14 }], ['Big game', { bossDmg: 26 }], ['Wide water', { areaSize: 20, areaInc: 25 }], ['Bleeding out', { lowDmg: 35, leech: 3 }]] },
+  powder: { cls: 'harpooner', name: 'Powder monkey', icon: 'keg', blurb: 'There is no problem a keg cannot make louder.', perks: [
+    ['Chain reaction', { powder: 13 }], ['Short fuse', { dashKeg: 1, cdr: 12 }], ['Everything burns', { asFire: 18, ailment: 45 }], ['Loud arguments', { critBlast: 30, crit: 25 }], ['Stoked', { scorched: 28 }]] },
+  stalker: { cls: 'harpooner', name: 'Gale stalker', icon: 'slip', blurb: 'They hear the harpoon after it has left.', perks: [
+    ['First blood', { firstBlood: 65 }], ['Riposte', { riposte: 1, evasionInc: 45 }], ['Long view', { farDmg: 26 }], ['Second barb', { proj: 1, pierce: 1 }], ['Nothing but wind', { move: 9, crit: 45, critMult: 15 }]] },
+  captain: { cls: 'tidecaller', name: 'Drowned captain', icon: 'drowned', blurb: 'The crew never signed off. Neither did you.', perks: [
+    ['Full crew', { minions: 3 }], ['Press gang', { raise: 22 }], ['Hard masters', { minionMore: 60 }], ['Human shield', { sacrifice: 30 }], ['Going down together', { minionBurst: 260 }]] },
+  stormpriest: { cls: 'tidecaller', name: 'Storm priest', icon: 'arc', blurb: 'The sky still answers, if you shout.', perks: [
+    ['Said twice', { repeat: 22 }], ['Brittle', { frostbite: 26, ailment: 20 }], ['Offering', { wardKill: 9, ward: 30 }], ['Forked tongue', { chain: 2, stormInc: 45 }], ['Pearl and thunder', { wardToDmg: 9, wardInc: 25 }]] },
+};
+export const callingPoints = ch => CALL_LEVELS.filter(l => ch.lvl >= l).length - (ch.calling?.perks.length || 0);
+export const callingCost = ch => ch.lvl * 40;
+export const callingStats = ch => { const c = CALLINGS[ch.calling?.id]; return c && c.cls === ch.cls ? ch.calling.perks.map(i => c.perks[i]?.[1] || {}) : []; };
+export function chooseCalling(ch, id) { if (ch.calling || ch.lvl < CALL_LEVELS[0] || CALLINGS[id]?.cls !== ch.cls) return false; ch.calling = { id, perks: [] }; return true; }
+export function takePerk(ch, i) { const c = CALLINGS[ch.calling?.id]; if (!c?.perks[i] || callingPoints(ch) < 1 || ch.calling.perks.includes(i)) return false; ch.calling.perks.push(i); return true; }
+export function leaveCalling(ch) { if (!ch.calling || ch.salt < callingCost(ch)) return false; ch.salt -= callingCost(ch); ch.calling = null; return true; }
+export function safeCalling(raw, cls, lvl) { const c = CALLINGS[raw?.id]; if (!c || c.cls !== cls || lvl < CALL_LEVELS[0]) return null; return { id: raw.id, perks: [...new Set(Array.isArray(raw.perks) ? raw.perks : [])].filter(i => c.perks[i]).slice(0, CALL_LEVELS.filter(l => lvl >= l).length) }; }

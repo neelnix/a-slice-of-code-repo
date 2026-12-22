@@ -19,18 +19,23 @@ export const STATS = {
   resFire: '+#% fire resistance', resCold: '+#% cold resistance', resStorm: '+#% storm resistance', resAll: '+#% to all resistances',
   move: '#% increased movement speed', leech: '#% of damage leeched as life', lifeKill: '+# life gained on kill', manaKill: '+# mana gained on kill',
   rarity: '#% increased rarity of items found', xpInc: '#% increased experience gained', cdr: '#% faster cooldown recovery',
-  proj: '+# projectiles', pierce: 'Projectiles pierce # more targets', chain: 'Storm arcs chain # more times',
+  proj: '+# projectiles', pierce: 'Projectiles pierce # more', chain: 'Storm arcs chain # more times',
   flask: '#% increased flask recovery', dr: '#% less damage taken', ailment: '#% increased chance to inflict ailments',
   moreDmg: '#% more damage', lessLife: '#% less maximum life', manaCost: '#% increased mana cost',
   lowDmg: '#% more damage while below half life', wardToDmg: 'Gain 1% increased damage per # ward', thorns: 'Reflects # damage when hit',
   bloodMagic: 'Skills cost life instead of mana', noCrit: 'You cannot deal critical strikes', noEvade: 'You cannot evade',
   burst: 'Enemies you kill burst for #% of their life as cold damage', dashKeg: 'Travel skills leave a lit powder keg behind', minions: '+# drowned sailors when you call them',
   returning: 'Projectiles that run out of range fly back to you', fifth: 'Every fifth skill you use sends out a shockwave',
+  asFire: 'Gain #% of damage as extra fire', rooted: '#% less damage taken while standing still', thornsLife: 'Enemies that hit you take #% of your maximum life as damage', undying: 'Once a minute, a killing blow leaves you at a third of your life instead',
+  lifeToDmg: 'Gain 1% increased damage per # maximum life', rage: 'Each kill makes you #% faster for 5 seconds, up to 10 times', finish: 'Your hits finish off enemies below #% life, except bosses', bossDmg: '#% more damage to rare enemies and bosses',
+  powder: 'Enemies you kill explode for #% of their life as fire damage', critBlast: 'Critical strikes have a #% chance to set off a blast', scorched: '#% more damage to burning enemies', firstBlood: '#% more damage to enemies above nine tenths of their life',
+  riposte: 'After you evade a hit, your next hit is a critical strike', farDmg: '#% more damage to enemies far from you', raise: '#% chance to raise a drowned sailor from an enemy you kill', minionMore: 'Drowned sailors deal #% more damage',
+  sacrifice: 'Your sailors take #% of the damage meant for you', minionBurst: 'Sailors burst for #% of their damage when their time is up', repeat: 'Spells have a #% chance to repeat', frostbite: '#% more damage to chilled enemies', wardKill: 'Kills restore #% of your ward',
 };
 
 // ---------- classes ----------
 export const CLASSES = {
-  breaker: { name: 'Breaker', blurb: 'Hits hard up close and shrugs off the reply.', str: 26, dex: 14, int: 10, start: 0, innate: { dr: 17, lifeRegen: 3, lifeInc: 6 }, trait: 'Takes 17% less damage', weapon: 'cleaver', skills: ['swing', 'slam', 'leap'], look: { coat: '#8f2f33', trim: '#d9c7a1', skin: '#d6a07c' } },
+  breaker: { name: 'Breaker', blurb: 'Hits hard up close and shrugs off the reply.', str: 26, dex: 14, int: 10, start: 0, innate: { dr: 25, lifeRegen: 5, lifeInc: 14, leech: 1.2, armourInc: 25 }, trait: 'Takes 25% less damage', weapon: 'cleaver', skills: ['swing', 'slam', 'leap'], look: { coat: '#8f2f33', trim: '#d9c7a1', skin: '#d6a07c' } },
   harpooner: { name: 'Harpooner', blurb: 'Fast on the salt, deadly at range.', str: 14, dex: 26, int: 10, start: 1, innate: { move: 6, crit: 20 }, trait: 'Moves faster, crits more often', weapon: 'launcher', skills: ['harpoon', 'broadside', 'slip'], look: { coat: '#2f6b63', trim: '#e3d5a8', skin: '#a56d4a' } },
   tidecaller: { name: 'Tidecaller', blurb: 'Pulls cold water and storm out of dry air.', str: 10, dex: 14, int: 26, start: 2, innate: { ward: 15, manaRegen: 30 }, trait: 'Starts with a ward and quick mana', weapon: 'staff', skills: ['brine', 'arc', 'blink'], look: { coat: '#3d4f8f', trim: '#cfe6ea', skin: '#e2b696' } },
 };

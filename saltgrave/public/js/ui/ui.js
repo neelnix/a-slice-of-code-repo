@@ -3,6 +3,7 @@ import { itemName, baseName, describe, baseOf, slotOf, itemReq, sellValue, craft
 import { equip, unequip, sell, setSkill, socket, passivePoints, takeNode, refundNode, refundCost, startOf, nextQuest, BAG, STASH } from '../core/character.js';
 import { TREE, pathTo, canRefund } from '../core/passives.js';
 import { computeStats, runeFits, runeSlots, skillNumbers, usable } from '../core/stats.js';
+import { CALLINGS, CALL_LEVELS, callingPoints, callingCost, chooseCalling, takePerk, leaveCalling } from '../core/callings.js';
 import { WICK, ODILE } from '../core/story.js';
 import { zoneDef } from '../core/zone.js';
 import { itemIcon, SLOT_ICON, skillIcon, UI as IC } from './icons.js';
@@ -68,7 +69,14 @@ export class GameUI {
   // ---------- passive tree ----------
   v_tree() { const ch = this.ch, p = passivePoints(ch), n = this.node !== undefined ? TREE[this.node] : null; let info = '<p class="dim">Drag to look around, pinch or scroll to zoom. Tap a node to see it. Taking a far node takes the whole path.</p>';
     if (n) { const own = ch.tree.includes(n.id), path = pathTo(ch.tree, startOf(ch), n.id), ref = own && canRefund(ch.tree, startOf(ch), n.id); info = `<h3 class="k-${n.kind}">${esc(n.name)}</h3><ul>${Object.entries(n.stats).map(([k, v]) => `<li class="mod">${esc(statText(k, v))}</li>`).join('')}</ul>${n.text ? `<p class="flav">${esc(n.text)}</p>` : ''}${n.kind === 'start' ? '' : own ? `<button class="btn" data-do="refund" ${ref && ch.salt >= refundCost(ch) ? '' : 'disabled'}>${ref ? `Refund for ${refundCost(ch)} salt` : 'Other nodes depend on this'}</button>` : `<button class="btn main" data-do="take" ${path && path.length <= p ? '' : 'disabled'}>Take ${path.length > 1 ? `path, ${path.length} points` : 'for 1 point'}</button>`}`; }
-    return [`Passive tree, ${p} point${p === 1 ? '' : 's'} to spend`, `<div class="treewrap"><canvas id="treecv"></canvas><aside class="nodeinfo">${info}</aside></div>`]; }
+    return [`Passive tree, ${p} point${p === 1 ? '' : 's'} to spend`, `<div class="treewrap"><canvas id="treecv"></canvas><button class="btn callbtn${callingPoints(ch) > 0 ? ' main' : ''}" data-do="calling">${ch.calling ? esc(CALLINGS[ch.calling.id].name) : ch.lvl >= CALL_LEVELS[0] ? 'Choose a calling' : `Calling at level ${CALL_LEVELS[0]}`}</button><aside class="nodeinfo">${info}</aside></div>`]; }
+  // ---------- callings ----------
+  v_calling() {
+    const ch = this.ch, mine = ch.calling, pts = callingPoints(ch), next = CALL_LEVELS.find(l => l > ch.lvl), line = o => Object.entries(o).map(([k, v]) => `<li class="mod">${esc(statText(k, v))}</li>`).join('');
+    const block = (id, c) => `<section class="calling"><h3><i class="ci">${skillIcon(c.icon)}</i>${esc(c.name)}</h3><p class="flav">${esc(c.blurb)}</p><div class="perks">${c.perks.map(([n, st], i) => { const on = mine?.perks.includes(i); return `<button class="perk${on ? ' set' : ''}" data-do="perk" data-i="${i}" ${mine && !on && pts > 0 ? '' : 'disabled'}><b>${esc(n)}</b><ul>${line(st)}</ul></button>`; }).join('')}</div>${mine ? '' : `<button class="btn main" data-do="call" data-id="${id}" ${ch.lvl >= CALL_LEVELS[0] ? '' : 'disabled'}>${ch.lvl >= CALL_LEVELS[0] ? `Become a ${esc(c.name.toLowerCase())}` : `Opens at level ${CALL_LEVELS[0]}`}</button>`}</section>`;
+    const list = Object.entries(CALLINGS).filter(([id, c]) => mine ? id === mine.id : c.cls === ch.cls), cost = callingCost(ch);
+    return [mine ? `Calling, ${pts} point${pts === 1 ? '' : 's'} to spend` : 'Choose a calling', `<div class="callwrap"><p>${mine ? next ? `Your next point comes at level ${next}.` : 'You have every point there is.' : `One of two paths for a ${esc(CLASSES[ch.cls].name.toLowerCase())}. You get a point at levels ${CALL_LEVELS.slice(0, -1).join(', ')} and ${CALL_LEVELS.at(-1)}, enough for four of its five gifts.`}</p>${list.map(([id, c]) => block(id, c)).join('')}<div class="row"><button class="btn" data-do="totree">Back to the tree</button>${mine ? `<button class="btn" data-do="uncall" ${ch.salt >= cost ? '' : 'disabled'}>Leave this calling for ${fmt(cost)} salt</button>` : ''}</div></div>`];
+  }
   after_tree() {
     const cv = $('#treecv'), ch = this.ch, s = TREE[startOf(ch)]; const v = this.tv ||= { x: s.x * 1.7, y: s.y * 1.7, z: .85 }, c = cv.getContext('2d'), W = cv.clientWidth, H = cv.clientHeight, d = Math.min(2, devicePixelRatio || 1); cv.width = W * d; cv.height = H * d; const own = new Set([startOf(ch), ...ch.tree]), COL = ['#e5705a', '#6fcf9a', '#7fb2ff'];
     const path = new Set(this.node !== undefined && !own.has(this.node) ? pathTo(ch.tree, startOf(ch), this.node) || [] : []);
@@ -117,6 +125,7 @@ export class GameUI {
   input(e) { const t = e.target, s = store.set; if (t.id === 'o-sound') { s.sound = t.checked; setVolume(s.sound, s.vol); saveSettings(); } else if (t.id === 'o-vol') { s.vol = +t.value; setVolume(s.sound, s.vol); saveSettings(); } else if (t.id === 'o-filter') this.ch.filter = +t.value; }
   async act(k, d) {
     const ch = this.ch, w = this.w, g = this.g, it = this.find();
+    if (k === 'calling') return this.show('calling'); if (k === 'totree') return this.show('tree'); if (k === 'call') { if (chooseCalling(ch, d.id)) sfx('level'); return this.changed(); } if (k === 'perk') { if (takePerk(ch, +d.i)) sfx('level'); return this.changed(); } if (k === 'uncall') { leaveCalling(ch); return this.changed(); }
     if (k === 'sort') { const o = SLOTS.map(x => x.replace(/\d/, '')); ch.bag.sort((a, b) => b.rar - a.rar || o.indexOf(slotOf(a)) - o.indexOf(slotOf(b)) || b.lvl - a.lvl); return this.render(); }
     if (k === 'close') return this.close(); if (k === 'pick') { this.pick = this.pick?.id === d.id ? null : { id: d.id, where: d.where }; return this.render(); } if (k === 'unpick') { this.pick = null; return this.render(); }
     if (k === 'equip' || k === 'equip2') { const r = equip(ch, it.id, k === 'equip2' ? 'ring2' : null); if (r === 'ok') { sfx('equip'); this.pick = null; } return this.changed(); } if (k === 'unequip') { const s = SLOTS.find(s => ch.gear[s]?.id === it.id); unequip(ch, s); this.pick = null; return this.changed(); }

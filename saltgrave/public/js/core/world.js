@@ -113,6 +113,7 @@ export class World {
   fire(act) {
     const m = this.me, n = this.num(act.sid); act.done = true; if (this.st.fifth && !n.sk.tags.includes('travel') && (this.nth = (this.nth || 0) + 1) % 5 === 0) this.after(.12, () => { this.fx.push({ t: 'ring', x: m.x, y: m.y, r: 3.4, el: 'cold', heavy: true }, { t: 'sfx', k: 'nova' }); if (n.total) for (const o of this.near(m.x, m.y, 3.4)) this.hit(o, n, { knock: .6, fx: m.x, fy: m.y }); }); const seed = Math.random() * 1e6 | 0;
     const go = () => { this.exec(this.me, act.sid, act.ax, act.ay, n, true, seed); this.send(['c', act.sid, R(m.x), R(m.y), R(act.ax), R(act.ay), n.n, R(n.area), ELEMENTS.indexOf(n.el), n.chains, seed, n.pierce]); };
+    if (this.st.repeat && n.sk.tags.includes('spell') && !n.sk.tags.includes('minion') && Math.random() * 100 < this.st.repeat) this.after(.2, () => { if (!this.me.dead) go(); });
     go(); if (n.echo) this.after(Math.min(.28, n.time * .6), () => { if (!this.me.dead) go(); });
   }
   // One skill going off. own = my hits count; otherwise this is a replay of someone else's cast.
@@ -138,7 +139,7 @@ export class World {
         }
         if (pts.length < 2) pts.push([x + Math.cos(a) * 3.5, y + Math.sin(a) * 3.5]); this.fx.push({ t: 'bolt', pts, el }); break; }
       case 'nova': this.fx.push({ t: 'ring', x, y, r, el, slow: true }); if (own) for (const m of this.near(x, y, r)) this.after(dist(m.x, m.y, x, y) / r * .3, () => { if (!m.dead) this.hit(m, n, { fx: x, fy: y }); }); break;
-      case 'summon': this.fx.push({ t: 'ring', x: ax, y: ay, r: 1.8, el }); const count = sk.count + (this.st.minions || 0); if (own) for (let i = 0; i < count; i++) { const q = z.nearestFree(ax + Math.cos(i * 2.1 + a) * .9, ay + Math.sin(i * 2.1 + a) * .9); if (this.minions.length >= count) this.minions.shift(); this.minions.push({ id: `${this.id}m${this.minionN = (this.minionN || 0) + 1}`, x: q.x, y: q.y, t: sk.dur, n, cd: .3 + i * .2, walk: 0, moving: false, left: false, swing: 0, stuck: 0 }); } break;
+      case 'summon': this.fx.push({ t: 'ring', x: ax, y: ay, r: 1.8, el }); const count = sk.count + (this.st.minions || 0); if (own) for (let i = 0; i < count; i++) { const q = z.nearestFree(ax + Math.cos(i * 2.1 + a) * .9, ay + Math.sin(i * 2.1 + a) * .9); this.sailor(q, n, count, i); } break;
       case 'drag': { const len = sk.range * n.area, w = sk.width * n.area; this.fx.push({ t: 'streak', x, y, a, len, w: w * .5, el }); if (own) for (const m of this.near(x, y, len)) { const dx = m.x - x, dy = m.y - y, f = dx * Math.cos(a) + dy * Math.sin(a), s = Math.abs(-dx * Math.sin(a) + dy * Math.cos(a)); if (f > 0 && s < w / 2 + m.r && z.sight(x, y, m.x, m.y)) this.hit(m, n, { pull: 6, fx: x, fy: y }); } break; }
       case 'trap': { const mine = this.traps.filter(q => q.src === src); if (mine.length >= sk.max) this.traps.splice(this.traps.indexOf(mine[0]), 1); this.traps.push({ x: ax, y: ay, r, t: 0, dur: sk.dur, n, own, el, src }); break; }
       case 'buff': this.fx.push({ t: 'ring', x, y, r: 3, el: 'heal' }); if (own || dist(x, y, this.me.x, this.me.y) < sk.r) this.buff(sk.buff); break;
@@ -152,15 +153,21 @@ export class World {
     const dur = sk.exec === 'blink' ? .06 : dist(src.x, src.y, tx, ty) / (sk.exec === 'leap' ? 13 : 17) + .03;
     src.dash = { t: 0, dur, sx: src.x, sy: src.y, tx, ty, leap: sk.exec === 'leap', hide: sk.exec === 'blink', done }; if (own) this.me.safe = Math.max(this.me.safe, dur + .05);
   }
-  buff(b) { const m = this.me; m.buffs = m.buffs.filter(q => q.id !== b.id); m.buffs.push({ id: b.id, stats: b.stats, t: b.dur, dur: b.dur }); this.refresh(); if (b.ward) m.ward = Math.min(this.st.maxWard, m.ward + this.st.maxWard * b.ward); }
+  buff(b) { const m = this.me; m.buffs = m.buffs.filter(q => q.id !== b.id); m.buffs.push({ id: b.id, stats: b.stats, t: b.dur, dur: b.dur, n: b.n }); this.refresh(); if (b.ward) m.ward = Math.min(this.st.maxWard, m.ward + this.st.maxWard * b.ward); }
+  sailor(q, n, max, i = 0) { if (this.minions.length >= max) this.minions.shift(); this.minions.push({ id: `${this.id}m${this.minionN = (this.minionN || 0) + 1}`, x: q.x, y: q.y, t: SKILLS.drowned.dur, n, cd: .3 + i * .2, walk: 0, moving: false, left: false, swing: 0, stuck: 0 }); }
+  // A plain blast that belongs to no skill, so it cannot crit or set off more of itself.
+  blast(x, y, r, v, el, skip) { this.fx.push({ t: 'boom', x, y, r, el }); for (const o of this.near(x, y, r)) if (o !== skip) this.hit(o, { dmg: { phys: 0, fire: 0, cold: 0, storm: 0, [el]: v }, total: v, crit: 0, critMult: 1, el, ailment: 0, bare: true }); }
   near(x, y, r) { const out = []; for (const m of this.mobs.values()) if (!m.dead && Math.abs(m.x - x) < r + m.r && dist(m.x, m.y, x, y) < r + m.r) out.push(m); return out; }
   hit(m, n, { mult = 1, knock = 0, pull = 0, fx, fy, chill } = {}) {
     if (m.dead || !n.total) return; const res = m.def.res || {}; let v = 0;
     for (const e of ELEMENTS) v += n.dmg[e] * (1 - (res[e] || 0));
-    const crit = Math.random() * 100 < n.crit; if (crit) v *= n.critMult;
+    const st = this.st, crit = !n.bare && (Math.random() * 100 < n.crit || this.sure && !st.noCrit); if (crit) { v *= n.critMult; this.sure = false; }
+    if (!n.bare) { let k = 1; if (st.bossDmg && (m.def.boss || m.rar === 2)) k *= 1 + st.bossDmg / 100; if (st.firstBlood && m.hp > .9) k *= 1 + st.firstBlood / 100; if (st.farDmg && dist(m.x, m.y, this.me.x, this.me.y) > 5.5) k *= 1 + st.farDmg / 100; if (st.frostbite && m.chill > 0) k *= 1 + st.frostbite / 100; if (st.scorched && m.ign > 0) k *= 1 + st.scorched / 100; v *= k; }
     if (m.shock > 0) v *= 1.2; if (n.cull && m.hp < .34) v *= 1 + n.cull / 100;
     if (this.st.lowDmg && this.me.life < this.st.maxLife / 2) v *= 1 + this.st.lowDmg / 100;
-    v *= mult * (.88 + Math.random() * .24); let f = crit ? 1 : 0; const p = k => Math.random() < (crit ? .5 : .14) * n.ailment * Math.min(1, n.dmg[k] / n.total * 2);
+    v *= mult * (.88 + Math.random() * .24); if (st.finish && !m.def.boss && m.hp - v / this.mobMax(m) < st.finish / 100) v = Math.max(v, m.hp * this.mobMax(m) * 1.01);
+    if (crit && st.critBlast && Math.random() * 100 < st.critBlast) { const x = m.x, y = m.y, d = v * .6; this.after(.06, () => this.blast(x, y, 1.9, d, 'fire', m)); }
+    let f = crit ? 1 : 0; const p = k => Math.random() < (crit ? .5 : .14) * n.ailment * Math.min(1, n.dmg[k] / n.total * 2);
     if (chill || p('cold')) f |= 2; if (p('fire')) f |= 4; if (p('storm')) f |= 8;
     if (this.me.life > 0 && n.leech) this.me.life = Math.min(this.st.maxLife, this.me.life + Math.min(v * n.leech / 100, this.st.maxLife * .04));
     m.flash = .12; this.fx.push({ t: 'num', x: m.x, y: m.y, v: Math.round(v), crit, el: n.el, id: m.id });
@@ -183,7 +190,8 @@ export class World {
     const ch = this.ch, st = this.st, self = this.me;
     if (m.def.boss && !m.add) { this.bossDead = true; for (const o of this.mobs.values()) if (o.add && !o.dead && this.owner) this.kill(o, by); }
     if (by === null && m.def.ai === 'bomber') return;
-    if (!self.dead) { if (by === this.id) { ch.kills++; if (st.burst) { const v = this.mobMax(m) * st.burst / 100, x = m.x, y = m.y; this.after(.07, () => { this.fx.push({ t: 'boom', x, y, r: 2.2, el: 'cold' }); for (const o of this.near(x, y, 2.2)) this.hit(o, { dmg: { phys: 0, fire: 0, cold: v, storm: 0 }, total: v, crit: 0, critMult: 1, el: 'cold', ailment: 0 }); }); } self.life = Math.min(st.maxLife, self.life + (st.lifeKill || 0)); self.mana = Math.min(st.maxMana, self.mana + (st.manaKill || 0)); } self.flask[0] = Math.min(3, self.flask[0] + [.09, .2, .7, 3][m.rar]); self.flask[1] = Math.min(3, self.flask[1] + [.09, .2, .7, 3][m.rar]); }
+    if (!self.dead) { if (by === this.id) { ch.kills++; { const x = m.x, y = m.y, max = this.mobMax(m); if (st.burst) this.after(.07, () => this.blast(x, y, 2.2, max * st.burst / 100, 'cold')); if (st.powder) this.after(.1, () => this.blast(x, y, 2.2, max * st.powder / 100, 'fire')); if (st.raise && Math.random() * 100 < st.raise) this.after(.3, () => { this.sailor({ x, y }, this.num('drowned'), SKILLS.drowned.count + 2 + (st.minions || 0)); this.fx.push({ t: 'ring', x, y, r: 1.2, el: 'cold' }); }); }
+      if (st.rage) { const n = Math.min(10, (self.buffs.find(b => b.id === 'rage')?.n || 0) + 1); this.buff({ id: 'rage', n, dur: 5, stats: { speed: st.rage * n, move: st.rage * n * .7 } }); } if (st.wardKill) self.ward = Math.min(this.st.maxWard, self.ward + this.st.maxWard * st.wardKill / 100); self.life = Math.min(st.maxLife, self.life + (st.lifeKill || 0)); self.mana = Math.min(st.maxMana, self.mana + (st.manaKill || 0)); } self.flask[0] = Math.min(3, self.flask[0] + [.09, .2, .7, 3][m.rar]); self.flask[1] = Math.min(3, self.flask[1] + [.09, .2, .7, 3][m.rar]); }
     if (m.add) return;
     if (ch.tips && !ch.tips.gift && ch.kills >= 5) { ch.tips.gift = 1; this.drop([{ k: 'item', item: makeItem({ lvl: 2, rar: 1, base: CLASSES[ch.cls].weapon }) }], m.x, m.y); } // a sure first upgrade
     this.xp(mobXp(m.lvl) * [1, 1.8, 5, 24][m.rar], m.lvl); if (m.def.treasure) for (const rank of [2, 2, 2]) this.drop(rollLoot({ lvl: m.lvl, rank, rarity: st.rarity, bonus: 80 }), m.x, m.y);
@@ -207,11 +215,12 @@ export class World {
   drink(i) { const m = this.me; if (m.dead || m.flask[i] < 1) return; m.flask[i]--; const v = (i ? this.st.maxMana : this.st.maxLife) * .5 * (1 + (this.st.flask || 0) / 100); if (i) m.healM = v; else m.heal = v; this.fx.push({ t: 'sfx', k: 'drink' }); }
   hurt(amount, el, mlvl, canEvade) {
     const m = this.me, s = this.st; if (m.dead || m.safe > 0) return;
-    if (canEvade && Math.random() < evadeChance(s, mlvl)) { this.fx.push({ t: 'num', x: m.x, y: m.y, v: 'Evaded', me: true }); return; }
-    let v = mitigate(amount * (.9 + Math.random() * .2), el, s); m.wardT = 3; m.hurt = .25;
+    if (canEvade && Math.random() < evadeChance(s, mlvl)) { this.fx.push({ t: 'num', x: m.x, y: m.y, v: 'Evaded', me: true }); if (s.riposte) this.sure = true; return; }
+    let v = mitigate(amount * (.9 + Math.random() * .2), el, s); if (s.rooted && m.still > .35) v *= 1 - s.rooted / 100; if (s.sacrifice && this.minions.length) { const o = this.minions[Math.random() * this.minions.length | 0]; o.t -= v * s.sacrifice / 100 / s.maxLife * 40; v *= 1 - s.sacrifice / 100; } m.wardT = 3; m.hurt = .25;
     const w = Math.min(m.ward, v); m.ward -= w; m.life -= v - w; this.fx.push({ t: 'num', x: m.x, y: m.y, v: Math.round(v), me: true, el }, { t: 'sfx', k: 'hurt' });
     if (v > s.maxLife * .2) this.fx.push({ t: 'shake', v: Math.min(1, v / s.maxLife) });
-    if (s.thorns) for (const o of this.near(m.x, m.y, 1.6).slice(0, 3)) this.hit(o, { dmg: { phys: s.thorns * (1 + this.ch.lvl * .05), fire: 0, cold: 0, storm: 0 }, total: s.thorns, crit: 0, critMult: 1, el: 'phys', ailment: 0 });
+    const thorn = (s.thorns || 0) * (1 + this.ch.lvl * .05) + s.maxLife * (s.thornsLife || 0) / 100; if (thorn) for (const o of this.near(m.x, m.y, 1.6).slice(0, 3)) this.hit(o, { dmg: { phys: thorn, fire: 0, cold: 0, storm: 0 }, total: thorn, crit: 0, critMult: 1, el: 'phys', ailment: 0, bare: true });
+    if (m.life <= 0 && s.undying && this.time >= (this.undyT || 0)) { this.undyT = this.time + 60; m.life = s.maxLife * .34; m.safe = 1.2; this.say('Not yet'); this.fx.push({ t: 'ring', x: m.x, y: m.y, r: 3, el: 'cold', heavy: true }, { t: 'sfx', k: 'nova' }); }
     if (m.life <= 0) this.die();
   }
   die() { const m = this.me, ch = this.ch; m.life = 0; m.dead = true; m.act = m.dash = null; m.buffs = []; this.minions = []; ch.deaths++; if (ch.lvl > 9) { ch.lost = Math.round(ch.xp * .08); ch.xp -= ch.lost; } this.refresh(); this.fx.push({ t: 'dead' }, { t: 'save' }); }
@@ -270,7 +279,7 @@ export class World {
       if (!m.dash) { let l = Math.hypot(m.mx, m.my); if (l > .12) { l = Math.max(1, l); const v = s.moveT * (m.act && !m.act.free ? .45 : 1) * dt; z.move(m, m.mx / l * v, m.my / l * v); m.moving = true; m.walk += v; if (!m.act || m.act.free) m.face = Math.atan2(m.my, m.mx); } }
       for (const g of this.ground) if (!g.taken && g.t > .45 && dist(g.x, g.y, m.x, m.y) < (g.k === 'item' ? 1 : 2.1)) this.pickup(g);
     }
-    this.dash(m, dt);
+    m.still = m.moving || m.dash ? 0 : (m.still || 0) + dt; this.dash(m, dt);
     for (const g of this.ground) g.t += dt; if (this.ground.some(g => g.taken || g.t > 240)) this.ground = this.ground.filter(g => !g.taken && g.t <= 240);
     for (const p of this.peers.values()) { if (p.zone !== z.id) continue; if (p.dash) this.dash(p, dt); else { const ox = p.x, oy = p.y, k = Math.min(1, dt * 11); if (dist(p.x, p.y, p.tx, p.ty) > 5) { p.x = p.tx; p.y = p.ty; } else { p.x += (p.tx - p.x) * k; p.y += (p.ty - p.y) * k; } const v = dist(ox, oy, p.x, p.y); p.moving = v > dt * .5; p.walk += v; } if (p.act) { p.act.t -= dt; if (p.act.t <= 0) p.act = null; } }
     if (this.owner && !z.def.town) { this.brain.step(dt); const e = this.event; if (e && this.time - e.t > 1.2 && ![...this.mobs.values()].some(m => m.add && !m.dead)) { if (e.wave < 3) { this.send(['cu', e.id, e.wave + 1]); this.curse(e.id, e.wave + 1); } else { this.send(['cd', e.id]); this.lifted(e.id); } } }
@@ -285,10 +294,10 @@ export class World {
       o.t -= dt; o.cd -= dt; o.swing -= dt; let t = null, bd = 8; if (!z.def.town) for (const m of this.mobs.values()) if (!m.dead && (m.awake || dist(m.x, m.y, me.x, me.y) < 6)) { const d = dist(m.x, m.y, o.x, o.y); if (d < bd && z.sight(o.x, o.y, m.x, m.y)) { bd = d; t = m; } }
       const home = dist(o.x, o.y, me.x, me.y); if (home > 11 || o.stuck > 1.2) { Object.assign(o, z.nearestFree(me.x + Math.random() - .5, me.y + Math.random() - .5)); o.stuck = 0; continue; }
       const g = t || (home > 1.8 ? me : null); o.moving = false; if (!g) continue; const d = dist(g.x, g.y, o.x, o.y) || 1; o.left = (g.x - o.x) - (g.y - o.y) < 0;
-      if (t && d < .95 + t.r) { if (o.cd <= 0) { o.cd = .9; o.swing = .35; this.hit(t, o.n); } } else { const ox = o.x, oy = o.y; z.move(o, (g.x - o.x) / d * 4.9 * dt, (g.y - o.y) / d * 4.9 * dt, .25); const v = dist(ox, oy, o.x, o.y); o.walk += v; o.moving = true; o.stuck = v < dt ? o.stuck + dt : 0; }
+      if (t && d < .95 + t.r) { if (o.cd <= 0) { o.cd = .9; o.swing = .35; this.hit(t, o.n, { mult: 1 + (this.st.minionMore || 0) / 100 }); } } else { const ox = o.x, oy = o.y; z.move(o, (g.x - o.x) / d * 4.9 * dt, (g.y - o.y) / d * 4.9 * dt, .25); const v = dist(ox, oy, o.x, o.y); o.walk += v; o.moving = true; o.stuck = v < dt ? o.stuck + dt : 0; }
     }
     for (let i = 0; i < this.minions.length; i++) for (let j = 0; j < i; j++) { const a = this.minions[i], b = this.minions[j], dx = a.x - b.x || .01, dy = a.y - b.y, d = Math.hypot(dx, dy); if (d < .6) z.move(a, dx / d * dt * 2, dy / d * dt * 2, .25); }
-    if (this.minions.some(o => o.t <= 0)) { for (const o of this.minions) if (o.t <= 0) this.fx.push({ t: 'pop', x: o.x, y: o.y, el: 'cold', r: .6 }); this.minions = this.minions.filter(o => o.t > 0); }
+    if (this.minions.some(o => o.t <= 0)) { for (const o of this.minions) if (o.t <= 0) { if (this.st.minionBurst) this.blast(o.x, o.y, 2.2, o.n.total * this.st.minionBurst / 100, 'cold'); else this.fx.push({ t: 'pop', x: o.x, y: o.y, el: 'cold', r: .6 }); } this.minions = this.minions.filter(o => o.t > 0); }
     for (const p of this.peers.values()) for (const o of p.minions) { const k = Math.min(1, dt * 11), far = dist(o.x, o.y, o.tx, o.ty) > 4, ox = o.x, oy = o.y; o.x = far ? o.tx : o.x + (o.tx - o.x) * k; o.y = far ? o.ty : o.y + (o.ty - o.y) * k; const v = dist(ox, oy, o.x, o.y); o.moving = !far && v > dt * .5; if (o.moving) { o.walk += v; o.left = (o.x - ox) - (o.y - oy) < 0; } }
   }
   stepTraps(dt) {

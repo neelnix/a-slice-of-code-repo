@@ -24,5 +24,14 @@ Work through this from the top. Tick items when they are done, tested and pushed
 - [x] Gear visible on the character, also to friends.
 - [x] Phone performance: the game's own work is about 2 ms a frame with 40 monsters attacking.
 
+## Depth
+- [x] Callings: two per class from level 14, five gifts each, four points in the end.
+- [x] Panels rebuilt for phones: bag, stats and gear on one screen, sort, upgrade marks, reagents beside the item.
+- [x] Skill balance measured with tools/skills.mjs; the Breaker made sturdier (act 2 deaths for bots from 16 to 6).
+- [x] Party soak test with lost messages (tools/soak.mjs); two disagreements found and fixed.
+- [ ] Bounties: a board in town with small jobs that change, so there is a reason to go back to old zones.
+- [ ] Logbook: every monster and boss you have met, how many you have beaten, and a line about each.
+- [ ] A look at the last ten levels: what is there to chase after the Long Dark?
+
 ## Upkeep
 - [x] Save compatibility test with a saved character from each released version (add one to test/saves when the format changes).
