@@ -55,4 +55,4 @@ Work through this from the top. Tick items when they are done, tested and pushed
 - [x] Music: a tune for each of the 13 sets plus the harbour's own tune in major once the sea is back; drums come in when monsters do. Levels measured, not heard.
 - [x] Hired hands: Bran draws monsters, Fenn shoots, Mother Oake heals. They help a little (bots: 42 minutes a story instead of 48) and stay home when friends are there.
 - [x] The Long Watch: keep a lighthouse lit against waves, alone or together, with a choice of help between them (bots last 5 to 10 waves alone, 10 to 15 in a party).
-- [ ] Save codes: copy a character out and bring it back on another phone, in case cloud saving is not there.
+- [x] Save codes: copy a character out as text and bring it back on another phone. Codes are treated as untrusted: every field is rebuilt from known values.
