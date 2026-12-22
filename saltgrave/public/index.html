@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Saltgrave</title>
+<meta name="claude:search" content="Saltgrave is a 2D isometric action role-playing game in the style of Path of Exile and Diablo. Pick one of three classes, fight through a drained seabed, collect and craft gear, socket runes into skills and fill in a passive tree, alone or in a live party with friends. Dark painted look in deep teal, bone and coral; works with touch, or mouse and keyboard. Other names: ARPG, hack and slash, dungeon crawler, loot game.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700&family=Grenze:wght@500;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="game" aria-label="Game view"></canvas>
+<div id="stick"><i></i></div>
+
+<main id="title">
+  <svg class="poster" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b2a33"/><stop offset="1" stop-color="#2f7377"/></linearGradient><linearGradient id="salt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9d0bd"/><stop offset="1" stop-color="#8d9a92"/></linearGradient><radialGradient id="lamp"><stop offset="0" stop-color="#ffb08a" stop-opacity=".95"/><stop offset="1" stop-color="#ff6a55" stop-opacity="0"/></radialGradient></defs>
+    <path fill="url(#sky)" d="M0 0h1200v800H0z"/><circle cx="905" cy="170" r="86" fill="#efe9dc"/><circle cx="880" cy="150" r="15" fill="#d9d0bd"/><circle cx="930" cy="196" r="22" fill="#d9d0bd"/>
+    <path fill="#205a61" d="M0 470q120-70 230-40t190-50 220 40 200-60 180 50 180-20v410H0z"/><path fill="#184a52" d="M0 520q160-60 300-10t260-30 300 20 340-30v330H0z"/>
+    <path fill="url(#salt)" d="M0 590q300-60 620-24t580-22v256H0z"/><path fill="none" stroke="#a89f8c" stroke-width="3" d="M60 690l90-22 60 26 110-30M420 720l70-34 96 20 60-30 120 26M840 700l80-26 70 22 130-34M150 668l-20-44M490 686l-16-52M920 674l24-46"/>
+    <g id="ship"><path fill="#0f3138" d="M300 610q-60-150 30-250l40 30 250-40 190 70q30 110-40 200z"/><path fill="#173f47" d="M330 360l40 30 250-40 190 70-10 34-190-60-246 40z"/><path fill="none" stroke="#0b252b" stroke-width="5" d="M352 440q200-40 440 10M330 500q220-30 460 16M326 556q220-20 444 6"/><path fill="#0b252b" d="M470 372l14-292 12 0 4 288zM650 366l22-230 10 0-6 236z"/><path fill="none" stroke="#0b252b" stroke-width="7" d="M380 170l214 26M600 210l150 16"/><path fill="#7c3a3f" d="M400 182l180 22q-30 60 6 130l-60-26-46 20-60-30q20-60-20-116z"/><path fill="#5f2b33" d="M400 182l60 8q0 70 20 138l-60-30q20-60-20-116z"/></g>
+    <g id="lampg"><circle cx="560" cy="468" r="130" fill="url(#lamp)"/><path fill="#ffd0a8" d="M548 452h24v30h-24z"/><path fill="none" stroke="#0b252b" stroke-width="5" d="M546 450h28v34h-28zM560 450v34M546 467h28"/></g>
+    <g fill="#0b252b"><path d="M196 690q-6-60 14-84-6-24 12-26 18 2 12 26 20 24 14 84-26 10-52 0z"/><path d="M240 612l54-70 5 4-50 72z"/><path d="M292 548l-6-20 24-10 2 16z" fill="#efe9dc"/></g>
+    <path fill="#c4503f" d="M980 726q-8-40 40-44t52 40l24-18-8 26-20 8q-40 18-70 4l-34 12zM972 700q-28-6-26-34 20 4 34 26z"/><path fill="none" stroke="#7d2c2b" stroke-width="6" stroke-linecap="round" d="M996 736l-16 22M1016 742l-8 24M1048 742l8 24M1066 734l20 20"/>
+  </svg>
+  <div class="title-in"><header><h1>Saltgrave</h1><p>The sea is gone. What it kept is still here.</p></header><div id="title-body"></div><claude-share></claude-share></div>
+</main>
+
+<div id="hud" hidden>
+  <section class="vitals"><b id="v-lvl">1</b><div><strong id="v-name"></strong><div class="meter life"><i id="v-life"></i><i id="v-ward"></i><span id="t-life"></span></div><div class="meter mana"><i id="v-mana"></i><span id="t-mana"></span></div><div class="meter xp"><i id="v-xp"></i></div><div id="buffs"></div></div></section>
+  <div id="party"></div>
+  <nav><canvas id="minimap" role="button" aria-label="Open map"></canvas><div><button id="b-gear" data-open="gear" data-ic="bag" aria-label="Gear and bag"></button><button id="b-skills" data-open="skills" data-ic="skills" aria-label="Skills"></button><button id="b-tree" data-open="tree" data-ic="tree" aria-label="Passive tree"></button><button data-open="menu" data-ic="menu" aria-label="Menu"></button></div></nav>
+  <p id="quest"></p>
+  <div id="boss" hidden><b></b><div class="meter life"><i id="boss-hp"></i></div></div>
+  <div id="banner"></div><div id="feed" aria-live="polite"></div>
+  <button id="use" hidden data-ic="hand"><span></span></button>
+  <div id="actions"><button class="flask f0" data-flask="0" data-ic="life" aria-label="Life flask"><b>3</b></button><button class="flask f1" data-flask="1" data-ic="life" aria-label="Mana flask"><b>3</b></button><div id="bar"></div></div>
+  <div id="side"><button id="home" data-ic="home" aria-label="Return to town"></button><button id="chatbtn" data-ic="chat" aria-label="Chat" hidden></button></div>
+  <form id="chatform" hidden><input id="chatin" maxlength="140" placeholder="Say something to your party" autocomplete="off" aria-label="Chat message"></form>
+  <div id="dead" hidden><h2>You drowned on dry land</h2><p></p><div class="row"><button class="btn main" id="again">Get up at the entrance</button><button class="btn" id="to-town">Return to Lantern Quay</button></div></div>
+</div>
+
+<section id="panel" hidden role="dialog" aria-labelledby="panel-title"><header><h2 id="panel-title"></h2><button data-do="close" data-ic="close" aria-label="Close"></button></header><div id="panel-body"></div></section>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

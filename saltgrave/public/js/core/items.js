@@ -86,7 +86,7 @@ export function itemStats(it) {
 }
 export const defenceOf = it => { const b = baseOf(it); return b.def ? Math.round((b.def === 'ward' ? 4 + it.lvl * 1.3 : 9 + it.lvl * 4) * b.k) : 0; };
 export const weaponInfo = it => { const b = baseOf(it); return { dmg: weaponDmg(it.lvl) * b.dmg * (it.rar === 3 ? 1.15 : 1), rate: b.rate, fam: b.fam }; };
-export const statText = (k, v) => (STATS[k] || `${k} #`).replace('#', String(Math.round(v * 10) / 10)).replace('+-', '-').replace(/^-([\d.]+)% increased/, '$1% reduced').replace(/^-([\d.]+)% more/, '$1% less');
+export const statText = (k, v) => (STATS[k] || `${k} #`).replace('#', String(Math.abs(v) >= 10 ? Math.round(v) : Math.round(v * 10) / 10)).replace('+-', '-').replace(/^-([\d.]+)% increased/, '$1% reduced').replace(/^-([\d.]+)% more/, '$1% less');
 export function describe(it) {
   const b = baseOf(it), imp = [], mods = [];
   if (b.slot === 'weapon') { const w = weaponInfo(it); imp.push(`${Math.round(w.dmg * .8)}–${Math.round(w.dmg * 1.2)} damage`, `${Math.round(w.rate * 100)}% base speed`); }

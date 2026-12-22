@@ -7,6 +7,7 @@
   "scripts": {
     "start": "node server/relay.mjs",
     "test": "node --test test/*.test.mjs",
+    "test:browser": "node test/browser.mjs",
     "balance": "node tools/balance.mjs"
   },
   "dependencies": { "ws": "^8.18.0" }
