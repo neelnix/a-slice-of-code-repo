@@ -7,13 +7,15 @@ import { safeCalling } from './callings.js';
 import { safeJobs, safeBook } from './jobs.js';
 
 export const BAG = 40, STASH = 120, VERSION = 1;
-export function newCharacter(name, cls) {
+export const ONE_LIFE = { rarity: 25, xpInc: 10 }; // what a one-life character gets for the risk
+export function newCharacter(name, cls, one = false) {
   const c = CLASSES[cls];
   const ch = {
     v: VERSION, id: Date.now().toString(36) + Math.floor(Math.random() * 46656).toString(36), name: cleanName(name), cls, lvl: 1, xp: 0, salt: 0,
     gear: {}, bag: [], tree: [], extra: 0, bar: [c.skills[0], null, null, null, 'slip'], sockets: {}, runes: {}, cur: { turning: 2 },
     open: ['quay', 'flats'], quests: [], deep: 0, teeth: 0, kills: 0, deaths: 0, played: 0, filter: 0, tips: {}, calling: null, jobs: [], jobN: 0, book: {}, day: '', found: [],
   };
+  if (one) ch.one = true;
   if (cls === 'tidecaller') ch.bar[4] = 'blink';
   ch.gear.weapon = makeItem({ lvl: 1, base: c.weapon, seed: 7 });
   ch.gear.body = makeItem({ lvl: 1, base: ['bodyA', 'bodyE', 'bodyW'][c.start] || 'bodyW', seed: 8 });
@@ -31,6 +33,7 @@ export function loadCharacter(raw) {
   ch.found = (Array.isArray(raw.found) ? raw.found : []).filter(u => uniqueById[u]); for (const it of [...ch.bag, ...Object.values(ch.gear)]) findUnique(ch, it);
   ch.jobs = safeJobs(raw.jobs); ch.day = raw.day || ''; ch.jobN = raw.jobN | 0; ch.book = safeBook(raw.book); ch.calling = safeCalling(raw.calling, raw.cls, ch.lvl);
   ZONE_ORDER.forEach((z, i) => { const q = QUESTS.find(q => q.zone === z), n = ZONE_ORDER[i + 1]; if (q && n && ch.quests.includes(q.id) && !ch.open.includes(n)) ch.open.push(n); });
+  ch.one = raw.one === true || undefined; ch.fallen = ch.one && raw.fallen && typeof raw.fallen === 'object' ? { at: +raw.fallen.at || 0, z: String(raw.fallen.z || '').slice(0, 40) } : undefined;
   ch.runes = Object.fromEntries(Object.entries(ch.runes || {}).filter(([k]) => RUNES[k]));
   return ch;
 }

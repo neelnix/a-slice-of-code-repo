@@ -46,6 +46,6 @@ Work through this from the top. Tick items when they are done, tested and pushed
 
 ## After Act 3
 - [x] Trading: a two-sided table for party members. Tested with random button mashing on a bad line: nothing lost, nothing copied.
-- [ ] One-life characters: an option when you make a character, with a memorial for the fallen.
+- [x] One-life characters: better finds, death is final, and the fallen are listed on the title screen.
 - [ ] Gamepad support, including the menus.
 - [ ] Lantern Quay changes once the story is over: the sea is back.

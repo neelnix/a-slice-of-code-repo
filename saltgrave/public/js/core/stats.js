@@ -13,6 +13,7 @@ export function computeStats(ch, buffs = []) {
   for (const slot in ch.gear) if (ch.gear[slot]) add(itemStats(ch.gear[slot]));
   for (const b of setStats(ch.gear)) add(b);
   for (const id of ch.tree) add(TREE[id].stats);
+  if (ch.one) add({ rarity: 25, xpInc: 10 }); // see ONE_LIFE in character.js
   for (const p of callingStats(ch)) add(p); add({ rarity: stars(ch) * STAR_RARITY });
   for (const b of buffs) add(b.stats);
   const g = k => s[k] || 0;

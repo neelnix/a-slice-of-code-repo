@@ -27,7 +27,7 @@ export class GameUI {
     $('#use').addEventListener('click', () => { g.wake(); g.use(); }); $('#home').addEventListener('click', () => { g.wake(); g.world.recall(); }); $('#chatbtn').addEventListener('click', () => this.chat());
     document.querySelectorAll('[data-flask]').forEach(b => b.addEventListener('pointerdown', e => { e.preventDefault(); g.wake(); g.world.drink(+b.dataset.flask); }));
     $('#chatform').addEventListener('submit', e => { e.preventDefault(); const i = $('#chatin'); g.world?.talk(i.value); i.value = ''; i.blur(); $('#chatform').hidden = true; this.typing = false; }); $('#chatin').addEventListener('blur', () => { this.typing = false; if (!$('#chatin').value) $('#chatform').hidden = true; });
-    $('#minimap').addEventListener('click', () => this.toggle('map')); $('#dead').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { g.world.respawn(b.id === 'to-town'); $('#dead').hidden = true; } });
+    $('#minimap').addEventListener('click', () => this.toggle('map')); $('#dead').addEventListener('click', e => { const b = e.target.closest('button'); if (b?.id === 'farewell') { $('#dead').hidden = true; g.quit(); } else if (b) { g.world.respawn(b.id === 'to-town'); $('#dead').hidden = true; } });
   }
   get ch() { return this.g.world.ch; } get w() { return this.g.world; }
   chat() { $('#chatform').hidden = false; $('#chatin').focus(); this.typing = true; }
