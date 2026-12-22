@@ -25,3 +25,5 @@ export const FOLK = [
   ['I sang in the chapel, before. I sang the low part, so nobody noticed when I stopped.', 'We are putting the bell back. A smaller one. It will ring for dinner.', 'You broke the note. I should be cross. I have slept every night since.', 'Some of the bottles that wash up are ours. We used to throw letters down the font. You can read them. I think that is what they were for.'],
   ['Did you REALLY hit the moon?', 'I wrote her a letter once. She has not written back but she has been very bright.', 'I counted the waves. There are lots. I am going to count them again tomorrow in case.', 'When I am big I am going to have an anchor AND a lantern.'],
 ];
+// After the last of High Water.
+export const HIGHEND = ['The water stops a hand below the lamp room, thinks about it, and goes no further.', 'Wick writes the height on the wall in pencil, with the date and your name, and then goes over it in ink.', 'It will go down again. It will come up again. That is all it was ever supposed to do. Somebody just has to be here for it, and tonight that was you.'];

@@ -208,6 +208,12 @@ export const UNIQUES = [
   { id: 'rib', only: true, name: 'Rib of the World', base: 'maul', lvl: 36, stats: { physInc: 130, fifth: 1, areaSize: 25, str: 45 }, text: 'Everything above you is resting on it.' },
   { id: 'calm', only: true, name: 'The Calm', base: 'bodyW', lvl: 36, stats: { ward: 170, wardInc: 60, resAll: 22, cdr: 22 }, text: 'No wind. No birds. No reason.' },
   { id: 'spine', only: true, name: 'Spine of the Long Dark', base: 'launcher', lvl: 36, stats: { proj: 2, returning: 1, pierce: 2, physInc: 60, crit: 60 }, text: 'Each vertebra remembers how to swim.' },
+  { id: 'tidemark', only: true, high: true, name: 'Tidemark', base: 'cleaver', lvl: 38, stats: { physInc: 110, addCold: 48, atkSpeed: 14, frostbite: 1 }, text: 'Nothing below the line is yours.' },
+  { id: 'ebb', only: true, high: true, name: 'Ebb and Flow', base: 'wand', lvl: 38, stats: { spellInc: 60, castSpeed: 18, manaRegen: 90, chain: 1 }, text: 'It gives some of it back.' },
+  { id: 'wader', only: true, high: true, name: 'Wader\'s Luck', base: 'bootsA', lvl: 38, stats: { move: 28, life: 85, resAll: 14, rarity: 25 }, text: 'Dry socks. After all that, dry socks.' },
+  { id: 'keel', only: true, high: true, name: 'The Unsunk', base: 'bodyA', lvl: 40, stats: { lifeInc: 15, armourInc: 120, lifeRegen: 30, resCold: 40 }, text: 'She went down eleven times. She is not stubborn. She is just not finished.' },
+  { id: 'far', only: true, high: true, name: 'The Far Shore', base: 'launcher', lvl: 40, stats: { proj: 1, projInc: 80, farDmg: 25, addPhys: 34 }, text: 'You can see it from here on a clear day. There has not been one.' },
+  { id: 'highlamp', only: true, high: true, name: 'The Good Lamp', base: 'amulet', lvl: 42, stats: { resAll: 20, lifeInc: 10, wardInc: 30, moreDmg: 12 }, text: 'Wick was saving it.' },
 ];
 export const SETS = {
   watch: { name: 'Morrow\'s Watch', 2: { projInc: 30, move: 6 }, 3: { proj: 1, riposte: 1 } },
@@ -306,6 +312,22 @@ export const SHRINES = {
   luck: { name: 'Bone of luck', text: 'Better finds, more experience', col: '#9ff0b8', dur: 50, stats: { rarity: 120, xpInc: 50 } },
   spring: { name: 'Bone of the spring', text: 'Healed, and your flasks are full', col: '#7fc4ff', dur: 0 },
 };
+// High Water: the same twelve places once the sea is back, for those who have finished the story.
+// `with` is the boss who turns up when the first one is half dead. `say` is Wick's word on it beforehand.
+export const HIGH = [
+  { zone: 'flats', title: 'Up to the ankles', mobs: ['crab', 'leech', 'angler', 'eel'], with: 'anglermother', mods: ['crowded'], say: ['The tide came in and did not stop at the harbour. It is out over the flats now, looking for things it left behind.', 'It is finding them. Some of them it is putting back together.'] },
+  { zone: 'wreck', title: 'All hands', mobs: ['deckhand', 'diver', 'siren', 'netter'], with: 'halloran', mods: ['quick'], say: ['Morrow\'s fleet is afloat again. I counted the masts this morning. There is one more than there was.'] },
+  { zone: 'chapel', title: 'The tenth verse', mobs: ['acolyte', 'pilgrim', 'prism', 'sump'], with: 'saint', mods: ['hexed'], say: ['They have started singing again under there. There is a new verse. I would rather you did not learn it.'] },
+  { zone: 'crypt', title: 'Everything that was let go', mobs: ['knight', 'shade', 'leech', 'bloat'], with: 'morrow', mods: ['elite'], say: ['Kelp grows a foot a day in good water. The catacombs have had very good water.'] },
+  { zone: 'foundry', title: 'Steam', mobs: ['boiler', 'smith', 'cog', 'fry'], with: 'tidewinder', mods: ['fierce'], say: ['Water on hot iron. You can see the plume from the lamp room. Something in there is glad of the pressure.'] },
+  { zone: 'throne', title: 'An empty chair', mobs: ['seer', 'swell', 'jelly', 'ray'], with: 'bishop', mods: ['grim'], say: ['She gave the sea back. She did not say she would leave the chair.'] },
+  { zone: 'shelf', title: 'Nursery', mobs: ['urchin', 'eel', 'jelly', 'siren'], with: 'pinch', mods: ['thick'], say: ['Things are hatching on the Shelf. Small, for now. The mothers are not small.'] },
+  { zone: 'glass', title: 'Two of everyone', mobs: ['prism', 'shade', 'fallen', 'wisp'], with: 'moon', mods: ['elite', 'quick'], say: ['Clear water over a mirror. Nobody I have asked can say which way up the reef is.'] },
+  { zone: 'brink', title: 'No other side', mobs: ['swell', 'ray', 'knight', 'shellback'], with: 'fathom', mods: ['crowded', 'fierce'], say: ['There used to be an edge there. Mind where you put your feet, and what you call down.'] },
+  { zone: 'drain', title: 'Still running', mobs: ['diver', 'sump', 'winder', 'angler'], with: 'gaoler', mods: ['dark', 'thick'], say: ['If the plug is back in, where is that noise coming from?'] },
+  { zone: 'works', title: 'Slack water', mobs: ['cog', 'winder', 'boiler', 'pilgrim'], with: 'crucible', mods: ['fierce', 'thick'], say: ['High tide was an hour ago. It is still high tide. Somebody has stopped the clock and is standing on the hands.'] },
+  { zone: 'above', title: 'High water', mobs: ['ray', 'fallen', 'pilgrim', 'seer'], with: 'returning', mods: ['grim', 'elite', 'quick'], say: ['One more. It goes all the way up this time. Take the good lamp.', 'If you see my wife\'s brother, tell him he still owes me a boat.'] },
+];
 export const DEEP_MODS = {
   fierce: { name: 'Monsters deal 25% more damage', dmg: 1.25, bonus: 14 }, thick: { name: 'Monsters have 40% more life', hp: 1.4, bonus: 14 },
   quick: { name: 'Monsters move 20% faster', spd: 1.2, bonus: 10 }, crowded: { name: '35% more monster packs', packs: 1.35, bonus: 10 },

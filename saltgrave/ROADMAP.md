@@ -62,5 +62,6 @@ Work through this from the top. Tick items when they are done, tested and pushed
 - [x] First minutes seen as a newcomer (tools/newcomer.mjs): a clumsy Harpooner drowned within two minutes every time, now 1 in 5. Gentler first levels, readable goal and messages, only your own class's skills announced.
 - [x] The same for minutes three to ten: Wear the best, Pick one for me on the passive tree, loot names that never cover each other, the goal steps aside for a boss's name.
 - [x] Looked at in the real artifact viewer: party play was refused there (private rooms), so parties now share the page's one room. Lunging monsters can hurt the Long Watch lamp and hired hands.
-- [ ] A harder second story for finished characters: the same zones after the sea has returned, with new combinations of monsters and better finds.
+- [x] High Water: a second story after the Moon. All twelve places flooded, levels 38 to 55, new mixes of monsters, two bosses at once, a tide, 6 uniques found nowhere else (tools/high.mjs).
+- [x] Several heavy blows landing in the same instant count for less, so a pack can no longer erase you in one step.
 - [ ] Trophies: a room above the harbour that fills up with what you have beaten and caught.

@@ -1,13 +1,18 @@
 // Zone generation. Same id + seed gives the same map and the same monsters on every machine,
 // so players only need to share a seed, not a map.
 import { Rng, hash } from './rng.js';
-import { ZONES, MONSTERS, RARE_MODS, RARE_NAMES, DEEP_MODS, SHRINES } from './data.js';
+import { ZONES, MONSTERS, RARE_MODS, RARE_NAMES, DEEP_MODS, HIGH, SHRINES } from './data.js';
 import { watchDef, SPOT } from './watch.js';
 
 export const VOID = 0, FLOOR = 1, WALL = 2, POOL = 3;
 export function zoneDef(id) {
   if (ZONES[id]) return ZONES[id];
   const r = /^([a-z]+)\+(\d{1,2})$/.exec(id), was = r && ZONES[r[1]]; if (r) return !was || was.town || r[1] === 'maw' ? null : { ...was, base: r[1], lvl: Math.max(was.lvl, +r[2]), top: Math.max(was.lvl, +r[2]) + 1, next: null, prev: 'quay', blurb: `${was.blurb} Level ${Math.max(was.lvl, +r[2])} now.` }; // <zone>+<level>, for bounties
+  const h = /^high(\d{1,2})$/.exec(id); if (h) { // the second story: high1 to high12
+    const n = +h[1], q = HIGH[n - 1]; if (!q || h[1] !== String(n)) return null; const src = ZONES[q.zone], lvl = 36 + Math.round(n * 1.5), eff = { hp: 1.28 - n * .04, dmg: 1.35 - n * .008, spd: 1, packs: 1, rares: 1.3, bonus: 60 + n * 10, dark: false };
+    for (const k of q.mods) { const d = DEEP_MODS[k]; for (const x of ['hp', 'dmg', 'spd', 'packs', 'rares']) if (d[x]) eff[x] *= d[x]; if (d.dark) eff.dark = true; if (d.cursed) eff.cursed = true; } eff.bossHp = (q.mods.includes('grim') ? 1.25 : 1) * (1.06 - n * .035);
+    return { ...src, base: q.zone, high: n, name: `${src.name}, High Water`, lvl, top: lvl + 1, mobs: q.mobs, with: q.with, mods: q.mods, eff, next: null, prev: 'quay', blurb: q.mods.map(k => DEEP_MODS[k].name).join('. ') + '.' };
+  }
   const n = /^watch([1-9]\d?)$/.exec(id); if (n) return watchDef(+n[1]);
   const m = /^deep(\d{1,3})(?:\.([a-z]*))?(?:\.([a-z]+))?$/.exec(id); if (!m) return null; // deep<tier>.<wagers>.<boss>
   const tier = +m[1], rng = new Rng('deep' + tier);
@@ -162,7 +167,7 @@ export function makeZone(id, seed, { tide = false } = {}) {
     let near = false; for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) if (z.at(x + i, y + j) === FLOOR) near = true;
     if (near) z.t[x + y * z.w] = WALL;
   }
-  z.spawn = spots.spawn; z.bossAt = spots.boss; z.exit = def.next || def.deep ? { x: spots.boss.x, y: spots.boss.y } : null;
+  z.spawn = spots.spawn; z.bossAt = spots.boss; z.exit = def.next || def.deep || def.high ? { x: spots.boss.x, y: spots.boss.y } : null;
   const tiles = []; for (let i = 0; i < dist.length; i++) if (dist[i] > 0 && z.t[i] === FLOOR) tiles.push(i);
   const far = (x, y, p, d) => Math.hypot(x - p.x, y - p.y) > d;
   const roomy = (x, y) => { for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) if (!z.open(x + i, y + j)) return false; return true; };
