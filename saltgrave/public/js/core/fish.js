@@ -47,11 +47,11 @@ export class Line {
     this.t += dt;
     if (this.state === 'wait' && this.t >= this.bite) { this.state = 'bite'; this.t = 0; this.fish = pickFish(ch, this.roll); }
     else if (this.state === 'bite' && this.t > 1.1) { this.state = 'lost'; this.why = 'It let go.'; this.t = 0; }
-    else if (this.state === 'reel') {
+    else if (this.state === 'reel') { // after a while even the strongest fish tires
       this.v += (this.held ? 2.5 : -2.1) * dt; this.v *= Math.exp(-dt * 1.6); this.y += this.v * dt; if (this.y < 0) { this.y = 0; this.v = Math.abs(this.v) * .25; } if (this.y > 1) { this.y = 1; this.v = -Math.abs(this.v) * .25; }
       const f = this.fish; if ((this.turn -= dt) <= 0) { this.turn = (.55 + this.roll() * 1.1) / f.wild; const run = (.1 + this.roll() * .32) * (.55 + f.wild * .55), up = this.fy + run > .95 ? false : this.fy - run < .05 ? true : this.roll() < .5; this.goal = Math.max(.05, Math.min(.95, this.fy + (up ? run : -run))); }
       this.fv += ((this.goal - this.fy) * (4 + 7 * f.wild * f.wild) - this.fv * (3 + f.wild)) * dt; this.fy = Math.max(.02, Math.min(.98, this.fy + this.fv * dt));
-      this.done += (this.on ? .24 : -.17) * dt; if (this.done >= 1) { this.state = 'got'; this.ease = 0; this.t = 0; const [a, b] = f.cm, k = Math.pow(this.roll(), 1.7); this.size = Math.round((a + (b - a) * k) * 10) / 10; return 'got'; } if (this.done <= 0) { this.ease = Math.min(.05, (this.ease || 0) + .01); this.state = 'lost'; this.why = `${f.w < 6 ? 'Something rare' : 'It'} got away.`; this.t = 0; }
+      this.done += (this.on ? .24 + Math.max(0, this.t - 20) * .02 : -.17) * dt; if (this.done >= 1) { this.state = 'got'; this.ease = 0; this.t = 0; const [a, b] = f.cm, k = Math.pow(this.roll(), 1.7); this.size = Math.round((a + (b - a) * k) * 10) / 10; return 'got'; } if (this.done <= 0) { this.ease = Math.min(.05, (this.ease || 0) + .01); this.state = 'lost'; this.why = `${f.w < 6 ? 'Something rare' : 'It'} got away.`; this.t = 0; }
     }
     return null;
   }

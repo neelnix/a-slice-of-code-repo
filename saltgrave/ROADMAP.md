@@ -59,4 +59,7 @@ Work through this from the top. Tick items when they are done, tested and pushed
 
 ## Fresh eyes
 - [x] Rocks and crates block the way at last, and you slip round small ones instead of snagging on them.
-- [ ] Play the first ten minutes at phone size as a newcomer and fix whatever is confusing or dull.
+- [x] First minutes seen as a newcomer (tools/newcomer.mjs): a clumsy Harpooner drowned within two minutes every time, now 1 in 5. Gentler first levels, readable goal and messages, only your own class's skills announced.
+- [ ] The same for minutes three to ten: first boss, first trip back to town, first points spent.
+- [ ] A harder second story for finished characters: the same zones after the sea has returned, with new combinations of monsters and better finds.
+- [ ] Trophies: a room above the harbour that fills up with what you have beaten and caught.

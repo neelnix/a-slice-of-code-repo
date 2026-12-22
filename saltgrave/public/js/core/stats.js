@@ -27,7 +27,7 @@ export function computeStats(ch, buffs = []) {
   s.manaReg = s.maxMana * .045 * (1 + g('manaRegen') / 100) + 1.2;
   s.lifeReg = 1 + ch.lvl * .12 + g('lifeRegen') + s.maxLife * g('regenPct') / 100;
   s.moveT = 4.3 * (1 + clamp(g('move'), -50, 90) / 100);
-  s.weapon = ch.gear.weapon ? weaponInfo(ch.gear.weapon) : { dmg: weaponDmg(1) * .6, rate: 1, fam: 'none' };
+  s.weapon = ch.gear.weapon ? weaponInfo(ch.gear.weapon) : { dmg: weaponDmg(1) * .6, rate: 1, fam: 'none' }; if (ch.gear.weapon) s.weapon.dmg *= Math.max(1, weaponDmg(Math.min(6, ch.lvl * .7)) / weaponDmg(ch.gear.weapon.lvl)); // a starting weapon keeps up for the first few levels, as spells do
   return s;
 }
 export const runeSlots = lvl => RUNE_SLOT_LEVELS.filter(l => lvl >= l).length;

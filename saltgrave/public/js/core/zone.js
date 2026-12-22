@@ -211,8 +211,8 @@ function spawnMobs(z, def, rng, tiles, far) {
     const c = rng.pick(tiles), x = c % z.w + .5, y = ((c / z.w) | 0) + .5;
     if (!far(x, y, z.spawn, 9) || !far(x, y, z.bossAt, 9) || centres.some(o => !far(x, y, o, 5))) continue;
     centres.push({ x, y }); i++;
-    const type = rng.pick(def.mobs), r = rng.next(), kind = r < .09 * eff.rares ? 2 : r < .28 ? 1 : 0;
-    const n = MONSTERS[type].hp > 1.8 ? rng.int(2, 3) : rng.int(4, 7);
+    const type = rng.pick(def.mobs), r = rng.next(), soft = def.lvl === 1 && !far(x, y, z.spawn, 30), kind = soft ? 0 : r < .09 * eff.rares ? 2 : r < .28 ? 1 : 0; // the first stretch of the first zone is for learning
+    const n = MONSTERS[type].hp > 1.8 ? rng.int(2, 3) - soft : rng.int(4, 7) - 2 * (def.lvl === 1);
     for (let k = 0; k < n; k++) {
       const a = rng.range(0, 6.28), d = rng.range(.4, 1.9);
       const lead = kind === 2 && k === 0;

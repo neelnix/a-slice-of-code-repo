@@ -19,7 +19,7 @@ import { clamp, dist, angDiff, randomSeed, Rng } from './rng.js';
 const R = v => Math.round(v * 100) / 100, num = v => typeof v === 'number' && isFinite(v) ? v : 0;
 const NET = 1 / 15;
 const utf8 = typeof TextEncoder !== 'undefined' ? new TextEncoder() : null;
-export const PROTOCOL = 7; // goes up whenever zones or messages change, so mixed versions do not meet
+export const PROTOCOL = 8; // goes up whenever zones or messages change, so mixed versions do not meet
 
 export class World {
   constructor(ch, room) {
@@ -231,7 +231,8 @@ export class World {
   hurt(amount, el, mlvl, canEvade) {
     const m = this.me, s = this.st; if (m.dead || m.safe > 0) return;
     if (canEvade && Math.random() < evadeChance(s, mlvl)) { this.fx.push({ t: 'num', x: m.x, y: m.y, v: 'Evaded', me: true }); if (s.riposte) this.sure = true; return; }
-    let v = mitigate(amount * (.9 + Math.random() * .2), el, s); if (s.nearLamp && this.lamps.some(q => q.own && dist(q.x, q.y, m.x, m.y) < 3)) v *= 1 - s.nearLamp / 100; if (s.rooted && m.still > .35) v *= 1 - s.rooted / 100; if (s.sacrifice && this.minions.length) { const o = this.minions[Math.random() * this.minions.length | 0]; o.t -= v * s.sacrifice / 100 / s.maxLife * 40; v *= 1 - s.sacrifice / 100; } m.wardT = 3; m.hurt = .25;
+    // The first few levels are gentler while you learn.
+    let v = mitigate(amount * (.9 + Math.random() * .2), el, s); if (this.ch.lvl < 8) v *= .44 + this.ch.lvl * .07; if (s.nearLamp && this.lamps.some(q => q.own && dist(q.x, q.y, m.x, m.y) < 3)) v *= 1 - s.nearLamp / 100; if (s.rooted && m.still > .35) v *= 1 - s.rooted / 100; if (s.sacrifice && this.minions.length) { const o = this.minions[Math.random() * this.minions.length | 0]; o.t -= v * s.sacrifice / 100 / s.maxLife * 40; v *= 1 - s.sacrifice / 100; } m.wardT = 3; m.hurt = .25;
     const w = Math.min(m.ward, v); m.ward -= w; m.life -= v - w; this.fx.push({ t: 'num', x: m.x, y: m.y, v: Math.round(v), me: true, el }, { t: 'sfx', k: 'hurt' });
     if (v > s.maxLife * .2) this.fx.push({ t: 'shake', v: Math.min(1, v / s.maxLife) });
     const thorn = (s.thorns || 0) * (1 + this.ch.lvl * .05) + s.maxLife * (s.thornsLife || 0) / 100; if (thorn) for (const o of this.near(m.x, m.y, 1.6).slice(0, 3)) this.hit(o, { dmg: { phys: thorn, fire: 0, cold: 0, storm: 0 }, total: thorn, crit: 0, critMult: 1, el: 'phys', ailment: 0, bare: true });
@@ -368,7 +369,7 @@ export class World {
         s.x += s.vx * dt / n; s.y += s.vy * dt / n; const v = z.at(s.x, s.y);
         if (v === WALL || v === VOID) { s.dead = true; this.pop(s); break; }
         if (s.foe) { const l = this.watch; if (l && l.phase === 'fight' && dist(s.x, s.y, l.x, l.y) < s.r + .55) { s.dead = true; this.pop(s); l.hurt(s.dmg * .4, .008); continue; } const q = this.mate; if (q?.up && dist(s.x, s.y, q.x, q.y) < s.r + .25) { s.dead = true; this.pop(s); q.hurt(s.dmg, false); continue; } if (!me.dead && dist(s.x, s.y, me.x, me.y) < s.r + .3) { if (me.safe <= 0) { s.dead = true; this.pop(s); } this.hurt(s.dmg, s.el, s.lvl, true); } }
-        else for (const m of this.near(s.x, s.y, s.r)) { if (s.hitSet.has(m.id)) continue; s.hitSet.add(m.id); if (s.splash) { this.pop(s); if (s.own) for (const o of this.near(s.x, s.y, s.splash)) this.hit(o, s.n, { mult: o === m ? 1 : .6 }); } else if (s.own) this.hit(m, s.n, s.knock ? { knock: s.knock, fx: s.x - s.vx, fy: s.y - s.vy } : {}); if (s.pierce-- <= 0) { s.dead = true; if (!s.splash) this.pop(s); break; } }
+        else for (const m of this.near(s.x, s.y, s.r)) { if (s.hitSet.has(m.id)) continue; s.hitSet.add(m.id); if (s.splash) { this.pop(s); if (s.own) for (const o of this.near(s.x, s.y, s.splash)) this.hit(o, s.n, { mult: o === m ? 1 : .6 }); } else if (s.own) { const shove = s.knock && !(this.time - m.shoved < .45); if (shove) m.shoved = this.time; this.hit(m, s.n, shove ? { knock: s.knock, fx: s.x - s.vx, fy: s.y - s.vy } : {}); } if (s.pierce-- <= 0) { s.dead = true; if (!s.splash) this.pop(s); break; } }
       }
       s.life -= dt; if (s.life <= 0) { if (s.own && this.st.returning && !s.back && s.kind !== 'wave') { const a = Math.atan2(me.y - s.y, me.x - s.x), v = Math.hypot(s.vx, s.vy); s.back = true; s.vx = Math.cos(a) * v; s.vy = Math.sin(a) * v; s.life = dist(me.x, me.y, s.x, s.y) / v + .1; s.hitSet.clear(); s.pierce = s.n.pierce; } else s.dead = true; }
     }

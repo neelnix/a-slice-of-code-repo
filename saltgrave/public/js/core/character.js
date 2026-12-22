@@ -92,3 +92,5 @@ export function finishQuest(ch, boss) {
 }
 export const nextQuest = ch => QUESTS.find(q => !ch.quests.includes(q.id)) || null;
 export { SLOTS };
+// The skills worth telling this class about. Anyone may still pick any other they can use.
+export const ownSkill = (cls, s) => { const k = SKILLS[s], likes = CLASSES[cls].likes; return likes ? likes.includes(s) : k.tags.includes('attack') || k.tags.includes('travel') || k.tags.includes('buff') && k.el === 'phys'; };

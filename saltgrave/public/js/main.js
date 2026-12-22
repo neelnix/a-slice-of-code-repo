@@ -1,5 +1,5 @@
 import { World } from './core/world.js';
-import { ONE_LIFE, newCharacter, passivePoints, nextQuest, cleanName } from './core/character.js';
+import { ownSkill, ONE_LIFE, newCharacter, passivePoints, nextQuest, cleanName } from './core/character.js';
 import { CLASSES, SKILLS, xpNeed, RUNES, SHRINES } from './core/data.js';
 import { makeItem, gearCode } from './core/items.js';
 import { zoneDef, FLOOR, WALL, POOL } from './core/zone.js';
@@ -17,12 +17,13 @@ import { sfx, wake, setVolume, setMood, bossMusic, setMusic, setDanger } from '.
 import { FOLK } from './core/story.js';
 import { BOONS } from './core/watch.js';
 import { toCode, fromCode, meets } from './core/code.js';
+import { usable } from './core/stats.js';
 
 const $ = s => document.querySelector(s);
 const STUFF = { human: 'man', robe: 'ghost', crab: 'shell', bird: 'shell', wisp: 'ghost', blob: 'wet', eel: 'wet', jelly: 'ghost', imp: 'man', urchin: 'shell', snail: 'shell', angler: 'wet', crystal: 'glass', wave: 'wet', serpent: 'wet', gear: 'glass', boiler: 'shell', ray: 'wet', star: 'glass', moon: 'ghost' };
 class Game {
   constructor() {
-    this.canvas = $('#game'); this.r = new Renderer(this.canvas); this.input = new Input(this); this.ui = new GameUI(this); this.world = null; this.shop = []; this.party = ''; this.last = performance.now(); this.hudT = 0; this.saveT = 0; this.pickCls = 'harpooner';
+    this.canvas = $('#game'); this.r = new Renderer(this.canvas); this.input = new Input(this); this.ui = new GameUI(this); this.world = null; this.shop = []; this.party = ''; this.last = performance.now(); this.hudT = 0; this.saveT = 0; this.pickCls = 'breaker';
     addEventListener('resize', () => { this.r.resize(); if (this.ui.open === 'tree' || this.ui.open === 'map') this.ui.render(); });
     document.addEventListener('visibilitychange', () => { const w = this.world; if (!w) return; w.hidden = document.hidden; if (document.hidden) { w.elect(); w.publish(); this.persist(); } this.last = performance.now(); }); addEventListener('pagehide', () => this.persist());
     $('#boons').onclick = e => { const b = e.target.closest('[data-boon]'); if (b) this.world?.watch?.pick(b.dataset.boon); }; for (const b of document.querySelectorAll('[data-ic]')) b.innerHTML = IC[b.dataset.ic] + b.innerHTML; loadLocal(); setVolume(store.set.sound, store.set.vol); setMusic(store.set.music); this.title(); loadCloud().then(ok => { if (!ok || this.world) return; const n = $('#charname')?.value; if (store.chars.length && !n) this.making = undefined; this.title(); if (n && $('#charname')) $('#charname').value = n; });
@@ -109,7 +110,7 @@ class Game {
       switch (f.t) {
         case 'sfx': if (far < 14) sfx(f.k); break; case 'num': if (!f.me) { sfx(f.crit ? 'crit' : 'hit', .06); if (f.crit) this.freeze(.035); } break; case 'die': if (far < 14) { const m = f.m; sfx(m.def.boss ? 'die-boss' : 'die-' + STUFF[m.def.body], .05); if (m.def.boss) this.freeze(.9, .25); else if (m.rar === 2) this.freeze(.09); } break; case 'go': if (far < 11) sfx('go-' + (f.m.def.boss ? 'boss' : STUFF[f.m.def.body]), .16); break; case 'boom': if (far < 14) sfx('boom'); break; case 'msg': this.toast(f.text, f.tone); break; case 'got': this.toast(f.text, 'got', `color:${f.rar !== undefined ? RAR[f.rar] : f.rune ? '#9ff0b8' : f.cur ? '#c9ece8' : '#efe9dc'}`); break;
         case 'zone': { const b = $('#banner'); b.innerHTML = `<b>${esc(f.name)}</b><span>${esc(f.blurb || '')}</span>`; b.classList.remove('go'); void b.offsetWidth; b.classList.add('go'); this.titleTill = performance.now() + 2900; setMood(zoneDef(f.id).set, !!w.zone.tide); if (zoneDef(f.id).town) this.restock(); this.persist(); break; }
-        case 'level': sfx('level'); this.toast(`Level ${f.lvl}. A passive point is waiting.`, 'good'); { const k = Object.keys(SKILLS).filter(s => SKILLS[s].lvl === f.lvl); if (k.length) { this.toast(`New skill: ${k.map(s => SKILLS[s].name).join(', ')}`, 'good'); if (k.map(s => autoSlot(w.ch, w.st, s)).some(i => i >= 0)) { w.refresh(); this.buildBar(); } } if ([4, 12, 22].includes(f.lvl)) this.toast('A rune slot opened on every skill', 'good'); } break;
+        case 'level': sfx('level'); this.toast(`Level ${f.lvl}: a new passive point`, 'good'); { const k = Object.keys(SKILLS).filter(s => SKILLS[s].lvl === f.lvl && ownSkill(w.ch.cls, s) && usable(s, w.st)); if (k.length) { this.toast(`New skill: ${k.map(s => SKILLS[s].name).join(', ')}`, 'good'); if (k.map(s => autoSlot(w.ch, w.st, s)).some(i => i >= 0)) { w.refresh(); this.buildBar(); } } if ([4, 12, 22].includes(f.lvl)) this.toast('A rune slot opened on every skill', 'good'); } break;
         case 'watchover': this.over = f; setTimeout(() => this.world?.watch && this.ui.show('watchover'), 1400); break;
         case 'end': sfx('unique'); this.ui.show('end'); break;
         case 'quest': sfx('unique'); this.toast(`${f.q.title}: +${f.q.points} passive point${f.q.points > 1 ? 's' : ''}${f.q.rune ? `, rune ${RUNES[f.q.rune].name}` : ''}`, 'good'); break;
