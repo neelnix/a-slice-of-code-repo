@@ -9,7 +9,7 @@ export function newCharacter(name, cls) {
   const ch = {
     v: VERSION, id: Date.now().toString(36) + Math.floor(Math.random() * 46656).toString(36), name: cleanName(name), cls, lvl: 1, xp: 0, salt: 0,
     gear: {}, bag: [], tree: [], extra: 0, bar: [c.skills[0], null, null, null, 'slip'], sockets: {}, runes: {}, cur: { turning: 2 },
-    open: ['quay', 'flats'], quests: [], deep: 0, kills: 0, deaths: 0, played: 0, filter: 0, tips: {},
+    open: ['quay', 'flats'], quests: [], deep: 0, teeth: 0, kills: 0, deaths: 0, played: 0, filter: 0, tips: {},
   };
   if (cls === 'tidecaller') ch.bar[4] = 'blink';
   ch.gear.weapon = makeItem({ lvl: 1, base: c.weapon, seed: 7 });

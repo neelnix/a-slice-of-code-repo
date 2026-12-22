@@ -170,6 +170,11 @@ export const UNIQUES = [
   { id: 'lure', name: 'The Long Lure', base: 'amulet', lvl: 24, stats: { rarity: 45, dmgInc: 30, resAll: 14, xpInc: 8 }, text: 'Follow it. Everyone does.' },
   { id: 'saint', name: 'Splinter of the Saint', base: 'wand', lvl: 27, stats: { returning: 1, proj: 1, critMult: 50, eleInc: 45 }, text: 'It shows you, but later.' },
   { id: 'tide', name: 'What the Water Wanted', base: 'bodyE', lvl: 29, stats: { fifth: 1, moreDmg: 10, life: 110, move: 8 }, text: 'Only to come home.' },
+  // only the Long Dark carries these
+  { id: 'heart', only: true, name: 'Second Heart of the Long Dark', base: 'amulet', lvl: 36, stats: { lifeInc: 16, lifeRegen: 22, burst: 18, moreDmg: 10 }, text: 'It beats when yours does not.' },
+  { id: 'rib', only: true, name: 'Rib of the World', base: 'maul', lvl: 36, stats: { physInc: 130, fifth: 1, areaSize: 25, str: 45 }, text: 'Everything above you is resting on it.' },
+  { id: 'calm', only: true, name: 'The Calm', base: 'bodyW', lvl: 36, stats: { ward: 170, wardInc: 60, resAll: 22, cdr: 22 }, text: 'No wind. No birds. No reason.' },
+  { id: 'spine', only: true, name: 'Spine of the Long Dark', base: 'launcher', lvl: 36, stats: { proj: 2, returning: 1, pierce: 2, physInc: 60, crit: 60 }, text: 'Each vertebra remembers how to swim.' },
 ];
 export const CURRENCY = {
   turning: { name: 'Tide glass', w: 40, desc: 'Turns a common item into a magic one.', from: [0] },
@@ -214,6 +219,9 @@ export const MONSTERS = {
   anglermother: { name: 'The Anglermother', boss: true, hp: 62, dmg: 1.45, spd: 2.5, r: 1, range: 2.2, wind: .55, rest: .6, res: { cold: .4 }, fly: true, body: 'angler', big: 2.7, col: ['#2f4a63', '#13202f', '#ffe27a'], moves: ['charge', 'spiral', 'summon', 'fan', 'slam'], adds: 'angler', loot: 'lure' },
   saint:    { name: 'The Glass Saint', boss: true, hp: 60, dmg: 1.4, spd: 1.7, r: .9, range: 2.1, wind: .6, rest: .6, el: 'storm', res: { storm: .5, fire: .3 }, fly: true, body: 'crystal', big: 2.6, col: ['#ffc4e6', '#8a4aa0', '#ffffff'], moves: ['spiral', 'walls', 'nova', 'summon'], adds: 'prism', loot: 'saint' },
   returning:{ name: 'The Returning Sea', boss: true, hp: 74, dmg: 1.5, spd: 2.1, r: 1, range: 2.4, wind: .6, rest: .5, el: 'cold', res: { cold: .6, phys: .15 }, body: 'wave', big: 2.7, col: ['#2f8fb0', '#123f5c', '#f2feff'], moves: ['walls', 'spiral', 'rain', 'summon', 'cross', 'slam'], adds: 'swell', loot: 'tide' },
+  longdark: { name: 'The Long Dark', boss: true, hp: 105, dmg: 1.5, spd: 2.2, r: 1.1, range: 2.6, wind: .55, rest: .5, el: 'cold', res: { cold: .4, storm: .2 }, body: 'serpent', big: 2.7, col: ['#27304f', '#10142a', '#9fe8ff'], moves: ['flood', 'spiral', 'charge', 'walls', 'rain', 'summon', 'slam'], adds: 'angler', loot: 'heart', hoard: ['heart', 'rib', 'calm', 'spine'] },
+  // not a fighter: it runs, and it is worth chasing
+  snail:    { name: 'Runaway snail', ai: 'flee', hp: .75, dmg: 0, spd: 3.5, r: .42, range: 0, wind: 0, rest: 0, treasure: true, body: 'snail', big: 1.1, col: ['#f0c24a', '#9a6a1c', '#fbe9b8'] },
 };
 export const RARE_MODS = {
   swift: { name: 'Swift', spd: 1.4 }, stalwart: { name: 'Stalwart', hp: 1.6 }, savage: { name: 'Savage', dmg: 1.35 },
@@ -233,13 +241,22 @@ export const ZONES = {
   shelf:    { name: 'The Weeping Shelf', lvl: 22, top: 25, set: 'shelf', gen: 'open', size: 70, packs: 26, mobs: ['urchin', 'shellback', 'angler', 'crab'], boss: 'anglermother', next: 'glass', prev: 'throne', blurb: 'The first wet ground in weeks.' },
   glass:    { name: 'The Glass Reef', lvl: 25, top: 28, set: 'glass', gen: 'open', size: 70, packs: 27, mobs: ['prism', 'shade', 'siren', 'urchin'], boss: 'saint', next: 'brink', prev: 'shelf', blurb: 'It remembers your face.' },
   brink:    { name: 'The Brink', lvl: 28, top: 30, set: 'brink', gen: 'rooms', size: 74, packs: 29, mobs: ['swell', 'siren', 'angler', 'shellback'], boss: 'returning', prev: 'glass', blurb: 'The sea is on the other side.' },
+  maw:      { name: 'The Long Dark', lvl: 40, top: 40, set: 'brink', gen: 'arena', size: 46, packs: 0, mobs: ['angler'], boss: 'longdark', next: 'quay', prev: 'quay', blurb: 'It was asleep.' },
 };
 export const ZONE_ORDER = ['quay', 'flats', 'wreck', 'chapel', 'crypt', 'foundry', 'throne', 'shelf', 'glass', 'brink'];
 // Endgame: 'deep' zones are built from these by tier.
+export const SHRINES = {
+  fury: { name: 'Bone of fury', text: 'You hit far harder', col: '#ff7a55', dur: 30, stats: { moreDmg: 35, atkSpeed: 20, castSpeed: 20 } },
+  haste: { name: 'Bone of haste', text: 'You are very quick', col: '#ffe27a', dur: 35, stats: { move: 40, cdr: 35 } },
+  stone: { name: 'Bone of stone', text: 'Blows slide off you', col: '#a9c4cf', dur: 35, stats: { dr: 30, lifeRegen: 15 } },
+  luck: { name: 'Bone of luck', text: 'Better finds, more experience', col: '#9ff0b8', dur: 50, stats: { rarity: 120, xpInc: 50 } },
+  spring: { name: 'Bone of the spring', text: 'Healed, and your flasks are full', col: '#7fc4ff', dur: 0 },
+};
 export const DEEP_MODS = {
   fierce: { name: 'Monsters deal 25% more damage', dmg: 1.25, bonus: 14 }, thick: { name: 'Monsters have 40% more life', hp: 1.4, bonus: 14 },
   quick: { name: 'Monsters move 20% faster', spd: 1.2, bonus: 10 }, crowded: { name: '35% more monster packs', packs: 1.35, bonus: 10 },
   elite: { name: 'Twice as many rare monsters', rares: 2, bonus: 16 }, dark: { name: 'The light is failing', dark: true, bonus: 8 },
+  hexed: { name: 'Every chest is cursed', cursed: true, bonus: 12 }, grim: { name: 'The boss has 80% more life', bossHp: 1.8, bonus: 14 },
 };
 export const QUESTS = [
   { id: 'q1', zone: 'flats', boss: 'pinch', title: 'Shell and all', text: 'Kill Old Pinch on the Salt Flats.', points: 1 },

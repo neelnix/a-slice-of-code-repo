@@ -3,7 +3,7 @@
 //   - you own your character: position, life, dodging, loot
 //   - the zone owner (whoever has been there longest) owns the monsters
 //   - your hits are worked out on your screen and sent to the owner as claims
-import { SKILLS, CLASSES, ELEMENTS, MONSTERS, QUESTS, mobXp, CURRENCY, RUNES } from './data.js';
+import { SKILLS, CLASSES, ELEMENTS, MONSTERS, QUESTS, mobXp, CURRENCY, RUNES, SHRINES } from './data.js';
 import { makeZone, zoneDef, WALL, VOID } from './zone.js';
 import { computeStats, skillNumbers, usable, mitigate, evadeChance } from './stats.js';
 import { rollLoot, itemName, makeItem, safeItem } from './items.js';
@@ -15,7 +15,7 @@ import { clamp, dist, angDiff, randomSeed, Rng } from './rng.js';
 const R = v => Math.round(v * 100) / 100, num = v => typeof v === 'number' && isFinite(v) ? v : 0;
 const NET = 1 / 15;
 const utf8 = typeof TextEncoder !== 'undefined' ? new TextEncoder() : null;
-export const PROTOCOL = 1;
+export const PROTOCOL = 2; // goes up whenever zones or messages change, so mixed versions do not meet
 
 export class World {
   constructor(ch, room) {
@@ -35,13 +35,13 @@ export class World {
   // ---------- zones ----------
   inZone() { return [...this.peers.values()].filter(p => p.zone === this.zone.id && p.zs === this.zone.seed); }
   enter(id, { resume = false, near = null } = {}) {
-    if (this.zone && !this.zone.def.town) this.lastInst = { id: this.zone.id, seed: this.zone.seed, dead: [...this.mobs.values()].filter(m => m.dead && !m.add).map(m => m.id), chests: this.zone.chests.filter(c => c.open).map(c => c.id), x: this.me.x, y: this.me.y, at: this.time };
+    if (this.zone && !this.zone.def.town) this.lastInst = { id: this.zone.id, seed: this.zone.seed, dead: [...this.mobs.values()].filter(m => m.dead && !m.add).map(m => m.id), chests: this.zone.chests.filter(c => c.open).map(c => c.id), shrines: this.zone.shrines.filter(c => c.used).map(c => c.id), x: this.me.x, y: this.me.y, at: this.time };
     const friend = [...this.peers.values()].find(p => p.zone === id && p.fresh), li = this.lastInst;
     const back = resume && li?.id === id && this.time - li.at < 900 && (!friend || friend.zs === li.seed);
     this.load(id, friend ? friend.zs : back ? li.seed : randomSeed());
     const m = this.me;
     if (near && friend) Object.assign(m, this.zone.nearestFree(near.x, near.y)); else if (back) Object.assign(m, this.zone.nearestFree(li.x, li.y)); else { m.x = this.zone.spawn.x; m.y = this.zone.spawn.y; }
-    if (back) { for (const i of li.dead) { const q = this.mobs.get(i); if (q) { q.dead = true; q.gone = true; } } for (const c of this.zone.chests) if (li.chests.includes(c.id)) c.open = true; }
+    if (back) { for (const i of li.dead) { const q = this.mobs.get(i); if (q) { q.dead = true; q.gone = true; } } for (const c of this.zone.chests) if (li.chests.includes(c.id)) c.open = true; for (const c of this.zone.shrines) if (li.shrines.includes(c.id)) c.used = true; }
     m.dash = m.act = null; m.safe = 2.5; m.path = null; for (const o of this.minions) Object.assign(o, this.zone.nearestFree(m.x + Math.random() - .5, m.y + Math.random() - .5));
     this.owner = !friend; this.enteredAt = this.time; this.zt = Date.now();
     if (!this.ch.open.includes(id) && !zoneDef(id).deep) this.ch.open.push(id);
@@ -52,7 +52,7 @@ export class World {
   load(id, seed) {
     this.zone = makeZone(id, seed); this.zone.seed = this.zone.def.town ? 0 : seed; this.mobs = new Map(); this.nextAdd = 1000;
     for (const s of this.zone.mobs) this.mobs.set(s.id, makeMob(s, this.zone.def.eff));
-    this.shots = []; this.marks = []; this.fields = []; this.traps = []; this.pings = []; this.ground = []; this.timers = []; this.claims.clear(); this.brain.fields.clear(); this.bossDead = false; this.synced = false; this.lastK = null;
+    this.shots = []; this.marks = []; this.fields = []; this.traps = []; this.pings = []; this.ground = []; this.timers = []; this.claims.clear(); this.brain.fields.clear(); this.bossDead = false; this.event = null; this.synced = false; this.lastK = null;
     this.out.dropWhere(m => !/^(t|g!?|i[?!])$/.test(m[0])); this.seen = new Uint8Array(this.zone.w * this.zone.h);
   }
   targets() {
@@ -69,17 +69,31 @@ export class World {
     const { me, zone } = this; if (me.dead) return null;
     for (const p of this.inZone()) if (p.dead && dist(me.x, me.y, p.x, p.y) < 1.8) return { k: 'revive', p, label: `Revive ${p.name}` };
     for (const n of zone.npcs) if (dist(me.x, me.y, n.x, n.y) < 2) return { k: n.k, n, label: n.name };
-    for (const c of zone.chests) if (!c.open && dist(me.x, me.y, c.x, c.y) < 1.7) return { k: 'chest', c, label: 'Open chest' };
+    for (const c of zone.chests) if (!c.open && dist(me.x, me.y, c.x, c.y) < 1.7 && this.event?.id !== c.id) return { k: 'chest', c, label: c.cursed ? 'Break the curse' : 'Open chest' };
+    for (const c of zone.shrines) if (!c.used && dist(me.x, me.y, c.x, c.y) < 1.8) return { k: 'shrine', c, label: SHRINES[c.k].name };
     if (zone.exit && this.exitOpen() && dist(me.x, me.y, zone.exit.x, zone.exit.y) < 1.8) { const d = zone.def; return { k: 'exit', label: d.deep ? 'Return to Lantern Quay' : `Go to ${zoneDef(d.next).name}` }; }
     return null;
   }
   interact(n = this.nearby()) {
     if (!n) return null;
-    if (n.k === 'chest') { n.c.open = true; this.fx.push({ t: 'sfx', k: 'chest' }); this.drop(rollLoot({ lvl: this.zone.def.lvl + 1, rank: n.c.big ? 2 : 1, rarity: this.st.rarity, bonus: this.zone.def.eff?.bonus }), n.c.x, n.c.y); }
+    if (n.k === 'chest' && n.c.cursed) { if (this.event) this.say('One curse at a time', 'bad'); else { this.send(['cu', n.c.id, 1]); this.curse(n.c.id, 1); } }
+    else if (n.k === 'shrine') { const s = SHRINES[n.c.k], m = this.me; n.c.used = true; this.say(`${s.name}: ${s.text.toLowerCase()}`, 'good'); this.fx.push({ t: 'sfx', k: 'shrine' }, { t: 'ring', x: n.c.x, y: n.c.y, r: 2.4, el: 'heal' }); if (s.stats) this.buff({ id: 'shrine-' + n.c.k, stats: s.stats, dur: s.dur }); else { m.life = this.st.maxLife; m.mana = this.st.maxMana; m.ward = this.st.maxWard; m.flask = [3, 3]; } }
+    else if (n.k === 'chest') { n.c.open = true; this.fx.push({ t: 'sfx', k: 'chest' }); this.drop(rollLoot({ lvl: this.zone.def.lvl + 1, rank: n.c.big ? 2 : 1, rarity: this.st.rarity, bonus: this.zone.def.eff?.bonus }), n.c.x, n.c.y); }
     else if (n.k === 'exit') this.enter(this.zone.def.deep ? 'quay' : this.zone.def.next);
     else if (n.k === 'revive') { this.send(['r', n.p.id]); this.fx.push({ t: 'ring', x: n.p.x, y: n.p.y, r: 2, el: 'heal' }); }
     return n;
   }
+  // A cursed chest: three waves, run by the zone owner, then everyone here gets their own share.
+  curse(id, wave) {
+    const c = this.zone.chests[id]; if (!c || c.open) return; this.event = { id, wave, t: this.time }; this.fx.push({ t: 'sfx', k: 'curse' }, { t: 'ring', x: c.x, y: c.y, r: 5, el: 'storm', heavy: true }); this.say(wave === 1 ? 'The chest was waiting for you' : wave === 3 ? 'The last of them' : 'More are coming', 'bad');
+    if (!this.owner) return; const n = 4 + wave * 2 + this.inZone().length * 2, def = this.zone.def, lvl = this.mobs.get(0).lvl - 1; for (let i = 0; i < n; i++) { const a = i / n * 6.28 + wave; this.summon(def.mobs[(i + wave) % Math.min(def.mobs.length, 1 + wave)], c.x + Math.cos(a) * 4.5, c.y + Math.sin(a) * 4.5, lvl, wave === 3 && i < 2 ? 2 : i < wave ? 1 : 0); }
+  }
+  lifted(id) {
+    const c = this.zone.chests[id]; this.event = null; if (!c || c.open) return; c.open = true; const lvl = this.mobs.get(0).lvl, bonus = 60 + (this.zone.def.eff?.bonus || 0); this.fx.push({ t: 'sfx', k: 'unique' }); this.say('The curse is broken', 'good');
+    this.xp(mobXp(lvl) * 14, lvl); for (const rank of [2, 2, 1]) this.drop(rollLoot({ lvl, rank, rarity: this.st.rarity, bonus }), c.x, c.y);
+  }
+  xp(v, lvl) { const m = this.me, ups = gainXp(this.ch, v * xpFactor(this.ch.lvl, lvl) * (1 + (this.st.xpInc || 0) / 100)); if (ups) { this.refresh(); m.life = this.st.maxLife; m.mana = this.st.maxMana; this.fx.push({ t: 'level', lvl: this.ch.lvl, x: m.x, y: m.y }); } }
+  escape(m) { if (m.dead) return; m.dead = m.gone = true; m.hp = 0; this.fx.push({ t: 'pop', x: m.x, y: m.y, el: 'storm', r: 1 }); if (dist(m.x, m.y, this.me.x, this.me.y) < 25) this.say('The snail got away', 'bad'); }
   recall() { const m = this.me; if (m.dead || m.act || this.zone.def.town) return; m.act = { recall: true, t: 1.5, dur: 1.5 }; this.fx.push({ t: 'sfx', k: 'recall' }); }
 
   // ---------- you ----------
@@ -172,11 +186,11 @@ export class World {
     if (!self.dead) { if (by === this.id) { ch.kills++; if (st.burst) { const v = this.mobMax(m) * st.burst / 100, x = m.x, y = m.y; this.after(.07, () => { this.fx.push({ t: 'boom', x, y, r: 2.2, el: 'cold' }); for (const o of this.near(x, y, 2.2)) this.hit(o, { dmg: { phys: 0, fire: 0, cold: v, storm: 0 }, total: v, crit: 0, critMult: 1, el: 'cold', ailment: 0 }); }); } self.life = Math.min(st.maxLife, self.life + (st.lifeKill || 0)); self.mana = Math.min(st.maxMana, self.mana + (st.manaKill || 0)); } self.flask[0] = Math.min(3, self.flask[0] + [.09, .2, .7, 3][m.rar]); self.flask[1] = Math.min(3, self.flask[1] + [.09, .2, .7, 3][m.rar]); }
     if (m.add) return;
     if (ch.tips && !ch.tips.gift && ch.kills >= 5) { ch.tips.gift = 1; this.drop([{ k: 'item', item: makeItem({ lvl: 2, rar: 1, base: CLASSES[ch.cls].weapon }) }], m.x, m.y); } // a sure first upgrade
-    const ups = gainXp(ch, mobXp(m.lvl) * [1, 1.8, 5, 24][m.rar] * xpFactor(ch.lvl, m.lvl) * (1 + (st.xpInc || 0) / 100));
-    if (ups) { this.refresh(); self.life = this.st.maxLife; self.mana = this.st.maxMana; this.fx.push({ t: 'level', lvl: ch.lvl, x: self.x, y: self.y }); }
+    this.xp(mobXp(m.lvl) * [1, 1.8, 5, 24][m.rar], m.lvl); if (m.def.treasure) for (const rank of [2, 2, 2]) this.drop(rollLoot({ lvl: m.lvl, rank, rarity: st.rarity, bonus: 80 }), m.x, m.y);
+    if (m.def.hoard) this.drop([{ k: 'item', item: makeItem({ lvl: m.lvl, unique: m.def.hoard[Math.random() * m.def.hoard.length | 0], seed: randomSeed() }) }], m.x, m.y);
     this.drop(rollLoot({ lvl: m.lvl, rank: m.rar, rarity: st.rarity, bossLoot: m.rar === 3 ? m.def.loot : null, bonus: this.zone.def.eff?.bonus }), m.x, m.y);
     if (m.def.boss) {
-      if (this.zone.def.deep) { if (ch.deep <= this.zone.def.deep) { ch.deep = this.zone.def.deep + 1; this.say(`Sounding ${ch.deep} is open`, 'good'); } }
+      if (this.zone.def.deep) { if (ch.deep <= this.zone.def.deep) { ch.deep = this.zone.def.deep + 1; this.say(`Sounding ${ch.deep} is open`, 'good'); } if (this.zone.def.deep > 4 && Math.random() < .3 + this.zone.def.deep * .015) { ch.teeth = (ch.teeth || 0) + 1; this.say(`You found a black tooth. You have ${ch.teeth}.`, 'good'); this.fx.push({ t: 'sfx', k: 'unique' }); } }
       else { const q = finishQuest(ch, m.type); if (q) { this.fx.push({ t: 'quest', q }); this.refresh(); } }
       this.fx.push({ t: 'save' });
     }
@@ -210,10 +224,11 @@ export class World {
     if (k === 'm') { const [id, ms, range, dmg, lvl, el] = v, m = this.mobs.get(id); if (!m) return; m.swing = { t: 0, dur: ms / 1000 }; this.after(ms / 1000, () => { if (!m.dead && dist(m.x, m.y, me.x, me.y) < range + .15) this.hurt(num(dmg), el, lvl, true); }); }
     else if (k === 'p') { const [x, y, a, n, spread, sp, dmg, lvl, el] = v; for (let i = 0; i < Math.min(40, n); i++) { const b = a + (n > 1 ? (i / (spread > 6 ? n : n - 1) - .5) * spread : 0); this.shots.push({ x, y, vx: Math.cos(b) * sp, vy: Math.sin(b) * sp, life: 10 / sp + .3, r: .24, foe: true, dmg: num(dmg), lvl, el, kind: 'orb' }); } this.fx.push({ t: 'sfx', k: 'foe', x, y }); }
     else if (k === 'a') { const [x, y, r, ms, dmg, lvl, el] = v, dur = ms / 1000; this.marks.push({ k: 'circle', x, y, r, t: 0, dur, el, foe: true }); this.after(dur, () => { this.fx.push({ t: 'boom', x, y, r, el, foe: true }); if (dist(x, y, me.x, me.y) < r + .15) this.hurt(num(dmg), el, lvl); }); }
+    else if (k === 'z') { const [safe, ms, dmg, lvl, el] = v, dur = ms / 1000, spots = []; for (let i = 0; i + 1 < safe.length; i += 2) spots.push({ x: num(safe[i]), y: num(safe[i + 1]) }); this.marks.push({ k: 'flood', spots, r: 1.7, t: 0, dur, el, foe: true }); this.fx.push({ t: 'sfx', k: 'curse' }); this.after(dur, () => { this.fx.push({ t: 'ring', x: me.x, y: me.y, r: 9, el, heavy: true }, { t: 'sfx', k: 'boom' }); if (!spots.some(s => dist(s.x, s.y, me.x, me.y) < 1.8)) this.hurt(num(dmg), el, lvl); }); }
     else if (k === 'b') { const [x, y, a, len, wd, ms, dmg, lvl, el] = v, dur = ms / 1000; this.marks.push({ k: 'strip', x, y, a, len, w: wd, t: 0, dur, el, foe: true }); this.after(dur, () => { const dx = me.x - x, dy = me.y - y, f = dx * Math.cos(a) + dy * Math.sin(a), s = Math.abs(-dx * Math.sin(a) + dy * Math.cos(a)); this.fx.push({ t: 'streak', x, y, a, len, w: wd, el }); if (f > -.4 && f < len + .3 && s < wd / 2 + .15) this.hurt(num(dmg), el, lvl); }); }
   }
-  summon(type, x, y, lvl) { const id = this.nextAdd++, e = ['s', id, type, R(x), R(y), lvl]; this.send(e); this.addMob(e); }
-  addMob([, id, type, x, y, lvl]) { if (this.mobs.has(id) || !MONSTERS[type]) return; const p = this.zone.nearestFree(x, y), m = makeMob({ id, type, x: p.x, y: p.y, lvl, rar: 0, add: true }, this.zone.def.eff); m.awake = true; m.st = 1; this.mobs.set(id, m); this.nextAdd = Math.max(this.nextAdd, id + 1); this.fx.push({ t: 'ring', x: p.x, y: p.y, r: 1, el: 'cold' }); }
+  summon(type, x, y, lvl, rar = 0) { const id = this.nextAdd++, e = ['s', id, type, R(x), R(y), lvl, rar]; this.send(e); this.addMob(e); }
+  addMob([, id, type, x, y, lvl, rar]) { if (this.mobs.has(id) || !MONSTERS[type]) return; const p = this.zone.nearestFree(x, y), m = makeMob({ id, type, x: p.x, y: p.y, lvl, rar: rar === 1 || rar === 2 ? rar : 0, add: true, nm: rar === 2 ? 'Cursed ' + MONSTERS[type].name.toLowerCase() : '' }, this.zone.def.eff); m.awake = true; m.st = 1; this.mobs.set(id, m); this.nextAdd = Math.max(this.nextAdd, id + 1); this.fx.push({ t: 'ring', x: p.x, y: p.y, r: 1, el: 'cold' }); }
 
   // ---------- party ----------
   // The giver keeps hold of the item until the other side says it arrived.
@@ -258,7 +273,7 @@ export class World {
     this.dash(m, dt);
     for (const g of this.ground) g.t += dt; if (this.ground.some(g => g.taken || g.t > 240)) this.ground = this.ground.filter(g => !g.taken && g.t <= 240);
     for (const p of this.peers.values()) { if (p.zone !== z.id) continue; if (p.dash) this.dash(p, dt); else { const ox = p.x, oy = p.y, k = Math.min(1, dt * 11); if (dist(p.x, p.y, p.tx, p.ty) > 5) { p.x = p.tx; p.y = p.ty; } else { p.x += (p.tx - p.x) * k; p.y += (p.ty - p.y) * k; } const v = dist(ox, oy, p.x, p.y); p.moving = v > dt * .5; p.walk += v; } if (p.act) { p.act.t -= dt; if (p.act.t <= 0) p.act = null; } }
-    if (this.owner && !z.def.town) this.brain.step(dt);
+    if (this.owner && !z.def.town) { this.brain.step(dt); const e = this.event; if (e && this.time - e.t > 1.2 && ![...this.mobs.values()].some(m => m.add && !m.dead)) { if (e.wave < 3) { this.send(['cu', e.id, e.wave + 1]); this.curse(e.id, e.wave + 1); } else { this.send(['cd', e.id]); this.lifted(e.id); } } }
     for (const o of this.mobs.values()) { if (o.dead) continue; o.flash -= dt; if (o.swing) { o.swing.t += dt; if (o.swing.t > o.swing.dur + .15) o.swing = null; } if (!this.owner) { const ox = o.x, k = Math.min(1, dt * 11); if (dist(o.x, o.y, o.tx, o.ty) > 4) { o.x = o.tx; o.y = o.ty; } o.x += (o.tx - o.x) * k; o.y += (o.ty - o.y) * k; } if (o.st === 1) o.walk += dt * o.spd; }
     for (let i = 0; i < this.timers.length; i++) { const t = this.timers[i]; if (t.at <= this.time) { this.timers.splice(i--, 1); t.fn(); if (this.zone !== z) return; } }
     for (const k of this.marks) k.t += dt; this.marks = this.marks.filter(k => k.t < k.dur); for (const f of this.fields) f.t += dt; this.fields = this.fields.filter(f => f.t < f.dur);
@@ -311,18 +326,21 @@ export class World {
       Object.assign(p, { name: String(d.n).slice(0, 16), cls: d.c, lvl: num(d.l), zone: d.z, zs: d.zs, zt: num(d.zt), ow: !!d.ow, tx: num(d.x), ty: num(d.y), face: num(d.f), life: clamp(num(d.h), 0, 1), dead: !!d.de, wep: d.wp, acks: d.ak || {}, kill: num(d.ki) }); const mn = Array.isArray(d.mn) ? d.mn.slice(0, 12) : []; p.minions.length = Math.min(p.minions.length, mn.length >> 1); for (let i = 0; i + 1 < mn.length; i += 2) { const o = p.minions[i >> 1] ||= { id: `${id}m${i}`, x: num(mn[i]), y: num(mn[i + 1]), walk: 0, moving: false, left: false, swing: 0 }; o.tx = num(mn[i]); o.ty = num(mn[i + 1]); } if (moved) { p.x = p.tx; p.y = p.ty; p.dash = null; }
       const here = p.zone === this.zone.id && p.zs === this.zone.seed;
       for (const m of this.inbox.get(id).take(d.q)) { if (!Array.isArray(m)) continue; if (m[0] === 't') { this.fx.push({ t: 'chat', who: p.name, text: String(m[1]).slice(0, 140) }); continue; } if (/^(pi|g!?|i[?!])$/.test(m[0])) { try { this.hearParty(p, m); } catch (e) { console.warn('bad message', m, e); } continue; } if (here) try { this.hear(p, m); } catch (e) { console.warn('bad message', m, e); } }
-      if (here && p.zone === this.zone.id && p.ow && !this.owner && d.s) this.snapshot(d); // after messages, so kills pay out first
+      if (here && p.zone === this.zone.id && p.ow && !this.owner && d.s) { this.snapshot(d); if (Array.isArray(d.ev) && !this.event && this.zone.chests[d.ev[0]]) this.event = { id: d.ev[0], wave: num(d.ev[1]), t: this.time }; } // after messages, so kills pay out first
     }
     for (const [id, p] of this.peers) if (!seen.has(id)) { this.peers.delete(id); this.inbox.delete(id); this.fx.push({ t: 'left', name: p.name }); }
     this.elect();
   }
   hear(p, m) {
     const k = m[0];
-    if ('mpab'.includes(k)) { if (p.ow) this.onAttack(m); }
+    if ('mpabz'.includes(k)) { if (p.ow) this.onAttack(m); }
     else if (k === 'c') { const sk = SKILLS[m[1]]; if (!sk) return; p.act = { sid: m[1], t: .3, dur: .3 }; p.face = Math.atan2(num(m[5]) - num(m[3]), num(m[4]) - num(m[2])); if (dist(p.x, p.y, num(m[2]), num(m[3])) > .3) { p.x = num(m[2]); p.y = num(m[3]); } this.exec(p, m[1], num(m[4]), num(m[5]), { n: clamp(num(m[6]), 1, 24), area: clamp(num(m[7]), .2, 4), el: ELEMENTS[m[8]] || 'phys', chains: clamp(num(m[9]), 0, 14), pierce: num(m[11]), time: .7, total: 0 }, false, num(m[10])); }
     else if (k === 'h' && this.owner) for (let i = 1; i + 4 < m.length + 0; i += 5) { const o = this.mobs.get(m[i]); if (o) this.applyHit(o, Math.max(0, num(m[i + 1])), m[i + 2] | 0, p.id, num(m[i + 3]), num(m[i + 4])); }
     else if (k === 'k') { const o = this.mobs.get(m[1]); if (o) this.onKill(o, m[2]); }
     else if (k === 's') this.addMob(m);
+    else if (k === 'cu') { if (!this.event || p.ow) this.curse(m[1], clamp(num(m[2]), 1, 3)); }
+    else if (k === 'cd') { if (p.ow) this.lifted(m[1]); }
+    else if (k === 'x') { const o = this.mobs.get(m[1]); if (o && p.ow) this.escape(o); }
     else if (k === 'r' && m[1] === this.id && this.me.dead) { const s = this.me; s.dead = false; s.life = this.st.maxLife * .5; s.mana = this.st.maxMana * .5; s.safe = 2; this.say(`${p.name} got you back up`, 'good'); this.fx.push({ t: 'alive' }); }
   }
   snapshot(d) {
@@ -348,12 +366,12 @@ export class World {
     if (this.claims.size) { let m = ['h']; for (const [id, c] of this.claims) { m.push(id, Math.round(c.d * 10) / 10, c.f, R(c.px), R(c.py)); if (m.length > 90) { this.send(m); m = ['h']; } } if (m.length > 1) this.send(m); this.claims.clear(); }
     const near = [...this.peers.values()].filter(p => p.fresh); const acked = near.length ? Math.min(...near.map(p => num(p.acks[this.id]))) : Infinity; this.out.trim(this.time, acked);
     const ak = {}; for (const [id, b] of this.inbox) if (b.last !== null) ak[id] = b.last;
-    const d = { v: PROTOCOL, n: ch.name, c: ch.cls, l: ch.lvl, z: z.id, zs: z.seed, zt: this.zt, x: R(me.x), y: R(me.y), f: R(me.face), h: R(me.life / st.maxLife), de: me.dead ? 1 : 0, i: this.ticks, ow: this.owner && !z.def.town ? 1 : 0, wp: ch.gear.weapon?.base || '', hid: this.hidden ? 1 : 0, ki: ch.kills, mn: this.minions.length ? this.minions.flatMap(o => [R(o.x), R(o.y)]) : null, ak, s: null, k: null, ad: null };
+    const d = { v: PROTOCOL, n: ch.name, c: ch.cls, l: ch.lvl, z: z.id, zs: z.seed, zt: this.zt, x: R(me.x), y: R(me.y), f: R(me.face), h: R(me.life / st.maxLife), de: me.dead ? 1 : 0, i: this.ticks, ow: this.owner && !z.def.town ? 1 : 0, wp: ch.gear.weapon?.base || '', hid: this.hidden ? 1 : 0, ki: ch.kills, mn: this.minions.length ? this.minions.flatMap(o => [R(o.x), R(o.y)]) : null, ak, s: null, k: null, ad: null, ev: null };
     if (d.ow) {
       const all = this.inZone().concat(me), list = [], add = [];
-      for (const m of this.mobs.values()) if (!m.dead && (m.awake || m.hp < 1)) { const dd = Math.min(...all.map(p => dist(p.x, p.y, m.x, m.y))); if (dd < 22) list.push({ m, d: dd - (m.def.boss ? 50 : 0) }); if (m.add && add.length < 10) add.push([m.id, m.type, R(m.x), R(m.y), m.lvl]); }
+      for (const m of this.mobs.values()) if (!m.dead && (m.awake || m.hp < 1)) { const dd = Math.min(...all.map(p => dist(p.x, p.y, m.x, m.y))); if (dd < 22) list.push({ m, d: dd - (m.def.boss ? 50 : 0) }); if (m.add && add.length < 10) add.push([m.id, m.type, R(m.x), R(m.y), m.lvl, m.rar]); }
       list.sort((a, b) => a.d - b.d); d.s = packMobs(list.slice(0, 90).map(({ m }) => ({ id: m.id, x: m.x, y: m.y, hp: m.hp, flags: m.st & 3 | (m.chill > 0 ? 4 : 0) | (m.ign > 0 ? 8 : 0) | (m.shock > 0 ? 16 : 0) | (m.left ? 32 : 0) })));
-      d.k = packBits([...this.mobs.values()].filter(m => m.dead && !m.add).map(m => m.id)); if (add.length) d.ad = add;
+      d.k = packBits([...this.mobs.values()].filter(m => m.dead && !m.add).map(m => m.id)); if (add.length) d.ad = add; if (this.event) d.ev = [this.event.id, this.event.wave];
     }
     const size = o => utf8 ? utf8.encode(JSON.stringify(o)).length : JSON.stringify(o).length;
     d.q = this.out.pack(Math.max(200, 3900 - size(d))); this.room.set(d);

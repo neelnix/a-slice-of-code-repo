@@ -132,7 +132,7 @@ export function rollLoot({ lvl, rank, rarity = 0, bossLoot, seed = randomSeed(),
       const boost = mult * [1, 1.6, 2.6, 4][rank], r = rng.next();
       const pU = .0035 * boost, pR = .055 * boost, pM = .3 * boost;
       if (r < pU) {
-        const u = UNIQUES.filter(x => x.lvl <= lvl + 1);
+        const u = UNIQUES.filter(x => x.lvl <= lvl + 1 && !x.only);
         if (u.length) { out.push({ k: 'item', item: makeItem({ lvl, unique: rng.pick(u).id, seed: rng.int(1, 4e9) }) }); continue; }
       }
       out.push({ k: 'item', item: makeItem({ lvl, rar: r < pU + pR ? 2 : r < pU + pR + pM ? 1 : 0, seed: rng.int(1, 4e9) }) });

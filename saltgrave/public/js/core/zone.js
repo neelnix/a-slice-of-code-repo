@@ -1,22 +1,22 @@
 // Zone generation. Same id + seed gives the same map and the same monsters on every machine,
 // so players only need to share a seed, not a map.
 import { Rng, hash } from './rng.js';
-import { ZONES, MONSTERS, RARE_MODS, RARE_NAMES, DEEP_MODS } from './data.js';
+import { ZONES, MONSTERS, RARE_MODS, RARE_NAMES, DEEP_MODS, SHRINES } from './data.js';
 
 export const VOID = 0, FLOOR = 1, WALL = 2, POOL = 3;
 export function zoneDef(id) {
   if (ZONES[id]) return ZONES[id];
-  const m = /^deep(\d+)$/.exec(id); if (!m) return null;
+  const m = /^deep(\d{1,3})(?:\.([a-z]*))?(?:\.([a-z]+))?$/.exec(id); if (!m) return null; // deep<tier>.<wagers>.<boss>
   const tier = +m[1], rng = new Rng('deep' + tier);
   const src = ZONES[rng.pick(['flats', 'wreck', 'chapel', 'crypt', 'foundry', 'throne', ...(tier > 5 ? ['shelf', 'glass', 'brink'] : [])])];
-  const mods = rng.shuffle(Object.keys(DEEP_MODS)).slice(0, Math.min(4, 1 + Math.floor(tier / 3)));
-  const all = Object.keys(MONSTERS).filter(k => !MONSTERS[k].boss);
+  const own = rng.shuffle(Object.keys(DEEP_MODS)).slice(0, Math.min(4, 1 + Math.floor(tier / 3))), wagers = Object.keys(DEEP_MODS).filter(k => m[2]?.includes(k[0]) && !own.includes(k)), mods = own.concat(wagers);
+  const all = Object.keys(MONSTERS).filter(k => !MONSTERS[k].boss && !MONSTERS[k].treasure);
   const eff = { hp: 1 + tier * .06, dmg: 1 + tier * .035, spd: 1, packs: 1, rares: 1, bonus: tier * 6, dark: false };
-  for (const k of mods) { const d = DEEP_MODS[k]; for (const x of ['hp', 'dmg', 'spd', 'packs', 'rares']) if (d[x]) eff[x] *= d[x]; eff.bonus += d.bonus; if (d.dark) eff.dark = true; }
-  return { ...src, name: `Sounding ${tier}`, deep: tier, lvl: 23 + tier * 2, top: 24 + tier * 2, mobs: rng.shuffle(all).slice(0, 4), boss: rng.pick(['pinch', 'morrow', 'bishop', 'gaoler', 'crucible', 'fathom', ...(tier > 5 ? ['anglermother', 'saint', 'returning'] : [])]), next: null, prev: 'quay', mods, eff, blurb: mods.map(k => DEEP_MODS[k].name).join('. ') };
+  for (const k of mods) { const d = DEEP_MODS[k]; for (const x of ['hp', 'dmg', 'spd', 'packs', 'rares']) if (d[x]) eff[x] *= d[x]; eff.bonus += Math.round(d.bonus * (wagers.includes(k) ? 1.6 : 1)); if (d.dark) eff.dark = true; if (d.cursed) eff.cursed = true; if (d.bossHp) eff.bossHp = d.bossHp; }
+  return { ...src, name: `Sounding ${tier}`, deep: tier, lvl: 23 + tier * 2, top: 24 + tier * 2, mobs: rng.shuffle(all).slice(0, 4), boss: MONSTERS[m[3]]?.boss && !MONSTERS[m[3]].hoard ? m[3] : rng.pick(['pinch', 'morrow', 'bishop', 'gaoler', 'crucible', 'fathom', ...(tier > 5 ? ['anglermother', 'saint', 'returning'] : [])]), next: null, prev: 'quay', mods, eff, blurb: mods.map(k => DEEP_MODS[k].name).join('. ') };
 }
 export class Zone {
-  constructor(id, w, h) { this.id = id; this.w = w; this.h = h; this.t = new Uint8Array(w * h); this.props = []; this.mobs = []; this.chests = []; this.npcs = []; this.lights = []; }
+  constructor(id, w, h) { this.id = id; this.w = w; this.h = h; this.t = new Uint8Array(w * h); this.props = []; this.mobs = []; this.chests = []; this.npcs = []; this.lights = []; this.shrines = []; }
   at(x, y) { x |= 0; y |= 0; return x < 0 || y < 0 || x >= this.w || y >= this.h ? VOID : this.t[x + y * this.w]; }
   set(x, y, v) { if (x >= 0 && y >= 0 && x < this.w && y < this.h) this.t[x + y * this.w] = v; }
   open(x, y) { return this.at(x, y) === FLOOR; }
@@ -80,6 +80,7 @@ function carveOpen(z, rng) {
   disc(z, 8, h - 9, 4); disc(z, tx, ty, 6);
   return { spawn: { x: 8.5, y: h - 8.5 }, boss: { x: tx + .5, y: ty + .5 } };
 }
+const carveArena = z => { disc(z, z.w / 2, z.h / 2, 17.5); return { spawn: { x: 12.5, y: 33.5 }, boss: { x: 25.5, y: 19.5 } }; };
 const disc = (z, cx, cy, r) => { for (let y = Math.floor(cy - r); y <= cy + r; y++) for (let x = Math.floor(cx - r); x <= cx + r; x++) if (x > 1 && y > 1 && x < z.w - 2 && y < z.h - 2 && Math.hypot(x - cx, y - cy) <= r) z.set(x, y, FLOOR); };
 function carveRooms(z, rng) {
   const rooms = [];
@@ -121,7 +122,7 @@ export function makeZone(id, seed) {
   do { // reject the odd cramped roll
     rng = new Rng(hash(id + ':' + seed + ':' + tries++));
     z = new Zone(id, def.size, def.size); z.def = def; z.seed = seed;
-    spots = def.gen === 'open' ? carveOpen(z, rng) : carveRooms(z, rng);
+    spots = def.gen === 'open' ? carveOpen(z, rng) : def.gen === 'arena' ? carveArena(z) : carveRooms(z, rng);
     dist = z.flood(spots.spawn.x, spots.spawn.y);
     z.area = dist.reduce((n, d) => n + (d >= 0), 0);
   } while (tries < 12 && (z.area < 850 || dist[(spots.boss.x | 0) + (spots.boss.y | 0) * z.w] < 25));
@@ -155,6 +156,12 @@ export function makeZone(id, seed) {
   for (const p of z.props) if (p.solid) z.set(p.x, p.y, POOL); // blocks feet, not eyes
   const spots2 = tiles.filter(c => z.t[c] === FLOOR && !taken.has(c));
   for (let i = 0; i < 40 && z.chests.length < 5; i++) { const c = rng.pick(spots2), x = c % z.w + .5, y = ((c / z.w) | 0) + .5; if (far(x, y, z.spawn, 14) && z.chests.every(o => far(x, y, o, 10)) && roomy(x, y)) z.chests.push({ id: z.chests.length, x, y, big: z.chests.length === 0 }); }
+  if (def.gen !== 'arena') {
+    // the second chest is often cursed: opening it means a fight
+    for (const c of z.chests) c.cursed = def.eff?.cursed || c.id === 1 && def.lvl > 4 && rng.chance(.7);
+    for (let i = 0, k = rng.shuffle(Object.keys(SHRINES)); i < 60 && z.shrines.length < 3; i++) { const c = rng.pick(spots2), x = c % z.w, y = (c / z.w) | 0; if (far(x, y, z.spawn, 10) && far(x, y, z.bossAt, 8) && roomy(x, y) && [...z.shrines, ...z.chests].every(o => far(x, y, o, 9))) { z.shrines.push({ id: z.shrines.length, k: k[z.shrines.length], x: x + .5, y: y + .5 }); z.set(x, y, POOL); } }
+    if (def.lvl > 2 && rng.chance(.35)) for (let i = 0; i < 40; i++) { const c = rng.pick(spots2), x = c % z.w + .5, y = ((c / z.w) | 0) + .5; if (z.open(x, y) && far(x, y, z.spawn, 15) && far(x, y, z.bossAt, 10)) { z.treasure = { x, y }; break; } }
+  }
   spawnMobs(z, def, rng, spots2, far);
   return z;
 }
@@ -165,7 +172,7 @@ function spawnMobs(z, def, rng, tiles, far) {
     const p = z.nearestFree(x, y, MONSTERS[type].r), t = Math.min(1, Math.hypot(x - z.spawn.x, y - z.spawn.y) / maxD);
     z.mobs.push({ id: id++, type, x: p.x, y: p.y, rar, lvl: Math.round(def.lvl + (def.top - def.lvl) * t), ...extra });
   };
-  push(def.boss, z.bossAt.x, z.bossAt.y, 3); z.mobs[0].lvl = def.top;
+  push(def.boss, z.bossAt.x, z.bossAt.y, 3); z.mobs[0].lvl = def.top; if (z.treasure) push('snail', z.treasure.x, z.treasure.y, 2, { nm: 'Runaway snail' });
   const packs = Math.round(def.packs * eff.packs), centres = [];
   for (let i = 0, tries = 0; i < packs && tries < 900; tries++) {
     const c = rng.pick(tiles), x = c % z.w + .5, y = ((c / z.w) | 0) + .5;

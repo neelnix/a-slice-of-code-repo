@@ -8,7 +8,7 @@ export function makeMob(spec, eff) {
   const f = k => mods.reduce((v, m) => v * (m[k] || 1), 1);
   return {
     id: spec.id, type: spec.type, def, lvl: spec.lvl, rar: spec.rar, mods: spec.mods || [], nm: spec.nm, x: spec.x, y: spec.y, hx: spec.x, hy: spec.y, tx: spec.x, ty: spec.y,
-    base: mobLife(spec.lvl) * def.hp * RANK_LIFE[spec.rar] * f('hp') * (eff?.hp || 1), dmg: mobDmg(spec.lvl) * def.dmg * RANK_DMG[spec.rar] * f('dmg') * (eff?.dmg || 1),
+    base: mobLife(spec.lvl) * def.hp * RANK_LIFE[spec.rar] * f('hp') * (eff?.hp || 1) * (def.boss && eff?.bossHp || 1), dmg: mobDmg(spec.lvl) * def.dmg * RANK_DMG[spec.rar] * f('dmg') * (eff?.dmg || 1),
     spd: def.spd * f('spd') * (eff?.spd || 1), rate: f('rate'), regen: mods.reduce((v, m) => v + (m.regen || 0), 0), burst: mods.some(m => m.burst),
     r: def.r * (spec.rar === 2 ? 1.25 : 1), hp: 1, dead: false, awake: false, st: 0, t: 0, left: false, chill: 0, ign: 0, ignD: 0, shock: 0, flash: 0, cds: {}, walk: spec.id * .37, add: !!spec.add,
   };
@@ -79,6 +79,7 @@ export class MobBrain {
     if (m.st === 2) { m.t -= dt * rate; if (m.t <= 0) { const act = m.act; m.act = null; m.st = 3; m.t = def.rest; act?.(); } return; }
     if (m.st === 3) { m.t -= dt * rate; if (m.t > 0) { if (def.ai === 'ranged' && d < 3.5) this.walk(m, p, d, dt, true); return; } m.st = 1; }
     if (def.boss) return this.boss(m, p, d, dt, rate);
+    if (def.ai === 'flee') return this.flee(m, dt);
     const see = z.sight(m.x, m.y, p.x, p.y), reach = def.range + (def.ai === 'melee' ? m.r * .5 : 0);
     if (d < reach && see) {
       m.left = (p.x - m.x) - (p.y - m.y) < 0;
@@ -92,15 +93,22 @@ export class MobBrain {
       else if (def.ai === 'lunger') this.charge(m, ang, Math.min(def.range + 1, d + 1), wind, dmg, el, rate);
     } else this.walk(m, p, d, dt);
   }
+  // runs for somewhere far from everyone, and after a while is simply gone
+  flee(m, dt) {
+    const w = this.w, z = w.zone, ps = w.targets(); m.fled = (m.fled || 0) + dt; if (m.fled > 17) { w.send(['x', m.id]); w.escape(m); return; }
+    const safe = (x, y) => Math.min(...ps.map(p => dist(x, y, p.x, p.y)));
+    m.goT = (m.goT || 0) - dt; if (!m.go || m.goT <= 0 || dist(m.x, m.y, m.go.x, m.go.y) < 1) { let best = -1; for (let i = 0; i < 14; i++) { const a = Math.random() * 6.28, r = 5 + Math.random() * 9, q = { x: m.x + Math.cos(a) * r, y: m.y + Math.sin(a) * r }; if (!z.free(q.x, q.y, .4)) continue; const v = safe(q.x, q.y) + (z.clear(m.x, m.y, q.x, q.y) ? 4 : 0) + safe((m.x + q.x) / 2, (m.y + q.y) / 2) * .8; if (v > best) { best = v; m.go = { id: 'flee' + m.id, ...q }; } } m.goT = 2.2; }
+    if (m.go) this.walk(m, m.go, dist(m.x, m.y, m.go.x, m.go.y), dt);
+  }
   charge(m, ang, len, wind, dmg, el, rate = 1) {
     this.w.attack(['b', R(m.x), R(m.y), R(ang), R(len), R(m.r * 2 + .3), Math.round((wind + .1) / rate * 1000), dmg, m.lvl, el]);
     m.st = 2; m.t = wind; m.act = () => { const v = 15; m.dash = { t: len / v, vx: Math.cos(ang) * v, vy: Math.sin(ang) * v }; m.st = 2; };
   }
   boss(m, p, d, dt, rate) {
-    const w = this.w, def = m.def, el = def.el || 'phys', D = k => Math.round(m.dmg * k), ang = Math.atan2(p.y - m.y, p.x - m.x), rng = Math.random, mad = m.hp < .5;
+    const w = this.w, z = w.zone, def = m.def, el = def.el || 'phys', D = k => Math.round(m.dmg * k), ang = Math.atan2(p.y - m.y, p.x - m.x), rng = Math.random, mad = m.hp < .5;
     const ready = def.moves.filter(k => m.cds[k] <= 0 && !(k === 'slam' && d > 4) && !(k === 'charge' && d < 2.5));
     if (ready.length) {
-      const k = ready[rng() * ready.length | 0]; m.cds[k] = { slam: 5, charge: 6, rain: 8, nova: 8, fan: 5, kegs: 8, cross: 9, summon: 17, spiral: 10, walls: 11 }[k]; m.left = Math.cos(ang) - Math.sin(ang) < 0;
+      const k = ready[rng() * ready.length | 0]; m.cds[k] = { slam: 5, charge: 6, rain: 8, nova: 8, fan: 5, kegs: 8, cross: 9, summon: 17, spiral: 10, walls: 11, flood: 15 }[k]; m.left = Math.cos(ang) - Math.sin(ang) < 0;
       m.st = 2; m.t = def.wind; m.act = null;
       const A = (x, y, r, ms, k2, e = el) => w.attack(['a', R(x), R(y), r, ms, D(k2), m.lvl, e]);
       if (k === 'slam') { A(m.x, m.y, 3.3, 950, 1.7); m.t = .95; }
@@ -110,6 +118,7 @@ export class MobBrain {
       else if (k === 'nova') m.act = () => { w.attack(['p', R(m.x), R(m.y), R(ang), 14, 6.283, 5.4, D(.85), m.lvl, el]); if (mad) w.attack(['p', R(m.x), R(m.y), R(ang + .22), 14, 6.283, 4, D(.85), m.lvl, el]); };
       else if (k === 'fan') m.act = () => w.attack(['p', R(m.x), R(m.y), R(ang), mad ? 9 : 7, 1.15, 8, D(.85), m.lvl, el]);
       else if (k === 'cross') { const n = mad ? 6 : 4; for (let i = 0; i < n; i++) w.attack(['b', R(m.x), R(m.y), R(ang + i / n * 6.283), 10, 1.3, 1100, D(1.5), m.lvl, el]); m.t = 1; }
+      else if (k === 'flood') { const safe = [], n = mad ? 2 : 3; for (let i = 0; i < 40 && safe.length < n * 2; i++) { const t = w.targets()[i % w.targets().length] || p, a = rng() * 6.28, r = 2.5 + rng() * 3.5, x = t.x + Math.cos(a) * r, y = t.y + Math.sin(a) * r; if (z.free(x, y, .8)) safe.push(R(x), R(y)); } w.attack(['z', safe, mad ? 2100 : 2500, D(2.6), m.lvl, el]); m.t = mad ? 2.1 : 2.5; }
       else if (k === 'spiral') { const dir = rng() < .5 ? 1 : -1, n = mad ? 18 : 13; for (let i = 0; i < n; i++) w.after(def.wind + i * .15, () => { if (!m.dead && w.owner && m.awake) w.attack(['p', R(m.x), R(m.y), R(ang + dir * i * .3), mad ? 4 : 3, 6.283, 5.2, D(.75), m.lvl, el]); }); m.t = def.wind + n * .15; }
       else if (k === 'walls') { const a = rng() * 3.14, cx = Math.cos(a), sy = Math.sin(a), px = p.x, py = p.y, row = (off, ms) => { for (let i = -2; i <= 2; i++) { const o = i * 3.4 + off; w.attack(['b', R(px - sy * o - cx * 8), R(py + cx * o - sy * 8), R(a), 16, 1.8, ms, D(1.4), m.lvl, el]); } }; row(0, 1150); w.after(mad ? .8 : 1.1, () => { if (!m.dead && w.owner && m.awake) row(1.7, 1150); }); m.t = 1.6; }
       else if (k === 'summon') { m.act = () => { let n = 0; for (const o of w.mobs.values()) if (o.add && !o.dead) n++; for (let i = n; i < 4 + w.targets().length; i++) { const a = rng() * 6.28; w.summon(def.adds, m.x + Math.cos(a) * 2.5, m.y + Math.sin(a) * 2.5, m.lvl - 1); } }; }

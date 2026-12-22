@@ -14,9 +14,9 @@ Work through this from the top. Tick items when they are done, tested and pushed
 - [x] Boss specials recharge while the boss swings, so fights are less slapping and more dodging.
 - [x] Act 2: the Weeping Shelf, the Glass Reef and the Brink, seven monsters, three bosses.
 - [x] More uniques that change how a skill plays, not only its numbers.
-- [ ] Side rooms and events: shrines, cursed chests, a wandering rare.
+- [x] Events: five kinds of shrine, cursed chests with three waves, a runaway snail full of treasure.
 - [x] Town life: more to say from Odile and Wick as the story moves.
-- [ ] Soundings: chosen modifiers, a pinnacle boss, target farming.
+- [x] Soundings: wagers, paying to choose the boss, and the Long Dark, which floods the floor.
 
 ## Feel
 - [ ] Heavier hits: brief hit-stop, better death animations.
