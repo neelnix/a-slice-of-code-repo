@@ -9,7 +9,7 @@ export function newCharacter(name, cls) {
   const ch = {
     v: VERSION, id: Date.now().toString(36) + Math.floor(Math.random() * 46656).toString(36), name: cleanName(name), cls, lvl: 1, xp: 0, salt: 0,
     gear: {}, bag: [], tree: [], extra: 0, bar: [c.skills[0], null, null, null, 'slip'], sockets: {}, runes: {}, cur: { turning: 2 },
-    open: ['quay', 'flats'], quests: [], deep: 0, kills: 0, deaths: 0, played: 0, filter: 0,
+    open: ['quay', 'flats'], quests: [], deep: 0, kills: 0, deaths: 0, played: 0, filter: 0, tips: {},
   };
   if (cls === 'tidecaller') ch.bar[4] = 'blink';
   ch.gear.weapon = makeItem({ lvl: 1, base: c.weapon, seed: 7 });
@@ -22,6 +22,7 @@ export function loadCharacter(raw) {
   if (!raw || !CLASSES[raw.cls]) return null;
   const base = newCharacter(raw.name, raw.cls);
   const ch = { ...base, ...raw, v: VERSION };
+  ch.tips = raw.tips || (raw.lvl > 3 ? Object.fromEntries(['flask', 'move', 'pier', 'attack', 'gear', 'tree', 'rune', 'exit', 'sell', 'gift'].map(k => [k, 1])) : {});
   ch.bar = Array.from({ length: 5 }, (_, i) => SKILLS[raw.bar?.[i]] ? raw.bar[i] : null);
   ch.runes = Object.fromEntries(Object.entries(ch.runes || {}).filter(([k]) => RUNES[k]));
   return ch;
@@ -48,7 +49,7 @@ export function equip(ch, itemId, want) {
   let slot = slotOf(it);
   if (slot === 'ring') slot = want || (!ch.gear.ring1 ? 'ring1' : !ch.gear.ring2 ? 'ring2' : 'ring1');
   const old = ch.gear[slot];
-  ch.gear[slot] = it; ch.bag.splice(i, 1); if (old) ch.bag.splice(i, 0, old);
+  (ch.tips ||= {}).wore = 1; ch.gear[slot] = it; ch.bag.splice(i, 1); if (old) ch.bag.splice(i, 0, old);
   return 'ok';
 }
 export function unequip(ch, slot) { if (!ch.gear[slot] || ch.bag.length >= BAG) return false; ch.bag.push(ch.gear[slot]); delete ch.gear[slot]; return true; }

@@ -5,10 +5,10 @@ Work through this from the top. Tick items when they are done, tested and pushed
 ## Next
 - [x] Bot stalls: monsters froze behind pools and in corners, and healing rares could not be killed. Fixed, with tests.
 - [x] A minion skill (Call the Drowned) and one more skill per class (Drag anchor, Barb trap, King tide).
-- [ ] First ten minutes: does a new player on a phone know what to do? Tighten hints and early drops.
-- [ ] Party: trade items, see each other's gear, ping the map.
-- [ ] Difficulty check for parties of 2 to 4 with bots.
-- [ ] Breaker in the Abyssal Throne: bots died 15 to 20 times there. Life and damage reduction raised; measure again.
+- [x] First ten minutes: one hint at a time, an arrow to the goal, a sure early weapon, new skills placed for you.
+- [x] Party: give items, look at gear, ping the map.
+- [x] Difficulty check for parties of 2 to 4 with bots. Bigger parties now face tougher, harder-hitting monsters.
+- [x] Breaker in the Abyssal Throne: down from 15 to 20 deaths to 0 to 10, usually 2 or 3.
 
 ## Content
 - [ ] Act 2: three zones, their monsters and a boss each.
@@ -24,4 +24,4 @@ Work through this from the top. Tick items when they are done, tested and pushed
 - [ ] Phone performance pass on a slow device profile.
 
 ## Upkeep
-- [ ] Save compatibility test with a saved character from each released version.
+- [x] Save compatibility test with a saved character from each released version (add one to test/saves when the format changes).

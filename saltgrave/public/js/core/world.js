@@ -6,7 +6,7 @@
 import { SKILLS, CLASSES, ELEMENTS, MONSTERS, QUESTS, mobXp, CURRENCY, RUNES } from './data.js';
 import { makeZone, zoneDef, WALL, VOID } from './zone.js';
 import { computeStats, skillNumbers, usable, mitigate, evadeChance } from './stats.js';
-import { rollLoot, itemName } from './items.js';
+import { rollLoot, itemName, makeItem, safeItem } from './items.js';
 import { gainXp, xpFactor, finishQuest, BAG } from './character.js';
 import { MobBrain, makeMob, RANK_LIFE } from './mobs.js';
 import { Outbox, Inbox, packMobs, unpackMobs, packBits, unpackBits } from '../net/link.js';
@@ -21,7 +21,7 @@ export class World {
   constructor(ch, room) {
     this.ch = ch; this.room = room; this.time = 0; this.fx = []; this.netT = 0; this.hidden = false;
     this.out = new Outbox(); this.inbox = new Map(); this.peers = new Map(); this.claims = new Map(); this.chat = [];
-    this.brain = new MobBrain(this); this.owner = false; this.minions = []; this.traps = [];
+    this.brain = new MobBrain(this); this.owner = false; this.minions = []; this.traps = []; this.pings = []; this.gifts = new Map(); this.looks = new Map();
     this.me = { x: 0, y: 0, face: .8, mx: 0, my: 0, moving: false, life: 1, mana: 1, ward: 0, dead: false, buffs: [], cds: {}, act: null, dash: null, flask: [3, 3], heal: 0, healM: 0, wardT: 0, safe: 0, walk: 0, hurt: 0 };
     this.refresh(); this.me.life = this.st.maxLife; this.me.mana = this.st.maxMana; this.me.ward = this.st.maxWard;
     this.mobs = new Map(); this.enter('quay');
@@ -52,8 +52,8 @@ export class World {
   load(id, seed) {
     this.zone = makeZone(id, seed); this.zone.seed = this.zone.def.town ? 0 : seed; this.mobs = new Map(); this.nextAdd = 1000;
     for (const s of this.zone.mobs) this.mobs.set(s.id, makeMob(s, this.zone.def.eff));
-    this.shots = []; this.marks = []; this.fields = []; this.traps = []; this.ground = []; this.timers = []; this.claims.clear(); this.brain.fields.clear(); this.bossDead = false; this.synced = false; this.lastK = null;
-    this.out.dropWhere(m => m[0] !== 't'); this.seen = new Uint8Array(this.zone.w * this.zone.h);
+    this.shots = []; this.marks = []; this.fields = []; this.traps = []; this.pings = []; this.ground = []; this.timers = []; this.claims.clear(); this.brain.fields.clear(); this.bossDead = false; this.synced = false; this.lastK = null;
+    this.out.dropWhere(m => !/^(t|g!?|i[?!])$/.test(m[0])); this.seen = new Uint8Array(this.zone.w * this.zone.h);
   }
   targets() {
     const out = []; if (!this.me.dead && this.me.safe <= 0) out.push({ id: this.id, x: this.me.x, y: this.me.y });
@@ -62,7 +62,7 @@ export class World {
   }
   // summoned helpers, everyone's: monsters may go for these instead of you
   decoys() { const out = this.minions.slice(); for (const p of this.inZone()) if (p.fresh) out.push(...p.minions); return out; }
-  mobMax(m) { return m.base * (1 + .65 * this.inZone().length); }
+  mobMax(m) { return m.base * (1 + .8 * this.inZone().length); }
   exitOpen() { return !!this.zone.exit && (this.zone.def.town || this.bossDead || !!this.mobs.get(0)?.dead); }
   // what the interact button would do here
   nearby() {
@@ -169,6 +169,7 @@ export class World {
     if (by === null && m.def.ai === 'bomber') return;
     if (!self.dead) { if (by === this.id) { ch.kills++; self.life = Math.min(st.maxLife, self.life + (st.lifeKill || 0)); self.mana = Math.min(st.maxMana, self.mana + (st.manaKill || 0)); } self.flask[0] = Math.min(3, self.flask[0] + [.09, .2, .7, 3][m.rar]); self.flask[1] = Math.min(3, self.flask[1] + [.09, .2, .7, 3][m.rar]); }
     if (m.add) return;
+    if (ch.tips && !ch.tips.gift && ch.kills >= 5) { ch.tips.gift = 1; this.drop([{ k: 'item', item: makeItem({ lvl: 2, rar: 1, base: CLASSES[ch.cls].weapon }) }], m.x, m.y); } // a sure first upgrade
     const ups = gainXp(ch, mobXp(m.lvl) * [1, 1.8, 5, 24][m.rar] * xpFactor(ch.lvl, m.lvl) * (1 + (st.xpInc || 0) / 100));
     if (ups) { this.refresh(); self.life = this.st.maxLife; self.mana = this.st.maxMana; this.fx.push({ t: 'level', lvl: ch.lvl, x: self.x, y: self.y }); }
     this.drop(rollLoot({ lvl: m.lvl, rank: m.rar, rarity: st.rarity, bossLoot: m.rar === 3 ? m.def.loot : null, bonus: this.zone.def.eff?.bonus }), m.x, m.y);
@@ -212,6 +213,28 @@ export class World {
   summon(type, x, y, lvl) { const id = this.nextAdd++, e = ['s', id, type, R(x), R(y), lvl]; this.send(e); this.addMob(e); }
   addMob([, id, type, x, y, lvl]) { if (this.mobs.has(id) || !MONSTERS[type]) return; const p = this.zone.nearestFree(x, y), m = makeMob({ id, type, x: p.x, y: p.y, lvl, rar: 0, add: true }, this.zone.def.eff); m.awake = true; m.st = 1; this.mobs.set(id, m); this.nextAdd = Math.max(this.nextAdd, id + 1); this.fx.push({ t: 'ring', x: p.x, y: p.y, r: 1, el: 'cold' }); }
 
+  // ---------- party ----------
+  // The giver keeps hold of the item until the other side says it arrived.
+  give(p, item) {
+    const ch = this.ch, i = ch.bag.indexOf(item); if (i < 0 || item.lock || !p.fresh) return false;
+    ch.bag.splice(i, 1); this.gifts.set(item.id, { item, name: p.name, t: this.time }); this.send(['g', p.id, item]); return true;
+  }
+  look(p) { this.looks.set(p.id, {}); this.send(['i?', p.id]); }
+  ping(x, y) { this.pings = this.pings.filter(q => q.name !== 'You').concat({ x, y, t: 0, name: 'You' }); this.send(['pi', R(x), R(y)]); this.fx.push({ t: 'sfx', k: 'ping' }); }
+  returnGifts() { for (const g of this.gifts.values()) this.ch.bag.push(g.item); this.gifts.clear(); }
+  stepParty(dt) {
+    for (const q of this.pings) q.t += dt; if (this.pings.some(q => q.t > 8)) this.pings = this.pings.filter(q => q.t <= 8);
+    for (const [id, g] of this.gifts) if (this.time - g.t > 7) { this.gifts.delete(id); this.ch.bag.push(g.item); this.say(`${itemName(g.item)} came back. ${g.name} could not be reached.`, 'bad'); this.fx.push({ t: 'save' }, { t: 'party' }); }
+  }
+  hearParty(p, m) {
+    const ch = this.ch, k = m[0], mine = m[1] === this.id;
+    if (k === 'pi') { if (p.zone === this.zone.id && p.zs === this.zone.seed) { this.pings = this.pings.filter(q => q.name !== p.name).concat({ x: num(m[1]), y: num(m[2]), t: 0, name: p.name }); this.fx.push({ t: 'sfx', k: 'ping' }); } }
+    else if (k === 'g' && mine) { const it = safeItem(m[2]), full = ch.bag.length >= BAG; this.send(['g!', p.id, m[2]?.id, it && !full ? 1 : 0]); if (it && !full) { ch.bag.push(it); this.say(`${p.name} gave you ${itemName(it)}`, 'good'); this.fx.push({ t: 'sfx', k: 'rare' }, { t: 'save' }, { t: 'party' }); } else if (full) this.say(`${p.name} tried to give you something, but your bag is full`, 'bad'); }
+    else if (k === 'g!' && mine) { const g = this.gifts.get(m[2]); if (!g) return; this.gifts.delete(m[2]); if (m[3]) this.say(`${g.name} has your ${itemName(g.item)}`, 'good'); else { ch.bag.push(g.item); this.say(`${g.name} has no room for that`, 'bad'); } this.fx.push({ t: 'save' }, { t: 'party' }); }
+    else if (k === 'i?' && mine) { for (const s in ch.gear) if (ch.gear[s]) this.send(['i!', p.id, s, ch.gear[s]]); }
+    else if (k === 'i!' && mine) { const l = this.looks.get(p.id), it = safeItem(m[3]); if (l && it && /^[a-z]+\d?$/.test(m[2])) { l[m[2]] = it; this.fx.push({ t: 'party' }); } }
+  }
+
   // ---------- time ----------
   tick(dt) {
     dt = Math.min(dt, .25); this.netT -= dt; if (this.netT <= 0) { this.netT = NET; this.receive(); this.publish(); }
@@ -237,7 +260,7 @@ export class World {
     for (const o of this.mobs.values()) { if (o.dead) continue; o.flash -= dt; if (o.swing) { o.swing.t += dt; if (o.swing.t > o.swing.dur + .15) o.swing = null; } if (!this.owner) { const ox = o.x, k = Math.min(1, dt * 11); if (dist(o.x, o.y, o.tx, o.ty) > 4) { o.x = o.tx; o.y = o.ty; } o.x += (o.tx - o.x) * k; o.y += (o.ty - o.y) * k; } if (o.st === 1) o.walk += dt * o.spd; }
     for (let i = 0; i < this.timers.length; i++) { const t = this.timers[i]; if (t.at <= this.time) { this.timers.splice(i--, 1); t.fn(); if (this.zone !== z) return; } }
     for (const k of this.marks) k.t += dt; this.marks = this.marks.filter(k => k.t < k.dur); for (const f of this.fields) f.t += dt; this.fields = this.fields.filter(f => f.t < f.dur);
-    this.flyShots(dt); this.stepMinions(dt); this.stepTraps(dt); this.reveal();
+    this.stepParty(dt); this.flyShots(dt); this.stepMinions(dt); this.stepTraps(dt); this.reveal();
   }
   stepMinions(dt) {
     const me = this.me, z = this.zone;
@@ -285,7 +308,7 @@ export class World {
       const moved = p.zone !== d.z || p.zs !== d.zs;
       Object.assign(p, { name: String(d.n).slice(0, 16), cls: d.c, lvl: num(d.l), zone: d.z, zs: d.zs, zt: num(d.zt), ow: !!d.ow, tx: num(d.x), ty: num(d.y), face: num(d.f), life: clamp(num(d.h), 0, 1), dead: !!d.de, wep: d.wp, acks: d.ak || {}, kill: num(d.ki) }); const mn = Array.isArray(d.mn) ? d.mn.slice(0, 12) : []; p.minions.length = Math.min(p.minions.length, mn.length >> 1); for (let i = 0; i + 1 < mn.length; i += 2) { const o = p.minions[i >> 1] ||= { id: `${id}m${i}`, x: num(mn[i]), y: num(mn[i + 1]), walk: 0, moving: false, left: false, swing: 0 }; o.tx = num(mn[i]); o.ty = num(mn[i + 1]); } if (moved) { p.x = p.tx; p.y = p.ty; p.dash = null; }
       const here = p.zone === this.zone.id && p.zs === this.zone.seed;
-      for (const m of this.inbox.get(id).take(d.q)) { if (!Array.isArray(m)) continue; if (m[0] === 't') { this.fx.push({ t: 'chat', who: p.name, text: String(m[1]).slice(0, 140) }); continue; } if (here) try { this.hear(p, m); } catch (e) { console.warn('bad message', m, e); } }
+      for (const m of this.inbox.get(id).take(d.q)) { if (!Array.isArray(m)) continue; if (m[0] === 't') { this.fx.push({ t: 'chat', who: p.name, text: String(m[1]).slice(0, 140) }); continue; } if (/^(pi|g!?|i[?!])$/.test(m[0])) { try { this.hearParty(p, m); } catch (e) { console.warn('bad message', m, e); } continue; } if (here) try { this.hear(p, m); } catch (e) { console.warn('bad message', m, e); } }
       if (here && p.zone === this.zone.id && p.ow && !this.owner && d.s) this.snapshot(d); // after messages, so kills pay out first
     }
     for (const [id, p] of this.peers) if (!seen.has(id)) { this.peers.delete(id); this.inbox.delete(id); this.fx.push({ t: 'left', name: p.name }); }
