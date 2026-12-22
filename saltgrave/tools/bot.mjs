@@ -23,6 +23,7 @@ export class Bot {
     for (const k of ch.bar) if (k) { let j = 0; for (const r of ['brute', 'gale', 'reach', 'volley', 'ember', 'static', 'rime', 'leeching', 'keen']) if (ch.runes[r] && runeFits(r, k) && j < runeSlots(ch.lvl)) socket(ch, k, j++, r); }
     this.w.refresh();
   }
+  reach(k) { const s = SKILLS[k]; return s.exec === 'proj' ? s.speed * s.life * .9 : ['nova', 'spin', 'arc'].includes(s.exec) ? s.r * .9 : s.exec === 'slam' ? s.reach + s.r * .7 : s.range || 99; }
   worth(k) { const n = this.w.num(k); return n.dps * (n.sk.tags.includes('area') ? 2 : 1); }
   step(dt) {
     const w = this.w, me = w.me; this.think -= dt; w.fx.length = 0;
@@ -30,14 +31,14 @@ export class Bot {
     if (this.think <= 0) { this.think = this.reaction; this.dest = null; this.plan(); } if (this.dest) this.toward(this.dest);
     w.tick(dt);
   }
-  toward(t) { const w = this.w, z = w.zone, me = w.me; if (z.sight(me.x, me.y, t.x, t.y) && dist(me, t) < 6) { const l = dist(me, t) || 1; me.mx = (t.x - me.x) / l; me.my = (t.y - me.y) / l; if (z.free(me.x + me.mx * .4, me.y + me.my * .4)) return; }
+  toward(t) { const w = this.w, z = w.zone, me = w.me; if (dist(me, t) < 6 && z.clear(me.x, me.y, t.x, t.y)) { const l = dist(me, t) || 1; me.mx = (t.x - me.x) / l; me.my = (t.y - me.y) / l; if (z.free(me.x + me.mx * .4, me.y + me.my * .4)) return; }
     const key = (t.x | 0) + (t.y | 0) * z.w; if (this.fk !== key || this.fz !== z) { this.fk = key; this.fz = z; this.f = z.flood(t.x, t.y); } const cx = me.x | 0, cy = me.y | 0; let bv = this.f[cx + cy * z.w]; if (bv < 0) bv = 1e4; let bx = 0, by = 0; for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const v = this.f[cx + i + (cy + j) * z.w]; if (v >= 0 && v < bv) { bv = v; bx = cx + i + .5 - me.x; by = cy + j + .5 - me.y; } } const l = Math.hypot(bx, by) || 1; me.mx = bx / l; me.my = by / l; }
   plan() {
     const w = this.w, me = w.me, st = w.st, z = w.zone, ch = this.ch; me.mx = me.my = 0;
     if (z.def.town) return; if (me.life < st.maxLife * .5) w.drink(0); if (me.mana < st.maxMana * .25) w.drink(1);
     // step out of telegraphs
     for (const k of w.marks) if (k.foe && k.dur - k.t < .7) { if (k.k === 'circle' && dist(k, me) < k.r + .3) { const a = Math.atan2(me.y - k.y, me.x - k.x); me.mx = Math.cos(a); me.my = Math.sin(a); if (k.r > 2) w.cast(4, me.x + Math.cos(a) * 4, me.y + Math.sin(a) * 4); return; } if (k.k === 'strip') { const dx = me.x - k.x, dy = me.y - k.y, s = -dx * Math.sin(k.a) + dy * Math.cos(k.a), f = dx * Math.cos(k.a) + dy * Math.sin(k.a); if (f > -.5 && f < k.len + .5 && Math.abs(s) < k.w / 2 + .4) { const q = s >= 0 ? 1 : -1; me.mx = -Math.sin(k.a) * q; me.my = Math.cos(k.a) * q; return; } } }
-    let t = null, bd = 1e9; for (const m of w.mobs.values()) if (!m.dead && m.awake && dist(m, me) < 12) { const d = dist(m, me); if (d < bd) { bd = d; t = m; } }
+    const near = z.flood(me.x, me.y); let t = null, bd = 1e9; for (const m of w.mobs.values()) if (!m.dead && m.awake && dist(m, me) < 12) { const fl = near[(m.x | 0) + (m.y | 0) * z.w], d = z.sight(me.x, me.y, m.x, m.y) && dist(m, me) < 6 ? dist(m, me) : fl < 0 || fl > 22 ? 1e9 : Math.max(fl, dist(m, me)); if (d < bd) { bd = d; t = m; } } if (t) bd = Math.min(bd, dist(t, me));
     if (!t) { // nothing awake: commit to the closest sleeper on foot
       if (!this.goal || this.goal.dead || this.goalZ !== z || Math.random() < .004) { const f = z.flood(me.x, me.y); let best = 1e9; this.goal = null; this.goalZ = z; for (const m of w.mobs.values()) { const v = f[(m.x | 0) + (m.y | 0) * z.w]; if (!m.dead && v >= 0 && v + (m.def.boss ? 200 : 0) < best) { best = v + (m.def.boss ? 200 : 0); this.goal = m; } } }
       t = this.goal; if (t) bd = dist(t, me);
@@ -46,9 +47,9 @@ export class Bot {
       if (!this.loot || this.loot.taken || !w.ground.includes(this.loot) || w.time > this.lootBy) { this.loot = w.ground.find(g => (g.k !== 'item' || ch.bag.length < 38) && dist(g, me) < 9 && z.flood(me.x, me.y)[(g.x | 0) + (g.y | 0) * z.w] >= 0 && !g.skip); this.lootBy = w.time + 8; if (this.loot) this.loot.skip = true; }
       if (this.loot) { this.dest = this.loot; return; }
       if (ch.bag.length > 25) this.tune(); if (passivePoints(ch) > 0) this.tune(); }
-    if (!t) return; const melee = ch.cls === 'breaker', range = melee ? 1.6 : 6.5, d = dist(t, me), see = z.sight(me.x, me.y, t.x, t.y);
+    if (!t) return; const melee = ch.cls === 'breaker', range = melee ? 1.6 : 5, d = dist(t, me), see = z.sight(me.x, me.y, t.x, t.y);
     if (d < range + (melee ? t.r : 1) && see) {
-      const opts = [1, 2, 3].filter(i => ch.bar[i] && !(SKILLS[ch.bar[i]].exec === 'nova' && d > SKILLS[ch.bar[i]].r)).sort((a, b) => this.worth(ch.bar[b]) - this.worth(ch.bar[a])); for (const i of opts) if (me.mana > w.num(ch.bar[i]).mana + st.maxMana * .1 && w.cast(i, t.x, t.y)) return; w.cast(0, t.x, t.y);
+      const opts = [1, 2, 3].filter(i => ch.bar[i] && d < this.reach(ch.bar[i]) + t.r).sort((a, b) => this.worth(ch.bar[b]) - this.worth(ch.bar[a])); for (const i of opts) if (me.mana > w.num(ch.bar[i]).mana + st.maxMana * .1 && w.cast(i, t.x, t.y)) return; w.cast(0, t.x, t.y);
       if (!melee && d < 3) { me.mx = me.x - t.x; me.my = me.y - t.y; }
     } else this.dest = t;
     const p = this.last || me; if (dist(p, me) < .05 && !me.act) { if (++this.stuck > 6) { me.mx = Math.random() - .5; me.my = Math.random() - .5; } } else this.stuck = 0; this.last = { x: me.x, y: me.y };

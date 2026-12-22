@@ -153,7 +153,7 @@ export class World {
     if (m.dead) return; if (!m.awake && f !== undefined) this.brain.wake(m);
     if (f & 2) m.chill = 2.2; if (f & 8) m.shock = 3; if (f & 4) { m.ign = 3; m.ignD = Math.max(m.ignD * (m.ign > 0 ? 1 : 0), v * .22); m.ignBy = by; }
     if (px || py) this.zone.move(m, clamp(px, -1.5, 1.5), clamp(py, -1.5, 1.5), .28);
-    m.hp -= v / this.mobMax(m); if (m.hp <= 0) this.kill(m, by);
+    m.quiet = 0; m.hp -= v / this.mobMax(m); if (m.hp <= 0) this.kill(m, by);
   }
   kill(m, by) { if (m.dead) return; this.send(['k', m.id, by]); this.onKill(m, by); }
   onKill(m, by) {

@@ -1,0 +1,9 @@
+// Each of these once left a monster frozen or unkillable.
+import test from 'node:test'; import assert from 'node:assert/strict';
+import { World } from '../public/js/core/world.js'; import { soloRoom } from '../public/js/net/transports.js'; import { newCharacter } from '../public/js/core/character.js'; import { POOL, FLOOR } from '../public/js/core/zone.js';
+const arena = () => { const w = new World(newCharacter('T', 'harpooner'), soloRoom()); w.enter('flats'); const z = w.zone; for (let y = 1; y < z.h - 1; y++) for (let x = 1; x < z.w - 1; x++) z.set(x, y, FLOOR); const m = [...w.mobs.values()].find(o => o.type === 'husk'); for (const o of w.mobs.values()) if (o !== m) o.dead = true; w.me.x = 30.5; w.me.y = 30.5; w.me.safe = 0; w.st.maxLife = w.me.life = 1e9; m.awake = true; return { w, z, m }; };
+const run = (w, s) => { for (let t = 0; t < s; t += .05) w.tick(.05); };
+test('monsters walk around pools instead of into them', () => { const { w, z, m } = arena(); for (let y = 25; y < 36; y++) z.set(27, y, POOL); m.x = 24.5; m.y = 30.5; run(w, 14); assert.ok(Math.hypot(m.x - 30.5, m.y - 30.5) < 2.5, `still at ${m.x},${m.y}`); });
+test('a monster shoved into a tight spot walks out', () => { const { w, z, m } = arena(); z.set(24, 30, POOL); m.x = 25.2; m.y = 30.5; m.r = .42; assert.ok(!z.free(m.x, m.y, .42)); run(w, 8); assert.ok(Math.hypot(m.x - 30.5, m.y - 30.5) < 2.5); });
+test('mending stops while the monster is being hurt', () => { const { w, m } = arena(); m.x = 33.5; m.y = 30.5; m.regen = .035; m.hp = .5; for (let i = 0; i < 40; i++) { w.applyHit(m, w.mobMax(m) * .001, 0, w.id); run(w, .5); } assert.ok(m.hp < .47); run(w, 6); assert.ok(m.hp > .5); });
+test('a boss gets back only a little life when you die', () => { const { w } = arena(); const b = w.mobs.get(0); b.dead = false; b.awake = true; b.hp = .4; w.die(); run(w, 12); assert.ok(b.hp <= .56 && b.hp >= .4, String(b.hp)); });

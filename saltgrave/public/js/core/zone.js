@@ -25,6 +25,8 @@ export class Zone {
   // slide a circle along walls
   move(o, dx, dy, r = .3) {
     const steps = Math.max(1, Math.ceil(Math.hypot(dx, dy) / .3)); let hit = false;
+    // shoved somewhere too tight: slim down until it can walk out again
+    while (r > .06 && !this.free(o.x, o.y, r)) r -= .06;
     for (let i = 0; i < steps; i++) {
       if (this.free(o.x + dx / steps, o.y, r)) o.x += dx / steps; else hit = true;
       if (this.free(o.x, o.y + dy / steps, r)) o.y += dy / steps; else hit = true;
@@ -34,6 +36,12 @@ export class Zone {
   sight(ax, ay, bx, by) { // pools do not block sight
     const n = Math.ceil(Math.hypot(bx - ax, by - ay) * 2.5);
     for (let i = 1; i < n; i++) { const v = this.at(ax + (bx - ax) * i / n, ay + (by - ay) * i / n); if (v === WALL || v === VOID) return false; }
+    return true;
+  }
+  // could a circle walk there in a straight line
+  clear(ax, ay, bx, by, r = .3) {
+    const n = Math.ceil(Math.hypot(bx - ax, by - ay) * 3);
+    for (let i = 1; i < n; i++) if (!this.free(ax + (bx - ax) * i / n, ay + (by - ay) * i / n, r)) return false;
     return true;
   }
   nearestFree(x, y, r = .35) {

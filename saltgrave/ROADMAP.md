@@ -3,7 +3,7 @@
 Work through this from the top. Tick items when they are done, tested and pushed. Add what you find.
 
 ## Next
-- [ ] Bot stalls: some playthroughs hit the 25 minute limit without dying. Find out if a player could get stuck too.
+- [x] Bot stalls: monsters froze behind pools and in corners, and healing rares could not be killed. Fixed, with tests.
 - [ ] A minion skill (Call the Drowned) and one more skill per class.
 - [ ] First ten minutes: does a new player on a phone know what to do? Tighten hints and early drops.
 - [ ] Party: trade items, see each other's gear, ping the map.
