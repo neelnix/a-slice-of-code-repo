@@ -14,7 +14,7 @@ export const safeMate = raw => { const hired = [...new Set(Array.isArray(raw?.hi
 export const hireCost = (ch, k) => Math.round(MATES[k].cost * (1 + ch.lvl * .12));
 export function hire(ch, k) { if (!MATES[k] || ch.mate.hired.includes(k) || ch.quests.length < HIRE_AFTER || ch.salt < hireCost(ch, k)) return false; ch.salt -= hireCost(ch, k); ch.mate.hired.push(k); ch.mate.now = k; return true; }
 
-const dist = (a, b, c, d) => Math.hypot(a - c, b - d), one = a => a[Math.random() * a.length | 0];
+const dist = (a, b, c, d) => Math.hypot(a - c, b - d), l0 = Math.hypot, one = a => a[Math.random() * a.length | 0];
 export class Mate {
   constructor(w, k) { this.w = w; this.k = k; this.def = MATES[k]; this.id = 'mate'; this.pull = this.def.pull || 1.15; this.x = w.me.x; this.y = w.me.y; this.life = 1; this.down = 0; this.cd = 1; this.healT = 3; this.swing = 0; this.walk = 0; this.moving = this.left = false; this.stuck = 0; this.said = w.time - 14; this.idle = w.time + 40; this.beside(); }
   get max() { return (70 + this.w.ch.lvl * 24) * this.def.life; }
@@ -34,8 +34,11 @@ export class Mate {
     const run = this.flee(); let gx = 0, gy = 0;
     if (run) { gx = run.x; gy = run.y; } else if (t) { const d = dist(t.x, t.y, this.x, this.y), far = def.reach + t.r; if (d > far) { gx = t.x - this.x; gy = t.y - this.y; } else if (def.reach > 3 && d < 2.4) { gx = this.x - t.x; gy = this.y - t.y; } this.left = (t.x - this.x) - (t.y - this.y) < 0; if (d <= far && this.cd <= 0) this.strike(t); }
     else if (home > 2) { gx = me.x - this.x; gy = me.y - this.y; }
+    if (l0(gx, gy) > 1 && !run) { const goal = t || me; if (!z.clear(this.x, this.y, goal.x, goal.y, .25)) { const step = this.round(goal); if (step) { gx = step.x; gy = step.y; } } }
     const l = Math.hypot(gx, gy); if (l < .05) { this.stuck = 0; return; } const ox = this.x, oy = this.y, sp = t || run ? 4.7 : Math.min(6.5, 3.4 + home * .5); z.move(this, gx / l * sp * dt, gy / l * sp * dt, .25); const v = dist(ox, oy, this.x, this.y); this.walk += v; this.moving = v > dt * .5; if (!t) this.left = gx - gy < 0; this.stuck = v < dt * .8 ? this.stuck + dt : 0;
   }
+  // Something solid in between: follow the same map of distances monsters use.
+  round(goal) { const w = this.w, z = w.zone, f = w.brain.field({ id: goal === w.me ? w.id : 'to' + goal.id, x: goal.x, y: goal.y }), cx = this.x | 0, cy = this.y | 0; let best = f[cx + cy * z.w], out = null; if (best < 0) return null; for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) { const v = f[cx + i + (cy + j) * z.w]; if (v >= 0 && v < best && z.open(cx + i, cy) && z.open(cx, cy + j)) { best = v; out = { x: cx + i + .5 - this.x, y: cy + j + .5 - this.y }; } } return out; }
   strike(t) { const w = this.w, n = this.blow(), def = this.def; this.cd = def.every; this.swing = .35; if (def.reach < 3) { w.fx.push({ t: 'slash', x: this.x, y: this.y, a: Math.atan2(t.y - this.y, t.x - this.x), r: 1.7, arc: 2.2, el: n.el }); for (const o of w.near(this.x, this.y, 1.8)) if (o.awake) w.hit(o, n, { mult: o === t ? 1 : .55 }); return; } const a = Math.atan2(t.y - this.y, t.x - this.x); w.fx.push({ t: 'streak', x: this.x, y: this.y, a, len: Math.min(def.reach, dist(t.x, t.y, this.x, this.y)), w: .16, el: n.el }); w.after(.08, () => w.hit(t, n)); }
   // Step out of anything drawn on the floor.
   flee() { for (const k of this.w.marks) { if (!k.foe) continue; if (k.k === 'circle' || k.k === 'whirl') { const r = (k.k === 'whirl' ? k.core : k.r) + .35, dx = this.x - k.x, dy = this.y - k.y; if (Math.hypot(dx, dy) < r) return { x: dx || .1, y: dy }; } else if (k.k === 'strip') { const dx = this.x - k.x, dy = this.y - k.y, f = dx * Math.cos(k.a) + dy * Math.sin(k.a), s = -dx * Math.sin(k.a) + dy * Math.cos(k.a); if (f > -.4 && f < k.len + .3 && Math.abs(s) < k.w / 2 + .3) return { x: -Math.sin(k.a) * (s < 0 ? -1 : 1), y: Math.cos(k.a) * (s < 0 ? -1 : 1) }; } else if (k.k === 'flood') { const q = k.spots.slice().sort((a, b) => dist(a.x, a.y, this.x, this.y) - dist(b.x, b.y, this.x, this.y))[0]; if (q && dist(q.x, q.y, this.x, this.y) > 1.2) return { x: q.x - this.x, y: q.y - this.y }; } } return null; }

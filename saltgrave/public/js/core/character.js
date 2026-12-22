@@ -15,7 +15,7 @@ export function newCharacter(name, cls, one = false) {
   const ch = {
     v: VERSION, id: Date.now().toString(36) + Math.floor(Math.random() * 46656).toString(36), name: cleanName(name), cls, lvl: 1, xp: 0, salt: 0,
     gear: {}, bag: [], tree: [], extra: 0, bar: [c.skills[0], null, null, null, 'slip'], sockets: {}, runes: {}, cur: { turning: 2 },
-    open: ['quay', 'flats'], quests: [], deep: 0, teeth: 0, kills: 0, deaths: 0, played: 0, filter: 0, tips: {}, calling: null, jobs: [], jobN: 0, book: {}, day: '', found: [], fish: {}, letters: [], mate: { now: null, hired: [] },
+    open: ['quay', 'flats'], quests: [], deep: 0, teeth: 0, kills: 0, deaths: 0, played: 0, filter: 0, tips: {}, calling: null, jobs: [], jobN: 0, book: {}, day: '', found: [], fish: {}, letters: [], mate: { now: null, hired: [] }, watch: 0,
   };
   if (one) ch.one = true;
   if (cls === 'tidecaller') ch.bar[4] = 'blink';
@@ -33,7 +33,7 @@ export function loadCharacter(raw) {
   ch.bar = Array.from({ length: 5 }, (_, i) => SKILLS[raw.bar?.[i]] ? raw.bar[i] : null);
   for (const it of [...ch.bag, ...Object.values(ch.gear)]) if (it?.rar === 3 && !it.u) { it.rar = 2; it.nm ||= 'Nameless find'; } // a bounty once paid with a unique that was not one
   ch.found = (Array.isArray(raw.found) ? raw.found : []).filter(u => uniqueById[u]); for (const it of [...ch.bag, ...Object.values(ch.gear)]) findUnique(ch, it);
-  ch.mate = safeMate(raw.mate); ch.fish = safeFish(raw.fish); ch.letters = safeLetters(raw.letters);
+  ch.watch = Math.max(0, Math.min(999, raw.watch | 0)); ch.mate = safeMate(raw.mate); ch.fish = safeFish(raw.fish); ch.letters = safeLetters(raw.letters);
   ch.jobs = safeJobs(raw.jobs); ch.day = raw.day || ''; ch.jobN = raw.jobN | 0; ch.book = safeBook(raw.book); ch.calling = safeCalling(raw.calling, raw.cls, ch.lvl);
   ZONE_ORDER.forEach((z, i) => { const q = QUESTS.find(q => q.zone === z), n = ZONE_ORDER[i + 1]; if (q && n && ch.quests.includes(q.id) && !ch.open.includes(n)) ch.open.push(n); });
   ch.one = raw.one === true || undefined; ch.fallen = ch.one && raw.fallen && typeof raw.fallen === 'object' ? { at: +raw.fallen.at || 0, z: String(raw.fallen.z || '').slice(0, 40) } : undefined;

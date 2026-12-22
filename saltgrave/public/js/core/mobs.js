@@ -22,11 +22,11 @@ export class MobBrain {
     const z = this.w.zone, key = p.id, tile = (p.x | 0) + (p.y | 0) * z.w; let f = this.fields.get(key);
     if (f && (f.tile === tile || this.time - f.time < .35)) return f.d;
     const d = f?.d || new Int16Array(z.w * z.h); d.fill(-1); const q = [tile]; d[tile] = 0;
-    for (let i = 0; i < q.length; i++) { const c = q[i]; if (d[c] > 26) break; for (const o of [1, -1, z.w, -z.w]) { const n = c + o; if (z.t[n] === 1 && d[n] < 0) { d[n] = d[c] + 1; q.push(n); } } }
+    for (let i = 0; i < q.length; i++) { const c = q[i]; if (d[c] > (p.lamp ? 400 : 26)) break; for (const o of [1, -1, z.w, -z.w]) { const n = c + o; if (z.t[n] === 1 && d[n] < 0) { d[n] = d[c] + 1; q.push(n); } } }
     this.fields.set(key, { d, tile, time: this.time }); return d;
   }
   step(dt) {
-    const w = this.w, z = w.zone, players = w.targets(), wiped = w.me.dead && !w.inZone().some(p => p.fresh && !p.dead); this.time += dt;
+    const w = this.w, z = w.zone, lamp = w.watch?.phase === 'fight' ? w.watch : null, folk = w.targets(), players = folk.length || !lamp ? folk : [lamp], wiped = w.me.dead && !w.inZone().some(p => p.fresh && !p.dead); this.time += dt;
     const crowd = 1 + .14 * w.inZone().length; // bigger parties are hit harder
     if (z.def.hazard && players.length) this.hazard(z, players, dt);
     const live = [], decoys = players.length ? w.decoys() : [];
@@ -40,13 +40,13 @@ export class MobBrain {
       if (!players.length) { if (m.st === 1) m.st = 0; continue; } // mid-dash or just arrived: wait, do not wander off
       let best = null, bd = 1e9;
       for (const p of players) { const d = dist(m.x, m.y, p.x, p.y) * (p.id === m.tgt ? .8 : 1); if (d < bd) { bd = d; best = p; } }
-      if (!best || bd > 24) { m.awake = false; m.st = 0; continue; }
+      if (!best || bd > 24 && !lamp) { m.awake = false; m.st = 0; continue; }
       const d = dist(m.x, m.y, best.x, best.y);
       if (!m.awake) {
         if (d < (m.def.boss ? 9 : 8.5) && z.sight(m.x, m.y, best.x, best.y)) this.wake(m); else continue;
       }
-      let td = d; for (const o of decoys) { const q = dist(m.x, m.y, o.x, o.y); if (q * (o.id === m.tgt ? 1 : 1.25) * (o.pull || 1) < td) { td = q; best = o; } }
-      m.tgt = best.id; live.push(m); this.think(m, best, td, dt);
+      let td = d; for (const o of decoys) { const q = dist(m.x, m.y, o.x, o.y); if (q * (o.id === m.tgt ? 1 : 1.25) * (o.lamp ? m.def.boss ? 1.8 : m.id % 2 ? .3 : 1.2 : o.pull || 1) < td) { td = q; best = o; } }
+      m.tgt = best.id; live.push(m); this.think(m, best, best.lamp ? Math.max(.1, dist(m.x, m.y, best.x, best.y) - .7) : td, dt);
     }
     // keep bodies apart
     for (let i = 0; i < live.length; i++) for (let j = i + 1; j < live.length; j++) {
@@ -72,9 +72,9 @@ export class MobBrain {
   }
   walk(m, p, d, dt, away) {
     const z = this.w.zone; let ax, ay;
-    if (away || d < 1.5 || z.clear(m.x, m.y, p.x, p.y, .25)) { ax = p.x - m.x; ay = p.y - m.y; if (away) { ax = -ax; ay = -ay; } }
+    if (away || d < 1.5 || z.clear(m.x, m.y, p.x, p.y, Math.min(.42, m.r))) { ax = p.x - m.x; ay = p.y - m.y; if (away) { ax = -ax; ay = -ay; } }
     else {
-      const f = this.field(p), cx = m.x | 0, cy = m.y | 0, here = f[cx + cy * z.w]; m.lost = here < 0 ? (m.lost || 0) + dt : 0; if (m.lost > 5 && !m.def.boss && !m.add) { m.lost = 0; m.healTo = 1; m.ret = 6; return; } let bv = here < 0 ? 999 : here; ax = p.x - m.x; ay = p.y - m.y;
+      const f = this.field(p), cx = m.x | 0, cy = m.y | 0, here = f[cx + cy * z.w]; m.lost = here < 0 ? (m.lost || 0) + dt : 0; if (m.lost > 5 && !m.def.boss && !m.add) { m.lost = 0; m.healTo = 1; m.ret = 6; return; } let bv = here < 0 ? 999 : here; if (m.lost > 3 && m.add) { m.lost = 0; const a = Math.random() * 6.28; Object.assign(m, z.nearestFree(p.x + Math.cos(a) * 6, p.y + Math.sin(a) * 6)); this.w.attack(['j', m.id, R(m.x), R(m.y)]); return; } ax = p.x - m.x; ay = p.y - m.y;
       for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) { const v = f[cx + i + (cy + j) * z.w]; if (v >= 0 && v < bv && z.open(cx + i, cy) && z.open(cx, cy + j)) { bv = v; ax = cx + i + .5 - m.x; ay = cy + j + .5 - m.y; } }
     }
     const l = Math.hypot(ax, ay) || 1, wob = m.def.fly ? Math.sin(this.time * 3 + m.id) * .5 : 0;
