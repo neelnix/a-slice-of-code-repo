@@ -45,7 +45,7 @@ export class MobBrain {
       if (!m.awake) {
         if (d < (m.def.boss ? 9 : 8.5) && z.sight(m.x, m.y, best.x, best.y)) this.wake(m); else continue;
       }
-      let td = d; for (const o of decoys) { const q = dist(m.x, m.y, o.x, o.y); if (q * (o.id === m.tgt ? 1 : 1.25) < td) { td = q; best = o; } }
+      let td = d; for (const o of decoys) { const q = dist(m.x, m.y, o.x, o.y); if (q * (o.id === m.tgt ? 1 : 1.25) * (o.pull || 1) < td) { td = q; best = o; } }
       m.tgt = best.id; live.push(m); this.think(m, best, td, dt);
     }
     // keep bodies apart

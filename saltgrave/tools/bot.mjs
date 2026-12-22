@@ -59,10 +59,10 @@ export class Bot {
     const p = this.last || me; if (dist(p, me) < .05 && !me.act) { if (++this.stuck > 6) { me.mx = Math.random() - .5; me.my = Math.random() - .5; } } else this.stuck = 0; this.last = { x: me.x, y: me.y };
   }
 }
-export function playthrough(cls, { zones = ['flats', 'wreck', 'chapel', 'crypt', 'foundry', 'throne', 'shelf', 'glass', 'brink', 'drain', 'works', 'above'], limit = 1500, dt = 1 / 20 } = {}) {
+export function playthrough(cls, { zones = ['flats', 'wreck', 'chapel', 'crypt', 'foundry', 'throne', 'shelf', 'glass', 'brink', 'drain', 'works', 'above'], limit = 1500, dt = 1 / 20, mate = null } = {}) {
   const b = new Bot(cls), rows = [];
   for (const id of zones) {
-    b.w.enter(id); b.tune(); const d0 = b.ch.deaths, l0 = b.ch.lvl; let t = 0, bossAt = null, bossT = 0;
+    if (mate && b.ch.quests.length > 1) b.ch.mate = { now: mate, hired: [mate] }; b.w.enter(id); b.tune(); const d0 = b.ch.deaths, l0 = b.ch.lvl; let t = 0, bossAt = null, bossT = 0;
     while (t < limit && !(b.w.bossDead && [...b.w.mobs.values()].filter(m => !m.dead).length < 25)) { b.step(dt); t += dt; const boss = b.w.mobs.get(0); if (boss.awake && !boss.dead) bossT += dt; if (boss.dead && bossAt === null) bossAt = t; }
     const s = b.w.st, n = b.w.num(b.ch.bar[0]); rows.push({ zone: id, lvlIn: l0, lvlOut: b.ch.lvl, mins: +(t / 60).toFixed(1), deaths: b.ch.deaths - d0, boss: b.w.bossDead ? 'dead' : 'ALIVE', bossSecs: Math.round(bossT), left: [...b.w.mobs.values()].filter(m => !m.dead).length, life: s.maxLife, ward: s.maxWard, dps: Math.round(n.dps), best: b.ch.bar.slice(1, 4).join('/'), res: [s.rFire, s.rCold, s.rStorm].join('/') });
     if (!b.w.bossDead) break;

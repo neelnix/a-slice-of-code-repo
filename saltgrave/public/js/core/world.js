@@ -11,6 +11,7 @@ import { rollLoot, itemName, makeItem, safeItem, gearCode, uniqueById } from './
 import { gainXp, xpFactor, finishQuest, findUnique, BAG } from './character.js';
 import { MobBrain, makeMob, RANK_LIFE } from './mobs.js';
 import { Trade, giftName } from './trade.js';
+import { Mate } from './mate.js';
 import { Outbox, Inbox, packMobs, unpackMobs, packBits, unpackBits } from '../net/link.js';
 import { clamp, dist, angDiff, randomSeed, Rng } from './rng.js';
 
@@ -54,7 +55,7 @@ export class World {
   load(id, seed) {
     this.zone = makeZone(id, seed, { tide: this.ch.quests.includes('q12') }); this.zone.seed = this.zone.def.town ? 0 : seed; this.mobs = new Map(); this.nextAdd = 1000;
     for (const s of this.zone.mobs) this.mobs.set(s.id, makeMob(s, this.zone.def.eff));
-    this.shots = []; this.marks = []; this.fields = []; this.lamps = []; this.traps = []; this.pings = []; this.ground = []; this.timers = []; this.claims.clear(); this.brain.fields.clear(); this.bossDead = false; this.event = null; this.synced = false; this.lastK = null;
+    this.mate = null; this.shots = []; this.marks = []; this.fields = []; this.lamps = []; this.traps = []; this.pings = []; this.ground = []; this.timers = []; this.claims.clear(); this.brain.fields.clear(); this.bossDead = false; this.event = null; this.synced = false; this.lastK = null;
     this.out.dropWhere(m => !/^(t|g!?|i[?!]|tr[-+$]?)$/.test(m[0])); this.seen = new Uint8Array(this.zone.w * this.zone.h);
   }
   targets() {
@@ -63,7 +64,7 @@ export class World {
     return out;
   }
   // summoned helpers, everyone's: monsters may go for these instead of you
-  decoys() { const out = this.minions.slice(); for (const p of this.inZone()) if (p.fresh) out.push(...p.minions); return out; }
+  decoys() { const out = this.minions.slice(); if (this.mate?.up) out.push(this.mate); for (const p of this.inZone()) if (p.fresh) out.push(...p.minions); return out; }
   mobMax(m) { return m.base * (1 + .8 * this.inZone().length); }
   exitOpen() { return !!this.zone.exit && (this.zone.def.town || this.bossDead || !!this.mobs.get(0)?.dead); }
   // what the interact button would do here
@@ -194,7 +195,7 @@ export class World {
   }
   kill(m, by) { if (m.dead) return; this.send(['k', m.id, by]); this.onKill(m, by); }
   onKill(m, by) {
-    if (m.dead) return; m.dead = true; m.hp = 0; m.deadT = this.time; this.fx.push({ t: 'die', m, x: m.x, y: m.y });
+    if (m.dead) return; m.dead = true; m.hp = 0; m.deadT = this.time; this.fx.push({ t: 'die', m, x: m.x, y: m.y }); if (this.mate?.up && by !== null) { if (m.def.boss && !m.add) this.mate.bark('won', true); else if (m.rar === 2 && Math.random() < .4) this.mate.bark('rare'); }
     if (m.def.thorn && this.owner && by !== null) this.after(.25, () => this.attack(['p', R(m.x), R(m.y), R(m.id), 6, 6.283, 4.5, Math.round(m.dmg * .5), m.lvl, 'phys'])); // urchins let go of their spines
     if (m.burst && this.owner) this.attack(['a', R(m.x), R(m.y), 2.2, 800, Math.round(m.dmg * 1.3), m.lvl, 'fire']);
     const ch = this.ch, st = this.st, self = this.me;
@@ -241,13 +242,13 @@ export class World {
   attack(e) { this.send(e); this.onAttack(e); }
   onAttack(e) {
     const [k, ...v] = e, me = this.me;
-    if (k === 'm') { const [id, ms, range, dmg, lvl, el] = v, m = this.mobs.get(id); if (!m) return; m.swing = { t: 0, dur: ms / 1000 }; this.fx.push({ t: 'go', m, x: m.x, y: m.y }); this.after(ms / 1000, () => { if (!m.dead && dist(m.x, m.y, me.x, me.y) < range + .15) this.hurt(num(dmg), el, lvl, true); }); }
+    if (k === 'm') { const [id, ms, range, dmg, lvl, el] = v, m = this.mobs.get(id); if (!m) return; m.swing = { t: 0, dur: ms / 1000 }; this.fx.push({ t: 'go', m, x: m.x, y: m.y }); this.after(ms / 1000, () => { if (m.dead) return; if (m.tgt === 'mate' || m.tgt === undefined) this.mateHit((x, y) => dist(m.x, m.y, x, y) < range + .15, dmg, false); if (dist(m.x, m.y, me.x, me.y) < range + .15) this.hurt(num(dmg), el, lvl, true); }); }
     else if (k === 'p') { const [x, y, a, n, spread, sp, dmg, lvl, el] = v; for (let i = 0; i < Math.min(40, n); i++) { const b = a + (n > 1 ? (i / (spread > 6 ? n : n - 1) - .5) * spread : 0); this.shots.push({ x, y, vx: Math.cos(b) * sp, vy: Math.sin(b) * sp, life: 10 / sp + .3, r: .24, foe: true, dmg: num(dmg), lvl, el, kind: 'orb' }); } this.fx.push({ t: 'sfx', k: 'foe', x, y }); }
-    else if (k === 'a') { const [x, y, r, ms, dmg, lvl, el] = v, dur = ms / 1000; this.marks.push({ k: 'circle', x, y, r, t: 0, dur, el, foe: true }); this.after(dur, () => { this.fx.push({ t: 'boom', x, y, r, el, foe: true }); if (dist(x, y, me.x, me.y) < r + .15) this.hurt(num(dmg), el, lvl); }); }
-    else if (k === 'w') { const [x, y, r, ms, dmg, lvl, el] = v, dur = ms / 1000, core = r * .42; this.marks.push({ k: 'whirl', x, y, r, core, t: 0, dur, el, foe: true }); this.fx.push({ t: 'sfx', k: 'whirl', x, y }); this.after(dur, () => { this.fx.push({ t: 'boom', x, y, r: core, el, foe: true }); if (dist(x, y, me.x, me.y) < core + .1) this.hurt(num(dmg), el, lvl); }); }
+    else if (k === 'a') { const [x, y, r, ms, dmg, lvl, el] = v, dur = ms / 1000; this.marks.push({ k: 'circle', x, y, r, t: 0, dur, el, foe: true }); this.after(dur, () => { this.fx.push({ t: 'boom', x, y, r, el, foe: true }); this.mateHit((a, b) => dist(x, y, a, b) < r + .15, dmg); if (dist(x, y, me.x, me.y) < r + .15) this.hurt(num(dmg), el, lvl); }); }
+    else if (k === 'w') { const [x, y, r, ms, dmg, lvl, el] = v, dur = ms / 1000, core = r * .42; this.marks.push({ k: 'whirl', x, y, r, core, t: 0, dur, el, foe: true }); this.fx.push({ t: 'sfx', k: 'whirl', x, y }); this.after(dur, () => { this.fx.push({ t: 'boom', x, y, r: core, el, foe: true }); this.mateHit((a, b) => dist(x, y, a, b) < core + .1, dmg); if (dist(x, y, me.x, me.y) < core + .1) this.hurt(num(dmg), el, lvl); }); }
     else if (k === 'j') { const [id, x, y] = v, m = this.mobs.get(id); if (!m || m.dead) return; this.fx.push({ t: 'pop', x: m.x, y: m.y, el: m.def.el || 'cold', r: 1 }, { t: 'pop', x, y, el: m.def.el || 'cold', r: 1 }); m.x = m.tx = num(x); m.y = m.ty = num(y); }
     else if (k === 'u') { const [x, y, x2, y2] = v; this.fx.push({ t: 'bolt', pts: [[x, y], [x2, y2]], el: 'heal' }, { t: 'ring', x: x2, y: y2, r: 1.1, el: 'heal' }); }
-    else if (k === 'z') { const [safe, ms, dmg, lvl, el] = v, dur = ms / 1000, spots = []; for (let i = 0; i + 1 < safe.length; i += 2) spots.push({ x: num(safe[i]), y: num(safe[i + 1]) }); if (!this.told) { this.told = 1; this.say('Stand in the light', 'bad'); } this.marks.push({ k: 'flood', spots, r: 1.7, t: 0, dur, el, foe: true }); this.fx.push({ t: 'sfx', k: 'curse' }); this.after(dur, () => { this.fx.push({ t: 'ring', x: me.x, y: me.y, r: 9, el, heavy: true }, { t: 'sfx', k: 'boom' }); if (!spots.some(s => dist(s.x, s.y, me.x, me.y) < 1.8)) this.hurt(num(dmg), el, lvl); }); }
+    else if (k === 'z') { const [safe, ms, dmg, lvl, el] = v, dur = ms / 1000, spots = []; for (let i = 0; i + 1 < safe.length; i += 2) spots.push({ x: num(safe[i]), y: num(safe[i + 1]) }); if (!this.told) { this.told = 1; this.say('Stand in the light', 'bad'); } this.marks.push({ k: 'flood', spots, r: 1.7, t: 0, dur, el, foe: true }); this.fx.push({ t: 'sfx', k: 'curse' }); this.after(dur, () => { this.fx.push({ t: 'ring', x: me.x, y: me.y, r: 9, el, heavy: true }, { t: 'sfx', k: 'boom' }); this.mateHit((a, b) => !spots.some(s => dist(s.x, s.y, a, b) < 1.8), dmg); if (!spots.some(s => dist(s.x, s.y, me.x, me.y) < 1.8)) this.hurt(num(dmg), el, lvl); }); }
     else if (k === 'b') { const [x, y, a, len, wd, ms, dmg, lvl, el] = v, dur = ms / 1000; this.marks.push({ k: 'strip', x, y, a, len, w: wd, t: 0, dur, el, foe: true }); this.after(dur, () => { const dx = me.x - x, dy = me.y - y, f = dx * Math.cos(a) + dy * Math.sin(a), s = Math.abs(-dx * Math.sin(a) + dy * Math.cos(a)); this.fx.push({ t: 'streak', x, y, a, len, w: wd, el }); if (f > -.4 && f < len + .3 && s < wd / 2 + .15) this.hurt(num(dmg), el, lvl); }); }
   }
   summon(type, x, y, lvl, rar = 0) { const id = this.nextAdd++, e = ['s', id, type, R(x), R(y), lvl, rar]; this.send(e); this.addMob(e); }
@@ -320,8 +321,16 @@ export class World {
     for (let i = 0; i < this.timers.length; i++) { const t = this.timers[i]; if (t.at <= this.time) { this.timers.splice(i--, 1); t.fn(); if (this.zone !== z) return; } }
     for (const k of this.marks) { k.t += dt; if (k.k === 'whirl' && !m.dead && !m.dash && m.safe <= 0) { const q = dist(k.x, k.y, m.x, m.y); if (q < k.r && q > .3) z.move(m, (k.x - m.x) / q * 2.1 * dt, (k.y - m.y) / q * 2.1 * dt); } } this.marks = this.marks.filter(k => k.t < k.dur); for (const f of this.fields) f.t += dt; this.fields = this.fields.filter(f => f.t < f.dur);
     if (s.moonpull && !m.dead && (this.moonT = (this.moonT || 0) - dt) <= 0) { const near = this.near(m.x, m.y, 7).filter(o => o.awake); this.moonT = near.length ? 4 : .3; if (near.length) { this.fx.push({ t: 'ring', x: m.x, y: m.y, r: 7, el: 'cold', slow: true }); const n = { dmg: { phys: 0, fire: 0, cold: 5 + this.ch.lvl, storm: 0 }, total: 5 + this.ch.lvl, crit: 0, critMult: 1, el: 'cold', ailment: 0, bare: true }; for (const o of near) this.hit(o, n, { pull: 5, chill: true, fx: m.x, fy: m.y }); } }
-    this.stepParty(dt); this.flyShots(dt); this.stepMinions(dt); this.stepTraps(dt); this.stepLamps(dt); this.reveal();
+    this.stepParty(dt); this.flyShots(dt); this.stepMinions(dt); this.stepMate(dt); this.stepTraps(dt); this.stepLamps(dt); this.reveal();
   }
+  // The hired hand comes along only when no friend is here.
+  stepMate(dt) {
+    const k = this.ch.mate.now, alone = !this.inZone().length; if (this.mate && (!k || !alone || this.mate.k !== k)) { if (k && !alone) this.say(`${this.mate.def.name} waits at the quay. You have company.`); this.mate = null; }
+    if (k && alone && !this.mate && !this.me.dead && this.time - this.enteredAt > .3) { this.mate = new Mate(this, k); this.fx.push({ t: 'ring', x: this.mate.x, y: this.mate.y, r: .9, el: 'heal' }); if (!this.zone.def.town) this.mate.bark('enter', Math.random() < .6); }
+    const m = this.mate; if (!m) return; m.step(dt); const b = this.mobs.get(0); if (b?.def.boss && b.awake && !b.dead && !m.met) { m.met = true; m.bark('boss', true); }
+  }
+  // Attacks that would have caught them hurt them too. They cannot die, only sit down for a bit.
+  mateHit(caught, dmg, area = true) { const m = this.mate; if (m?.up && caught(m.x, m.y)) m.hurt(num(dmg), area); }
   stepMinions(dt) {
     const me = this.me, z = this.zone;
     for (const o of this.minions) {
@@ -355,7 +364,7 @@ export class World {
       for (let i = 0; i < n && !s.dead; i++) {
         s.x += s.vx * dt / n; s.y += s.vy * dt / n; const v = z.at(s.x, s.y);
         if (v === WALL || v === VOID) { s.dead = true; this.pop(s); break; }
-        if (s.foe) { if (!me.dead && dist(s.x, s.y, me.x, me.y) < s.r + .3) { if (me.safe <= 0) { s.dead = true; this.pop(s); } this.hurt(s.dmg, s.el, s.lvl, true); } }
+        if (s.foe) { const q = this.mate; if (q?.up && dist(s.x, s.y, q.x, q.y) < s.r + .25) { s.dead = true; this.pop(s); q.hurt(s.dmg, false); continue; } if (!me.dead && dist(s.x, s.y, me.x, me.y) < s.r + .3) { if (me.safe <= 0) { s.dead = true; this.pop(s); } this.hurt(s.dmg, s.el, s.lvl, true); } }
         else for (const m of this.near(s.x, s.y, s.r)) { if (s.hitSet.has(m.id)) continue; s.hitSet.add(m.id); if (s.splash) { this.pop(s); if (s.own) for (const o of this.near(s.x, s.y, s.splash)) this.hit(o, s.n, { mult: o === m ? 1 : .6 }); } else if (s.own) this.hit(m, s.n, s.knock ? { knock: s.knock, fx: s.x - s.vx, fy: s.y - s.vy } : {}); if (s.pierce-- <= 0) { s.dead = true; if (!s.splash) this.pop(s); break; } }
       }
       s.life -= dt; if (s.life <= 0) { if (s.own && this.st.returning && !s.back && s.kind !== 'wave') { const a = Math.atan2(me.y - s.y, me.x - s.x), v = Math.hypot(s.vx, s.vy); s.back = true; s.vx = Math.cos(a) * v; s.vy = Math.sin(a) * v; s.life = dist(me.x, me.y, s.x, s.y) / v + .1; s.hitSet.clear(); s.pierce = s.n.pierce; } else s.dead = true; }

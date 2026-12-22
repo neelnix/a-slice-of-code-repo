@@ -4,9 +4,10 @@ import { findUnique, equip, unequip, sell, setSkill, socket, passivePoints, take
 import { TREE, pathTo, canRefund } from '../core/passives.js';
 import { computeStats, runeFits, runeSlots, skillNumbers, usable } from '../core/stats.js';
 import { daily, mystery, mysteryCost, fillJobs, jobText, jobReward, jobZone, jobsOpen, claimJob, swapJob, swapCost, RUN, LORE, stars, starsOf, nextStep, STAR_RARITY } from '../core/jobs.js';
-import { sprite, lookOf } from '../render/sprites.js';
+import { playerLook, sprite, lookOf } from '../render/sprites.js';
 import { CALLINGS, CALL_LEVELS, callingPoints, callingCost, chooseCalling, takePerk, leaveCalling } from '../core/callings.js';
 import { TABLE } from '../core/trade.js';
+import { MATES, HIRE_AFTER, hire, hireCost } from '../core/mate.js';
 import { Fishing, fishBook, drawBook } from './fishing.js';
 import { WICK, ODILE, END } from '../core/story.js';
 import { zoneDef } from '../core/zone.js';
@@ -141,6 +142,10 @@ export class GameUI {
       ${it ? `<aside class="card r${it.rar}"><button class="x" data-do="tlook" aria-label="Close">${IC.close}</button><h3>${esc(itemName(it))}</h3><p class="sub">${RARITIES[it.rar]} ${esc(baseName(it)).toLowerCase()}, needs level ${itemReq(it)}</p><ul>${this.lines(it)}</ul>${this.setBox(it, ch.gear)}${own ? `<div class="row"><button class="btn main" data-do="tput" ${it.lock || !on && t.mine.length >= TABLE ? 'disabled' : ''}>${it.lock ? 'Locked' : on ? 'Take it back' : 'Put on the table'}</button></div>` : ''}</aside>` : ''}
       <section class="bagbox"><h3>Your bag <span class="salt">${fmt(ch.salt)} salt</span></h3><div class="grid">${ch.bag.filter(x => !t.mine.includes(x)).map(x => `<button class="cell r${x.rar}${this.lookAt === x.id ? ' on' : ''}" data-do="tlook" data-id="${esc(x.id)}" aria-label="${esc(itemName(x))}">${itemIcon(baseOf(x))}${x.lock ? '<i class="lock"></i>' : ''}</button>`).join('') || '<p class="dim">Empty.</p>'}</div></section></div>`];
   }
+  v_crew() {
+    const ch = this.ch, ready = ch.quests.length >= HIRE_AFTER; return ['Hands for hire', `<div class="talk crew"><p>${ready ? 'You pay once. They come along whenever you go out alone, and wait here when you have friends with you. One at a time: they do not get on.' : 'Come back when you have sunk somebody. Captain Morrow, for instance. Nobody signs up with a stranger.'}</p>${Object.entries(MATES).map(([k, m]) => { const has = ch.mate.hired.includes(k), now = ch.mate.now === k, cost = hireCost(ch, k); return `<section class="hand${now ? ' on' : ''}"><canvas class="face" data-hand="${k}" width="150" height="150"></canvas><div><h3>${m.name} <span>${m.job}</span></h3><p>${m.blurb}</p><p class="dim">${m.does}</p>${has ? `<button class="btn${now ? '' : ' main'}" data-do="mate" data-k="${now ? '' : k}">${now ? 'Send home' : 'Take along'}</button>` : `<button class="btn main" data-do="hire" data-k="${k}" ${ready && ch.salt >= cost ? '' : 'disabled'}>Hire for ${fmt(cost)} salt</button>`}</div></section>`; }).join('')}<p class="dim">They hit for a share of what your main attack does, so they grow as you do. You have ${fmt(ch.salt)} salt.</p></div>`];
+  }
+  after_crew() { for (const cv of this.body.querySelectorAll('[data-hand]')) { const [cls, look, code] = MATES[cv.dataset.hand].look, s = sprite('mate' + cv.dataset.hand, playerLook(cls, look, code), 0, false, null, 1), x = cv.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(s.cv, 4, -6, 142, 142 * s.h / s.w); } }
   v_fish() { this.fishing ||= new Fishing(this); return ['Off the end of the pier', this.fishing.html()]; }
   after_fish() { this.fishing.mount(); }
   v_talk() { const ch = this.ch, q = nextQuest(ch); return ['Wick, lamp keeper', `<div class="talk">${WICK[Math.min(WICK.length - 1, ch.quests.length)].map(t => `<p>${esc(t)}</p>`).join('')}${q ? `<h3>${esc(q.title)}</h3><p>${esc(q.text)}</p><p class="dim">Reward: ${q.points} passive point${q.points > 1 ? 's' : ''}${q.rune ? ` and the rune ${RUNES[q.rune].name}` : ''}</p>` : ''}<button class="btn main" data-do="close">Leave</button></div>`]; }
@@ -158,6 +163,7 @@ export class GameUI {
     const ch = this.ch, w = this.w, g = this.g, it = this.find();
     if (k === 'mystery') { const x = mystery(ch, d.s); if (x) { this.pick = { id: x.id, where: 'bag' }; sfx(x.rar === 3 ? 'unique' : x.rar === 2 ? 'rare' : 'pick'); } return this.changed(); }
     if (k === 'temper') { const c = temperCost(it); if (ch.salt < c || (it.t || 0) >= TEMPER) return; ch.salt -= c; it.t = (it.t || 0) + 1; sfx('equip'); return this.changed(); }
+    if (k === 'hire') { if (hire(ch, d.k)) { sfx('quest'); w.after(.8, () => w.mate?.bark('hired', true)); } return this.changed(); } if (k === 'mate') { ch.mate.now = d.k || null; return this.changed(); }
     if (k === 'trade') { this.lookAt = null; if (w.startTrade(w.peers.get(d.p))) this.show('trade'); return; } if (k === 'tlook') { this.lookAt = this.lookAt === d.id ? null : d.id || null; return this.render(); }
     if (k === 'tput' || k === 'tsalt' || k === 'tagree') { const t = w.trade; if (!t) return this.render(); if (k === 'tput') { const x = ch.bag.find(x => x.id === this.lookAt); if (x) t.toggle(x); this.lookAt = null; } else if (k === 'tsalt') t.setSalt(+d.v ? t.salt + +d.v : 0); else t.agree(); return this.changed(); }
     if (k === 'book') return this.show('book'); if (k === 'gojob') { const z = jobZone(ch.jobs[+d.i]); this.close(); return g.travel(z); } if (k === 'swapjob') { swapJob(ch, +d.i); return this.changed(); }
