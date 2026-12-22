@@ -26,15 +26,16 @@ export class MobBrain {
     this.fields.set(key, { d, tile, time: this.time }); return d;
   }
   step(dt) {
-    const w = this.w, z = w.zone, players = w.targets(); this.time += dt;
-    const live = [];
+    const w = this.w, z = w.zone, players = w.targets(), wiped = w.me.dead && !w.inZone().some(p => p.fresh && !p.dead); this.time += dt;
+    const live = [], decoys = players.length ? w.decoys() : [];
     for (const m of w.mobs.values()) {
       if (m.dead) continue;
       if (m.ign > 0) { m.ign -= dt; w.applyHit(m, m.ignD * dt, 0, m.ignBy); if (m.dead) continue; }
       m.chill -= dt; m.shock -= dt;
       m.quiet = (m.quiet || 0) + dt; if (m.regen && m.hp < 1 && m.awake && m.quiet > 2.5) m.hp = Math.min(1, m.hp + m.regen * dt);
-      if (!players.length && m.awake && !m.add) { if (!(m.ret > 0)) m.healTo = Math.min(1, m.hp + .15); m.ret = 6; } // everyone is down: go home instead of camping the body
+      if (wiped && m.awake && !m.add) { if (!(m.ret > 0)) m.healTo = Math.min(1, m.hp + .15); m.ret = 6; } // everyone is down: go home instead of camping the body
       if (m.ret > 0) { m.ret -= dt; const hx = m.hx - m.x, hy = m.hy - m.y, l = Math.hypot(hx, hy); m.st = 1; m.act = m.dash = null; if (l < .4 || m.ret <= 0) { m.x = m.hx; m.y = m.hy; m.ret = 0; m.awake = false; m.st = 0; } else { z.move(m, hx / l * 5 * dt, hy / l * 5 * dt, .28); } if (m.def.boss) m.hp = Math.max(m.hp, Math.min(m.healTo ?? 1, m.hp + dt * .05)); continue; }
+      if (!players.length) { if (m.st === 1) m.st = 0; continue; } // mid-dash or just arrived: wait, do not wander off
       let best = null, bd = 1e9;
       for (const p of players) { const d = dist(m.x, m.y, p.x, p.y) * (p.id === m.tgt ? .8 : 1); if (d < bd) { bd = d; best = p; } }
       if (!best || bd > 24) { m.awake = false; m.st = 0; continue; }
@@ -42,7 +43,8 @@ export class MobBrain {
       if (!m.awake) {
         if (d < (m.def.boss ? 9 : 8.5) && z.sight(m.x, m.y, best.x, best.y)) this.wake(m); else continue;
       }
-      m.tgt = best.id; live.push(m); this.think(m, best, d, dt);
+      let td = d; for (const o of decoys) { const q = dist(m.x, m.y, o.x, o.y); if (q * (o.id === m.tgt ? 1 : 1.25) < td) { td = q; best = o; } }
+      m.tgt = best.id; live.push(m); this.think(m, best, td, dt);
     }
     // keep bodies apart
     for (let i = 0; i < live.length; i++) for (let j = i + 1; j < live.length; j++) {

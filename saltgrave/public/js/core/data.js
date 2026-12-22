@@ -28,7 +28,7 @@ export const STATS = {
 
 // ---------- classes ----------
 export const CLASSES = {
-  breaker: { name: 'Breaker', blurb: 'Hits hard up close and shrugs off the reply.', str: 26, dex: 14, int: 10, start: 0, innate: { dr: 12, lifeRegen: 2 }, trait: 'Takes 12% less damage', weapon: 'cleaver', skills: ['swing', 'slam', 'leap'], look: { coat: '#8f2f33', trim: '#d9c7a1', skin: '#d6a07c' } },
+  breaker: { name: 'Breaker', blurb: 'Hits hard up close and shrugs off the reply.', str: 26, dex: 14, int: 10, start: 0, innate: { dr: 17, lifeRegen: 3, lifeInc: 6 }, trait: 'Takes 17% less damage', weapon: 'cleaver', skills: ['swing', 'slam', 'leap'], look: { coat: '#8f2f33', trim: '#d9c7a1', skin: '#d6a07c' } },
   harpooner: { name: 'Harpooner', blurb: 'Fast on the salt, deadly at range.', str: 14, dex: 26, int: 10, start: 1, innate: { move: 6, crit: 20 }, trait: 'Moves faster, crits more often', weapon: 'launcher', skills: ['harpoon', 'broadside', 'slip'], look: { coat: '#2f6b63', trim: '#e3d5a8', skin: '#a56d4a' } },
   tidecaller: { name: 'Tidecaller', blurb: 'Pulls cold water and storm out of dry air.', str: 10, dex: 14, int: 26, start: 2, innate: { ward: 15, manaRegen: 30 }, trait: 'Starts with a ward and quick mana', weapon: 'staff', skills: ['brine', 'arc', 'blink'], look: { coat: '#3d4f8f', trim: '#cfe6ea', skin: '#e2b696' } },
 };
@@ -52,6 +52,10 @@ export const SKILLS = {
   maelstrom: { name: 'Maelstrom', lvl: 8, tags: ['spell', 'area'], exec: 'vortex', el: 'cold', base: 5.5, grow: .5, mana: 18, cd: 3, time: .6, r: 2.8, range: 8, dur: 3.6, every: .4, desc: 'A whirlpool that drags at enemies and chills them.' },
   blink:     { name: 'Mirror step', lvl: 1, tags: ['travel'], exec: 'blink', el: 'cold', mana: 9, cd: 3.4, time: .08, range: 5.6, desc: 'Vanish and reappear a short way off.' },
   saltward:  { name: 'Salt ward', lvl: 10, tags: ['buff'], exec: 'buff', el: 'cold', mana: 22, cd: 16, time: .5, r: 9, buff: { id: 'saltward', dur: 7, stats: { dr: 25, resAll: 15 }, ward: .3 }, desc: 'You and nearby allies take 25% less damage and regain ward.' },
+  drowned:   { name: 'Call the Drowned', lvl: 7, tags: ['spell', 'minion'], exec: 'summon', el: 'cold', base: 8, grow: 1, mana: 24, cd: 0, time: .7, range: 6, count: 3, dur: 18, every2: .9, desc: 'Three drowned sailors rise and fight for you for 18 seconds. Monsters often go for them first.' },
+  drag:      { name: 'Drag anchor', lvl: 12, tags: ['attack', 'melee', 'area'], exec: 'drag', el: 'phys', eff: 1.5, mana: 12, cd: 3, time: .6, range: 7.5, width: 1.7, desc: 'Hurl an anchor in a line and haul everything it catches back to you.' },
+  trap:      { name: 'Barb trap', lvl: 12, tags: ['attack', 'area'], exec: 'trap', el: 'phys', eff: 2.9, mana: 13, cd: .7, time: .4, r: 2.4, range: 7, dur: 14, max: 4, desc: 'Set a trap that bursts when something steps close. Up to four at once. Chills what it hits.' },
+  tide:      { name: 'King tide', lvl: 12, tags: ['spell', 'proj', 'area'], exec: 'proj', el: 'cold', base: 17, grow: 1.4, mana: 17, cd: 1.2, time: .7, speed: 8.5, n: 1, pierce: 99, life: 1, size: 1.15, knock: .7, sprite: 'wave', desc: 'A wall of water rolls forward, hitting everything and shoving it back.' },
 };
 
 // ---------- runes: attach to a skill and change how it behaves ----------
@@ -65,7 +69,7 @@ export const RUNES = {
   rime:     { name: 'Rime', stats: { asCold: 24 }, g: { asCold: 3 }, desc: 'Adds a share of the damage as cold.' },
   static:   { name: 'Static', stats: { asStorm: 26 }, g: { asStorm: 3 }, desc: 'Adds a share of the damage as storm.' },
   leeching: { name: 'Leeching', stats: { leech: 3, moreDmg: 5 }, g: { moreDmg: 2 }, desc: 'Returns some damage as life.' },
-  echo:     { name: 'Echo', not: ['travel', 'buff'], stats: { echo: 1, moreDmg: -35, manaCost: 25 }, g: { moreDmg: 2 }, desc: 'The skill repeats itself.' },
+  echo:     { name: 'Echo', not: ['travel', 'buff', 'minion'], stats: { echo: 1, moreDmg: -35, manaCost: 25 }, g: { moreDmg: 2 }, desc: 'The skill repeats itself.' },
   brute:    { name: 'Brute', stats: { moreDmg: 34, manaCost: 45 }, g: { moreDmg: 3 }, desc: 'Much more damage for more mana.' },
   thrift:   { name: 'Thrift', stats: { manaCost: -45, moreDmg: 6 }, g: { moreDmg: 2 }, desc: 'Costs far less mana.' },
   cull:     { name: 'Cull', stats: { cull: 45 }, g: { cull: 4 }, desc: 'Much more damage to enemies below a third of their life.' },

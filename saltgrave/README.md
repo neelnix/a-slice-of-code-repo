@@ -11,7 +11,7 @@ Works with touch, or mouse and keyboard (WASD, mouse aim, 1 to 4, Space, E, F an
 
 ## What is in it
 
-Three classes, 16 skills, 14 runes that change skills, a 135-node passive tree with 9 keystones, 20 item bases, 35 modifiers, 15 uniques, 6 crafting reagents, 14 monsters, 6 bosses, 6 generated zones, a town, a quest line, and an endless endgame called the Soundings.
+Three classes, 20 skills, 14 runes that change skills, a 135-node passive tree with 9 keystones, 20 item bases, 35 modifiers, 15 uniques, 6 crafting reagents, 14 monsters, 6 bosses, 6 generated zones, a town, a quest line, and an endless endgame called the Soundings.
 
 ## How it fits together
 

@@ -21,7 +21,7 @@ export class World {
   constructor(ch, room) {
     this.ch = ch; this.room = room; this.time = 0; this.fx = []; this.netT = 0; this.hidden = false;
     this.out = new Outbox(); this.inbox = new Map(); this.peers = new Map(); this.claims = new Map(); this.chat = [];
-    this.brain = new MobBrain(this); this.owner = false;
+    this.brain = new MobBrain(this); this.owner = false; this.minions = []; this.traps = [];
     this.me = { x: 0, y: 0, face: .8, mx: 0, my: 0, moving: false, life: 1, mana: 1, ward: 0, dead: false, buffs: [], cds: {}, act: null, dash: null, flask: [3, 3], heal: 0, healM: 0, wardT: 0, safe: 0, walk: 0, hurt: 0 };
     this.refresh(); this.me.life = this.st.maxLife; this.me.mana = this.st.maxMana; this.me.ward = this.st.maxWard;
     this.mobs = new Map(); this.enter('quay');
@@ -42,7 +42,7 @@ export class World {
     const m = this.me;
     if (near && friend) Object.assign(m, this.zone.nearestFree(near.x, near.y)); else if (back) Object.assign(m, this.zone.nearestFree(li.x, li.y)); else { m.x = this.zone.spawn.x; m.y = this.zone.spawn.y; }
     if (back) { for (const i of li.dead) { const q = this.mobs.get(i); if (q) { q.dead = true; q.gone = true; } } for (const c of this.zone.chests) if (li.chests.includes(c.id)) c.open = true; }
-    m.dash = m.act = null; m.safe = 2.5; m.path = null;
+    m.dash = m.act = null; m.safe = 2.5; m.path = null; for (const o of this.minions) Object.assign(o, this.zone.nearestFree(m.x + Math.random() - .5, m.y + Math.random() - .5));
     this.owner = !friend; this.enteredAt = this.time; this.zt = Date.now();
     if (!this.ch.open.includes(id) && !zoneDef(id).deep) this.ch.open.push(id);
     this.fx.push({ t: 'zone', id, name: this.zone.def.name, blurb: this.zone.def.blurb });
@@ -52,7 +52,7 @@ export class World {
   load(id, seed) {
     this.zone = makeZone(id, seed); this.zone.seed = this.zone.def.town ? 0 : seed; this.mobs = new Map(); this.nextAdd = 1000;
     for (const s of this.zone.mobs) this.mobs.set(s.id, makeMob(s, this.zone.def.eff));
-    this.shots = []; this.marks = []; this.fields = []; this.ground = []; this.timers = []; this.claims.clear(); this.brain.fields.clear(); this.bossDead = false; this.synced = false; this.lastK = null;
+    this.shots = []; this.marks = []; this.fields = []; this.traps = []; this.ground = []; this.timers = []; this.claims.clear(); this.brain.fields.clear(); this.bossDead = false; this.synced = false; this.lastK = null;
     this.out.dropWhere(m => m[0] !== 't'); this.seen = new Uint8Array(this.zone.w * this.zone.h);
   }
   targets() {
@@ -60,6 +60,8 @@ export class World {
     for (const p of this.inZone()) if (!p.dead && p.fresh) out.push(p);
     return out;
   }
+  // summoned helpers, everyone's: monsters may go for these instead of you
+  decoys() { const out = this.minions.slice(); for (const p of this.inZone()) if (p.fresh) out.push(...p.minions); return out; }
   mobMax(m) { return m.base * (1 + .65 * this.inZone().length); }
   exitOpen() { return !!this.zone.exit && (this.zone.def.town || this.bossDead || !!this.mobs.get(0)?.dead); }
   // what the interact button would do here
@@ -111,7 +113,7 @@ export class World {
       case 'leap': case 'dash': case 'blink': this.travel(src, sk, a, dist(x, y, ax, ay), own, () => { if (sk.exec === 'leap') { this.fx.push({ t: 'ring', x: src.x, y: src.y, r, el, heavy: true }); blast(src.x, src.y, r, { knock: .5 }); } }); break;
       case 'proj': for (let i = 0; i < n.n; i++) {
         const spread = n.n > 1 ? (sk.spread || .12 * n.n) : 0, b = a + (n.n > 1 ? (i / (n.n - 1) - .5) * spread : 0);
-        this.shots.push({ x: x + Math.cos(b) * .4, y: y + Math.sin(b) * .4, vx: Math.cos(b) * sk.speed, vy: Math.sin(b) * sk.speed, life: sk.life, r: sk.size, pierce: n.pierce, el, kind: sk.sprite, own, n, splash: sk.splash && sk.splash * n.area, hitSet: new Set() });
+        this.shots.push({ x: x + Math.cos(b) * .4, y: y + Math.sin(b) * .4, vx: Math.cos(b) * sk.speed, vy: Math.sin(b) * sk.speed, life: sk.life, r: sk.size * (sk.size > 1 ? n.area : 1), pierce: n.pierce, el, kind: sk.sprite, own, n, splash: sk.splash && sk.splash * n.area, knock: sk.knock, hitSet: new Set() });
       } break;
       case 'keg': this.marks.push({ k: 'keg', x: ax, y: ay, sx: x, sy: y, r, t: 0, dur: sk.delay, el }); this.after(sk.delay, () => { this.fx.push({ t: 'boom', x: ax, y: ay, r, el }); blast(ax, ay, r, { knock: .35 }); }); break;
       case 'rain': case 'vortex': { const kind = sk.exec; this.fields.push({ k: kind, x: ax, y: ay, r, t: 0, dur: sk.dur, el }); for (let i = 0; i * sk.every < sk.dur; i++) this.after(.2 + i * sk.every, () => { if (kind === 'rain') this.fx.push({ t: 'barb', x: ax + rng.range(-r, r) * .7, y: ay + rng.range(-r, r) * .7 }); blast(ax, ay, r, kind === 'vortex' ? { pull: .22, chill: true } : {}); }); break; }
@@ -122,6 +124,9 @@ export class World {
         }
         if (pts.length < 2) pts.push([x + Math.cos(a) * 3.5, y + Math.sin(a) * 3.5]); this.fx.push({ t: 'bolt', pts, el }); break; }
       case 'nova': this.fx.push({ t: 'ring', x, y, r, el, slow: true }); if (own) for (const m of this.near(x, y, r)) this.after(dist(m.x, m.y, x, y) / r * .3, () => { if (!m.dead) this.hit(m, n, { fx: x, fy: y }); }); break;
+      case 'summon': this.fx.push({ t: 'ring', x: ax, y: ay, r: 1.8, el }); if (own) for (let i = 0; i < sk.count; i++) { const q = z.nearestFree(ax + Math.cos(i * 2.1 + a) * .9, ay + Math.sin(i * 2.1 + a) * .9); if (this.minions.length >= sk.count) this.minions.shift(); this.minions.push({ id: `${this.id}m${this.minionN = (this.minionN || 0) + 1}`, x: q.x, y: q.y, t: sk.dur, n, cd: .3 + i * .2, walk: 0, moving: false, left: false, swing: 0, stuck: 0 }); } break;
+      case 'drag': { const len = sk.range * n.area, w = sk.width * n.area; this.fx.push({ t: 'streak', x, y, a, len, w: w * .5, el }); if (own) for (const m of this.near(x, y, len)) { const dx = m.x - x, dy = m.y - y, f = dx * Math.cos(a) + dy * Math.sin(a), s = Math.abs(-dx * Math.sin(a) + dy * Math.cos(a)); if (f > 0 && s < w / 2 + m.r && z.sight(x, y, m.x, m.y)) this.hit(m, n, { pull: 6, fx: x, fy: y }); } break; }
+      case 'trap': { const mine = this.traps.filter(q => q.src === src); if (mine.length >= sk.max) this.traps.splice(this.traps.indexOf(mine[0]), 1); this.traps.push({ x: ax, y: ay, r, t: 0, dur: sk.dur, n, own, el, src }); break; }
       case 'buff': this.fx.push({ t: 'ring', x, y, r: 3, el: 'heal' }); if (own || dist(x, y, this.me.x, this.me.y) < sk.r) this.buff(sk.buff); break;
     }
   }
@@ -144,7 +149,7 @@ export class World {
     if (chill || p('cold')) f |= 2; if (p('fire')) f |= 4; if (p('storm')) f |= 8;
     if (this.me.life > 0 && n.leech) this.me.life = Math.min(this.st.maxLife, this.me.life + Math.min(v * n.leech / 100, this.st.maxLife * .04));
     m.flash = .12; this.fx.push({ t: 'num', x: m.x, y: m.y, v: Math.round(v), crit, el: n.el, id: m.id });
-    const kx = knock || pull ? (m.x - fx) : 0, ky = knock || pull ? (m.y - fy) : 0, kl = Math.hypot(kx, ky) || 1, kd = (knock ? knock : -Math.min(pull, kl)) * (m.def.boss ? 0 : m.rar === 2 ? .4 : 1);
+    const kx = knock || pull ? (m.x - fx) : 0, ky = knock || pull ? (m.y - fy) : 0, kl = Math.hypot(kx, ky) || 1, kd = (knock ? knock : -Math.min(pull, Math.max(0, kl - .8))) * (m.def.boss ? 0 : m.rar === 2 ? .4 : 1);
     const px = kx / kl * kd, py = ky / kl * kd;
     if (this.owner) this.applyHit(m, v, f, this.id, px, py);
     else { const c = this.claims.get(m.id) || { d: 0, f: 0, px: 0, py: 0 }; c.d += v; c.f |= f; c.px += px; c.py += py; this.claims.set(m.id, c); m.hp = Math.max(.001, m.hp - v / this.mobMax(m)); }
@@ -152,7 +157,7 @@ export class World {
   applyHit(m, v, f, by, px = 0, py = 0) { // owner only
     if (m.dead) return; if (!m.awake && f !== undefined) this.brain.wake(m);
     if (f & 2) m.chill = 2.2; if (f & 8) m.shock = 3; if (f & 4) { m.ign = 3; m.ignD = Math.max(m.ignD * (m.ign > 0 ? 1 : 0), v * .22); m.ignBy = by; }
-    if (px || py) this.zone.move(m, clamp(px, -1.5, 1.5), clamp(py, -1.5, 1.5), .28);
+    if (px || py) this.zone.move(m, clamp(px, -6, 6), clamp(py, -6, 6), .28);
     m.quiet = 0; m.hp -= v / this.mobMax(m); if (m.hp <= 0) this.kill(m, by);
   }
   kill(m, by) { if (m.dead) return; this.send(['k', m.id, by]); this.onKill(m, by); }
@@ -192,7 +197,7 @@ export class World {
     if (s.thorns) for (const o of this.near(m.x, m.y, 1.6).slice(0, 3)) this.hit(o, { dmg: { phys: s.thorns * (1 + this.ch.lvl * .05), fire: 0, cold: 0, storm: 0 }, total: s.thorns, crit: 0, critMult: 1, el: 'phys', ailment: 0 });
     if (m.life <= 0) this.die();
   }
-  die() { const m = this.me, ch = this.ch; m.life = 0; m.dead = true; m.act = m.dash = null; m.buffs = []; ch.deaths++; if (ch.lvl > 9) { ch.lost = Math.round(ch.xp * .08); ch.xp -= ch.lost; } this.refresh(); this.fx.push({ t: 'dead' }, { t: 'save' }); }
+  die() { const m = this.me, ch = this.ch; m.life = 0; m.dead = true; m.act = m.dash = null; m.buffs = []; this.minions = []; ch.deaths++; if (ch.lvl > 9) { ch.lost = Math.round(ch.xp * .08); ch.xp -= ch.lost; } this.refresh(); this.fx.push({ t: 'dead' }, { t: 'save' }); }
   respawn(town) { const m = this.me; if (!m.dead) return; m.dead = false; m.life = this.st.maxLife; m.mana = this.st.maxMana; m.ward = this.st.maxWard; m.flask = [3, 3]; m.safe = 3; if (town) this.enter('quay'); else { m.x = this.zone.spawn.x; m.y = this.zone.spawn.y; } this.fx.push({ t: 'alive' }); }
 
   // ---------- monster attacks: everyone draws them, each player checks only themselves ----------
@@ -232,7 +237,23 @@ export class World {
     for (const o of this.mobs.values()) { if (o.dead) continue; o.flash -= dt; if (o.swing) { o.swing.t += dt; if (o.swing.t > o.swing.dur + .15) o.swing = null; } if (!this.owner) { const ox = o.x, k = Math.min(1, dt * 11); if (dist(o.x, o.y, o.tx, o.ty) > 4) { o.x = o.tx; o.y = o.ty; } o.x += (o.tx - o.x) * k; o.y += (o.ty - o.y) * k; } if (o.st === 1) o.walk += dt * o.spd; }
     for (let i = 0; i < this.timers.length; i++) { const t = this.timers[i]; if (t.at <= this.time) { this.timers.splice(i--, 1); t.fn(); if (this.zone !== z) return; } }
     for (const k of this.marks) k.t += dt; this.marks = this.marks.filter(k => k.t < k.dur); for (const f of this.fields) f.t += dt; this.fields = this.fields.filter(f => f.t < f.dur);
-    this.flyShots(dt); this.reveal();
+    this.flyShots(dt); this.stepMinions(dt); this.stepTraps(dt); this.reveal();
+  }
+  stepMinions(dt) {
+    const me = this.me, z = this.zone;
+    for (const o of this.minions) {
+      o.t -= dt; o.cd -= dt; o.swing -= dt; let t = null, bd = 8; if (!z.def.town) for (const m of this.mobs.values()) if (!m.dead && (m.awake || dist(m.x, m.y, me.x, me.y) < 6)) { const d = dist(m.x, m.y, o.x, o.y); if (d < bd && z.sight(o.x, o.y, m.x, m.y)) { bd = d; t = m; } }
+      const home = dist(o.x, o.y, me.x, me.y); if (home > 11 || o.stuck > 1.2) { Object.assign(o, z.nearestFree(me.x + Math.random() - .5, me.y + Math.random() - .5)); o.stuck = 0; continue; }
+      const g = t || (home > 1.8 ? me : null); o.moving = false; if (!g) continue; const d = dist(g.x, g.y, o.x, o.y) || 1; o.left = (g.x - o.x) - (g.y - o.y) < 0;
+      if (t && d < .95 + t.r) { if (o.cd <= 0) { o.cd = .9; o.swing = .35; this.hit(t, o.n); } } else { const ox = o.x, oy = o.y; z.move(o, (g.x - o.x) / d * 4.9 * dt, (g.y - o.y) / d * 4.9 * dt, .25); const v = dist(ox, oy, o.x, o.y); o.walk += v; o.moving = true; o.stuck = v < dt ? o.stuck + dt : 0; }
+    }
+    for (let i = 0; i < this.minions.length; i++) for (let j = 0; j < i; j++) { const a = this.minions[i], b = this.minions[j], dx = a.x - b.x || .01, dy = a.y - b.y, d = Math.hypot(dx, dy); if (d < .6) z.move(a, dx / d * dt * 2, dy / d * dt * 2, .25); }
+    if (this.minions.some(o => o.t <= 0)) { for (const o of this.minions) if (o.t <= 0) this.fx.push({ t: 'pop', x: o.x, y: o.y, el: 'cold', r: .6 }); this.minions = this.minions.filter(o => o.t > 0); }
+    for (const p of this.peers.values()) for (const o of p.minions) { const k = Math.min(1, dt * 11), far = dist(o.x, o.y, o.tx, o.ty) > 4, ox = o.x, oy = o.y; o.x = far ? o.tx : o.x + (o.tx - o.x) * k; o.y = far ? o.ty : o.y + (o.ty - o.y) * k; const v = dist(ox, oy, o.x, o.y); o.moving = !far && v > dt * .5; if (o.moving) { o.walk += v; o.left = (o.x - ox) - (o.y - oy) < 0; } }
+  }
+  stepTraps(dt) {
+    for (const q of this.traps) { q.t += dt; if (q.t > .4 && this.near(q.x, q.y, q.r * .5).length) { q.t = 1e9; this.fx.push({ t: 'boom', x: q.x, y: q.y, r: q.r, el: q.el }); if (q.own) for (const m of this.near(q.x, q.y, q.r)) this.hit(m, q.n, { chill: true, fx: q.x, fy: q.y }); } }
+    if (this.traps.some(q => q.t > q.dur)) this.traps = this.traps.filter(q => q.t <= q.dur);
   }
   dash(o, dt) { const d = o.dash; if (!d) return; d.t += dt; const k = Math.min(1, d.t / d.dur); o.x = d.sx + (d.tx - d.sx) * k; o.y = d.sy + (d.ty - d.sy) * k; if (k >= 1) { o.dash = null; if (o.tx !== undefined) { o.tx = o.x; o.ty = o.y; } d.done?.(); } }
   flyShots(dt) {
@@ -243,7 +264,7 @@ export class World {
         s.x += s.vx * dt / n; s.y += s.vy * dt / n; const v = z.at(s.x, s.y);
         if (v === WALL || v === VOID) { s.dead = true; this.pop(s); break; }
         if (s.foe) { if (!me.dead && dist(s.x, s.y, me.x, me.y) < s.r + .3) { if (me.safe <= 0) { s.dead = true; this.pop(s); } this.hurt(s.dmg, s.el, s.lvl, true); } }
-        else for (const m of this.near(s.x, s.y, s.r)) { if (s.hitSet.has(m.id)) continue; s.hitSet.add(m.id); if (s.splash) { this.pop(s); if (s.own) for (const o of this.near(s.x, s.y, s.splash)) this.hit(o, s.n, { mult: o === m ? 1 : .6 }); } else if (s.own) this.hit(m, s.n); if (s.pierce-- <= 0) { s.dead = true; if (!s.splash) this.pop(s); break; } }
+        else for (const m of this.near(s.x, s.y, s.r)) { if (s.hitSet.has(m.id)) continue; s.hitSet.add(m.id); if (s.splash) { this.pop(s); if (s.own) for (const o of this.near(s.x, s.y, s.splash)) this.hit(o, s.n, { mult: o === m ? 1 : .6 }); } else if (s.own) this.hit(m, s.n, s.knock ? { knock: s.knock, fx: s.x - s.vx, fy: s.y - s.vy } : {}); if (s.pierce-- <= 0) { s.dead = true; if (!s.splash) this.pop(s); break; } }
       }
       s.life -= dt; if (s.life <= 0) s.dead = true;
     }
@@ -259,10 +280,10 @@ export class World {
     if (this.room.kind === 'solo') return; const seen = new Set();
     for (const { id, me, data: d } of this.room.peers()) {
       if (me || !d || d.v !== PROTOCOL || !CLASSES[d.c]) continue; seen.add(id); let p = this.peers.get(id);
-      if (!p) { p = { id, x: num(d.x), y: num(d.y), walk: 0, tick: -1, at: this.time, fresh: true }; this.peers.set(id, p); this.inbox.set(id, new Inbox()); this.fx.push({ t: 'join', name: String(d.n).slice(0, 16) }); }
+      if (!p) { p = { id, x: num(d.x), y: num(d.y), walk: 0, tick: -1, at: this.time, fresh: true, minions: [] }; this.peers.set(id, p); this.inbox.set(id, new Inbox()); this.fx.push({ t: 'join', name: String(d.n).slice(0, 16) }); }
       if (d.i !== p.tick) { p.tick = d.i; p.at = this.time; } p.fresh = this.time - p.at < 3 && !d.hid;
       const moved = p.zone !== d.z || p.zs !== d.zs;
-      Object.assign(p, { name: String(d.n).slice(0, 16), cls: d.c, lvl: num(d.l), zone: d.z, zs: d.zs, zt: num(d.zt), ow: !!d.ow, tx: num(d.x), ty: num(d.y), face: num(d.f), life: clamp(num(d.h), 0, 1), dead: !!d.de, wep: d.wp, acks: d.ak || {}, kill: num(d.ki) }); if (moved) { p.x = p.tx; p.y = p.ty; p.dash = null; }
+      Object.assign(p, { name: String(d.n).slice(0, 16), cls: d.c, lvl: num(d.l), zone: d.z, zs: d.zs, zt: num(d.zt), ow: !!d.ow, tx: num(d.x), ty: num(d.y), face: num(d.f), life: clamp(num(d.h), 0, 1), dead: !!d.de, wep: d.wp, acks: d.ak || {}, kill: num(d.ki) }); const mn = Array.isArray(d.mn) ? d.mn.slice(0, 12) : []; p.minions.length = Math.min(p.minions.length, mn.length >> 1); for (let i = 0; i + 1 < mn.length; i += 2) { const o = p.minions[i >> 1] ||= { id: `${id}m${i}`, x: num(mn[i]), y: num(mn[i + 1]), walk: 0, moving: false, left: false, swing: 0 }; o.tx = num(mn[i]); o.ty = num(mn[i + 1]); } if (moved) { p.x = p.tx; p.y = p.ty; p.dash = null; }
       const here = p.zone === this.zone.id && p.zs === this.zone.seed;
       for (const m of this.inbox.get(id).take(d.q)) { if (!Array.isArray(m)) continue; if (m[0] === 't') { this.fx.push({ t: 'chat', who: p.name, text: String(m[1]).slice(0, 140) }); continue; } if (here) try { this.hear(p, m); } catch (e) { console.warn('bad message', m, e); } }
       if (here && p.zone === this.zone.id && p.ow && !this.owner && d.s) this.snapshot(d); // after messages, so kills pay out first
@@ -302,7 +323,7 @@ export class World {
     if (this.claims.size) { let m = ['h']; for (const [id, c] of this.claims) { m.push(id, Math.round(c.d * 10) / 10, c.f, R(c.px), R(c.py)); if (m.length > 90) { this.send(m); m = ['h']; } } if (m.length > 1) this.send(m); this.claims.clear(); }
     const near = [...this.peers.values()].filter(p => p.fresh); const acked = near.length ? Math.min(...near.map(p => num(p.acks[this.id]))) : Infinity; this.out.trim(this.time, acked);
     const ak = {}; for (const [id, b] of this.inbox) if (b.last !== null) ak[id] = b.last;
-    const d = { v: PROTOCOL, n: ch.name, c: ch.cls, l: ch.lvl, z: z.id, zs: z.seed, zt: this.zt, x: R(me.x), y: R(me.y), f: R(me.face), h: R(me.life / st.maxLife), de: me.dead ? 1 : 0, i: this.ticks, ow: this.owner && !z.def.town ? 1 : 0, wp: ch.gear.weapon?.base || '', hid: this.hidden ? 1 : 0, ki: ch.kills, ak, s: null, k: null, ad: null };
+    const d = { v: PROTOCOL, n: ch.name, c: ch.cls, l: ch.lvl, z: z.id, zs: z.seed, zt: this.zt, x: R(me.x), y: R(me.y), f: R(me.face), h: R(me.life / st.maxLife), de: me.dead ? 1 : 0, i: this.ticks, ow: this.owner && !z.def.town ? 1 : 0, wp: ch.gear.weapon?.base || '', hid: this.hidden ? 1 : 0, ki: ch.kills, mn: this.minions.length ? this.minions.flatMap(o => [R(o.x), R(o.y)]) : null, ak, s: null, k: null, ad: null };
     if (d.ow) {
       const all = this.inZone().concat(me), list = [], add = [];
       for (const m of this.mobs.values()) if (!m.dead && (m.awake || m.hp < 1)) { const dd = Math.min(...all.map(p => dist(p.x, p.y, m.x, m.y))); if (dd < 22) list.push({ m, d: dd - (m.def.boss ? 50 : 0) }); if (m.add && add.length < 10) add.push([m.id, m.type, R(m.x), R(m.y), m.lvl]); }
