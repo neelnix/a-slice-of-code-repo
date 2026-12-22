@@ -147,3 +147,7 @@ export function rollLoot({ lvl, rank, rarity = 0, bossLoot, seed = randomSeed(),
   if (bossLoot && rng.chance(.3)) out.push({ k: 'item', item: makeItem({ lvl, unique: bossLoot, seed: rng.int(1, 4e9) }) });
   return out;
 }
+
+// What other people see of your gear, in a few letters: weapon.rarity.body.tier.helm.tier
+const tierOf = it => { const b = baseOf(it), i = b.names.indexOf(baseName(it)); return Math.max(0, i); };
+export const gearCode = g => [g.weapon?.base || '', g.weapon?.rar || 0, g.body?.base || '', g.body ? tierOf(g.body) : 0, g.helm?.base || '', g.helm ? tierOf(g.helm) : 0].join('.');

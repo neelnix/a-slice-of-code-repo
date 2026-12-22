@@ -1,7 +1,7 @@
 import { sprite, lookOf, playerLook, npcLook, SETS, drawFloorTile, wallSprite, prop, EL, RES } from './sprites.js';
 import { CLASSES, SKILLS, CURRENCY, SHRINES } from '../core/data.js';
 import { FLOOR, WALL, POOL } from '../core/zone.js';
-import { itemName } from '../core/items.js';
+import { itemName, gearCode } from '../core/items.js';
 
 const CH = 10, FONT = '"Alegreya Sans", "Trebuchet MS", sans-serif';
 export const RAR = ['#d9d4c5', '#86b6ff', '#ffd65a', '#ff8a4c'];
@@ -41,7 +41,7 @@ export class Renderer {
     else if (f.t === 'pop') { this.rings.push({ k: 'boom', ...f, l: .2, tt: 0, col }); this.burst(f.x, f.y, col, 5, 2.4, 20); } else if (f.t === 'bolt') { this.rings.push({ k: 'bolt', ...f, l: .22, tt: 0, col, seed: Math.random() }); for (const p of f.pts.slice(1)) this.burst(p[0], p[1], col, 4, 2, 20); }
     else if (f.t === 'streak') { this.rings.push({ k: 'streak', ...f, l: .22, tt: 0, col }); for (let i = 1; i < f.len; i += 1.4) this.burst(f.x + Math.cos(f.a) * i, f.y + Math.sin(f.a) * i, col, 2, 2, 4); } else if (f.t === 'barb') this.rings.push({ k: 'barb', ...f, l: .3, tt: 0 });
     else if (f.t === 'trail') { if (f.k === 'blink') { this.burst(f.x, f.y, EL.cold, 14, 2.6, 22); this.burst(f.tx, f.ty, EL.cold, 14, 2.6, 22); } else for (let i = 0; i < 6; i++) this.burst(f.x + (f.tx - f.x) * i / 6, f.y + (f.ty - f.y) * i / 6, '#e8e1d0', 2, 1, 3); }
-    else if (f.t === 'die') { const m = f.m, l = look(m); this.corpses.push({ m, l, x: f.x, y: f.y, t: 0 }); this.burst(f.x, f.y, m.def.col[0], m.def.boss ? 60 : 10, m.def.boss ? 5 : 2.6, 18, m.def.boss ? 5 : 3); this.burst(f.x, f.y, m.def.col[2], m.def.boss ? 30 : 4, 2.4, 18); if (m.def.boss) this.shake = 1; if (this.corpses.length > 40) this.corpses.shift(); }
+    else if (f.t === 'die') { const m = f.m, l = look(m); { const dx = f.x - w.me.x, dy = f.y - w.me.y, dl = Math.hypot(dx, dy) || 1, v = m.def.boss ? 0 : .9; this.corpses.push({ m, l, x: f.x, y: f.y, t: 0, dx: dx / dl * v, dy: dy / dl * v }); if (m.def.body === 'crystal') { for (const col of m.def.col) this.burst(f.x, f.y, col, 9, 4.2, 26, 7); } if (m.def.body === 'wave') this.burst(f.x, f.y, '#effcff', 16, 3.4, 20, 4); } this.burst(f.x, f.y, m.def.col[0], m.def.boss ? 60 : 10, m.def.boss ? 5 : 2.6, 18, m.def.boss ? 5 : 3); this.burst(f.x, f.y, m.def.col[2], m.def.boss ? 30 : 4, 2.4, 18); if (m.def.boss) this.shake = 1; if (this.corpses.length > 40) this.corpses.shift(); }
     else if (f.t === 'level') { this.rings.push({ k: 'level', x: f.x, y: f.y, l: 1.1, tt: 0 }); this.burst(f.x, f.y, '#ffe9a8', 40, 3.4, 10, 3.4); } else if (f.t === 'shake') this.shake = Math.max(this.shake, f.v);
   }
   decal(x, y, r) { this.decals.push({ x, y, r, t: 0 }); if (this.decals.length > 24) this.decals.shift(); }
@@ -74,21 +74,31 @@ export class Renderer {
       else if (e.k === 1) { const s = prop(o.k, o.v || 0), [X, Y] = iso(o.x, o.y), tall = ['mast', 'pillar'].includes(o.k) && e.s > ms && e.s < ms + 5 && Math.abs((o.x - o.y) - (me.x - me.y)) < 1.6; if (tall) c.globalAlpha = .4; c.drawImage(s.cv, X - s.ox, Y - s.oy, s.w, s.h); c.globalAlpha = 1; }
       else if (e.k === 2) this.body(c, 'npc' + o.k, npcLook(o), o.x, o.y, Math.floor(this.t * 1.2) % 2 ? 0 : 0, false, o.k === 'trader', 1);
       else if (e.k === 3) this.mob(c, o, w); else if (e.k === 4) this.player(c, o, e.self, w);
-      else if (e.k === 5) this.loot(c, o, w); else if (e.k === 6) { const m = o.m, b = (m.def.big || 1) * (m.rar === 2 ? 1.22 : 1); c.globalAlpha = 1 - o.t / .7; this.body(c, m.type + (m.rar === 2 ? 'R' : ''), o.l, o.x, o.y, 0, false, m.left, b, 'hit', 0, o.t / .7); c.globalAlpha = 1; }
+      else if (e.k === 5) this.loot(c, o, w); else if (e.k === 6) { this.corpse(c, o); }
       else if (e.k === 8) { const bob = Math.sin(this.t * 4 + o.x) * 1.5, end = o.t < 2 ? .35 + .3 * Math.abs(Math.sin(o.t * 6)) : .8; c.globalAlpha = end; this.body(c, 'drowned', DROWNED, o.x, o.y, o.swing > 0 ? 8 + Math.min(5, Math.floor((.35 - o.swing) / .35 * 6)) : o.moving ? Math.floor(o.walk * 4) % 8 : 0, false, o.left, .92, null, 2 + bob); c.globalAlpha = 1; }
       else this.shot(c, o);
     }
     this.rain(c, w); this.light(c, w, z, S, sc); this.glowPass(c, w, dt); this.labels(c, w, dt);
   }
   body(c, key, l, x, y, frame, back, left, big, tint, up = 0, fall = 0) { const [X, Y] = iso(x, y), s = sprite(key, l, frame, back, tint, big); c.fillStyle = 'rgba(8,14,20,.34)'; c.beginPath(); c.ellipse(X, Y, 13 * big, 6.4 * big, 0, 0, 7); c.fill(); c.save(); c.translate(X, Y - up); if (left) c.scale(-1, 1); if (fall) { c.rotate(-fall * 1.2); c.scale(1, 1 - fall * .4); } c.drawImage(s.cv, -s.ox, -s.oy, s.w, s.h); c.restore(); }
+  // Things die in keeping with what they were: people fall, shells flip, ghosts rise, glass is already in pieces.
+  corpse(c, o) {
+    const m = o.m, b = (m.def.big || 1) * (m.rar === 2 ? 1.22 : 1), k = o.t / .7, body = m.def.body, key = m.type + (m.rar === 2 ? 'R' : ''), x = o.x + (o.dx || 0) * (1 - (1 - k) ** 3), y = o.y + (o.dy || 0) * (1 - (1 - k) ** 3); if (body === 'crystal') return; const [X, Y] = iso(x, y), s = sprite(key, o.l, 0, false, k < .16 ? 'hit' : null, b); c.save(); c.globalAlpha = Math.min(1, (1 - k) * 2);
+    if (['wisp', 'jelly'].includes(body)) { c.translate(X, Y - k * 46); c.scale(1 - k * .5, 1 + k * .7); c.drawImage(s.cv, -s.ox, -s.oy, s.w, s.h); }
+    else if (['crab', 'snail', 'urchin', 'bird', 'angler'].includes(body)) { const up = Math.sin(Math.min(1, k * 1.6) * Math.PI) * 26, h = 13 * b; c.translate(X, Y - up - h); c.rotate(Math.min(1, k * 1.6) * Math.PI * (m.left ? -1 : 1)); c.drawImage(s.cv, -s.ox, -s.oy + h, s.w, s.h); }
+    else if (['wave', 'blob', 'robe'].includes(body)) { c.translate(X, Y); c.scale(1 + k * .7, Math.max(.05, 1 - k * 1.2)); c.drawImage(s.cv, -s.ox, -s.oy, s.w, s.h); }
+    else { const f = Math.min(1, k * 2.4); c.translate(X, Y); if (m.left) c.scale(-1, 1); c.rotate(-f * f * 1.45); c.drawImage(s.cv, -s.ox, -s.oy, s.w, s.h); }
+    c.restore();
+  }
   mob(c, m, w) {
     const l = look(m), big = (m.def.big || 1) * (m.rar === 2 ? 1.22 : 1), fly = m.def.fly || m.type === 'gull'; let f = m.st === 1 ? Math.floor(m.walk * 1.5 * 4) % 8 : fly || m.def.body === 'eel' ? Math.floor(this.t * 7 + m.id) % 8 : 0; if (m.swing) f = 8 + Math.min(5, Math.floor(m.swing.t / m.swing.dur * 5)); else if (m.st === 2) f = 9 + Math.floor(this.t * 6) % 3;
     const tint = m.flash > 0 ? 'hit' : m.chill > 0 ? 'cold' : m.ign > 0 ? 'fire' : m.rar === 2 ? 'rare' : m.rar === 1 ? 'champ' : null; if (m.rar === 2 || m.def.boss) { const [X, Y] = iso(m.x, m.y); c.globalAlpha = .55; c.strokeStyle = m.def.boss ? '#ff6a55' : '#ffd65a'; c.lineWidth = 2; c.beginPath(); c.ellipse(X, Y, 18 * big, 9 * big, 0, 0, 7); c.stroke(); c.globalAlpha = 1; }
     this.body(c, m.type + (m.rar === 2 ? 'R' : ''), l, m.x, m.y, f, false, m.left, big, tint);
     if (m.hp < 1 && !m.def.boss) { const [X, Y] = iso(m.x, m.y), y = Y - 60 * big, wd = m.rar === 2 ? 42 : 28; c.fillStyle = '#0c1418cc'; c.fillRect(X - wd / 2 - 1, y - 1, wd + 2, 5); c.fillStyle = m.rar === 2 ? '#ffd65a' : m.rar ? '#86b6ff' : '#e5533f'; c.fillRect(X - wd / 2, y, wd * m.hp, 3); }
   }
+  code(g) { if (this.gw !== g.weapon || this.gb !== g.body || this.gh !== g.helm) { this.gw = g.weapon; this.gb = g.body; this.gh = g.helm; this.gc = null; } return this.gc ??= gearCode(g); }
   player(c, p, self, w) {
-    const cls = self ? w.ch.cls : p.cls, base = self ? w.ch.gear.weapon?.base : p.wep, d = p.dash; if (d?.hide) return; const l = playerLook(cls, CLASSES[cls].look, base), fx = Math.cos(p.face) - Math.sin(p.face), fy = Math.cos(p.face) + Math.sin(p.face), a = p.act; let f = p.moving ? Math.floor(p.walk * 4) % 8 : 0;
+    const cls = self ? w.ch.cls : p.cls, base = self ? this.code(w.ch.gear) : p.wep, d = p.dash; if (d?.hide) return; const l = playerLook(cls, CLASSES[cls].look, base), fx = Math.cos(p.face) - Math.sin(p.face), fy = Math.cos(p.face) + Math.sin(p.face), a = p.act; let f = p.moving ? Math.floor(p.walk * 4) % 8 : 0;
     if (a && !a.recall) f = 8 + Math.min(5, Math.floor((1 - Math.max(0, a.t) / a.dur) * 6)); const up = d?.leap ? Math.sin(Math.min(1, d.t / d.dur) * Math.PI) * 54 : 0; if (p.dead) { c.globalAlpha = .8; this.body(c, cls + base, l, p.x, p.y, 0, false, fx < 0, 1, null, 0, .95); c.globalAlpha = 1; return; }
     if (self) { const [X, Y] = iso(p.x, p.y); c.strokeStyle = 'rgba(174,243,238,.55)'; c.lineWidth = 1.6; c.beginPath(); c.ellipse(X, Y, 15, 7.5, 0, 0, 7); c.stroke(); if (a?.recall) { const k = 1 - a.t / a.dur; c.strokeStyle = '#aef3ee'; c.lineWidth = 3; c.beginPath(); c.ellipse(X, Y, 24, 12, 0, 0, k * 6.28); c.stroke(); } }
     if (d && !d.leap) { c.globalAlpha = .3; this.body(c, cls + base, l, p.x - (d.tx - d.sx) * .16, p.y - (d.ty - d.sy) * .16, f, fy < -.3, fx < 0, 1); c.globalAlpha = 1; }

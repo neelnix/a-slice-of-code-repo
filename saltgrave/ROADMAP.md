@@ -19,10 +19,10 @@ Work through this from the top. Tick items when they are done, tested and pushed
 - [x] Soundings: wagers, paying to choose the boss, and the Long Dark, which floods the floor.
 
 ## Feel
-- [ ] Heavier hits: brief hit-stop, better death animations.
-- [ ] Distinct sounds per monster and boss music.
-- [ ] Gear visible on the character.
-- [ ] Phone performance pass on a slow device profile.
+- [x] Heavier hits: hit-stop when alone, and creatures die by what they are made of.
+- [x] Sounds by what a monster is made of, and boss music that picks up at half life.
+- [x] Gear visible on the character, also to friends.
+- [x] Phone performance: the game's own work is about 2 ms a frame with 40 monsters attacking.
 
 ## Upkeep
 - [x] Save compatibility test with a saved character from each released version (add one to test/saves when the format changes).

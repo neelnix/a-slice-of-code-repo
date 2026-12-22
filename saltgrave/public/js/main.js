@@ -1,7 +1,7 @@
 import { World } from './core/world.js';
 import { newCharacter, passivePoints, nextQuest, cleanName } from './core/character.js';
 import { CLASSES, SKILLS, xpNeed, RUNES, SHRINES } from './core/data.js';
-import { makeItem } from './core/items.js';
+import { makeItem, gearCode } from './core/items.js';
 import { zoneDef, FLOOR, WALL, POOL } from './core/zone.js';
 import { soloRoom, tabRoom, socketRoom, claudeRoom } from './net/transports.js';
 import { Renderer, RAR } from './render/renderer.js';
@@ -11,9 +11,10 @@ import { GameUI, esc, fmt } from './ui/ui.js';
 import { skillIcon, UI as IC } from './ui/icons.js';
 import { store, loadLocal, loadCloud, save, remove } from './save.js';
 import { guide, goal, betterItem, autoSlot } from './ui/guide.js';
-import { sfx, wake, setVolume, setMood } from './audio.js';
+import { sfx, wake, setVolume, setMood, bossMusic } from './audio.js';
 
 const $ = s => document.querySelector(s);
+const STUFF = { human: 'man', robe: 'ghost', crab: 'shell', bird: 'shell', wisp: 'ghost', blob: 'wet', eel: 'wet', jelly: 'ghost', imp: 'man', urchin: 'shell', snail: 'shell', angler: 'wet', crystal: 'glass', wave: 'wet', serpent: 'wet' };
 class Game {
   constructor() {
     this.canvas = $('#game'); this.r = new Renderer(this.canvas); this.input = new Input(this); this.ui = new GameUI(this); this.world = null; this.shop = []; this.party = ''; this.last = performance.now(); this.hudT = 0; this.saveT = 0; this.pickCls = 'harpooner';
@@ -29,14 +30,14 @@ class Game {
     $('#title').hidden = false; $('#hud').hidden = true; const list = [...store.chars].sort((a, b) => (b.at || 0) - (a.at || 0)); this.making ??= !list.length; if (!list.length) this.making = true;
     const face = (cls, wep) => `<canvas class="face" data-cls="${cls}" data-wep="${esc(wep || '')}" width="150" height="150"></canvas>`;
     $('#title-body').innerHTML = this.making ? `<h2>New character</h2><div class="classes">${Object.entries(CLASSES).map(([k, c]) => `<button class="class${k === this.pickCls ? ' on' : ''}" data-cls="${k}">${face(k, c.weapon)}<b>${c.name}</b><span>${c.blurb}</span><small>${c.trait}</small></button>`).join('')}</div><form id="make" class="row"><input id="charname" maxlength="16" placeholder="Name" autocomplete="off" aria-label="Character name"><button class="btn main">Begin</button>${list.length ? '<button type="button" class="btn" id="cancel">Back</button>' : ''}</form>`
-      : `<h2>Who goes out tonight?</h2><div class="chars">${list.map(c => `<div class="char"><button class="play" data-id="${esc(c.id)}">${face(c.cls, c.gear.weapon?.base)}<b>${esc(c.name)}</b><span>Level ${c.lvl} ${CLASSES[c.cls].name}</span></button><button class="del" data-id="${esc(c.id)}">${this.killing === c.id ? 'Really delete?' : 'Delete'}</button></div>`).join('')}</div><div class="row"><button class="btn" id="new">New character</button></div>`;
+      : `<h2>Who goes out tonight?</h2><div class="chars">${list.map(c => `<div class="char"><button class="play" data-id="${esc(c.id)}">${face(c.cls, gearCode(c.gear))}<b>${esc(c.name)}</b><span>Level ${c.lvl} ${CLASSES[c.cls].name}</span></button><button class="del" data-id="${esc(c.id)}">${this.killing === c.id ? 'Really delete?' : 'Delete'}</button></div>`).join('')}</div><div class="row"><button class="btn" id="new">New character</button></div>`;
     for (const f of document.querySelectorAll('.face')) { const c = CLASSES[f.dataset.cls], s = sprite(f.dataset.cls + f.dataset.wep, playerLook(f.dataset.cls, c.look, f.dataset.wep), 0, false, null, 1), x = f.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(s.cv, 4, -6, 142, 142 * s.h / s.w); }
     for (const b of document.querySelectorAll('.class')) b.onclick = () => { const n = $('#charname').value; this.pickCls = b.dataset.cls; this.wake(); sfx('click'); this.title(); $('#charname').value = n; }; if ($('#make')) $('#make').onsubmit = e => { e.preventDefault(); this.wake(); const n = cleanName($('#charname').value); this.making = false; this.play(newCharacter(n === 'Nameless' ? CLASSES[this.pickCls].name : n, this.pickCls)); };
     if ($('#cancel')) $('#cancel').onclick = () => { this.making = false; this.title(); }; if ($('#new')) $('#new').onclick = () => { this.making = true; this.title(); }; for (const b of document.querySelectorAll('.play')) b.onclick = () => { this.wake(); this.play(store.chars.find(c => c.id === b.dataset.id)); }; for (const b of document.querySelectorAll('.del')) b.onclick = () => { if (this.killing === b.dataset.id) { remove(store.chars.find(c => c.id === b.dataset.id)); this.killing = null; } else this.killing = b.dataset.id; this.title(); };
   }
   play(ch) { $('#title').hidden = true; $('#hud').hidden = false; $('#feed').innerHTML = ''; this.start(ch, soloRoom()); this.persist(); }
   start(ch, room) { this.world?.room.leave(); this.world = new World(ch, room); this.r.zone = null; this.restock(); this.buildBar(); this.hud(true); $('#dead').hidden = true; }
-  quit() { this.world.returnGifts(); this.persist(); this.world.room.leave(); this.world = null; this.party = ''; this.making = undefined; this.title(); }
+  quit() { this.world.returnGifts(); this.persist(); this.world.room.leave(); bossMusic(null); this.world = null; this.party = ''; this.making = undefined; this.title(); }
   persist() { if (this.world) save(this.world.ch); }
   restock() { const l = this.world.ch.lvl; this.shop = Array.from({ length: 8 }, (_, i) => makeItem({ lvl: Math.max(1, l), rar: i < 5 ? 1 : 2, slot: ['weapon', 'helm', 'body', 'boots', 'ring', 'weapon', 'amulet', 'belt'][i] })); }
   async joinParty(name) {
@@ -57,7 +58,7 @@ class Game {
     set('#v-name', ch.name); set('#v-lvl', String(ch.lvl)); wide('#v-life', me.life / st.maxLife); wide('#v-ward', st.maxWard ? me.ward / st.maxWard : 0); wide('#v-mana', me.mana / st.maxMana); wide('#v-xp', ch.xp / xpNeed(ch.lvl)); set('#t-life', `${Math.ceil(me.life)}${me.ward > 1 ? ' + ' + Math.round(me.ward) : ''}`); set('#t-mana', String(Math.floor(me.mana)));
     this.barEls.forEach((b, i) => { const s = ch.bar[i]; if (!s) return; const n = w.num(s), k = n.cd ? (me.cds[s] || 0) / n.cd : 0; b.lastElementChild.previousElementSibling.style.transform = `scaleY(${Math.max(0, Math.min(1, k))})`; b.classList.toggle('dry', me.mana < n.mana && !st.bloodMagic); }); document.querySelectorAll('[data-flask]').forEach(b => { const f = me.flask[+b.dataset.flask]; b.style.setProperty('--f', f / 3); b.classList.toggle('dry', f < 1); b.querySelector('b').textContent = Math.floor(f); });
     const pts = passivePoints(ch); $('#b-tree').dataset.n = pts || ''; $('#b-gear').dataset.n = ch.bag.length >= 40 ? '!' : ''; const n = w.nearby(), u = $('#use'); u.hidden = !n || !!this.ui.open; if (n) set('#use span', n.k === 'exit' && w.zone.def.town ? (w.ch.open.length <= 2 && !w.peers.size ? 'Go to The Salt Flats' : 'Travel') : n.label); $('#home').hidden = !!w.zone.def.town; $('#chatbtn').hidden = w.room.kind === 'solo';
-    let boss = null; for (const m of w.mobs.values()) if (m.def.boss && m.awake && !m.dead) boss = m; $('#boss').hidden = !boss; if (boss) { set('#boss b', boss.def.name); wide('#boss-hp', boss.hp); }
+    let boss = null; for (const m of w.mobs.values()) if (m.def.boss && m.awake && !m.dead) boss = m; $('#boss').hidden = !boss; bossMusic(boss ? boss.hp : null); if (boss) { set('#boss b', boss.def.name); wide('#boss-hp', boss.hp); }
     const q = nextQuest(ch); set('#quest', w.event ? `Cursed chest: wave ${w.event.wave} of 3` : w.zone.def.town ? (q ? q.text : 'The Soundings are open. Use the wayfinder.') : w.zone.def.deep ? (w.exitOpen() ? 'The way out is open' : 'Find what rules this Sounding') : w.exitOpen() ? 'The way onward is open' : q && q.zone === w.zone.id ? q.text : ''); $('#buffs').innerHTML = me.buffs.map(b => `<span>${b.id === 'shanty' ? 'War shanty' : SHRINES[b.id.slice(7)]?.name || 'Salt ward'} ${Math.ceil(b.t)}</span>`).join('');
     $('#party').innerHTML = [...w.peers.values()].map(p => `<div class="${p.dead ? 'down' : ''}"><b>${esc(p.name)} <small>${p.lvl}</small></b><i><s style="transform:scaleX(${p.life})"></s></i><small>${p.fresh ? p.zone === w.zone.id ? (p.dead ? 'Down' : '') : esc(zoneDef(p.zone)?.name || '') : 'Away'}</small></div>`).join('');
     const mm = $('#minimap'), d = Math.min(2, devicePixelRatio || 1), s = mm.clientWidth; if (mm.width !== s * d) mm.width = mm.height = s * d; this.drawMap(mm, s, s, d, s / 46);
@@ -82,15 +83,17 @@ class Game {
   events() {
     const w = this.world, me = w.me; for (const f of w.fx.splice(0)) { this.r.handle(f, w); const far = f.x !== undefined ? Math.hypot(f.x - me.x, f.y - me.y) : 0;
       switch (f.t) {
-        case 'sfx': if (far < 14) sfx(f.k); break; case 'num': if (!f.me) sfx(f.crit ? 'crit' : 'hit', .06); break; case 'die': if (far < 14) sfx('die'); break; case 'boom': if (far < 14) sfx('boom'); break; case 'msg': this.toast(f.text, f.tone); break; case 'got': this.toast(f.text, 'got', `color:${f.rar !== undefined ? RAR[f.rar] : f.rune ? '#9ff0b8' : f.cur ? '#c9ece8' : '#efe9dc'}`); break;
+        case 'sfx': if (far < 14) sfx(f.k); break; case 'num': if (!f.me) { sfx(f.crit ? 'crit' : 'hit', .06); if (f.crit) this.freeze(.035); } break; case 'die': if (far < 14) { const m = f.m; sfx(m.def.boss ? 'die-boss' : 'die-' + STUFF[m.def.body], .05); if (m.def.boss) this.freeze(.9, .25); else if (m.rar === 2) this.freeze(.09); } break; case 'go': if (far < 11) sfx('go-' + (f.m.def.boss ? 'boss' : STUFF[f.m.def.body]), .16); break; case 'boom': if (far < 14) sfx('boom'); break; case 'msg': this.toast(f.text, f.tone); break; case 'got': this.toast(f.text, 'got', `color:${f.rar !== undefined ? RAR[f.rar] : f.rune ? '#9ff0b8' : f.cur ? '#c9ece8' : '#efe9dc'}`); break;
         case 'zone': { const b = $('#banner'); b.innerHTML = `<b>${esc(f.name)}</b><span>${esc(f.blurb || '')}</span>`; b.classList.remove('go'); void b.offsetWidth; b.classList.add('go'); this.titleTill = performance.now() + 2900; setMood(zoneDef(f.id).set); if (zoneDef(f.id).town) this.restock(); this.persist(); break; }
         case 'level': sfx('level'); this.toast(`Level ${f.lvl}. A passive point is waiting.`, 'good'); { const k = Object.keys(SKILLS).filter(s => SKILLS[s].lvl === f.lvl); if (k.length) { this.toast(`New skill: ${k.map(s => SKILLS[s].name).join(', ')}`, 'good'); if (k.map(s => autoSlot(w.ch, w.st, s)).some(i => i >= 0)) { w.refresh(); this.buildBar(); } } if ([4, 12, 22].includes(f.lvl)) this.toast('A rune slot opened on every skill', 'good'); } break;
         case 'quest': sfx('unique'); this.toast(`${f.q.title}: +${f.q.points} passive point${f.q.points > 1 ? 's' : ''}${f.q.rune ? `, rune ${RUNES[f.q.rune].name}` : ''}`, 'good'); break;
         case 'dead': sfx('dead'); if (this.ui.open) this.ui.close(); $('#dead').hidden = false; $('#dead p').textContent = w.ch.lost && w.ch.lvl > 9 ? `You lost ${fmt(w.ch.lost)} experience.` : 'The salt keeps what it takes. Not today.'; break; case 'alive': $('#dead').hidden = true; break; case 'join': this.toast(`${f.name} joined the party`, 'good'); break; case 'left': this.toast(`${f.name} left`); break; case 'chat': this.toast(`${f.who}: ${f.text}`, 'chat'); break; case 'save': this.persist(); break; case 'party': if (['gear', 'look'].includes(this.ui.open)) this.ui.render(); break;
       } }
   }
+  // Hit-stop. Only alone: in a party your clock must keep up with everyone else's.
+  freeze(sec, k = .06) { const now = performance.now(); if (this.world.peers.size || k === .06 && now - (this.froze || 0) < 160) return; this.froze = now; if (sec > (this.stopT || 0)) { this.stopT = sec; this.stopK = k; } }
   frame(t) {
-    const dt = Math.min(.1, (t - this.last) / 1000); this.last = t; const w = this.world;
+    let dt = Math.min(.1, (t - this.last) / 1000); this.last = t; const w = this.world; if (this.stopT > 0) { this.stopT -= dt; dt *= this.stopK; }
     if (w) { try { if (!w.me.dead && !(this.ui.open && !this.input.stick)) this.input.apply(w, this.r); else w.me.mx = w.me.my = 0; w.tick(dt); this.events(); if (this.world) { this.r.draw(this.world, dt); this.point(); if ((this.hudT -= dt) <= 0) { this.hudT = .09; this.hud(); this.help(); } if ((this.saveT += dt) > 20) { this.saveT = 0; this.persist(); } } } catch (e) { console.error(e); this.errs = (this.errs || 0) + 1; if (this.errs === 1) this.toast('Something went wrong. Your progress is saved.', 'bad'); } }
     requestAnimationFrame(t => this.frame(t));
   }

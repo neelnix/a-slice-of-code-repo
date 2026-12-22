@@ -12,8 +12,8 @@ const dot = (c, x, y, rx, ry, col, line = 1.6, rot = 0) => { c.beginPath(); c.el
 const limb = (c, x1, y1, x2, y2, w, col) => { c.lineCap = 'round'; c.strokeStyle = INK; c.lineWidth = w + 2.6; c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke(); c.strokeStyle = col; c.lineWidth = w; c.stroke(); };
 const clipShade = (c, x, y, w, h, a = .22) => { c.save(); c.clip(); c.fillStyle = `rgba(10,16,24,${a})`; c.fillRect(x, y, w, h); c.restore(); };
 
-function weapon(c, kind, x, y, ang, col) {
-  c.save(); c.translate(x, y); c.rotate(ang);
+function weapon(c, kind, x, y, ang, col, shine) {
+  c.save(); c.translate(x, y); c.rotate(ang); if (shine) { const g = c.createRadialGradient(0, -20, 1, 0, -20, 19); g.addColorStop(0, shine); g.addColorStop(1, 'transparent'); c.globalAlpha = .5; c.fillStyle = g; c.fillRect(-20, -40, 40, 40); c.globalAlpha = 1; }
   const wood = '#7a5535', steel = '#c6d0d3';
   if (kind === 'cleaver') { limb(c, 0, 0, 0, -12, 3, wood); P(c, [[-2, -10], [9, -13], [11, -27], [2, -31], [-3, -26]]); fill(c, steel); c.fillStyle = '#eef6f6'; c.fillRect(7, -26, 2, 12); }
   else if (kind === 'maul' || kind === 'hammer') { limb(c, 0, 4, 0, -24, 3.4, wood); P(c, [[-10, -24], [10, -24], [12, -36], [-12, -36]]); fill(c, kind === 'hammer' ? '#5b4a4a' : '#8d9aa0'); c.fillStyle = '#fff3'; c.fillRect(-10, -35, 20, 3); }
@@ -30,10 +30,13 @@ function human(c, o, p, a, back) {
   const s = Math.sin(p * 6.283), bob = Math.abs(s) * 1.6, [coat, dark, trim] = o.col, skin = o.skin || trim, sw = a > 0 ? Math.sin(Math.min(1, a) * Math.PI) : 0, lean = sw * 3;
   limb(c, -4, -13, -4 + s * 5, -1 - Math.max(0, s) * 3, 5, dark); limb(c, 4, -13, 4 - s * 5, -1 - Math.max(0, -s) * 3, 5, dark);
   c.translate(lean, -bob); const armA = -.5 + (a > 0 ? -1.9 + 3.6 * Math.min(1, a * 1.3) : s * .35), hx = 11 + Math.sin(armA + 1) * 5, hy = -22 - Math.cos(armA + 1) * 6;
-  const w = o.weapon, two = ['maul', 'hammer', 'launcher'].includes(w); if (back && w) weapon(c, w, hx, hy, armA + .5, o.glow);
+  const w = o.weapon, two = ['maul', 'hammer', 'launcher'].includes(w); if (back && w) weapon(c, w, hx, hy, armA + .5, o.glow, o.shine);
   limb(c, -9, -31, -12 + (two ? 12 : -s * 3), -20 + (two ? 2 : 0), 4.6, shade(coat, -.2));
   P(c, [[-10, -34], [0, -38, 10, -34], [11, -20], [10, -9], [0, -6, -10, -9], [-11, -20]]); fill(c, coat); clipShade(c, -13, -40, 9, 36);
   if (back) { P(c, [[-8, -34], [8, -34], [10, -8], [0, -4, -10, -8]]); fill(c, shade(coat, -.12), 1.2); } else { P(c, [[-3, -35], [3, -35], [2, -9], [-2, -9]]); fill(c, trim, 0); c.fillStyle = dark; c.fillRect(-10, -18, 20, 3.4); c.fillStyle = trim; c.fillRect(-2.4, -18.4, 5, 4.2); }
+  if (o.skirt) { P(c, [[-10, -19], [10, -19], [14 + s, -3], [6, -1], [0, -3], [-6, -1], [-14 + s, -3]]); fill(c, shade(coat, -.1)); clipShade(c, -16, -20, 9, 20); if (!back) { P(c, [[-2.5, -18], [2.5, -18], [4, -3], [-4, -3]]); fill(c, trim, 0); } }
+  if (o.plate && !back) { P(c, [[-9, -34], [0, -36, 9, -34], [9, -22], [0, -17], [-9, -22]]); fill(c, o.plate); c.strokeStyle = '#0004'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(0, -35); c.lineTo(0, -18); c.stroke(); c.fillStyle = '#fff5'; c.fillRect(3, -33, 2.4, 9); }
+  if (o.strap && !back) { limb(c, -8, -33, 8, -13, 2.6, o.strap); c.fillStyle = trim; for (let i = 1; i < 4; i++) c.fillRect(-9 + i * 4, -34 + i * 5, 2.4, 3); }
   if (o.armor) { dot(c, -9, -33, 5, 4, o.armor); dot(c, 9, -33, 5, 4, o.armor); }
   c.save(); c.translate(0, -43 + sw);
   dot(c, 0, 0, 7.4, 8, skin);
@@ -41,12 +44,12 @@ function human(c, o, p, a, back) {
   const h = o.head;
   if (h === 'beard') { if (!back) { P(c, [[-7, 0], [-6, 11, 0, 12], [6, 11, 7, 0], [0, 5]]); fill(c, '#6b2f1d', 1.3); } P(c, [[-8, -1], [-9, -10, 0, -10], [9, -10, 8, -1], [0, -5]]); fill(c, '#53616a'); c.fillStyle = '#fff4'; c.fillRect(1, -9, 3, 4); }
   else if (h === 'tricorn') { P(c, [[-14, -2], [-9, -8, -6, -11], [0, -15, 6, -11], [9, -8, 14, -2], [0, -7]]); fill(c, o.hat || '#23423f'); c.strokeStyle = trim; c.lineWidth = 1.4; c.beginPath(); c.moveTo(-12, -3); c.quadraticCurveTo(0, -8, 12, -3); c.stroke(); }
-  else if (h === 'hood') { P(c, [[-9, 7], [-12, -8, 0, -13], [12, -8, 9, 7], ...(back ? [] : [[6, 2], [6, -6, 0, -7], [-6, -6, -6, 2]])]); fill(c, shade(coat, -.08)); }
-  else if (h === 'helm') { P(c, [[-8, 6], [-9, -10, 0, -11], [9, -10, 8, 6]]); fill(c, coat); if (!back) { c.fillStyle = INK; c.fillRect(-5, -3, 10, 3); c.fillStyle = o.eyes || '#ffd27d'; c.fillRect(-3, -2.4, 2, 1.8); c.fillRect(2, -2.4, 2, 1.8); } P(c, [[-2, -10], [0, -18], [3, -10]]); fill(c, trim); }
+  else if (h === 'hood') { P(c, [[-9, 7], [-12, -8, 0, -13], [12, -8, 9, 7], ...(back ? [] : [[6, 2], [6, -6, 0, -7], [-6, -6, -6, 2]])]); fill(c, shade(coat, -.08)); if (o.gem && !back) dot(c, 0, -9, 2.4, 2.8, o.gem, 1.2); }
+  else if (h === 'helm') { P(c, [[-8, 6], [-9, -10, 0, -11], [9, -10, 8, 6]]); fill(c, o.metal || coat); if (o.metal) { c.fillStyle = '#fff5'; c.fillRect(-5, -9, 3, 5); } if (!back) { c.fillStyle = INK; c.fillRect(-5, -3, 10, 3); c.fillStyle = o.eyes || '#ffd27d'; c.fillRect(-3, -2.4, 2, 1.8); c.fillRect(2, -2.4, 2, 1.8); } P(c, [[-2, -10], [0, -18], [3, -10]]); fill(c, trim); }
   else if (h === 'rot') { c.fillStyle = dark; c.fillRect(-7, -9, 6, 4); c.fillRect(1, -10, 4, 3); if (!back) { c.fillStyle = INK; c.fillRect(-3, 3, 6, 2); } }
   else { P(c, [[-8, -1], [-8, -10, 0, -10], [8, -10, 8, -1], [0, -6]]); fill(c, o.hair || '#3a2a22', 1.2); }
   c.restore();
-  if (!back) { limb(c, 9, -31, hx, hy, 4.6, coat); if (w) weapon(c, w, hx, hy, armA + .5, o.glow); dot(c, hx, hy, 2.8, 2.8, skin, 1.2); } else limb(c, 9, -31, hx, hy, 4.6, coat);
+  if (!back) { limb(c, 9, -31, hx, hy, 4.6, coat); if (w) weapon(c, w, hx, hy, armA + .5, o.glow, o.shine); dot(c, hx, hy, 2.8, 2.8, skin, 1.2); } else limb(c, 9, -31, hx, hy, 4.6, coat);
 }
 function robe(c, o, p, a, back) {
   const [coat, dark, trim] = o.col, s = Math.sin(p * 6.283), up = a > 0 ? Math.sin(Math.min(1, a) * Math.PI) : 0; c.translate(0, -2 - Math.abs(s) * 1.4);
@@ -124,7 +127,13 @@ export function lookOf(type, def) {
   return { body: def.body, col: def.col, weapon: def.weapon, head: heads[type], mitre: type === 'bishop', armor: ['knight', 'crucible'].includes(type) ? def.col[1] : null, skin: { siren: '#9fd6c4', shade: '#efe6ff', seer: '#f3f1ee', acolyte: '#0f1830', bishop: '#b8c9c4', morrow: '#9fb8a6', netter: '#a5b68a' }[type], eyes: { siren: '#ffe27a', shade: '#ff5fb4', husk: '#7ce8de', deckhand: '#e6f79a', netter: '#e6f79a', morrow: '#ff6a55', acolyte: '#8fd8f2', bishop: '#ff6a55', seer: '#a3203b' }[type], hat: type === 'morrow' ? '#31182b' : '#3f4a33' };
 }
 const HEAD = { breaker: 'beard', harpooner: 'tricorn', tidecaller: 'hood' };
-export const playerLook = (cls, look, weaponBase) => ({ body: 'human', col: [look.coat, shade(look.coat, -.5), look.trim], skin: look.skin, head: HEAD[cls], weapon: weaponBase || null, armor: cls === 'breaker' ? '#7f8d94' : null });
+const METAL = ['#8d7a64', '#8d9aa0', '#c79a4c', '#8fc7cf'], GLOW = [null, '#86b6ff', '#ffd65a', '#ff8a4c'];
+// code comes from gearCode() in items.js, or is just a weapon name
+export function playerLook(cls, look, code) {
+  const [wep, rar, body, bt, helm, ht] = String(code || '').split('.'), coat = body === 'bodyE' ? hexShade(look.coat, -.18) : look.coat;
+  return { body: 'human', col: [coat, shade(coat, -.5), look.trim], skin: look.skin, head: helm === 'helmA' ? 'helm' : helm === 'helmW' ? 'hood' : HEAD[cls], metal: helm === 'helmA' ? METAL[ht] || METAL[1] : null, gem: helm === 'helmW' ? METAL[ht] || METAL[1] : null, weapon: /^[a-z]+$/.test(wep) ? wep : null, shine: GLOW[rar] || null, plate: body === 'bodyA' ? METAL[bt] || METAL[1] : null, strap: body === 'bodyE' ? METAL[bt] || METAL[0] : null, skirt: body === 'bodyW', armor: body === 'bodyA' ? METAL[bt] || METAL[1] : cls === 'breaker' && !body ? '#7f8d94' : null };
+}
+const hexShade = (hex, k) => { const n = parseInt(hex.slice(1), 16), f = v => Math.max(0, Math.min(255, Math.round(k < 0 ? v * (1 + k) : v + (255 - v) * k))); return '#' + [n >> 16, n >> 8 & 255, n & 255].map(v => f(v).toString(16).padStart(2, '0')).join(''); };
 export const npcLook = n => ({ body: n.k === 'keeper' ? 'robe' : 'human', col: [n.look.coat, shade(n.look.coat, -.45), n.look.trim], skin: n.look.skin, head: null, weapon: null });
 
 // key must identify the look; frame 0-7 walk, 8-13 attack
