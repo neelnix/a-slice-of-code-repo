@@ -52,10 +52,10 @@ export class World {
     this.netT = 0;
   }
   load(id, seed) {
-    this.zone = makeZone(id, seed); this.zone.seed = this.zone.def.town ? 0 : seed; this.mobs = new Map(); this.nextAdd = 1000;
+    this.zone = makeZone(id, seed, { tide: this.ch.quests.includes('q12') }); this.zone.seed = this.zone.def.town ? 0 : seed; this.mobs = new Map(); this.nextAdd = 1000;
     for (const s of this.zone.mobs) this.mobs.set(s.id, makeMob(s, this.zone.def.eff));
     this.shots = []; this.marks = []; this.fields = []; this.lamps = []; this.traps = []; this.pings = []; this.ground = []; this.timers = []; this.claims.clear(); this.brain.fields.clear(); this.bossDead = false; this.event = null; this.synced = false; this.lastK = null;
-    this.out.dropWhere(m => !/^(t|g!?|i[?!])$/.test(m[0])); this.seen = new Uint8Array(this.zone.w * this.zone.h);
+    this.out.dropWhere(m => !/^(t|g!?|i[?!]|tr[-+$]?)$/.test(m[0])); this.seen = new Uint8Array(this.zone.w * this.zone.h);
   }
   targets() {
     const out = []; if (!this.me.dead && this.me.safe <= 0) out.push({ id: this.id, x: this.me.x, y: this.me.y });

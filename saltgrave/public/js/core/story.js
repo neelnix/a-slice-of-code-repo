@@ -19,3 +19,9 @@ export const ODILE = [
   'No credit, no refunds, no fish.', 'Is that shell for sale? All of it?', 'Morrow owed me money. I will take it out of his things.', 'I do not buy hymnals. I had a bad one once.', 'If it is still wriggling, put it on the other table.',
   'Coral hands. Very fine work. No, I will not touch them.', 'You killed a god and you want a discount.', 'Those teeth will do for a fence.', 'Mind the glass, it cuts upwards.', 'Sea is back. Property prices are terrible.', 'A brass helmet. Is he still in it?', 'I set my watch by that thing.', 'You hit the moon. Everyone saw.',
 ];
+// The people who came back with the water. They say these in turn.
+export const FOLK = [
+  ['I was four days out when the sea left. We sat in the mud for a month and played cards. I owe the cook a house.', 'You hold the button to bring the hook up and let go to drop it. That is all fishing is. The rest is being quiet.', 'There is one fish out there that came back before all the others. Nobody has landed it. I do not think you should keep it if you do.', 'My boat floats! Look at it! It just does that!'],
+  ['I sang in the chapel, before. I sang the low part, so nobody noticed when I stopped.', 'We are putting the bell back. A smaller one. It will ring for dinner.', 'You broke the note. I should be cross. I have slept every night since.', 'Some of the bottles that wash up are ours. We used to throw letters down the font. You can read them. I think that is what they were for.'],
+  ['Did you REALLY hit the moon?', 'I wrote her a letter once. She has not written back but she has been very bright.', 'I counted the waves. There are lots. I am going to count them again tomorrow in case.', 'When I am big I am going to have an anchor AND a lantern.'],
+];

@@ -135,9 +135,9 @@ const PROPS = {
   drain: [['chain', 0], ['tap', 1], ['bones', 0], ['grate', 0], ['tubes', 1]], works: [['bigcog', 1], ['pipe', 1], ['gauge', 1, 1], ['grate', 0], ['anvil', 1]], above: [['moonrock', 1], ['starlamp', 0, 1], ['ribs', 0], ['anchor', 1], ['moonrock', 1]],
   shelf: [['tubes', 1], ['kelp', 0], ['starfish', 0], ['anchor', 1], ['boat', 1], ['starfish', 0]], glass: [['shard', 1, 1], ['shard', 1], ['pearl', 0, 1], ['starfish', 0]], brink: [['bell', 1], ['kelp', 0], ['pillar', 1], ['pearl', 0, 1], ['tubes', 1]],
 };
-export function makeZone(id, seed) {
+export function makeZone(id, seed, { tide = false } = {}) {
   const def = zoneDef(id); if (!def) return null;
-  if (def.town) return makeTown(id, def);
+  if (def.town) return makeTown(id, def, tide);
   let z, spots, rng, dist, tries = 0;
   do { // reject the odd cramped roll
     rng = new Rng(hash(id + ':' + seed + ':' + tries++));
@@ -208,8 +208,8 @@ function spawnMobs(z, def, rng, tiles, far) {
     }
   }
 }
-function makeTown(id, def) {
-  const z = new Zone(id, 30, 30); z.def = def; z.seed = 0;
+function makeTown(id, def, tide) {
+  const z = new Zone(id, 30, 30); z.tide = tide; z.def = tide ? { ...def, blurb: 'The tide is in.' } : def; z.seed = 0;
   for (let y = 0; y < 30; y++) for (let x = 0; x < 30; x++) {
     const pier = (x >= 7 && x <= 22 && y >= 8 && y <= 21) || (x >= 13 && x <= 16 && y >= 3 && y <= 26) || (x >= 3 && x <= 26 && y >= 13 && y <= 16);
     z.set(x, y, pier ? FLOOR : POOL);
@@ -225,9 +225,14 @@ function makeTown(id, def) {
     { k: 'way', name: 'Wayfinder', x: 15, y: 12.5 },
   ];
   z.props = [{ k: 'crate', x: 8.5, y: 9.5, v: 0 }, { k: 'crate', x: 8.5, y: 11.5, v: 2 }, { k: 'crate', x: 21.5, y: 20.5, v: 1 }, { k: 'rope', x: 20.5, y: 17.5, v: 0 }, { k: 'boat', x: 14.5, y: 1.5, v: 0 }, { k: 'boat', x: 27.5, y: 20.5, v: 1 }, { k: 'mast', x: 5.5, y: 7.5, v: 1 }];
+  // Until the Moon is beaten the harbour stands on dry seabed. Afterwards there is a sea in it, and people.
+  if (tide) {
+    z.props.push({ k: 'boat', x: 18.5, y: 24.5, v: 0 }, { k: 'boat', x: 5.5, y: 19.5, v: 1 }, { k: 'mast', x: 24.5, y: 9.5, v: 0 });
+    z.npcs.push({ k: 'fish', name: 'Fishing spot', x: 15, y: 25.8 }, { k: 'folk', who: 0, name: 'Pell, first boat back', x: 20.5, y: 13.5, look: { coat: '#3f7d6a', trim: '#e9d7a0', skin: '#d8a27c' } }, { k: 'folk', who: 1, name: 'Sister Anse', x: 9.5, y: 14.5, look: { coat: '#6a4a7a', trim: '#e8dcf4', skin: '#7a4b33' } }, { k: 'folk', who: 2, name: 'Tam, aged seven', x: 15.5, y: 23.5, look: { coat: '#c4703f', trim: '#ffe2a3', skin: '#c98e66' } });
+  } else z.props.push({ k: 'anchor', x: 4.5, y: 10.5, v: 0 }, { k: 'bones', x: 10.5, y: 25.5, v: 0 }, { k: 'rock', x: 25.5, y: 10.5, v: 1 }, { k: 'rock', x: 19.5, y: 5.5, v: 2 }, { k: 'bones', x: 23.5, y: 24.5, v: 0 }, { k: 'anchor', x: 6.5, y: 24.5, v: 0 });
   for (const [x, y] of [[7.5, 8.5], [22.5, 8.5], [7.5, 21.5], [22.5, 21.5], [13.5, 4.5], [13.5, 26.5], [25.5, 13.5], [3.5, 16.5]]) { z.props.push({ k: 'lamp', x, y, v: 0 }); z.lights.push({ x, y, r: 5, k: 'lamp' }); }
   for (const p of z.props) if (['crate', 'lamp'].includes(p.k)) z.set(p.x, p.y, POOL);
-  for (const n of z.npcs) if (n.k !== 'way') z.set(n.x, n.y, POOL);
+  for (const n of z.npcs) if (n.k !== 'way' && n.k !== 'fish') z.set(n.x, n.y, POOL);
   z.area = 400;
   return z;
 }

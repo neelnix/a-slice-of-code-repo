@@ -52,6 +52,7 @@ export class Pad {
     if (open && this.look.l) ui.body.scrollTop += this.look.y * 900 * dt;
     if (open && !card && open !== 'trade' && open !== 'end' && (hit(LB) || hit(RB))) { const i = PAGES.indexOf(open); return ui.show(PAGES[i < 0 ? 0 : (i + (hit(RB) ? 1 : PAGES.length - 1)) % PAGES.length]); }
     if (hit(B) || open && hit(START)) { if (card) box.querySelector('.x')?.click(); else if (open) ui.close(); else document.querySelector('#cancel')?.click(); return; }
+    if (open === 'fish') { if (hit(A)) { g.wake(); ui.fishing.press(); } else if (!down[A]) ui.fishing.release(); return; }
     if (open === 'tree') return this.tree(d, hit, down, dt);
     const list = this.things(box); if (!list.length) return; const e = this.current(box, list); this.page = open + box.className; (this.spots ||= {})[this.page] = nameOf(e);
     if (e.type === 'range' && (d === 'l' || d === 'r')) { e.value = +e.value + (d === 'r' ? 1 : -1) * +e.step; e.dispatchEvent(new Event('input', { bubbles: true })); return; }
