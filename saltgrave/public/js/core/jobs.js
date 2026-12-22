@@ -1,0 +1,55 @@
+// Bounties and the logbook: reasons to go back.
+import { ZONES, ZONE_ORDER, QUESTS, MONSTERS, CURRENCY, RUNES, SHRINES, xpNeed } from './data.js';
+import { makeItem } from './items.js';
+import { gainXp, BAG } from './character.js';
+
+const pick = a => a[Math.random() * a.length | 0], int = (a, b) => a + (Math.random() * (b - a + 1) | 0);
+export const RUN = 5; // every fifth bounty pays with a unique
+const many = n => { n = n.toLowerCase(); return /(fry|drowned)$/.test(n) ? n : n + 's'; };
+// kind -> how many, what to say
+const KINDS = {
+  slay: { n: () => int(12, 20), text: j => `Kill ${j.n} ${many(MONSTERS[j.type].name)}`, mult: 1 },
+  lead: { n: () => 3, text: j => 'Kill 3 rare leaders', mult: 1.2 },
+  boss: { n: () => 1, text: j => `Kill ${MONSTERS[ZONES[j.z].boss].name} again`, mult: 1.6 },
+  chest: { n: () => 3, text: j => 'Open 3 chests', mult: 1.1 },
+  shrine: { n: () => 2, text: j => 'Pray at 2 shrines', mult: .9 },
+};
+export const jobText = j => KINDS[j.k].text(j);
+export const jobZone = j => `${j.z}+${j.lvl}`;
+export const jobsOpen = ch => ch.quests.length > 0;
+const places = ch => ZONE_ORDER.filter(z => QUESTS.some(q => q.zone === z && ch.quests.includes(q.id)));
+export function makeJob(ch, not = []) {
+  const zs = places(ch), free = zs.filter(z => !not.some(j => j.z === z)), z = pick(free.length ? free : zs), used = not.map(j => j.k), k = pick(Object.keys(KINDS).filter(k => !used.includes(k))), lvl = Math.min(99, Math.max(ZONES[z].lvl, ch.lvl)), m = KINDS[k].mult;
+  const j = { k, z, lvl, n: KINDS[k].n(), got: 0, salt: Math.round((50 + lvl * 22) * m), xp: Math.round(xpNeed(lvl) * .1 * m) }; if (k === 'slay') j.type = pick(ZONES[z].mobs);
+  const r = Math.random(); if (r < .45) { j.cur = pick(['making', 'chaos', 'growth', 'lye']); j.cn = j.cur === 'lye' ? 3 : j.cur === 'growth' ? 1 : 2; } else if (r < .62) j.rune = pick(Object.keys(RUNES)); else j.rare = 1;
+  return j;
+}
+// Keeps three on the board, and brings untouched ones up to your level.
+export function fillJobs(ch) { if (!jobsOpen(ch)) return; ch.jobs = ch.jobs.filter(j => j.got > 0 || ch.lvl - j.lvl < 3); while (ch.jobs.length < 3) ch.jobs.push(makeJob(ch, ch.jobs)); }
+export function progress(ch, def, k, type) {
+  const out = []; for (const j of ch.jobs || []) if (j.k === k && j.got < j.n && (def.base || def.id) === j.z && def.lvl >= j.lvl - 2 && (k !== 'slay' || j.type === type)) { j.got++; out.push(j); } return out;
+}
+export const swapCost = ch => 20 + ch.lvl * 8;
+export function swapJob(ch, i) { if (!ch.jobs[i] || ch.salt < swapCost(ch)) return false; ch.salt -= swapCost(ch); const rest = ch.jobs.filter((_, x) => x !== i); ch.jobs[i] = makeJob(ch, [...rest, ch.jobs[i]]); return true; }
+// Pays out. Returns { ups, item, sure } or null when it cannot be claimed.
+export function claimJob(ch, i) {
+  const j = ch.jobs[i]; if (!j || j.got < j.n) return null; const sure = (ch.jobN + 1) % RUN === 0, wants = (j.rare ? 1 : 0) + (sure ? 1 : 0); if (ch.bag.length + wants > BAG) return { full: true };
+  ch.jobN++; ch.salt += j.salt; const items = []; if (j.cur) ch.cur[j.cur] = (ch.cur[j.cur] || 0) + j.cn; if (j.rune) ch.runes[j.rune] = (ch.runes[j.rune] || 0) + 1; if (j.rare) items.push(makeItem({ lvl: j.lvl + 1, rar: 2 })); if (sure) items.push(makeItem({ lvl: j.lvl + 2, rar: 3 }));
+  ch.bag.push(...items); const ups = gainXp(ch, j.xp); ch.jobs.splice(i, 1); fillJobs(ch); return { ups, items, sure };
+}
+export const jobReward = j => [`${j.salt} salt`, j.cur ? `${j.cn} ${CURRENCY[j.cur].name.toLowerCase()}` : j.rune ? `the rune ${RUNES[j.rune].name}` : 'a rare item'].join(', ');
+export function safeJobs(raw) { return (Array.isArray(raw) ? raw : []).filter(j => j && KINDS[j.k] && ZONES[j.z] && !ZONES[j.z].town && Number.isFinite(j.lvl + j.n + j.got + j.salt + j.xp) && (j.k !== 'slay' || MONSTERS[j.type]) && (!j.cur || CURRENCY[j.cur]) && (!j.rune || RUNES[j.rune])).slice(0, 3); }
+
+// ---------- logbook ----------
+export const STEPS = { mob: [20, 150, 600], boss: [1, 5, 20], once: [1, 3, 10] };
+const stepsFor = t => MONSTERS[t].hoard || MONSTERS[t].treasure ? STEPS.once : MONSTERS[t].boss ? STEPS.boss : STEPS.mob;
+export const starsOf = (t, n) => stepsFor(t).filter(s => n >= s).length;
+export const nextStep = (t, n) => stepsFor(t).find(s => n < s) || null;
+export const stars = ch => { let s = 0; for (const t in ch.book || {}) if (MONSTERS[t]) s += starsOf(t, ch.book[t]); return s; };
+export const STAR_RARITY = 1;
+export const safeBook = raw => Object.fromEntries(Object.entries(raw && typeof raw === 'object' ? raw : {}).filter(([k, v]) => MONSTERS[k] && Number.isFinite(v) && v > 0));
+export const LORE = {
+  husk: 'They walked out after the tide and forgot to stop.', crab: 'Grew fat on what the sea left. Then it ran out of that.', gull: 'It knows your name. It will not say how.', deckhand: 'Still waiting for the order to abandon ship.', netter: 'Best shot in the fleet. Nobody told him the fleet is gone.', wisp: 'A lamp with no lamp.', bloat: 'Do not let it finish the thought.', acolyte: 'Knows eight verses by heart.', knight: 'The armour grew. The man did not.', eel: 'Lives in the walls, and in the people in the walls.', jelly: 'The last weather there is.', smith: 'Makes swords for an army of fish.', fry: 'Hatched in the furnace. Thinks it is the sun.', seer: 'Saw all this coming. Said so. Often.',
+  urchin: 'Holds a grudge on every side.', shellback: 'Three men live in there. They take turns.', angler: 'It is not a lantern. It has never been a lantern.', siren: 'Sang until her voice went. Kept going.', prism: 'Look into it for a while and it looks like you, but patient.', shade: 'Someone you nearly were.', swell: 'The sea, going for a walk.', snail: 'Carries everything it ever loved. Runs surprisingly well.',
+  pinch: 'Older than the harbour. Took the first stone of it, and the second mason.', morrow: 'Went down with his ship. Then, in the morning, back up.', bishop: 'He has been holding one breath for nine years.', gaoler: 'The cells are empty. He is very proud of that.', crucible: 'Somebody asked it for a better harbour.', fathom: 'She did not steal the sea. She asked, and it came.', anglermother: 'All those little lights are hers. She is counting them.', saint: 'Pray to it and it answers in your own voice.', returning: 'It only went to fetch the rest of itself.', longdark: 'Before the sea there was this. It did not mind the sea.',
+};

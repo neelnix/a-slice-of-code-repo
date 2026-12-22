@@ -3,6 +3,7 @@
 //   - you own your character: position, life, dodging, loot
 //   - the zone owner (whoever has been there longest) owns the monsters
 //   - your hits are worked out on your screen and sent to the owner as claims
+import { progress, starsOf } from './jobs.js';
 import { SKILLS, CLASSES, ELEMENTS, MONSTERS, QUESTS, mobXp, CURRENCY, RUNES, SHRINES } from './data.js';
 import { makeZone, zoneDef, WALL, VOID } from './zone.js';
 import { computeStats, skillNumbers, usable, mitigate, evadeChance } from './stats.js';
@@ -15,7 +16,7 @@ import { clamp, dist, angDiff, randomSeed, Rng } from './rng.js';
 const R = v => Math.round(v * 100) / 100, num = v => typeof v === 'number' && isFinite(v) ? v : 0;
 const NET = 1 / 15;
 const utf8 = typeof TextEncoder !== 'undefined' ? new TextEncoder() : null;
-export const PROTOCOL = 2; // goes up whenever zones or messages change, so mixed versions do not meet
+export const PROTOCOL = 3; // goes up whenever zones or messages change, so mixed versions do not meet
 
 export class World {
   constructor(ch, room) {
@@ -44,7 +45,7 @@ export class World {
     if (back) { for (const i of li.dead) { const q = this.mobs.get(i); if (q) { q.dead = true; q.gone = true; } } for (const c of this.zone.chests) if (li.chests.includes(c.id)) c.open = true; for (const c of this.zone.shrines) if (li.shrines.includes(c.id)) c.used = true; }
     m.dash = m.act = null; m.safe = 2.5; m.path = null; for (const o of this.minions) Object.assign(o, this.zone.nearestFree(m.x + Math.random() - .5, m.y + Math.random() - .5));
     this.owner = !friend; this.enteredAt = this.time; this.zt = Date.now();
-    if (!this.ch.open.includes(id) && !zoneDef(id).deep) this.ch.open.push(id);
+    if (!this.ch.open.includes(id) && !zoneDef(id).deep && !zoneDef(id).base) this.ch.open.push(id);
     this.fx.push({ t: 'zone', id, name: this.zone.def.name, blurb: this.zone.def.blurb });
     if (this.zone.def.town) { m.life = this.st.maxLife; m.mana = this.st.maxMana; m.flask = [3, 3]; }
     this.netT = 0;
@@ -71,15 +72,16 @@ export class World {
     for (const n of zone.npcs) if (dist(me.x, me.y, n.x, n.y) < 2) return { k: n.k, n, label: n.name };
     for (const c of zone.chests) if (!c.open && dist(me.x, me.y, c.x, c.y) < 1.7 && this.event?.id !== c.id) return { k: 'chest', c, label: c.cursed ? 'Break the curse' : 'Open chest' };
     for (const c of zone.shrines) if (!c.used && dist(me.x, me.y, c.x, c.y) < 1.8) return { k: 'shrine', c, label: SHRINES[c.k].name };
-    if (zone.exit && this.exitOpen() && dist(me.x, me.y, zone.exit.x, zone.exit.y) < 1.8) { const d = zone.def; return { k: 'exit', label: d.deep ? 'Return to Lantern Quay' : `Go to ${zoneDef(d.next).name}` }; }
+    if (zone.exit && this.exitOpen() && dist(me.x, me.y, zone.exit.x, zone.exit.y) < 1.8) { const d = zone.def; return { k: 'exit', label: d.deep || d.base ? 'Return to Lantern Quay' : `Go to ${zoneDef(d.next).name}` }; }
     return null;
   }
   interact(n = this.nearby()) {
     if (!n) return null;
+    if (n.k === 'shrine' || n.k === 'chest' && !n.c.cursed) this.job(n.k);
     if (n.k === 'chest' && n.c.cursed) { if (this.event) this.say('One curse at a time', 'bad'); else { this.send(['cu', n.c.id, 1]); this.curse(n.c.id, 1); } }
     else if (n.k === 'shrine') { const s = SHRINES[n.c.k], m = this.me; n.c.used = true; this.say(`${s.name}: ${s.text.toLowerCase()}`, 'good'); this.fx.push({ t: 'sfx', k: 'shrine' }, { t: 'ring', x: n.c.x, y: n.c.y, r: 2.4, el: 'heal' }); if (s.stats) this.buff({ id: 'shrine-' + n.c.k, stats: s.stats, dur: s.dur }); else { m.life = this.st.maxLife; m.mana = this.st.maxMana; m.ward = this.st.maxWard; m.flask = [3, 3]; } }
     else if (n.k === 'chest') { n.c.open = true; this.fx.push({ t: 'sfx', k: 'chest' }); this.drop(rollLoot({ lvl: this.zone.def.lvl + 1, rank: n.c.big ? 2 : 1, rarity: this.st.rarity, bonus: this.zone.def.eff?.bonus }), n.c.x, n.c.y); }
-    else if (n.k === 'exit') this.enter(this.zone.def.deep ? 'quay' : this.zone.def.next);
+    else if (n.k === 'exit') this.enter(this.zone.def.deep || this.zone.def.base ? 'quay' : this.zone.def.next);
     else if (n.k === 'revive') { this.send(['r', n.p.id]); this.fx.push({ t: 'ring', x: n.p.x, y: n.p.y, r: 2, el: 'heal' }); }
     return n;
   }
@@ -89,10 +91,11 @@ export class World {
     if (!this.owner) return; const n = 4 + wave * 2 + this.inZone().length * 2, def = this.zone.def, lvl = this.mobs.get(0).lvl - 1; for (let i = 0; i < n; i++) { const a = i / n * 6.28 + wave; this.summon(def.mobs[(i + wave) % Math.min(def.mobs.length, 1 + wave)], c.x + Math.cos(a) * 4.5, c.y + Math.sin(a) * 4.5, lvl, wave === 3 && i < 2 ? 2 : i < wave ? 1 : 0); }
   }
   lifted(id) {
-    const c = this.zone.chests[id]; this.event = null; if (!c || c.open) return; c.open = true; const lvl = this.mobs.get(0).lvl, bonus = 60 + (this.zone.def.eff?.bonus || 0); this.fx.push({ t: 'sfx', k: 'unique' }); this.say('The curse is broken', 'good');
+    const c = this.zone.chests[id]; this.event = null; if (!c || c.open) return; c.open = true; this.job('chest'); const lvl = this.mobs.get(0).lvl, bonus = 60 + (this.zone.def.eff?.bonus || 0); this.fx.push({ t: 'sfx', k: 'unique' }); this.say('The curse is broken', 'good');
     this.xp(mobXp(lvl) * 14, lvl); for (const rank of [2, 2, 1]) this.drop(rollLoot({ lvl, rank, rarity: this.st.rarity, bonus }), c.x, c.y);
   }
   xp(v, lvl) { const m = this.me, ups = gainXp(this.ch, v * xpFactor(this.ch.lvl, lvl) * (1 + (this.st.xpInc || 0) / 100)); if (ups) { this.refresh(); m.life = this.st.maxLife; m.mana = this.st.maxMana; this.fx.push({ t: 'level', lvl: this.ch.lvl, x: m.x, y: m.y }); } }
+  job(k, type) { if (this.me.dead) return; const d = this.zone.def; for (const j of progress(this.ch, d.base ? d : { ...d, id: this.zone.id }, k, type)) if (j.got >= j.n) { this.say('Bounty done. Collect it at the board in Lantern Quay.', 'good'); this.fx.push({ t: 'sfx', k: 'quest' }, { t: 'save' }); } }
   escape(m) { if (m.dead) return; m.dead = m.gone = true; m.hp = 0; this.fx.push({ t: 'pop', x: m.x, y: m.y, el: 'storm', r: 1 }); if (dist(m.x, m.y, this.me.x, this.me.y) < 25) this.say('The snail got away', 'bad'); }
   recall() { const m = this.me; if (m.dead || m.act || this.zone.def.town) return; m.act = { recall: true, t: 1.5, dur: 1.5 }; this.fx.push({ t: 'sfx', k: 'recall' }); }
 
@@ -192,7 +195,8 @@ export class World {
     if (by === null && m.def.ai === 'bomber') return;
     if (!self.dead) { if (by === this.id) { ch.kills++; { const x = m.x, y = m.y, max = this.mobMax(m); if (st.burst) this.after(.07, () => this.blast(x, y, 2.2, max * st.burst / 100, 'cold')); if (st.powder) this.after(.1, () => this.blast(x, y, 2.2, max * st.powder / 100, 'fire')); if (st.raise && Math.random() * 100 < st.raise) this.after(.3, () => { this.sailor({ x, y }, this.num('drowned'), SKILLS.drowned.count + 2 + (st.minions || 0)); this.fx.push({ t: 'ring', x, y, r: 1.2, el: 'cold' }); }); }
       if (st.rage) { const n = Math.min(10, (self.buffs.find(b => b.id === 'rage')?.n || 0) + 1); this.buff({ id: 'rage', n, dur: 5, stats: { speed: st.rage * n, move: st.rage * n * .7 } }); } if (st.wardKill) self.ward = Math.min(this.st.maxWard, self.ward + this.st.maxWard * st.wardKill / 100); self.life = Math.min(st.maxLife, self.life + (st.lifeKill || 0)); self.mana = Math.min(st.maxMana, self.mana + (st.manaKill || 0)); } self.flask[0] = Math.min(3, self.flask[0] + [.09, .2, .7, 3][m.rar]); self.flask[1] = Math.min(3, self.flask[1] + [.09, .2, .7, 3][m.rar]); }
-    if (m.add) return;
+    if (!self.dead) { const had = ch.book[m.type] || 0; ch.book[m.type] = had + 1; if (starsOf(m.type, had + 1) > starsOf(m.type, had)) { this.say(had ? `Logbook: ${m.def.name}, ${had + 1} beaten` : `New in the logbook: ${m.def.name}`, 'good'); this.refresh(); } }
+    if (m.add) return; this.job('slay', m.type); if (m.rar === 2) this.job('lead'); if (m.def.boss) this.job('boss');
     if (ch.tips && !ch.tips.gift && ch.kills >= 5) { ch.tips.gift = 1; this.drop([{ k: 'item', item: makeItem({ lvl: 2, rar: 1, base: CLASSES[ch.cls].weapon }) }], m.x, m.y); } // a sure first upgrade
     this.xp(mobXp(m.lvl) * [1, 1.8, 5, 24][m.rar], m.lvl); if (m.def.treasure) for (const rank of [2, 2, 2]) this.drop(rollLoot({ lvl: m.lvl, rank, rarity: st.rarity, bonus: 80 }), m.x, m.y);
     if (m.def.hoard) this.drop([{ k: 'item', item: makeItem({ lvl: m.lvl, unique: m.def.hoard[Math.random() * m.def.hoard.length | 0], seed: randomSeed() }) }], m.x, m.y);

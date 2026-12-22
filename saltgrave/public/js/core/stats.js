@@ -1,6 +1,7 @@
 import { CLASSES, SKILLS, RUNES, RUNE_SLOT_LEVELS, ELEMENTS, weaponDmg } from './data.js';
 import { itemStats, weaponInfo } from './items.js';
 import { TREE } from './passives.js';
+import { stars, STAR_RARITY } from './jobs.js';
 import { callingStats } from './callings.js';
 import { clamp } from './rng.js';
 
@@ -11,7 +12,7 @@ export function computeStats(ch, buffs = []) {
   add(c.innate);
   for (const slot in ch.gear) if (ch.gear[slot]) add(itemStats(ch.gear[slot]));
   for (const id of ch.tree) add(TREE[id].stats);
-  for (const p of callingStats(ch)) add(p);
+  for (const p of callingStats(ch)) add(p); add({ rarity: stars(ch) * STAR_RARITY });
   for (const b of buffs) add(b.stats);
   const g = k => s[k] || 0;
   s.str = c.str + g('str') + g('all'); s.dex = c.dex + g('dex') + g('all'); s.int = c.int + g('int') + g('all');

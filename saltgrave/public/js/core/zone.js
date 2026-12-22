@@ -6,6 +6,7 @@ import { ZONES, MONSTERS, RARE_MODS, RARE_NAMES, DEEP_MODS, SHRINES } from './da
 export const VOID = 0, FLOOR = 1, WALL = 2, POOL = 3;
 export function zoneDef(id) {
   if (ZONES[id]) return ZONES[id];
+  const r = /^([a-z]+)\+(\d{1,2})$/.exec(id), was = r && ZONES[r[1]]; if (r) return !was || was.town || r[1] === 'maw' ? null : { ...was, base: r[1], lvl: Math.max(was.lvl, +r[2]), top: Math.max(was.lvl, +r[2]) + 1, next: null, prev: 'quay', blurb: `${was.blurb} Level ${Math.max(was.lvl, +r[2])} now.` }; // <zone>+<level>, for bounties
   const m = /^deep(\d{1,3})(?:\.([a-z]*))?(?:\.([a-z]+))?$/.exec(id); if (!m) return null; // deep<tier>.<wagers>.<boss>
   const tier = +m[1], rng = new Rng('deep' + tier);
   const src = ZONES[rng.pick(['flats', 'wreck', 'chapel', 'crypt', 'foundry', 'throne', ...(tier > 5 ? ['shelf', 'glass', 'brink'] : [])])];
@@ -201,6 +202,7 @@ function makeTown(id, def) {
     { k: 'bench', name: 'Tinker\'s bench', x: 19.5, y: 10 },
     { k: 'stash', name: 'Your locker', x: 12, y: 19.5 },
     { k: 'keeper', name: 'Wick, lamp keeper', x: 18.5, y: 19.5, look: { coat: '#33475f', trim: '#ffe2a3', skin: '#8a5a3c' } },
+    { k: 'board', name: 'Bounty board', x: 8.5, y: 17.5 },
     { k: 'way', name: 'Wayfinder', x: 15, y: 12.5 },
   ];
   z.props = [{ k: 'crate', x: 8.5, y: 9.5, v: 0 }, { k: 'crate', x: 8.5, y: 11.5, v: 2 }, { k: 'crate', x: 21.5, y: 20.5, v: 1 }, { k: 'rope', x: 20.5, y: 17.5, v: 0 }, { k: 'boat', x: 14.5, y: 1.5, v: 0 }, { k: 'boat', x: 27.5, y: 20.5, v: 1 }, { k: 'mast', x: 5.5, y: 7.5, v: 1 }];

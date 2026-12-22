@@ -29,8 +29,8 @@ Work through this from the top. Tick items when they are done, tested and pushed
 - [x] Panels rebuilt for phones: bag, stats and gear on one screen, sort, upgrade marks, reagents beside the item.
 - [x] Skill balance measured with tools/skills.mjs; the Breaker made sturdier (act 2 deaths for bots from 16 to 6).
 - [x] Party soak test with lost messages (tools/soak.mjs); two disagreements found and fixed.
-- [ ] Bounties: a board in town with small jobs that change, so there is a reason to go back to old zones.
-- [ ] Logbook: every monster and boss you have met, how many you have beaten, and a line about each.
+- [x] Bounties: a board in town with three small jobs; the zones they send you to have grown to your level; every fifth pays a unique.
+- [x] Logbook: every monster and boss, how many you have beaten, a line about each, and marks that find rarer items.
 - [ ] A look at the last ten levels: what is there to chase after the Long Dark?
 
 ## Upkeep

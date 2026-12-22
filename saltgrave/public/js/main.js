@@ -10,6 +10,7 @@ import { Input } from './ui/input.js';
 import { GameUI, esc, fmt } from './ui/ui.js';
 import { skillIcon, UI as IC } from './ui/icons.js';
 import { store, loadLocal, loadCloud, save, remove } from './save.js';
+import { jobText } from './core/jobs.js';
 import { callingPoints } from './core/callings.js';
 import { guide, goal, betterItem, autoSlot } from './ui/guide.js';
 import { sfx, wake, setVolume, setMood, bossMusic } from './audio.js';
@@ -47,7 +48,7 @@ class Game {
     this.party = name.slice(0, 20); this.start(ch, room); return null;
   }
   travel(id) { if (id === 'quay') this.world.recall(); else this.world.enter(id); }
-  use() { const n = this.world.nearby(); if (!n) return; if (n.k === 'trader' || n.k === 'stash' || n.k === 'bench') return this.ui.show('gear', n.k); if (n.k === 'way') return this.ui.show('map'); if (n.k === 'keeper') return this.ui.show('talk'); if (n.k === 'exit' && this.world.zone.def.town) return this.world.ch.open.length <= 2 && !this.world.peers.size ? this.world.enter('flats') : this.ui.show('map'); this.world.interact(n); }
+  use() { const n = this.world.nearby(); if (!n) return; if (n.k === 'trader' || n.k === 'stash' || n.k === 'bench') return this.ui.show('gear', n.k); if (n.k === 'way') return this.ui.show('map'); if (n.k === 'board') return this.ui.show('board'); if (n.k === 'keeper') return this.ui.show('talk'); if (n.k === 'exit' && this.world.zone.def.town) return this.world.ch.open.length <= 2 && !this.world.peers.size ? this.world.enter('flats') : this.ui.show('map'); this.world.interact(n); }
   tapWorld(px, py) {
     const w = this.world; if (!w || w.me.dead) return false; const p = this.r.toWorld(px, py + 10), me = w.me, near = (o, r) => Math.hypot(o.x - p.x, o.y - p.y) < r && Math.hypot(o.x - me.x, o.y - me.y) < 3;
     const g = w.ground.find(g => !g.taken && g.t > .4 && near(g, 1)); if (g) { w.pickup(g, true); return true; } const n = w.nearby(), at = n && (n.n || n.c || n.p || w.zone.exit); if (n && near(at, 1.7)) { this.use(); return true; } return false;
@@ -60,7 +61,7 @@ class Game {
     this.barEls.forEach((b, i) => { const s = ch.bar[i]; if (!s) return; const n = w.num(s), k = n.cd ? (me.cds[s] || 0) / n.cd : 0; b.lastElementChild.previousElementSibling.style.transform = `scaleY(${Math.max(0, Math.min(1, k))})`; b.classList.toggle('dry', me.mana < n.mana && !st.bloodMagic); }); document.querySelectorAll('[data-flask]').forEach(b => { const f = me.flask[+b.dataset.flask]; b.style.setProperty('--f', f / 3); b.classList.toggle('dry', f < 1); b.querySelector('b').textContent = Math.floor(f); });
     const pts = passivePoints(ch) + callingPoints(ch); $('#b-tree').dataset.n = pts || ''; $('#b-gear').dataset.n = ch.bag.length >= 40 ? '!' : ''; const n = w.nearby(), u = $('#use'); u.hidden = !n || !!this.ui.open; if (n) set('#use span', n.k === 'exit' && w.zone.def.town ? (w.ch.open.length <= 2 && !w.peers.size ? 'Go to The Salt Flats' : 'Travel') : n.label); $('#home').hidden = !!w.zone.def.town; $('#chatbtn').hidden = w.room.kind === 'solo';
     let boss = null; for (const m of w.mobs.values()) if (m.def.boss && m.awake && !m.dead) boss = m; $('#boss').hidden = !boss; bossMusic(boss ? boss.hp : null); if (boss) { set('#boss b', boss.def.name); wide('#boss-hp', boss.hp); }
-    const q = nextQuest(ch); set('#quest', w.event ? `Cursed chest: wave ${w.event.wave} of 3` : w.zone.def.town ? (q ? q.text : 'The Soundings are open. Use the wayfinder.') : w.zone.def.deep ? (w.exitOpen() ? 'The way out is open' : 'Find what rules this Sounding') : w.exitOpen() ? 'The way onward is open' : q && q.zone === w.zone.id ? q.text : ''); $('#buffs').innerHTML = me.buffs.map(b => `<span>${b.id === 'shanty' ? 'War shanty' : b.id === 'rage' ? `Red tide x${b.n}` : SHRINES[b.id.slice(7)]?.name || 'Salt ward'} ${Math.ceil(b.t)}</span>`).join('');
+    const q = nextQuest(ch), bounty = ch.jobs.find(j => j.got < j.n && j.z === (w.zone.def.base || w.zone.id) && w.zone.def.lvl >= j.lvl - 2); set('#quest', w.event ? `Cursed chest: wave ${w.event.wave} of 3` : w.zone.def.town ? (q ? q.text : 'The Soundings are open. Use the wayfinder.') : w.zone.def.deep ? (w.exitOpen() ? 'The way out is open' : 'Find what rules this Sounding') : bounty ? `${jobText(bounty)}: ${bounty.got} of ${bounty.n}` : w.zone.def.base ? 'The way out is open' : w.exitOpen() ? 'The way onward is open' : q && q.zone === w.zone.id ? q.text : ''); $('#buffs').innerHTML = me.buffs.map(b => `<span>${b.id === 'shanty' ? 'War shanty' : b.id === 'rage' ? `Red tide x${b.n}` : SHRINES[b.id.slice(7)]?.name || 'Salt ward'} ${Math.ceil(b.t)}</span>`).join('');
     $('#party').innerHTML = [...w.peers.values()].map(p => `<div class="${p.dead ? 'down' : ''}"><b>${esc(p.name)} <small>${p.lvl}</small></b><i><s style="transform:scaleX(${p.life})"></s></i><small>${p.fresh ? p.zone === w.zone.id ? (p.dead ? 'Down' : '') : esc(zoneDef(p.zone)?.name || '') : 'Away'}</small></div>`).join('');
     const mm = $('#minimap'), d = Math.min(2, devicePixelRatio || 1), s = mm.clientWidth; if (mm.width !== s * d) mm.width = mm.height = s * d; this.drawMap(mm, s, s, d, s / 46);
   }
