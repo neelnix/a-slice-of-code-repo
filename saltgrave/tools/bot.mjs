@@ -1,0 +1,66 @@
+// A simple player that can finish the game. Used by the co-op tests and the balance report.
+import { World } from '../public/js/core/world.js';
+import { soloRoom } from '../public/js/net/transports.js';
+import { newCharacter, equip, sell, passivePoints, startOf, takeNode, setSkill, socket } from '../public/js/core/character.js';
+import { TREE, pathTo } from '../public/js/core/passives.js';
+import { computeStats, skillNumbers, usable, runeFits, runeSlots } from '../public/js/core/stats.js';
+import { SKILLS, RUNES, ZONES, CURRENCY } from '../public/js/core/data.js';
+import { slotOf, itemReq, craft, baseOf } from '../public/js/core/items.js';
+
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+const FAM = { breaker: 'melee', harpooner: 'ranged', tidecaller: 'caster' };
+export class Bot {
+  constructor(cls, room = soloRoom(), { reaction = .25, name = 'Bot' } = {}) { this.ch = newCharacter(name, cls); this.w = new World(this.ch, room); this.think = 0; this.reaction = reaction; this.log = []; this.stuck = 0; this.tune(); }
+  power(ch) { const s = computeStats(ch), main = ch.bar[0], n = skillNumbers(main, ch, s); const ehp = (s.maxLife + s.maxWard) * (1 + s.armourT / 700) * (1 + s.evasionT / 900) * (1 + (s.rFire + s.rCold + s.rStorm) / 400); return (usable(main, s) ? n.dps : 0) ** .62 * ehp ** .5; }
+  tune() {
+    const ch = this.ch; let again = true;
+    while (again) { again = false; const now = this.power(ch); for (const it of [...ch.bag]) { if (itemReq(it) > ch.lvl) continue; const slot = slotOf(it); if (slot === 'weapon' && baseOf(it).fam !== FAM[ch.cls]) continue; for (const k of slot === 'ring' ? ['ring1', 'ring2'] : [slot]) if (this.power({ ...ch, gear: { ...ch.gear, [k]: it } }) > now * 1.01) { equip(ch, it.id, k); again = true; break; } if (again) break; } }
+    sell(ch, ch.bag.filter(i => itemReq(i) <= ch.lvl).map(i => i.id));
+    for (const c of ['turning', 'making', 'chaos']) for (const k in ch.gear) if (ch.cur[c] > 0 && CURRENCY[c].from.includes(ch.gear[k].rar) && c !== 'chaos') { ch.cur[c]--; const n = craft(ch.gear[k], c); if (n && this.power({ ...ch, gear: { ...ch.gear, [k]: n } }) > this.power(ch) * .98) ch.gear[k] = n; }
+    while (passivePoints(ch) > 0) { let best = null; for (const n of TREE) { if (n.kind === 'small' || n.kind === 'start' || n.kind === 'keystone' || ch.tree.includes(n.id)) continue; const p = pathTo(ch.tree, startOf(ch), n.id); if (!p) continue; const gain = this.power({ ...ch, tree: [...ch.tree, ...p] }) / this.power(ch); const v = (gain - 1) / p.length; if (!best || v > best.v) best = { v, p }; } if (!best || !takeNode(ch, best.p[0])) break; }
+    const s = computeStats(ch), opts = Object.keys(SKILLS).filter(k => ch.lvl >= SKILLS[k].lvl && usable(k, s) && SKILLS[k].exec !== 'buff' && !SKILLS[k].tags.includes('travel') && (ch.cls === 'tidecaller') === SKILLS[k].tags.includes('spell')).sort((a, b) => this.worth(b) - this.worth(a));
+    ch.bar = [ch.bar[0], null, null, null, ch.bar[4]]; let i = 1; for (const o of opts) if (i < 4 && o !== ch.bar[0]) setSkill(ch, i++, o);
+    for (const k of ch.bar) if (k) { let j = 0; for (const r of ['brute', 'gale', 'reach', 'volley', 'ember', 'static', 'rime', 'leeching', 'keen']) if (ch.runes[r] && runeFits(r, k) && j < runeSlots(ch.lvl)) socket(ch, k, j++, r); }
+    this.w.refresh();
+  }
+  worth(k) { const n = this.w.num(k); return n.dps * (n.sk.tags.includes('area') ? 2 : 1); }
+  step(dt) {
+    const w = this.w, me = w.me; this.think -= dt; w.fx.length = 0;
+    if (me.dead) { this.deadT = (this.deadT || 0) + dt; if (this.deadT > 2) { this.deadT = 0; w.respawn(); this.tune(); } w.tick(dt); return; }
+    if (this.think <= 0) { this.think = this.reaction; this.dest = null; this.plan(); } if (this.dest) this.toward(this.dest);
+    w.tick(dt);
+  }
+  toward(t) { const w = this.w, z = w.zone, me = w.me; if (z.sight(me.x, me.y, t.x, t.y) && dist(me, t) < 6) { const l = dist(me, t) || 1; me.mx = (t.x - me.x) / l; me.my = (t.y - me.y) / l; if (z.free(me.x + me.mx * .4, me.y + me.my * .4)) return; }
+    const key = (t.x | 0) + (t.y | 0) * z.w; if (this.fk !== key || this.fz !== z) { this.fk = key; this.fz = z; this.f = z.flood(t.x, t.y); } const cx = me.x | 0, cy = me.y | 0; let bv = this.f[cx + cy * z.w]; if (bv < 0) bv = 1e4; let bx = 0, by = 0; for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const v = this.f[cx + i + (cy + j) * z.w]; if (v >= 0 && v < bv) { bv = v; bx = cx + i + .5 - me.x; by = cy + j + .5 - me.y; } } const l = Math.hypot(bx, by) || 1; me.mx = bx / l; me.my = by / l; }
+  plan() {
+    const w = this.w, me = w.me, st = w.st, z = w.zone, ch = this.ch; me.mx = me.my = 0;
+    if (z.def.town) return; if (me.life < st.maxLife * .5) w.drink(0); if (me.mana < st.maxMana * .25) w.drink(1);
+    // step out of telegraphs
+    for (const k of w.marks) if (k.foe && k.dur - k.t < .7) { if (k.k === 'circle' && dist(k, me) < k.r + .3) { const a = Math.atan2(me.y - k.y, me.x - k.x); me.mx = Math.cos(a); me.my = Math.sin(a); if (k.r > 2) w.cast(4, me.x + Math.cos(a) * 4, me.y + Math.sin(a) * 4); return; } if (k.k === 'strip') { const dx = me.x - k.x, dy = me.y - k.y, s = -dx * Math.sin(k.a) + dy * Math.cos(k.a), f = dx * Math.cos(k.a) + dy * Math.sin(k.a); if (f > -.5 && f < k.len + .5 && Math.abs(s) < k.w / 2 + .4) { const q = s >= 0 ? 1 : -1; me.mx = -Math.sin(k.a) * q; me.my = Math.cos(k.a) * q; return; } } }
+    let t = null, bd = 1e9; for (const m of w.mobs.values()) if (!m.dead && m.awake && dist(m, me) < 12) { const d = dist(m, me); if (d < bd) { bd = d; t = m; } }
+    if (!t) { // nothing awake: commit to the closest sleeper on foot
+      if (!this.goal || this.goal.dead || this.goalZ !== z || Math.random() < .004) { const f = z.flood(me.x, me.y); let best = 1e9; this.goal = null; this.goalZ = z; for (const m of w.mobs.values()) { const v = f[(m.x | 0) + (m.y | 0) * z.w]; if (!m.dead && v >= 0 && v + (m.def.boss ? 200 : 0) < best) { best = v + (m.def.boss ? 200 : 0); this.goal = m; } } }
+      t = this.goal; if (t) bd = dist(t, me);
+    }
+    if (bd > 9) {
+      if (!this.loot || this.loot.taken || !w.ground.includes(this.loot) || w.time > this.lootBy) { this.loot = w.ground.find(g => (g.k !== 'item' || ch.bag.length < 38) && dist(g, me) < 9 && z.flood(me.x, me.y)[(g.x | 0) + (g.y | 0) * z.w] >= 0 && !g.skip); this.lootBy = w.time + 8; if (this.loot) this.loot.skip = true; }
+      if (this.loot) { this.dest = this.loot; return; }
+      if (ch.bag.length > 25) this.tune(); if (passivePoints(ch) > 0) this.tune(); }
+    if (!t) return; const melee = ch.cls === 'breaker', range = melee ? 1.6 : 6.5, d = dist(t, me), see = z.sight(me.x, me.y, t.x, t.y);
+    if (d < range + (melee ? t.r : 1) && see) {
+      const opts = [1, 2, 3].filter(i => ch.bar[i] && !(SKILLS[ch.bar[i]].exec === 'nova' && d > SKILLS[ch.bar[i]].r)).sort((a, b) => this.worth(ch.bar[b]) - this.worth(ch.bar[a])); for (const i of opts) if (me.mana > w.num(ch.bar[i]).mana + st.maxMana * .1 && w.cast(i, t.x, t.y)) return; w.cast(0, t.x, t.y);
+      if (!melee && d < 3) { me.mx = me.x - t.x; me.my = me.y - t.y; }
+    } else this.dest = t;
+    const p = this.last || me; if (dist(p, me) < .05 && !me.act) { if (++this.stuck > 6) { me.mx = Math.random() - .5; me.my = Math.random() - .5; } } else this.stuck = 0; this.last = { x: me.x, y: me.y };
+  }
+}
+export function playthrough(cls, { zones = ['flats', 'wreck', 'chapel', 'crypt', 'foundry', 'throne'], limit = 1500, dt = 1 / 20 } = {}) {
+  const b = new Bot(cls), rows = [];
+  for (const id of zones) {
+    b.w.enter(id); b.tune(); const d0 = b.ch.deaths, l0 = b.ch.lvl; let t = 0, bossAt = null, bossT = 0;
+    while (t < limit && !(b.w.bossDead && [...b.w.mobs.values()].filter(m => !m.dead).length < 25)) { b.step(dt); t += dt; const boss = b.w.mobs.get(0); if (boss.awake && !boss.dead) bossT += dt; if (boss.dead && bossAt === null) bossAt = t; }
+    const s = b.w.st, n = b.w.num(b.ch.bar[0]); rows.push({ zone: id, lvlIn: l0, lvlOut: b.ch.lvl, mins: +(t / 60).toFixed(1), deaths: b.ch.deaths - d0, boss: b.w.bossDead ? 'dead' : 'ALIVE', bossSecs: Math.round(bossT), left: [...b.w.mobs.values()].filter(m => !m.dead).length, life: s.maxLife, ward: s.maxWard, dps: Math.round(n.dps), best: b.ch.bar.slice(1, 4).join('/'), res: [s.rFire, s.rCold, s.rStorm].join('/') });
+    if (!b.w.bossDead) break;
+  }
+  return rows;
+}

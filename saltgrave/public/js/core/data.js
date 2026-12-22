@@ -1,0 +1,233 @@
+// All game content lives here as plain data. Adding a monster, skill or unique is an edit to this file.
+export const ELEMENTS = ['phys', 'fire', 'cold', 'storm'];
+
+// ---------- stats ----------
+// '#' is replaced by the value when an item, node or rune is described.
+export const STATS = {
+  life: '+# to maximum life', lifeInc: '#% increased maximum life', lifeRegen: '# life regenerated per second',
+  mana: '+# to maximum mana', manaInc: '#% increased maximum mana', manaRegen: '#% increased mana regeneration',
+  str: '+# to strength', dex: '+# to dexterity', int: '+# to intellect', all: '+# to all attributes',
+  addPhys: 'Adds # physical damage', addFire: 'Adds # fire damage', addCold: 'Adds # cold damage', addStorm: 'Adds # storm damage',
+  dmgInc: '#% increased damage', physInc: '#% increased physical damage', fireInc: '#% increased fire damage',
+  coldInc: '#% increased cold damage', stormInc: '#% increased storm damage', eleInc: '#% increased elemental damage',
+  meleeInc: '#% increased melee damage', projInc: '#% increased projectile damage', spellInc: '#% increased spell damage',
+  areaInc: '#% increased area damage', areaSize: '#% increased area of effect',
+  atkSpeed: '#% increased attack speed', castSpeed: '#% increased cast speed', speed: '#% increased action speed',
+  crit: '#% increased critical chance', critMult: '+#% to critical damage',
+  armour: '+# armour', armourInc: '#% increased armour', evasion: '+# evasion', evasionInc: '#% increased evasion',
+  ward: '+# to maximum ward', wardInc: '#% increased maximum ward',
+  resFire: '+#% fire resistance', resCold: '+#% cold resistance', resStorm: '+#% storm resistance', resAll: '+#% to all resistances',
+  move: '#% increased movement speed', leech: '#% of damage leeched as life', lifeKill: '+# life gained on kill', manaKill: '+# mana gained on kill',
+  rarity: '#% increased rarity of items found', xpInc: '#% increased experience gained', cdr: '#% faster cooldown recovery',
+  proj: '+# projectiles', pierce: 'Projectiles pierce # more targets', chain: 'Storm arcs chain # more times',
+  flask: '#% increased flask recovery', dr: '#% less damage taken', ailment: '#% increased chance to inflict ailments',
+  moreDmg: '#% more damage', lessLife: '#% less maximum life', manaCost: '#% increased mana cost',
+  lowDmg: '#% more damage while below half life', wardToDmg: 'Gain 1% increased damage per # ward', thorns: 'Reflects # damage when hit',
+  bloodMagic: 'Skills cost life instead of mana', noCrit: 'You cannot deal critical strikes', noEvade: 'You cannot evade',
+};
+
+// ---------- classes ----------
+export const CLASSES = {
+  breaker: { name: 'Breaker', blurb: 'Hits hard up close and shrugs off the reply.', str: 26, dex: 14, int: 10, start: 0, innate: { dr: 12, lifeRegen: 2 }, trait: 'Takes 12% less damage', weapon: 'cleaver', skills: ['swing', 'slam', 'leap'], look: { coat: '#8f2f33', trim: '#d9c7a1', skin: '#d6a07c' } },
+  harpooner: { name: 'Harpooner', blurb: 'Fast on the salt, deadly at range.', str: 14, dex: 26, int: 10, start: 1, innate: { move: 6, crit: 20 }, trait: 'Moves faster, crits more often', weapon: 'launcher', skills: ['harpoon', 'broadside', 'slip'], look: { coat: '#2f6b63', trim: '#e3d5a8', skin: '#a56d4a' } },
+  tidecaller: { name: 'Tidecaller', blurb: 'Pulls cold water and storm out of dry air.', str: 10, dex: 14, int: 26, start: 2, innate: { ward: 15, manaRegen: 30 }, trait: 'Starts with a ward and quick mana', weapon: 'staff', skills: ['brine', 'arc', 'blink'], look: { coat: '#3d4f8f', trim: '#cfe6ea', skin: '#e2b696' } },
+};
+
+// ---------- skills ----------
+// need: weapon family for attacks. eff: share of weapon damage. base/grow: spell damage by level.
+export const SKILLS = {
+  swing:     { name: 'Keelhaul', lvl: 1, tags: ['attack', 'melee', 'area'], exec: 'arc', el: 'phys', eff: 1.0, mana: 0, cd: 0, time: .52, r: 2.1, arc: 1.25, desc: 'A wide sweep that hits everything in front of you.' },
+  slam:      { name: 'Hullbreaker', lvl: 2, tags: ['attack', 'melee', 'area'], exec: 'slam', el: 'phys', eff: 1.75, mana: 7, cd: 0, time: .78, r: 2.3, reach: 1.5, knock: .7, desc: 'Crash your weapon down. Heavy damage, knocks enemies back.' },
+  whirl:     { name: 'Undertow', lvl: 6, tags: ['attack', 'melee', 'area'], exec: 'spin', el: 'phys', eff: .62, mana: 11, cd: 0, time: .9, r: 2.2, ticks: 4, freeMove: true, desc: 'Spin while moving, striking four times.' },
+  leap:      { name: 'Anchor leap', lvl: 4, tags: ['attack', 'melee', 'area', 'travel'], exec: 'leap', el: 'phys', eff: 1.4, mana: 10, cd: 4, time: .25, r: 2.4, range: 7, desc: 'Jump to a spot and land on whatever is there.' },
+  shanty:    { name: 'War shanty', lvl: 10, tags: ['buff'], exec: 'buff', el: 'phys', mana: 20, cd: 14, time: .5, r: 9, buff: { id: 'shanty', dur: 8, stats: { dmgInc: 30, speed: 12, move: 10 } }, desc: 'You and nearby allies hit harder and move faster for 8 seconds.' },
+  harpoon:   { name: 'Harpoon shot', lvl: 1, tags: ['attack', 'proj'], exec: 'proj', el: 'phys', eff: 1.05, mana: 0, cd: 0, time: .5, speed: 15, n: 1, pierce: 1, life: .9, size: .28, sprite: 'harpoon', desc: 'Fire a harpoon that punches through its first target.' },
+  broadside: { name: 'Broadside', lvl: 2, tags: ['attack', 'proj'], exec: 'proj', el: 'phys', eff: .68, mana: 8, cd: 0, time: .62, speed: 13, n: 5, spread: .8, pierce: 0, life: .62, size: .24, sprite: 'harpoon', desc: 'Five bolts in a fan. Cruel at close range.' },
+  keg:       { name: 'Powder keg', lvl: 5, tags: ['attack', 'area'], exec: 'keg', el: 'fire', eff: 2.3, mana: 12, cd: 1.6, time: .4, r: 2.6, range: 7, delay: .85, desc: 'Lob a keg that explodes after a moment.' },
+  rain:      { name: 'Rain of barbs', lvl: 9, tags: ['attack', 'proj', 'area'], exec: 'rain', el: 'phys', eff: .5, mana: 14, cd: 0, time: .7, r: 2.7, range: 9, dur: 2.2, every: .28, desc: 'Barbs hammer an area for two seconds.' },
+  slip:      { name: 'Slipstream', lvl: 1, tags: ['travel'], exec: 'dash', el: 'phys', mana: 6, cd: 2.6, time: .05, range: 4.4, desc: 'Dash through enemies. You cannot be hit while dashing.' },
+  brine:     { name: 'Brine bolt', lvl: 1, tags: ['spell', 'proj', 'area'], exec: 'proj', el: 'cold', base: 9, grow: 1, mana: 0, cd: 0, time: .55, speed: 12, n: 1, pierce: 0, life: 1, size: .3, splash: 1.25, sprite: 'bolt', desc: 'A bolt of freezing brine that bursts on impact.' },
+  arc:       { name: 'Stormglass arc', lvl: 2, tags: ['spell'], exec: 'chain', el: 'storm', base: 11, grow: 1.05, mana: 9, cd: 0, time: .6, range: 8, chains: 4, desc: 'Lightning that jumps between enemies.' },
+  ghostfire: { name: 'Ghostfire', lvl: 5, tags: ['spell', 'area'], exec: 'nova', el: 'fire', base: 15, grow: 1.3, mana: 13, cd: 0, time: .68, r: 4, desc: 'A ring of pale fire rolls out from you.' },
+  maelstrom: { name: 'Maelstrom', lvl: 8, tags: ['spell', 'area'], exec: 'vortex', el: 'cold', base: 5.5, grow: .5, mana: 18, cd: 3, time: .6, r: 2.8, range: 8, dur: 3.6, every: .4, desc: 'A whirlpool that drags at enemies and chills them.' },
+  blink:     { name: 'Mirror step', lvl: 1, tags: ['travel'], exec: 'blink', el: 'cold', mana: 9, cd: 3.4, time: .08, range: 5.6, desc: 'Vanish and reappear a short way off.' },
+  saltward:  { name: 'Salt ward', lvl: 10, tags: ['buff'], exec: 'buff', el: 'cold', mana: 22, cd: 16, time: .5, r: 9, buff: { id: 'saltward', dur: 7, stats: { dr: 25, resAll: 15 }, ward: .3 }, desc: 'You and nearby allies take 25% less damage and regain ward.' },
+};
+
+// ---------- runes: attach to a skill and change how it behaves ----------
+// 'g' is what each extra rank of the rune adds.
+export const RUNES = {
+  volley:   { name: 'Volley', needs: 'proj', stats: { proj: 2, moreDmg: -28 }, g: { moreDmg: 2 }, desc: 'Fires more projectiles.' },
+  gale:     { name: 'Gale', stats: { speed: 22 }, g: { speed: 2 }, desc: 'Faster use.' },
+  reach:    { name: 'Reach', needs: 'area', stats: { areaSize: 30, moreDmg: 4 }, g: { areaSize: 3 }, desc: 'Covers more ground.' },
+  spike:    { name: 'Spike', needs: 'proj', stats: { pierce: 3, moreDmg: 8 }, g: { moreDmg: 2 }, desc: 'Goes through more enemies.' },
+  ember:    { name: 'Ember', stats: { asFire: 26 }, g: { asFire: 3 }, desc: 'Adds a share of the damage as fire.' },
+  rime:     { name: 'Rime', stats: { asCold: 24 }, g: { asCold: 3 }, desc: 'Adds a share of the damage as cold.' },
+  static:   { name: 'Static', stats: { asStorm: 26 }, g: { asStorm: 3 }, desc: 'Adds a share of the damage as storm.' },
+  leeching: { name: 'Leeching', stats: { leech: 3, moreDmg: 5 }, g: { moreDmg: 2 }, desc: 'Returns some damage as life.' },
+  echo:     { name: 'Echo', not: ['travel', 'buff'], stats: { echo: 1, moreDmg: -35, manaCost: 25 }, g: { moreDmg: 2 }, desc: 'The skill repeats itself.' },
+  brute:    { name: 'Brute', stats: { moreDmg: 34, manaCost: 45 }, g: { moreDmg: 3 }, desc: 'Much more damage for more mana.' },
+  thrift:   { name: 'Thrift', stats: { manaCost: -45, moreDmg: 6 }, g: { moreDmg: 2 }, desc: 'Costs far less mana.' },
+  cull:     { name: 'Cull', stats: { cull: 45 }, g: { cull: 4 }, desc: 'Much more damage to enemies below a third of their life.' },
+  keen:     { name: 'Keen', stats: { crit: 80, critMult: 25 }, g: { crit: 8 }, desc: 'Critical strikes come often.' },
+  quicken:  { name: 'Quicken', stats: { cdr: 40, moreDmg: 5 }, g: { cdr: 3 }, desc: 'Cooldowns recover faster.' },
+};
+export const RUNE_SLOT_LEVELS = [4, 12, 22];
+
+// ---------- items ----------
+export const SLOTS = ['weapon', 'helm', 'body', 'gloves', 'boots', 'belt', 'amulet', 'ring1', 'ring2'];
+export const SLOT_NAMES = { weapon: 'Weapon', helm: 'Helm', body: 'Body', gloves: 'Gloves', boots: 'Boots', belt: 'Belt', amulet: 'Amulet', ring1: 'Ring', ring2: 'Ring' };
+export const RARITIES = ['Common', 'Magic', 'Rare', 'Unique'];
+// names: base name by item level band
+export const BASES = [
+  { id: 'cleaver', slot: 'weapon', fam: 'melee', names: ['Gutting cleaver', 'Boarding axe', 'Keel splitter', 'Leviathan cleaver'], dmg: 1, rate: 1, imp: { meleeInc: 12 } },
+  { id: 'maul', slot: 'weapon', fam: 'melee', names: ['Driftwood maul', 'Anchor maul', 'Capstan hammer', 'Trench maul'], dmg: 1.25, rate: .82, imp: { areaSize: 10 } },
+  { id: 'launcher', slot: 'weapon', fam: 'ranged', names: ['Fishing launcher', 'Whaler', 'Deck ballista', 'Abyssal whaler'], dmg: 1, rate: 1, imp: { projInc: 12 } },
+  { id: 'pistol', slot: 'weapon', fam: 'ranged', names: ['Rusted pistol', 'Flintlock', 'Officer\'s pistol', 'Pearl flintlock'], dmg: .82, rate: 1.24, imp: { crit: 25 } },
+  { id: 'staff', slot: 'weapon', fam: 'caster', names: ['Driftwood staff', 'Coral staff', 'Lantern staff', 'Fathom staff'], dmg: .55, rate: 1, imp: { spellInc: 18 } },
+  { id: 'wand', slot: 'weapon', fam: 'caster', names: ['Bone wand', 'Eel wand', 'Stormglass wand', 'Drowned sceptre'], dmg: .5, rate: 1.1, imp: { castSpeed: 10 } },
+  { id: 'helmA', slot: 'helm', def: 'armour', k: .8, names: ['Iron cap', 'Diver\'s helm', 'Barnacled greathelm', 'Bathysphere helm'] },
+  { id: 'helmW', slot: 'helm', def: 'ward', k: .8, names: ['Salt hood', 'Oracle hood', 'Pearl circlet', 'Fathom crown'] },
+  { id: 'bodyA', slot: 'body', def: 'armour', k: 2, names: ['Leather jerkin', 'Scale coat', 'Hull plate', 'Leviathan plate'] },
+  { id: 'bodyE', slot: 'body', def: 'evasion', k: 2, names: ['Oilskin', 'Eelskin coat', 'Smuggler\'s coat', 'Sharkhide'] },
+  { id: 'bodyW', slot: 'body', def: 'ward', k: 2, names: ['Linen robe', 'Tidewoven robe', 'Choir vestment', 'Abyssal silk'] },
+  { id: 'glovesA', slot: 'gloves', def: 'armour', k: .6, names: ['Rope wraps', 'Iron gauntlets', 'Coral gauntlets', 'Trench grips'] },
+  { id: 'glovesE', slot: 'gloves', def: 'evasion', k: .6, names: ['Netter\'s gloves', 'Eelskin gloves', 'Duelist gloves', 'Rayskin gloves'] },
+  { id: 'bootsA', slot: 'boots', def: 'armour', k: .6, names: ['Work boots', 'Studded boots', 'Plated boots', 'Trench greaves'], imp: { move: 5 } },
+  { id: 'bootsE', slot: 'boots', def: 'evasion', k: .6, names: ['Rope sandals', 'Deck shoes', 'Runner\'s boots', 'Rayskin boots'], imp: { move: 8 } },
+  { id: 'belt', slot: 'belt', names: ['Rope belt', 'Chain belt', 'Ballast belt', 'Leviathan belt'], imp: { life: 12 }, impGrow: 1 },
+  { id: 'amulet', slot: 'amulet', names: ['Shell charm', 'Coral amulet', 'Jet pendant', 'Moonstone pendant'], imp: { all: 4 }, impGrow: .35 },
+  { id: 'ringF', slot: 'ring', names: ['Ember ring', 'Coal ring', 'Garnet ring', 'Sunken sun ring'], imp: { resFire: 14 } },
+  { id: 'ringC', slot: 'ring', names: ['Frost ring', 'Rime ring', 'Aquamarine ring', 'Trench ice ring'], imp: { resCold: 14 } },
+  { id: 'ringS', slot: 'ring', names: ['Copper ring', 'Eel ring', 'Stormglass ring', 'Thunderhead ring'], imp: { resStorm: 14 } },
+];
+const ALL = ['weapon', 'helm', 'body', 'gloves', 'boots', 'belt', 'amulet', 'ring'];
+const ARM = ['helm', 'body', 'gloves', 'boots'], JEW = ['belt', 'amulet', 'ring'];
+// k: p = prefix, s = suffix. lo/hi: the best roll at item level 1 and at item level 50.
+export const AFFIXES = [
+  { id: 'life', k: 'p', on: ['helm', 'body', 'gloves', 'boots', 'belt', 'amulet', 'ring'], stat: 'life', lo: 12, hi: 95, n: 'Hale', w: 14 },
+  { id: 'mana', k: 'p', on: ['helm', 'weapon', 'belt', 'amulet', 'ring'], stat: 'mana', lo: 10, hi: 70, n: 'Clear', w: 8 },
+  { id: 'aphys', k: 'p', on: ['weapon', 'gloves', 'ring', 'amulet'], stat: 'addPhys', lo: 2, hi: 22, n: 'Jagged', w: 9, wm: 2 },
+  { id: 'afire', k: 'p', on: ['weapon', 'gloves', 'ring', 'amulet'], stat: 'addFire', lo: 3, hi: 27, n: 'Smouldering', w: 7, wm: 2 },
+  { id: 'acold', k: 'p', on: ['weapon', 'gloves', 'ring', 'amulet'], stat: 'addCold', lo: 3, hi: 25, n: 'Rimed', w: 7, wm: 2 },
+  { id: 'astorm', k: 'p', on: ['weapon', 'gloves', 'ring', 'amulet'], stat: 'addStorm', lo: 3, hi: 30, n: 'Crackling', w: 7, wm: 2 },
+  { id: 'phys', k: 'p', on: ['weapon'], fam: ['melee', 'ranged'], stat: 'physInc', lo: 25, hi: 110, n: 'Brutal', w: 10 },
+  { id: 'spell', k: 'p', on: ['weapon', 'amulet'], fam: ['caster'], stat: 'spellInc', lo: 18, hi: 85, n: 'Whispering', w: 11 },
+  { id: 'ele', k: 'p', on: ['weapon', 'amulet', 'ring'], stat: 'eleInc', lo: 10, hi: 42, n: 'Prismatic', w: 7 },
+  { id: 'fire', k: 'p', on: ['weapon', 'amulet'], stat: 'fireInc', lo: 14, hi: 55, n: 'Burning', w: 5 },
+  { id: 'cold', k: 'p', on: ['weapon', 'amulet'], stat: 'coldInc', lo: 14, hi: 55, n: 'Freezing', w: 5 },
+  { id: 'storm', k: 'p', on: ['weapon', 'amulet'], stat: 'stormInc', lo: 14, hi: 55, n: 'Thundering', w: 5 },
+  { id: 'arm', k: 'p', on: [...ARM, 'belt'], stat: 'armour', lo: 14, hi: 190, n: 'Barnacled', w: 7 },
+  { id: 'eva', k: 'p', on: ARM, stat: 'evasion', lo: 14, hi: 190, n: 'Slick', w: 7 },
+  { id: 'wrd', k: 'p', on: [...ARM, 'amulet', 'ring'], stat: 'ward', lo: 8, hi: 62, n: 'Pearled', w: 7 },
+  { id: 'mv', k: 'p', on: ['boots'], stat: 'move', lo: 10, hi: 28, n: 'Fleet', w: 13 },
+  { id: 'area', k: 'p', on: ['weapon', 'body'], stat: 'areaSize', lo: 6, hi: 20, n: 'Sweeping', w: 4 },
+  { id: 'str', k: 's', on: ALL, stat: 'str', lo: 8, hi: 42, n: 'of the Ox', w: 6 },
+  { id: 'dex', k: 's', on: ALL, stat: 'dex', lo: 8, hi: 42, n: 'of the Eel', w: 6 },
+  { id: 'int', k: 's', on: ALL, stat: 'int', lo: 8, hi: 42, n: 'of the Oracle', w: 6 },
+  { id: 'rf', k: 's', on: [...ARM, ...JEW], stat: 'resFire', lo: 12, hi: 38, n: 'of the Kiln', w: 9 },
+  { id: 'rc', k: 's', on: [...ARM, ...JEW], stat: 'resCold', lo: 12, hi: 38, n: 'of the Trench', w: 9 },
+  { id: 'rs', k: 's', on: [...ARM, ...JEW], stat: 'resStorm', lo: 12, hi: 38, n: 'of the Squall', w: 9 },
+  { id: 'ra', k: 's', on: ['amulet', 'ring', 'body'], stat: 'resAll', lo: 5, hi: 16, n: 'of the Lighthouse', w: 3 },
+  { id: 'as', k: 's', on: ['weapon', 'gloves', 'ring'], stat: 'atkSpeed', lo: 6, hi: 18, n: 'of Haste', w: 6 },
+  { id: 'cs', k: 's', on: ['weapon', 'amulet', 'gloves'], stat: 'castSpeed', lo: 6, hi: 20, n: 'of Chanting', w: 6 },
+  { id: 'cc', k: 's', on: ['weapon', 'amulet', 'helm'], stat: 'crit', lo: 18, hi: 75, n: 'of Precision', w: 6 },
+  { id: 'cm', k: 's', on: ['weapon', 'amulet', 'gloves'], stat: 'critMult', lo: 10, hi: 45, n: 'of Ruin', w: 5 },
+  { id: 'lr', k: 's', on: ['body', 'belt', 'amulet', 'ring'], stat: 'lifeRegen', lo: 1.5, hi: 14, n: 'of Mending', w: 6, dec: 1 },
+  { id: 'mr', k: 's', on: ['weapon', 'amulet', 'ring', 'helm'], stat: 'manaRegen', lo: 15, hi: 65, n: 'of the Spring', w: 6 },
+  { id: 'll', k: 's', on: ['weapon', 'gloves', 'ring'], stat: 'leech', lo: .6, hi: 2.4, n: 'of the Lamprey', w: 4, dec: 1 },
+  { id: 'lk', k: 's', on: ['weapon', 'gloves', 'belt'], stat: 'lifeKill', lo: 3, hi: 26, n: 'of the Feast', w: 5 },
+  { id: 'rar', k: 's', on: ['helm', 'boots', 'amulet', 'ring'], stat: 'rarity', lo: 8, hi: 34, n: 'of Plunder', w: 4 },
+  { id: 'cd', k: 's', on: ['helm', 'belt'], stat: 'cdr', lo: 6, hi: 18, n: 'of the Tide', w: 4 },
+  { id: 'fl', k: 's', on: ['belt'], stat: 'flask', lo: 10, hi: 40, n: 'of the Cask', w: 7 },
+];
+export const UNIQUES = [
+  { id: 'gulls', name: 'Gull\'s Regret', base: 'bootsE', lvl: 3, stats: { move: 25, evasionInc: 40, life: 20 }, text: 'It circles still.' },
+  { id: 'pinch', name: 'Old Pinch\'s Claw', base: 'cleaver', lvl: 4, stats: { addPhys: 7, atkSpeed: 15, leech: 2, crit: 30 }, text: 'Still warm. Still closing.' },
+  { id: 'lantern', name: 'The Last Lantern', base: 'staff', lvl: 6, stats: { fireInc: 60, addFire: 9, manaRegen: 50, areaSize: 15 }, text: 'Someone left it burning for you.' },
+  { id: 'morrow', name: 'Morrow\'s Farewell', base: 'pistol', lvl: 7, stats: { proj: 1, physInc: 45, addFire: 8, crit: 40 }, text: 'He only ever needed the one shot. He took more.' },
+  { id: 'hymn', name: 'Hymnal of the Tidebound', base: 'bodyW', lvl: 10, stats: { ward: 60, wardInc: 40, spellInc: 25, resAll: 10 }, text: 'Verse nine is missing.' },
+  { id: 'widow', name: 'Widow\'s Knot', base: 'belt', lvl: 8, stats: { life: 55, lifeRegen: 8, flask: 40 }, text: 'Tied once. Never undone.' },
+  { id: 'split', name: 'Splitkeel', base: 'maul', lvl: 12, stats: { physInc: 90, areaSize: 30, str: 25, atkSpeed: -8 }, text: 'Built to end ships.' },
+  { id: 'thirst', name: 'Lamprey Kiss', base: 'glovesE', lvl: 14, stats: { leech: 3, atkSpeed: 12, evasionInc: 50, lifeInc: -6 }, text: 'It takes a little for itself.' },
+  { id: 'eye', name: 'Drowned Man\'s Eye', base: 'amulet', lvl: 15, stats: { crit: 90, critMult: 40, lowDmg: 20 }, text: 'It watches the exits.' },
+  { id: 'bell', name: 'Bell of the Ninth Fathom', base: 'helmA', lvl: 16, stats: { lifeInc: 12, armourInc: 60, resStorm: 30, thorns: 40 }, text: 'Rings when you are about to die. Ringing is constant.' },
+  { id: 'eelgrace', name: 'Eelgrace', base: 'wand', lvl: 16, stats: { chain: 2, stormInc: 70, addStorm: 18, castSpeed: 12 }, text: 'Hold it by the other end.' },
+  { id: 'foundry', name: 'Foundry Heart', base: 'bodyA', lvl: 18, stats: { life: 90, resFire: 40, fireInc: 40, armourInc: 80 }, text: 'Beats once a day.' },
+  { id: 'fathom', name: 'Mother\'s Tear', base: 'ringC', lvl: 20, stats: { coldInc: 45, addCold: 16, wardToDmg: 8, ward: 40 }, text: 'She wept once. The sea left with it.' },
+  { id: 'whale', name: 'Whalesong', base: 'launcher', lvl: 20, stats: { proj: 2, pierce: 1, physInc: 70, atkSpeed: -10, addCold: 14 }, text: 'Heard from three valleys over.' },
+  { id: 'crown', name: 'Crown of the Empty Sea', base: 'helmW', lvl: 24, stats: { ward: 80, all: 25, cdr: 20, moreDmg: 8 }, text: 'No one is left to bow.' },
+];
+export const CURRENCY = {
+  turning: { name: 'Tide glass', w: 40, desc: 'Turns a common item into a magic one.', from: [0] },
+  churn:   { name: 'Churning shell', w: 34, desc: 'Rerolls the modifiers on a magic item.', from: [1] },
+  making:  { name: 'White pearl', w: 14, desc: 'Turns a common item into a rare one.', from: [0] },
+  chaos:   { name: 'Black pearl', w: 9, desc: 'Rerolls the modifiers on a rare item.', from: [2] },
+  growth:  { name: 'Living barnacle', w: 5, desc: 'Adds a modifier to a magic or rare item.', from: [1, 2] },
+  lye:     { name: 'Lye', w: 16, desc: 'Strips an item back to common.', from: [1, 2] },
+};
+
+// ---------- monsters ----------
+// ai: melee | ranged | caster | bomber | lunger | nova. hp/dmg multiply the level curve.
+export const MONSTERS = {
+  husk:     { name: 'Salt husk', ai: 'melee', hp: 1, dmg: 1, spd: 2.1, r: .36, range: 1.15, wind: .5, rest: .7, body: 'human', col: ['#cfc8b4', '#8c8672', '#5a4b43'] },
+  crab:     { name: 'Grave crab', ai: 'melee', hp: 1.5, dmg: 1.05, spd: 1.8, r: .45, range: 1.2, wind: .55, rest: .8, res: { phys: .25 }, body: 'crab', col: ['#c2543f', '#7d2c2b', '#f0c9a0'] },
+  gull:     { name: 'Carrion gull', ai: 'lunger', hp: .55, dmg: .8, spd: 3.7, r: .3, range: 3.2, wind: .45, rest: 1.1, fly: true, body: 'bird', col: ['#e8e6dc', '#77808a', '#d9a13b'] },
+  deckhand: { name: 'Drowned deckhand', ai: 'melee', hp: 1.05, dmg: 1.1, spd: 2.7, r: .36, range: 1.25, wind: .4, rest: .6, body: 'human', weapon: 'cutlass', col: ['#5f8f8a', '#2c4f55', '#a9c7b6'] },
+  netter:   { name: 'Wreck harpooner', ai: 'ranged', hp: .8, dmg: .95, spd: 2.2, r: .36, range: 7.5, wind: .55, rest: 1.3, el: 'phys', ps: 9, body: 'human', weapon: 'gun', col: ['#7f8b57', '#3f4a33', '#b9c79a'] },
+  wisp:     { name: 'Corpse light', ai: 'ranged', hp: .6, dmg: .85, spd: 2.6, r: .3, range: 6.5, wind: .5, rest: 1.2, el: 'storm', ps: 7.5, n: 1, fly: true, res: { storm: .5 }, body: 'wisp', col: ['#9ff2e4', '#3aa99d', '#eafffb'] },
+  bloat:    { name: 'Bloater', ai: 'bomber', hp: 1.1, dmg: 2.1, spd: 2.3, r: .45, range: 1.3, wind: .75, rest: 0, el: 'cold', boom: 2.1, body: 'blob', col: ['#7fae9a', '#3f6b63', '#d3e8c9'] },
+  acolyte:  { name: 'Tide acolyte', ai: 'caster', hp: .85, dmg: 1.25, spd: 2, r: .36, range: 7.5, wind: .5, rest: 1.7, el: 'cold', tele: 1.5, delay: .95, body: 'robe', col: ['#41588c', '#232f57', '#cfe0ef'] },
+  knight:   { name: 'Barnacle knight', ai: 'lunger', hp: 2.1, dmg: 1.45, spd: 1.9, r: .45, range: 4.5, wind: .8, rest: 1.4, res: { phys: .35 }, body: 'human', weapon: 'spear', big: 1.2, col: ['#7b8791', '#424b57', '#c9b98f'] },
+  eel:      { name: 'Crypt eel', ai: 'lunger', hp: .8, dmg: 1.1, spd: 3.3, r: .34, range: 3.6, wind: .42, rest: .9, res: { cold: .3 }, body: 'eel', col: ['#4f7a4b', '#27402d', '#c9d77a'] },
+  jelly:    { name: 'Storm medusa', ai: 'nova', hp: 1.2, dmg: .95, spd: 1.5, r: .42, range: 5, wind: .8, rest: 1.8, el: 'storm', ps: 5, n: 8, fly: true, res: { storm: .6 }, body: 'jelly', col: ['#b58ad9', '#5b3d8a', '#f0d9ff'] },
+  smith:    { name: 'Coral smith', ai: 'caster', hp: 2.3, dmg: 1.6, spd: 1.7, r: .5, range: 2.4, wind: .5, rest: 1.2, el: 'fire', tele: 1.7, delay: .7, res: { fire: .5, phys: .2 }, body: 'human', weapon: 'hammer', big: 1.3, col: ['#c4583a', '#6b2b26', '#ffc27a'] },
+  fry:      { name: 'Cinder fry', ai: 'ranged', hp: .5, dmg: .7, spd: 3.2, r: .28, range: 6, wind: .4, rest: .9, el: 'fire', ps: 8, res: { fire: .6 }, body: 'imp', col: ['#ee7a43', '#8a2f26', '#ffe08a'] },
+  seer:     { name: 'Pale seer', ai: 'ranged', hp: 1.1, dmg: 1, spd: 2.1, r: .36, range: 8, wind: .6, rest: 1.5, el: 'cold', ps: 7, n: 3, spread: .5, body: 'robe', col: ['#d9dde6', '#7d86a6', '#a3203b'] },
+  // bosses: moves are chosen by cooldown; below half life they speed up
+  pinch:    { name: 'Old Pinch', boss: true, hp: 26, dmg: 1.35, spd: 2.1, r: .95, range: 1.9, wind: .6, rest: .8, res: { phys: .2 }, body: 'crab', big: 2.3, col: ['#b8432f', '#5e1d20', '#ffd7a8'], moves: ['slam', 'charge', 'rain'], loot: 'pinch' },
+  morrow:   { name: 'Captain Morrow', boss: true, hp: 40, dmg: 1.3, spd: 2.6, r: .55, range: 1.7, wind: .45, rest: .6, el: 'fire', body: 'human', weapon: 'gun', big: 1.55, hat: true, col: ['#7a2438', '#2f1a2b', '#e6d29a'], moves: ['fan', 'charge', 'kegs', 'summon'], adds: 'deckhand', loot: 'morrow' },
+  bishop:   { name: 'The Tidebound Bishop', boss: true, hp: 52, dmg: 1.35, spd: 1.8, r: .65, range: 2, wind: .6, rest: .7, el: 'cold', res: { cold: .4 }, body: 'robe', big: 1.9, hat: true, col: ['#8c1f36', '#3c0f22', '#f0e3b8'], moves: ['nova', 'rain', 'summon', 'cross'], adds: 'acolyte', loot: 'hymn' },
+  gaoler:   { name: 'The Kelp Gaoler', boss: true, hp: 56, dmg: 1.4, spd: 2.3, r: .8, range: 2, wind: .55, rest: .7, body: 'eel', big: 2.4, col: ['#3e6b3f', '#182c20', '#d6e36c'], moves: ['charge', 'cross', 'summon', 'slam'], adds: 'eel', loot: 'thirst' },
+  crucible: { name: 'Crucible Prime', boss: true, hp: 50, dmg: 1.5, spd: 1.8, r: .85, range: 2.1, wind: .65, rest: .7, el: 'fire', res: { fire: .6 }, body: 'human', weapon: 'hammer', big: 2.1, col: ['#d0603a', '#57211f', '#ffd27d'], moves: ['slam', 'kegs', 'nova', 'cross'], loot: 'foundry' },
+  fathom:   { name: 'Mother Fathom', boss: true, hp: 62, dmg: 1.5, spd: 2, r: 1, range: 2.3, wind: .6, rest: .55, el: 'cold', res: { cold: .5, storm: .3 }, fly: true, body: 'jelly', big: 2.8, col: ['#dfe7f2', '#46568f', '#ff6f7d'], moves: ['nova', 'cross', 'rain', 'summon', 'fan'], adds: 'seer', loot: 'fathom' },
+};
+export const RARE_MODS = {
+  swift: { name: 'Swift', spd: 1.4 }, stalwart: { name: 'Stalwart', hp: 1.6 }, savage: { name: 'Savage', dmg: 1.35 },
+  mending: { name: 'Mending', regen: .035 }, brood: { name: 'Bursting', burst: true }, frenzied: { name: 'Frenzied', rate: 1.5 },
+};
+export const RARE_NAMES = [['Grim', 'Salt', 'Brine', 'Gore', 'Hollow', 'Pale', 'Rot', 'Wreck', 'Gall', 'Dread'], ['maw', 'hook', 'claw', 'tide', 'grin', 'eye', 'spine', 'fang', 'shroud', 'knell']];
+
+// ---------- zones ----------
+export const ZONES = {
+  quay:     { name: 'Lantern Quay', town: true, lvl: 1, set: 'quay', next: 'flats', blurb: 'The last lit harbour.' },
+  flats:    { name: 'The Salt Flats', lvl: 1, top: 4, set: 'flats', gen: 'open', size: 64, packs: 20, mobs: ['husk', 'crab', 'gull'], boss: 'pinch', next: 'wreck', prev: 'quay', blurb: 'Where the seabed used to be.' },
+  wreck:    { name: 'Wreckwood', lvl: 5, top: 8, set: 'wreck', gen: 'open', size: 68, packs: 23, mobs: ['deckhand', 'netter', 'wisp', 'gull'], boss: 'morrow', next: 'chapel', prev: 'flats', blurb: 'A forest of masts.' },
+  chapel:   { name: 'The Drowned Chapel', lvl: 9, top: 11, set: 'chapel', gen: 'rooms', size: 66, packs: 24, mobs: ['acolyte', 'deckhand', 'bloat', 'husk'], boss: 'bishop', next: 'crypt', prev: 'wreck', blurb: 'The choir never surfaced.' },
+  crypt:    { name: 'Kelp Catacombs', lvl: 12, top: 15, set: 'crypt', gen: 'rooms', size: 70, packs: 26, mobs: ['eel', 'bloat', 'knight', 'wisp'], boss: 'gaoler', next: 'foundry', prev: 'chapel', blurb: 'Something moves the weeds.' },
+  foundry:  { name: 'The Coral Foundry', lvl: 16, top: 19, set: 'foundry', gen: 'rooms', size: 72, packs: 27, mobs: ['smith', 'fry', 'knight', 'jelly'], boss: 'crucible', next: 'throne', prev: 'crypt', blurb: 'It is still making things.' },
+  throne:   { name: 'The Abyssal Throne', lvl: 20, top: 23, set: 'throne', gen: 'rooms', size: 72, packs: 28, mobs: ['seer', 'jelly', 'knight', 'eel'], boss: 'fathom', prev: 'foundry', blurb: 'Where the sea went.' },
+};
+export const ZONE_ORDER = ['quay', 'flats', 'wreck', 'chapel', 'crypt', 'foundry', 'throne'];
+// Endgame: 'deep' zones are built from these by tier.
+export const DEEP_MODS = {
+  fierce: { name: 'Monsters deal 25% more damage', dmg: 1.25, bonus: 14 }, thick: { name: 'Monsters have 40% more life', hp: 1.4, bonus: 14 },
+  quick: { name: 'Monsters move 20% faster', spd: 1.2, bonus: 10 }, crowded: { name: '35% more monster packs', packs: 1.35, bonus: 10 },
+  elite: { name: 'Twice as many rare monsters', rares: 2, bonus: 16 }, dark: { name: 'The light is failing', dark: true, bonus: 8 },
+};
+export const QUESTS = [
+  { id: 'q1', zone: 'flats', boss: 'pinch', title: 'Shell and all', text: 'Kill Old Pinch on the Salt Flats.', points: 1 },
+  { id: 'q2', zone: 'wreck', boss: 'morrow', title: 'Relieved of command', text: 'Find Captain Morrow in Wreckwood.', points: 1, rune: 'gale' },
+  { id: 'q3', zone: 'chapel', boss: 'bishop', title: 'The ninth verse', text: 'Silence the Bishop in the Drowned Chapel.', points: 2 },
+  { id: 'q4', zone: 'crypt', boss: 'gaoler', title: 'Cut the weeds', text: 'Kill the Kelp Gaoler in the Catacombs.', points: 1, rune: 'echo' },
+  { id: 'q5', zone: 'foundry', boss: 'crucible', title: 'Cold iron', text: 'Shut down Crucible Prime.', points: 2 },
+  { id: 'q6', zone: 'throne', boss: 'fathom', title: 'Give back the sea', text: 'Face Mother Fathom on the Abyssal Throne.', points: 2 },
+];
+
+// ---------- curves ----------
+export const MAX_LEVEL = 60;
+export const mobLife = l => (13 + l * 5 + l * l * 1.05) * 1.045 ** l;
+export const mobDmg = l => 4 + l * 1.9 + l * l * .14;
+export const mobXp = l => 8 + l * 3;
+export const xpNeed = l => Math.round(12 + 18 * l ** 1.9);
+export const weaponDmg = l => 6 + l * 1.8 + l * l * .07;

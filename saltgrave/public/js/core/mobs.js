@@ -1,0 +1,116 @@
+// Monster minds. Runs only on the machine that currently owns the zone.
+import { MONSTERS, RARE_MODS, mobLife, mobDmg } from './data.js';
+import { dist, angDiff } from './rng.js';
+
+export const RANK_LIFE = [1, 1.9, 4.5, 1], RANK_DMG = [1, 1.2, 1.4, 1];
+export function makeMob(spec, eff) {
+  const def = MONSTERS[spec.type], mods = (spec.mods || []).map(k => RARE_MODS[k]);
+  const f = k => mods.reduce((v, m) => v * (m[k] || 1), 1);
+  return {
+    id: spec.id, type: spec.type, def, lvl: spec.lvl, rar: spec.rar, mods: spec.mods || [], nm: spec.nm, x: spec.x, y: spec.y, hx: spec.x, hy: spec.y, tx: spec.x, ty: spec.y,
+    base: mobLife(spec.lvl) * def.hp * RANK_LIFE[spec.rar] * f('hp') * (eff?.hp || 1), dmg: mobDmg(spec.lvl) * def.dmg * RANK_DMG[spec.rar] * f('dmg') * (eff?.dmg || 1),
+    spd: def.spd * f('spd') * (eff?.spd || 1), rate: f('rate'), regen: mods.reduce((v, m) => v + (m.regen || 0), 0), burst: mods.some(m => m.burst),
+    r: def.r * (spec.rar === 2 ? 1.25 : 1), hp: 1, dead: false, awake: false, st: 0, t: 0, left: false, chill: 0, ign: 0, ignD: 0, shock: 0, flash: 0, cds: {}, walk: spec.id * .37, add: !!spec.add,
+  };
+}
+const R = v => Math.round(v * 100) / 100;
+
+export class MobBrain {
+  constructor(world) { this.w = world; this.fields = new Map(); this.time = 0; }
+  // Distance field around a player, so monsters walk around walls.
+  field(p) {
+    const z = this.w.zone, key = p.id, tile = (p.x | 0) + (p.y | 0) * z.w; let f = this.fields.get(key);
+    if (f && (f.tile === tile || this.time - f.time < .35)) return f.d;
+    const d = f?.d || new Int16Array(z.w * z.h); d.fill(-1); const q = [tile]; d[tile] = 0;
+    for (let i = 0; i < q.length; i++) { const c = q[i]; if (d[c] > 26) break; for (const o of [1, -1, z.w, -z.w]) { const n = c + o; if (z.t[n] === 1 && d[n] < 0) { d[n] = d[c] + 1; q.push(n); } } }
+    this.fields.set(key, { d, tile, time: this.time }); return d;
+  }
+  step(dt) {
+    const w = this.w, z = w.zone, players = w.targets(); this.time += dt;
+    const live = [];
+    for (const m of w.mobs.values()) {
+      if (m.dead) continue;
+      if (m.ign > 0) { m.ign -= dt; w.applyHit(m, m.ignD * dt, 0, m.ignBy); if (m.dead) continue; }
+      m.chill -= dt; m.shock -= dt;
+      if (m.regen && m.hp < 1 && m.awake) m.hp = Math.min(1, m.hp + m.regen * dt);
+      if (!players.length && m.awake && !m.add) m.ret = 6; // everyone is down: go home instead of camping the body
+      if (m.ret > 0) { m.ret -= dt; const hx = m.hx - m.x, hy = m.hy - m.y, l = Math.hypot(hx, hy); m.st = 1; m.act = m.dash = null; if (l < .4 || m.ret <= 0) { m.x = m.hx; m.y = m.hy; m.ret = 0; m.awake = false; m.st = 0; } else { z.move(m, hx / l * 5 * dt, hy / l * 5 * dt, .28); } if (m.def.boss) m.hp = Math.min(1, m.hp + dt * .05); continue; }
+      let best = null, bd = 1e9;
+      for (const p of players) { const d = dist(m.x, m.y, p.x, p.y) * (p.id === m.tgt ? .8 : 1); if (d < bd) { bd = d; best = p; } }
+      if (!best || bd > 24) { m.awake = false; m.st = 0; continue; }
+      const d = dist(m.x, m.y, best.x, best.y);
+      if (!m.awake) {
+        if (d < (m.def.boss ? 9 : 8.5) && z.sight(m.x, m.y, best.x, best.y)) this.wake(m); else continue;
+      }
+      m.tgt = best.id; live.push(m); this.think(m, best, d, dt);
+    }
+    // keep bodies apart
+    for (let i = 0; i < live.length; i++) for (let j = i + 1; j < live.length; j++) {
+      const a = live[i], b = live[j], dx = b.x - a.x, dy = b.y - a.y, min = (a.r + b.r) * .92;
+      if (Math.abs(dx) > min || Math.abs(dy) > min) continue;
+      const d = Math.hypot(dx, dy) || .01; if (d >= min) continue;
+      const push = (min - d) * .5, wa = a.def.boss ? 0 : b.def.boss ? 2 : 1, wb = 2 - wa;
+      z.move(a, -dx / d * push * wa, -dy / d * push * wa, .28); z.move(b, dx / d * push * wb, dy / d * push * wb, .28);
+    }
+  }
+  wake(m) {
+    m.awake = true; m.ret = 0; m.st = 1; m.t = 0;
+    for (const o of this.w.mobs.values()) if (!o.dead && !o.awake && !o.def.boss && dist(o.x, o.y, m.x, m.y) < 4) { o.awake = true; o.st = 1; }
+    if (m.def.boss) { m.cds = Object.fromEntries(m.def.moves.map((k, i) => [k, 1.5 + i * 2])); }
+  }
+  walk(m, p, d, dt, away) {
+    const z = this.w.zone; let ax, ay;
+    if (away || z.sight(m.x, m.y, p.x, p.y)) { ax = p.x - m.x; ay = p.y - m.y; if (away) { ax = -ax; ay = -ay; } }
+    else {
+      const f = this.field(p), cx = m.x | 0, cy = m.y | 0, here = f[cx + cy * z.w]; let bv = here < 0 ? 999 : here; ax = p.x - m.x; ay = p.y - m.y;
+      for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) { const v = f[cx + i + (cy + j) * z.w]; if (v >= 0 && v < bv && z.open(cx + i, cy) && z.open(cx, cy + j)) { bv = v; ax = cx + i + .5 - m.x; ay = cy + j + .5 - m.y; } }
+    }
+    const l = Math.hypot(ax, ay) || 1, wob = m.def.fly ? Math.sin(this.time * 3 + m.id) * .5 : 0;
+    const s = m.spd * (m.chill > 0 ? .62 : 1) * dt, c = Math.cos(wob), n = Math.sin(wob);
+    z.move(m, (ax * c - ay * n) / l * s, (ax * n + ay * c) / l * s, Math.min(.42, m.r)); m.left = (ax - ay) < 0;
+  }
+  think(m, p, d, dt) {
+    const w = this.w, z = w.zone, def = m.def, rate = m.rate * (m.chill > 0 ? .75 : 1) * (def.boss && m.hp < .5 ? 1.35 : 1);
+    if (m.dash) { const s = m.dash; s.t -= dt; z.move(m, s.vx * dt, s.vy * dt, Math.min(.42, m.r)); if (s.t <= 0) { m.dash = null; m.st = 3; m.t = def.rest; } return; }
+    if (m.st === 2) { m.t -= dt * rate; if (m.t <= 0) { const act = m.act; m.act = null; m.st = 3; m.t = def.rest; act?.(); } return; }
+    if (m.st === 3) { m.t -= dt * rate; if (m.t > 0) { if (def.ai === 'ranged' && d < 3.5) this.walk(m, p, d, dt, true); return; } m.st = 1; }
+    if (def.boss) return this.boss(m, p, d, dt, rate);
+    const see = z.sight(m.x, m.y, p.x, p.y), reach = def.range + (def.ai === 'melee' ? m.r * .5 : 0);
+    if (d < reach && see) {
+      m.left = (p.x - m.x) - (p.y - m.y) < 0;
+      const ang = Math.atan2(p.y - m.y, p.x - m.x), wind = def.wind, ms = Math.round(wind / rate * 1000), el = def.el || 'phys', dmg = Math.round(m.dmg);
+      m.st = 2; m.t = wind; m.act = null;
+      if (def.ai === 'melee') w.attack(['m', m.id, ms, R(def.range + .45), dmg, m.lvl, el]);
+      else if (def.ai === 'ranged') m.act = () => w.attack(['p', R(m.x), R(m.y), R(Math.atan2(p.y - m.y, p.x - m.x)), def.n || 1, def.spread || 0, def.ps, dmg, m.lvl, el]);
+      else if (def.ai === 'nova') m.act = () => w.attack(['p', R(m.x), R(m.y), R(ang), def.n, 6.283, def.ps, dmg, m.lvl, el]);
+      else if (def.ai === 'caster') m.act = () => { const near = def.range < 4; w.attack(['a', R(near ? m.x + Math.cos(ang) * 1.3 : p.x), R(near ? m.y + Math.sin(ang) * 1.3 : p.y), def.tele, Math.round(def.delay * 1000), dmg, m.lvl, el]); };
+      else if (def.ai === 'bomber') { w.attack(['a', R(m.x), R(m.y), def.boom, ms, dmg, m.lvl, el]); m.act = () => w.kill(m, null); }
+      else if (def.ai === 'lunger') this.charge(m, ang, Math.min(def.range + 1, d + 1), wind, dmg, el, rate);
+    } else this.walk(m, p, d, dt);
+  }
+  charge(m, ang, len, wind, dmg, el, rate = 1) {
+    this.w.attack(['b', R(m.x), R(m.y), R(ang), R(len), R(m.r * 2 + .3), Math.round((wind + .1) / rate * 1000), dmg, m.lvl, el]);
+    m.st = 2; m.t = wind; m.act = () => { const v = 15; m.dash = { t: len / v, vx: Math.cos(ang) * v, vy: Math.sin(ang) * v }; m.st = 2; };
+  }
+  boss(m, p, d, dt, rate) {
+    const w = this.w, def = m.def, el = def.el || 'phys', D = k => Math.round(m.dmg * k), ang = Math.atan2(p.y - m.y, p.x - m.x), rng = Math.random, mad = m.hp < .5;
+    for (const k in m.cds) m.cds[k] -= dt * rate;
+    const ready = def.moves.filter(k => m.cds[k] <= 0 && !(k === 'slam' && d > 4) && !(k === 'charge' && d < 2.5));
+    if (ready.length) {
+      const k = ready[rng() * ready.length | 0]; m.cds[k] = { slam: 5, charge: 6, rain: 8, nova: 8, fan: 5, kegs: 8, cross: 9, summon: 17 }[k]; m.left = Math.cos(ang) - Math.sin(ang) < 0;
+      m.st = 2; m.t = def.wind; m.act = null;
+      const A = (x, y, r, ms, k2, e = el) => w.attack(['a', R(x), R(y), r, ms, D(k2), m.lvl, e]);
+      if (k === 'slam') { A(m.x, m.y, 3.3, 950, 1.7); m.t = .95; }
+      else if (k === 'charge') this.charge(m, ang, Math.min(11, d + 3), .75, D(1.5), 'phys', rate);
+      else if (k === 'rain') for (const t of w.targets()) for (let i = 0; i < (mad ? 9 : 6); i++) A(t.x + (i ? (rng() - .5) * 7 : 0), t.y + (i ? (rng() - .5) * 7 : 0), 1.5, 850 + i * 170, 1.1);
+      else if (k === 'kegs') for (let i = 0; i < 6; i++) A(p.x + (rng() - .5) * 6, p.y + (rng() - .5) * 6, 1.9, 1250 + i * 90, 1.4, 'fire');
+      else if (k === 'nova') m.act = () => { w.attack(['p', R(m.x), R(m.y), R(ang), 14, 6.283, 5.4, D(.85), m.lvl, el]); if (mad) w.attack(['p', R(m.x), R(m.y), R(ang + .22), 14, 6.283, 4, D(.85), m.lvl, el]); };
+      else if (k === 'fan') m.act = () => w.attack(['p', R(m.x), R(m.y), R(ang), mad ? 9 : 7, 1.15, 8, D(.85), m.lvl, el]);
+      else if (k === 'cross') { const n = mad ? 6 : 4; for (let i = 0; i < n; i++) w.attack(['b', R(m.x), R(m.y), R(ang + i / n * 6.283), 10, 1.3, 1100, D(1.5), m.lvl, el]); m.t = 1; }
+      else if (k === 'summon') { m.act = () => { let n = 0; for (const o of w.mobs.values()) if (o.add && !o.dead) n++; for (let i = n; i < 4 + w.targets().length; i++) { const a = rng() * 6.28; w.summon(def.adds, m.x + Math.cos(a) * 2.5, m.y + Math.sin(a) * 2.5, m.lvl - 1); } }; }
+      return;
+    }
+    if (d < def.range) { m.left = Math.cos(ang) - Math.sin(ang) < 0; m.st = 2; m.t = def.wind; w.attack(['m', m.id, Math.round(def.wind / rate * 1000), R(def.range + .5), D(1), m.lvl, el]); } else this.walk(m, p, d, dt);
+  }
+}
+export { angDiff };

@@ -1,0 +1,79 @@
+import { CLASSES, SKILLS, QUESTS, MAX_LEVEL, RUNES, SLOTS, xpNeed } from './data.js';
+import { makeItem, slotOf, itemReq, sellValue } from './items.js';
+import { startNode, canTake, canRefund } from './passives.js';
+import { runeSlots, runeFits } from './stats.js';
+
+export const BAG = 40, STASH = 120, VERSION = 1;
+export function newCharacter(name, cls) {
+  const c = CLASSES[cls];
+  const ch = {
+    v: VERSION, id: Date.now().toString(36) + Math.floor(Math.random() * 46656).toString(36), name: cleanName(name), cls, lvl: 1, xp: 0, salt: 0,
+    gear: {}, bag: [], tree: [], extra: 0, bar: [c.skills[0], null, null, null, 'slip'], sockets: {}, runes: {}, cur: { turning: 2 },
+    open: ['quay', 'flats'], quests: [], deep: 0, kills: 0, deaths: 0, played: 0, filter: 0,
+  };
+  if (cls === 'tidecaller') ch.bar[4] = 'blink';
+  ch.gear.weapon = makeItem({ lvl: 1, base: c.weapon, seed: 7 });
+  ch.gear.body = makeItem({ lvl: 1, base: ['bodyA', 'bodyE', 'bodyW'][c.start], seed: 8 });
+  return ch;
+}
+export const cleanName = n => String(n || '').replace(/[^\p{L}\p{N} '_-]/gu, '').trim().slice(0, 16) || 'Nameless';
+// Brings an older save up to date, so republishing never costs anyone a character.
+export function loadCharacter(raw) {
+  if (!raw || !CLASSES[raw.cls]) return null;
+  const base = newCharacter(raw.name, raw.cls);
+  const ch = { ...base, ...raw, v: VERSION };
+  ch.bar = Array.from({ length: 5 }, (_, i) => SKILLS[raw.bar?.[i]] ? raw.bar[i] : null);
+  ch.runes = Object.fromEntries(Object.entries(ch.runes || {}).filter(([k]) => RUNES[k]));
+  return ch;
+}
+export const startOf = ch => startNode(CLASSES[ch.cls].start);
+export const passivePoints = ch => ch.lvl - 1 + ch.extra - ch.tree.length;
+export function gainXp(ch, amount) {
+  if (ch.lvl >= MAX_LEVEL) return 0;
+  ch.xp += Math.round(amount);
+  let ups = 0;
+  while (ch.lvl < MAX_LEVEL && ch.xp >= xpNeed(ch.lvl)) { ch.xp -= xpNeed(ch.lvl); ch.lvl++; ups++; }
+  return ups;
+}
+export const xpFactor = (plvl, mlvl) => { const d = Math.abs(plvl - mlvl) - 3; return d <= 0 ? 1 : Math.max(.05, 1 - d * .13); };
+export function takeNode(ch, id) { if (passivePoints(ch) < 1 || !canTake(ch.tree, startOf(ch), id)) return false; ch.tree.push(id); return true; }
+export const refundCost = ch => 10 + ch.lvl * 5;
+export function refundNode(ch, id) {
+  if (ch.salt < refundCost(ch) || !canRefund(ch.tree, startOf(ch), id)) return false;
+  ch.salt -= refundCost(ch); ch.tree = ch.tree.filter(x => x !== id); return true;
+}
+export function equip(ch, itemId, want) {
+  const i = ch.bag.findIndex(x => x.id === itemId); if (i < 0) return 'missing';
+  const it = ch.bag[i]; if (itemReq(it) > ch.lvl) return 'level';
+  let slot = slotOf(it);
+  if (slot === 'ring') slot = want || (!ch.gear.ring1 ? 'ring1' : !ch.gear.ring2 ? 'ring2' : 'ring1');
+  const old = ch.gear[slot];
+  ch.gear[slot] = it; ch.bag.splice(i, 1); if (old) ch.bag.splice(i, 0, old);
+  return 'ok';
+}
+export function unequip(ch, slot) { if (!ch.gear[slot] || ch.bag.length >= BAG) return false; ch.bag.push(ch.gear[slot]); delete ch.gear[slot]; return true; }
+export function sell(ch, ids) {
+  let got = 0; const set = new Set(ids);
+  ch.bag = ch.bag.filter(it => { if (!set.has(it.id) || it.lock) return true; got += sellValue(it); return false; });
+  ch.salt += got; return got;
+}
+export function setSkill(ch, slot, sid) {
+  if (sid && ch.lvl < SKILLS[sid].lvl) return false;
+  const at = ch.bar.indexOf(sid); if (sid && at >= 0) ch.bar[at] = ch.bar[slot];
+  ch.bar[slot] = sid; return true;
+}
+export function socket(ch, sid, i, rid) {
+  if (i >= runeSlots(ch.lvl) || (rid && (!ch.runes[rid] || !runeFits(rid, sid)))) return false;
+  const s = ch.sockets[sid] ||= [];
+  while (s.length <= i) s.push(null);
+  if (rid) { const at = s.indexOf(rid); if (at >= 0) s[at] = null; }
+  s[i] = rid || null; return true;
+}
+export function finishQuest(ch, boss) {
+  const q = QUESTS.find(x => x.boss === boss); if (!q || ch.quests.includes(q.id)) return null;
+  ch.quests.push(q.id); ch.extra += q.points; if (q.rune) ch.runes[q.rune] = (ch.runes[q.rune] || 0) + 1;
+  if (boss === 'fathom' && ch.deep < 1) ch.deep = 1;
+  return q;
+}
+export const nextQuest = ch => QUESTS.find(q => !ch.quests.includes(q.id)) || null;
+export { SLOTS };

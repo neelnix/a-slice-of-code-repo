@@ -1,0 +1,140 @@
+import { Rng, clamp, randomSeed } from './rng.js';
+import { AFFIXES, BASES, UNIQUES, STATS, CURRENCY, RUNES, weaponDmg } from './data.js';
+
+const baseById = Object.fromEntries(BASES.map(b => [b.id, b]));
+export const uniqueById = Object.fromEntries(UNIQUES.map(u => [u.id, u]));
+export const baseOf = it => baseById[it.base];
+export const slotOf = it => baseById[it.base].slot;
+const band = lvl => lvl < 7 ? 0 : lvl < 15 ? 1 : lvl < 26 ? 2 : 3;
+let counter = 0;
+const newId = () => Date.now().toString(36) + (counter++).toString(36) + Math.floor(Math.random() * 1296).toString(36);
+
+export function affixPool(it) {
+  const b = baseOf(it);
+  return AFFIXES.filter(a => a.on.includes(b.slot) && (!a.fam || b.slot !== 'weapon' || a.fam.includes(b.fam)));
+}
+function rollAffix(a, it, rng) {
+  const t = clamp(it.lvl / 50, .02, 1.15);
+  let best = a.lo + (a.hi - a.lo) * t;
+  if (a.wm && slotOf(it) === 'weapon') best *= a.wm;
+  const v = best * rng.range(.6, 1);
+  return { a: a.id, v: a.dec ? Math.round(v * 10) / 10 : Math.max(1, Math.round(v)) };
+}
+function addAffix(it, rng) {
+  const limit = it.rar === 1 ? 1 : 3;
+  const have = new Set(it.mods.map(m => m.a));
+  const count = k => it.mods.filter(m => AFFIXES.find(a => a.id === m.a).k === k).length;
+  const open = { p: count('p') < limit, s: count('s') < limit };
+  const pool = affixPool(it).filter(a => !have.has(a.id) && open[a.k]);
+  if (!pool.length) return false;
+  it.mods.push(rollAffix(rng.weighted(pool), it, rng));
+  return true;
+}
+const RN = [['Storm', 'Grave', 'Salt', 'Wrack', 'Gale', 'Kraken', 'Bone', 'Tide', 'Doom', 'Hollow', 'Brine', 'Siren'],
+  ['bite', 'song', 'ward', 'grasp', 'veil', 'scar', 'call', 'mark', 'shell', 'knot', 'wake', 'oath']];
+function rename(it, rng) {
+  if (it.rar === 2) it.nm = rng.pick(RN[0]) + rng.pick(RN[1]);
+  else delete it.nm;
+}
+function rollMods(it, rng) {
+  it.mods = [];
+  const n = it.rar === 1 ? rng.int(1, 2) : it.rar === 2 ? rng.weighted([{ n: 4, w: 60 }, { n: 5, w: 30 }, { n: 6, w: 12 }]).n : 0;
+  for (let i = 0; i < n; i++) addAffix(it, rng);
+  rename(it, rng);
+}
+export function makeItem({ lvl, rar = 0, slot, base, unique, seed = randomSeed() }) {
+  const rng = new Rng(seed);
+  if (unique) {
+    const u = uniqueById[unique];
+    return { id: newId(), base: u.base, lvl: Math.max(lvl, u.lvl), rar: 3, u: unique, q: Math.round(rng.range(80, 110)), mods: [] };
+  }
+  const pool = base ? [baseById[base]] : slot ? BASES.filter(b => b.slot === slot) : null;
+  let b;
+  if (pool) b = rng.pick(pool);
+  else { // choose a slot first so weapons (six bases) do not flood the ground
+    const s = rng.weighted([{ s: 'weapon', w: 20 }, { s: 'helm', w: 11 }, { s: 'body', w: 12 }, { s: 'gloves', w: 11 }, { s: 'boots', w: 11 }, { s: 'belt', w: 9 }, { s: 'amulet', w: 9 }, { s: 'ring', w: 17 }]).s;
+    b = rng.pick(BASES.filter(x => x.slot === s));
+  }
+  const it = { id: newId(), base: b.id, lvl, rar, mods: [] };
+  rollMods(it, rng);
+  return it;
+}
+export function itemName(it) {
+  const b = baseOf(it), base = b.names[band(it.lvl)];
+  if (it.rar === 3) return uniqueById[it.u].name;
+  if (it.rar === 2) return it.nm;
+  if (it.rar === 1) {
+    const p = it.mods.map(m => AFFIXES.find(a => a.id === m.a));
+    const pre = p.find(a => a.k === 'p'), suf = p.find(a => a.k === 's');
+    return `${pre ? pre.n + ' ' : ''}${pre ? base[0].toLowerCase() + base.slice(1) : base}${suf ? ' ' + suf.n : ''}`;
+  }
+  return base;
+}
+export const baseName = it => baseOf(it).names[band(it.lvl)];
+
+// Everything an item gives, as { stat: value }. Weapons also report their base damage separately.
+export function itemStats(it) {
+  const b = baseOf(it), out = {};
+  const add = (k, v) => { out[k] = (out[k] || 0) + v; };
+  if (b.imp) for (const k in b.imp) add(k, Math.round(b.imp[k] + (b.impGrow || 0) * it.lvl));
+  if (b.def) add(b.def, defenceOf(it));
+  if (it.rar === 3) {
+    const u = uniqueById[it.u].stats, q = (it.q || 100) / 100;
+    for (const k in u) add(k, ['proj', 'chain', 'pierce', 'wardToDmg'].includes(k) ? u[k] : Math.round(u[k] * q * 10) / 10);
+  } else for (const m of it.mods) { const a = AFFIXES.find(x => x.id === m.a); if (a) add(a.stat, m.v); }
+  return out;
+}
+export const defenceOf = it => { const b = baseOf(it); return b.def ? Math.round((b.def === 'ward' ? 4 + it.lvl * 1.3 : 9 + it.lvl * 4) * b.k) : 0; };
+export const weaponInfo = it => { const b = baseOf(it); return { dmg: weaponDmg(it.lvl) * b.dmg * (it.rar === 3 ? 1.15 : 1), rate: b.rate, fam: b.fam }; };
+export const statText = (k, v) => (STATS[k] || `${k} #`).replace('#', String(Math.round(v * 10) / 10)).replace('+-', '-').replace(/^-([\d.]+)% increased/, '$1% reduced').replace(/^-([\d.]+)% more/, '$1% less');
+export function describe(it) {
+  const b = baseOf(it), imp = [], mods = [];
+  if (b.slot === 'weapon') { const w = weaponInfo(it); imp.push(`${Math.round(w.dmg * .8)}–${Math.round(w.dmg * 1.2)} damage`, `${Math.round(w.rate * 100)}% base speed`); }
+  if (b.def) imp.push(statText(b.def, defenceOf(it)));
+  if (b.imp) for (const k in b.imp) imp.push(statText(k, Math.round(b.imp[k] + (b.impGrow || 0) * it.lvl)));
+  if (it.rar === 3) { const u = uniqueById[it.u].stats, q = (it.q || 100) / 100; for (const k in u) mods.push(statText(k, ['proj', 'chain', 'pierce', 'wardToDmg'].includes(k) ? u[k] : u[k] * q)); }
+  else for (const m of it.mods) { const a = AFFIXES.find(x => x.id === m.a); if (a) mods.push(statText(a.stat, m.v)); }
+  return { imp, mods, flavour: it.rar === 3 ? uniqueById[it.u].text : null };
+}
+export const sellValue = it => Math.round((2 + it.lvl * .8) * [1, 2, 5, 14][it.rar]);
+export const itemReq = it => Math.max(1, Math.floor(it.lvl * .85));
+
+// ---------- crafting ----------
+export function craft(it, cur, seed = randomSeed()) {
+  const c = CURRENCY[cur];
+  if (!c || !c.from.includes(it.rar)) return null;
+  const rng = new Rng(seed), n = { ...it, mods: it.mods.map(m => ({ ...m })) };
+  if (cur === 'turning') { n.rar = 1; rollMods(n, rng); }
+  else if (cur === 'making') { n.rar = 2; rollMods(n, rng); }
+  else if (cur === 'churn' || cur === 'chaos') rollMods(n, rng);
+  else if (cur === 'lye') { n.rar = 0; n.mods = []; delete n.nm; }
+  else if (cur === 'growth' && !addAffix(n, rng)) return null;
+  return n;
+}
+
+// ---------- drops ----------
+// Loot is personal: each player rolls their own from the same kill.
+export function rollLoot({ lvl, rank, rarity = 0, bossLoot, seed = randomSeed(), bonus = 0 }) {
+  const rng = new Rng(seed), out = [];
+  const mult = (1 + rarity / 100) * (1 + bonus / 100);
+  const rolls = [1, 2, 4, 7][rank], chance = [.13, .42, .75, 1][rank];
+  for (let i = 0; i < rolls; i++) {
+    if (rng.chance(chance)) {
+      const boost = mult * [1, 1.6, 2.6, 4][rank], r = rng.next();
+      const pU = .0035 * boost, pR = .055 * boost, pM = .3 * boost;
+      if (r < pU) {
+        const u = UNIQUES.filter(x => x.lvl <= lvl + 1);
+        if (u.length) { out.push({ k: 'item', item: makeItem({ lvl, unique: rng.pick(u).id, seed: rng.int(1, 4e9) }) }); continue; }
+      }
+      out.push({ k: 'item', item: makeItem({ lvl, rar: r < pU + pR ? 2 : r < pU + pR + pM ? 1 : 0, seed: rng.int(1, 4e9) }) });
+    }
+    if (rng.chance([.05, .18, .4, .8][rank] * (1 + bonus / 100))) {
+      const id = rng.weighted(Object.keys(CURRENCY).map(k => ({ k, w: CURRENCY[k].w }))).k;
+      out.push({ k: 'cur', id, n: 1 });
+    }
+  }
+  if (rng.chance([.3, .7, 1, 1][rank])) out.push({ k: 'salt', n: Math.round((2 + lvl * 1.4) * rng.range(.7, 1.4) * [1, 2, 5, 14][rank]) });
+  if (rng.chance([.006, .035, .16, .8][rank])) out.push({ k: 'rune', id: rng.pick(Object.keys(RUNES)) });
+  if (bossLoot && rng.chance(.3)) out.push({ k: 'item', item: makeItem({ lvl, unique: bossLoot, seed: rng.int(1, 4e9) }) });
+  return out;
+}

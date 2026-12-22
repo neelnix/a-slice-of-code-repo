@@ -1,0 +1,196 @@
+// Zone generation. Same id + seed gives the same map and the same monsters on every machine,
+// so players only need to share a seed, not a map.
+import { Rng, hash } from './rng.js';
+import { ZONES, MONSTERS, RARE_MODS, RARE_NAMES, DEEP_MODS } from './data.js';
+
+export const VOID = 0, FLOOR = 1, WALL = 2, POOL = 3;
+export function zoneDef(id) {
+  if (ZONES[id]) return ZONES[id];
+  const m = /^deep(\d+)$/.exec(id); if (!m) return null;
+  const tier = +m[1], rng = new Rng('deep' + tier);
+  const src = ZONES[rng.pick(['flats', 'wreck', 'chapel', 'crypt', 'foundry', 'throne'])];
+  const mods = rng.shuffle(Object.keys(DEEP_MODS)).slice(0, Math.min(4, 1 + Math.floor(tier / 3)));
+  const all = Object.keys(MONSTERS).filter(k => !MONSTERS[k].boss);
+  const eff = { hp: 1 + tier * .06, dmg: 1 + tier * .035, spd: 1, packs: 1, rares: 1, bonus: tier * 6, dark: false };
+  for (const k of mods) { const d = DEEP_MODS[k]; for (const x of ['hp', 'dmg', 'spd', 'packs', 'rares']) if (d[x]) eff[x] *= d[x]; eff.bonus += d.bonus; if (d.dark) eff.dark = true; }
+  return { ...src, name: `Sounding ${tier}`, deep: tier, lvl: 23 + tier * 2, top: 24 + tier * 2, mobs: rng.shuffle(all).slice(0, 4), boss: rng.pick(['pinch', 'morrow', 'bishop', 'gaoler', 'crucible', 'fathom']), next: null, prev: 'quay', mods, eff, blurb: mods.map(k => DEEP_MODS[k].name).join('. ') };
+}
+export class Zone {
+  constructor(id, w, h) { this.id = id; this.w = w; this.h = h; this.t = new Uint8Array(w * h); this.props = []; this.mobs = []; this.chests = []; this.npcs = []; this.lights = []; }
+  at(x, y) { x |= 0; y |= 0; return x < 0 || y < 0 || x >= this.w || y >= this.h ? VOID : this.t[x + y * this.w]; }
+  set(x, y, v) { if (x >= 0 && y >= 0 && x < this.w && y < this.h) this.t[x + y * this.w] = v; }
+  open(x, y) { return this.at(x, y) === FLOOR; }
+  // can a circle stand here
+  free(x, y, r = .3) { return this.open(x - r, y - r) && this.open(x + r, y - r) && this.open(x - r, y + r) && this.open(x + r, y + r); }
+  // slide a circle along walls
+  move(o, dx, dy, r = .3) {
+    const steps = Math.max(1, Math.ceil(Math.hypot(dx, dy) / .3)); let hit = false;
+    for (let i = 0; i < steps; i++) {
+      if (this.free(o.x + dx / steps, o.y, r)) o.x += dx / steps; else hit = true;
+      if (this.free(o.x, o.y + dy / steps, r)) o.y += dy / steps; else hit = true;
+    }
+    return hit;
+  }
+  sight(ax, ay, bx, by) { // pools do not block sight
+    const n = Math.ceil(Math.hypot(bx - ax, by - ay) * 2.5);
+    for (let i = 1; i < n; i++) { const v = this.at(ax + (bx - ax) * i / n, ay + (by - ay) * i / n); if (v === WALL || v === VOID) return false; }
+    return true;
+  }
+  nearestFree(x, y, r = .35) {
+    if (this.free(x, y, r)) return { x, y };
+    for (let d = .5; d < 12; d += .5) for (let a = 0; a < 6.28; a += .5) { const nx = x + Math.cos(a) * d, ny = y + Math.sin(a) * d; if (this.free(nx, ny, r)) return { x: nx, y: ny }; }
+    return { ...this.spawn };
+  }
+  flood(sx, sy) {
+    const d = new Int16Array(this.w * this.h).fill(-1), q = [(sx | 0) + (sy | 0) * this.w]; d[q[0]] = 0;
+    for (let i = 0; i < q.length; i++) { const c = q[i]; for (const o of [1, -1, this.w, -this.w]) { const n = c + o; if (this.t[n] === FLOOR && d[n] < 0) { d[n] = d[c] + 1; q.push(n); } } }
+    return d;
+  }
+}
+function carveOpen(z, rng) {
+  const { w, h } = z; let g = new Uint8Array(w * h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const e = Math.min(x, y, w - 1 - x, h - 1 - y);
+    g[x + y * w] = e < 3 ? 0 : rng.chance(.565) ? 1 : 0;
+  }
+  for (let k = 0; k < 5; k++) {
+    const n = new Uint8Array(w * h);
+    for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+      let c = 0; for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) c += g[x + i + (y + j) * w];
+      n[x + y * w] = c >= 5 ? 1 : 0;
+    }
+    g = n;
+  }
+  for (let i = 0; i < g.length; i++) z.t[i] = g[i] ? FLOOR : VOID;
+  // an open lane between two opposite corners keeps every map crossable
+  let x = 8, y = h - 9; const tx = w - 10, ty = 9;
+  while (Math.hypot(tx - x, ty - y) > 2) {
+    const a = Math.atan2(ty - y, tx - x) + rng.range(-1.1, 1.1); x += Math.cos(a) * 1.2; y += Math.sin(a) * 1.2;
+    x = Math.max(6, Math.min(w - 7, x)); y = Math.max(6, Math.min(h - 7, y));
+    disc(z, x, y, rng.range(1.8, 3.2));
+  }
+  disc(z, 8, h - 9, 4); disc(z, tx, ty, 6);
+  return { spawn: { x: 8.5, y: h - 8.5 }, boss: { x: tx + .5, y: ty + .5 } };
+}
+const disc = (z, cx, cy, r) => { for (let y = Math.floor(cy - r); y <= cy + r; y++) for (let x = Math.floor(cx - r); x <= cx + r; x++) if (x > 1 && y > 1 && x < z.w - 2 && y < z.h - 2 && Math.hypot(x - cx, y - cy) <= r) z.set(x, y, FLOOR); };
+function carveRooms(z, rng) {
+  const rooms = [];
+  for (let i = 0; i < 240 && rooms.length < 15; i++) {
+    const big = rooms.length === 0, rw = big ? 14 : rng.int(6, 12), rh = big ? 14 : rng.int(6, 12);
+    const x = rng.int(3, z.w - rw - 4), y = rng.int(3, z.h - rh - 4);
+    if (rooms.some(r => x < r.x + r.w + 3 && x + rw + 3 > r.x && y < r.y + r.h + 3 && y + rh + 3 > r.y)) continue;
+    rooms.push({ x, y, w: rw, h: rh, cx: x + rw / 2, cy: y + rh / 2, round: !big && rng.chance(.2) });
+  }
+  for (const r of rooms) for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) if (!r.round || ((x + .5 - r.cx) / (r.w / 2)) ** 2 + ((y + .5 - r.cy) / (r.h / 2)) ** 2 <= 1) z.set(x, y, FLOOR);
+  const hall = (a, b) => {
+    const w = rng.int(2, 3); let x = a.cx | 0, y = a.cy | 0; const tx = b.cx | 0, ty = b.cy | 0, first = rng.chance(.5);
+    const go = horiz => { while (horiz ? x !== tx : y !== ty) { if (horiz) x += Math.sign(tx - x); else y += Math.sign(ty - y); for (let j = 0; j < w; j++) for (let i = 0; i < w; i++) z.set(x + i, y + j, FLOOR); } };
+    go(first); go(!first);
+  };
+  // minimum spanning tree plus a few loops
+  const inT = [rooms[0]], out = rooms.slice(1);
+  while (out.length) {
+    let best = null;
+    for (const a of inT) for (const b of out) { const d = Math.hypot(a.cx - b.cx, a.cy - b.cy); if (!best || d < best.d) best = { a, b, d }; }
+    hall(best.a, best.b); inT.push(best.b); out.splice(out.indexOf(best.b), 1);
+  }
+  for (let i = 0; i < 4; i++) { const a = rng.pick(rooms), b = rng.pick(rooms); if (a !== b && Math.hypot(a.cx - b.cx, a.cy - b.cy) < 28) hall(a, b); }
+  const boss = rooms[0]; let spawn = rooms[1]; const d = z.flood(boss.cx, boss.cy);
+  for (const r of rooms) if (d[(r.cx | 0) + (r.cy | 0) * z.w] > d[(spawn.cx | 0) + (spawn.cy | 0) * z.w]) spawn = r;
+  z.rooms = rooms;
+  return { spawn: { x: (spawn.cx | 0) + .5, y: (spawn.cy | 0) + .5 }, boss: { x: (boss.cx | 0) + .5, y: (boss.cy | 0) + .5 } };
+}
+const PROPS = {
+  flats: [['bones', 0], ['rock', 1], ['anchor', 1], ['salt', 0], ['boat', 1]], wreck: [['mast', 1], ['crate', 1], ['planks', 0], ['rope', 0], ['boat', 1]],
+  chapel: [['pillar', 1], ['candles', 0, 1], ['pew', 1], ['bones', 0]], crypt: [['kelp', 0], ['coffin', 1], ['pillar', 1], ['glow', 0, 1], ['bones', 0]],
+  foundry: [['vent', 0, 1], ['coral', 1], ['crate', 1], ['anvil', 1]], throne: [['pearl', 0, 1], ['pillar', 1], ['coral', 1], ['kelp', 0]], quay: [['crate', 1], ['rope', 0]],
+};
+export function makeZone(id, seed) {
+  const def = zoneDef(id); if (!def) return null;
+  if (def.town) return makeTown(id, def);
+  let z, spots, rng, dist, tries = 0;
+  do { // reject the odd cramped roll
+    rng = new Rng(hash(id + ':' + seed + ':' + tries++));
+    z = new Zone(id, def.size, def.size); z.def = def; z.seed = seed;
+    spots = def.gen === 'open' ? carveOpen(z, rng) : carveRooms(z, rng);
+    dist = z.flood(spots.spawn.x, spots.spawn.y);
+    z.area = dist.reduce((n, d) => n + (d >= 0), 0);
+  } while (tries < 12 && (z.area < 850 || dist[(spots.boss.x | 0) + (spots.boss.y | 0) * z.w] < 25));
+  for (let i = 0; i < z.t.length; i++) if (z.t[i] === FLOOR && dist[i] < 0) z.t[i] = VOID;
+  // walls wrap the floor
+  for (let y = 0; y < z.h; y++) for (let x = 0; x < z.w; x++) if (z.at(x, y) === VOID) {
+    let near = false; for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) if (z.at(x + i, y + j) === FLOOR) near = true;
+    if (near) z.t[x + y * z.w] = WALL;
+  }
+  z.spawn = spots.spawn; z.bossAt = spots.boss; z.exit = def.next || def.deep ? { x: spots.boss.x, y: spots.boss.y } : null;
+  const tiles = []; for (let i = 0; i < dist.length; i++) if (dist[i] > 0 && z.t[i] === FLOOR) tiles.push(i);
+  const far = (x, y, p, d) => Math.hypot(x - p.x, y - p.y) > d;
+  const roomy = (x, y) => { for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) if (!z.open(x + i, y + j)) return false; return true; };
+  // pools: seen through, never walked on. Each is undone if it would cut the map.
+  for (let i = 0; i < 9; i++) {
+    const c = rng.pick(tiles), x = c % z.w, y = (c / z.w) | 0; if (!far(x, y, z.spawn, 6) || !far(x, y, z.bossAt, 8)) continue;
+    const keep = z.t.slice(), r = rng.range(1, 2.2);
+    for (let j = -3; j <= 3; j++) for (let k = -3; k <= 3; k++) if (Math.hypot(j, k) <= r && z.open(x + k, y + j)) z.set(x + k, y + j, POOL);
+    const f = z.flood(z.spawn.x, z.spawn.y); let cut = false;
+    for (let q = 0; q < z.t.length; q++) if (z.t[q] === FLOOR && f[q] < 0) { cut = true; break; }
+    if (cut) z.t = keep;
+  }
+  const kinds = PROPS[def.set], taken = new Set();
+  for (let i = 0; i < z.area / 13; i++) {
+    const c = rng.pick(tiles), x = c % z.w, y = (c / z.w) | 0, [k, solid, light] = rng.pick(kinds);
+    if (taken.has(c) || !far(x, y, z.spawn, 4) || !far(x, y, z.bossAt, 7) || z.t[c] !== FLOOR || (solid && !roomy(x, y))) continue;
+    taken.add(c); z.props.push({ k, x: x + .5, y: y + .5, v: rng.int(0, 3), solid });
+    if (solid) for (const o of [0, 1, -1, z.w, -z.w, z.w + 1, z.w - 1, -z.w + 1, -z.w - 1]) taken.add(c + o);
+    if (light) z.lights.push({ x: x + .5, y: y + .5, r: 3.4, k });
+  }
+  for (const p of z.props) if (p.solid) z.set(p.x, p.y, POOL); // blocks feet, not eyes
+  const spots2 = tiles.filter(c => z.t[c] === FLOOR && !taken.has(c));
+  for (let i = 0; i < 40 && z.chests.length < 5; i++) { const c = rng.pick(spots2), x = c % z.w + .5, y = ((c / z.w) | 0) + .5; if (far(x, y, z.spawn, 14) && z.chests.every(o => far(x, y, o, 10)) && roomy(x, y)) z.chests.push({ id: z.chests.length, x, y, big: z.chests.length === 0 }); }
+  spawnMobs(z, def, rng, spots2, far);
+  return z;
+}
+function spawnMobs(z, def, rng, tiles, far) {
+  const eff = def.eff || { packs: 1, rares: 1 }; let id = 0;
+  const maxD = Math.hypot(z.bossAt.x - z.spawn.x, z.bossAt.y - z.spawn.y);
+  const push = (type, x, y, rar, extra) => {
+    const p = z.nearestFree(x, y, MONSTERS[type].r), t = Math.min(1, Math.hypot(x - z.spawn.x, y - z.spawn.y) / maxD);
+    z.mobs.push({ id: id++, type, x: p.x, y: p.y, rar, lvl: Math.round(def.lvl + (def.top - def.lvl) * t), ...extra });
+  };
+  push(def.boss, z.bossAt.x, z.bossAt.y, 3); z.mobs[0].lvl = def.top;
+  const packs = Math.round(def.packs * eff.packs), centres = [];
+  for (let i = 0, tries = 0; i < packs && tries < 900; tries++) {
+    const c = rng.pick(tiles), x = c % z.w + .5, y = ((c / z.w) | 0) + .5;
+    if (!far(x, y, z.spawn, 9) || !far(x, y, z.bossAt, 9) || centres.some(o => !far(x, y, o, 5))) continue;
+    centres.push({ x, y }); i++;
+    const type = rng.pick(def.mobs), r = rng.next(), kind = r < .09 * eff.rares ? 2 : r < .28 ? 1 : 0;
+    const n = MONSTERS[type].hp > 1.8 ? rng.int(2, 3) : rng.int(4, 7);
+    for (let k = 0; k < n; k++) {
+      const a = rng.range(0, 6.28), d = rng.range(.4, 1.9);
+      const lead = kind === 2 && k === 0;
+      push(rng.chance(.85) || lead ? type : rng.pick(def.mobs), x + Math.cos(a) * d, y + Math.sin(a) * d, lead ? 2 : kind === 1 && k < 3 ? 1 : 0,
+        lead ? { mods: rng.shuffle(Object.keys(RARE_MODS)).slice(0, def.lvl < 6 ? 1 : 2), nm: rng.pick(RARE_NAMES[0]) + rng.pick(RARE_NAMES[1]) } : null);
+    }
+  }
+}
+function makeTown(id, def) {
+  const z = new Zone(id, 30, 30); z.def = def; z.seed = 0;
+  for (let y = 0; y < 30; y++) for (let x = 0; x < 30; x++) {
+    const pier = (x >= 7 && x <= 22 && y >= 8 && y <= 21) || (x >= 13 && x <= 16 && y >= 3 && y <= 26) || (x >= 3 && x <= 26 && y >= 13 && y <= 16);
+    z.set(x, y, pier ? FLOOR : POOL);
+  }
+  z.spawn = { x: 15, y: 17 };
+  z.exit = { x: 25.5, y: 15 };
+  z.npcs = [
+    { k: 'trader', name: 'Odile, salt trader', x: 10, y: 10.5, look: { coat: '#a8572f', trim: '#f0d9a6', skin: '#b97f58' } },
+    { k: 'bench', name: 'Tinker\'s bench', x: 19.5, y: 10 },
+    { k: 'stash', name: 'Your locker', x: 12, y: 19.5 },
+    { k: 'keeper', name: 'Wick, lamp keeper', x: 18.5, y: 19.5, look: { coat: '#33475f', trim: '#ffe2a3', skin: '#8a5a3c' } },
+    { k: 'way', name: 'Wayfinder', x: 15, y: 12.5 },
+  ];
+  z.props = [{ k: 'crate', x: 8.5, y: 9.5, v: 0 }, { k: 'crate', x: 8.5, y: 11.5, v: 2 }, { k: 'crate', x: 21.5, y: 20.5, v: 1 }, { k: 'rope', x: 20.5, y: 17.5, v: 0 }, { k: 'boat', x: 14.5, y: 1.5, v: 0 }, { k: 'boat', x: 27.5, y: 20.5, v: 1 }, { k: 'mast', x: 5.5, y: 7.5, v: 1 }];
+  for (const [x, y] of [[7.5, 8.5], [22.5, 8.5], [7.5, 21.5], [22.5, 21.5], [13.5, 4.5], [13.5, 26.5], [25.5, 13.5], [3.5, 16.5]]) { z.props.push({ k: 'lamp', x, y, v: 0 }); z.lights.push({ x, y, r: 5, k: 'lamp' }); }
+  for (const p of z.props) if (['crate', 'lamp'].includes(p.k)) z.set(p.x, p.y, POOL);
+  for (const n of z.npcs) if (n.k !== 'way') z.set(n.x, n.y, POOL);
+  z.area = 400;
+  return z;
+}

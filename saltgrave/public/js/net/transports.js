@@ -1,0 +1,74 @@
+// Every transport offers the same small interface: publish my state, read everyone's state.
+//   room.me, room.set(patch), room.peers() -> [{ id, me, data }], room.leave()
+const rid = () => Math.random().toString(36).slice(2, 10) + Math.random().toString(36).slice(2, 6);
+
+export function soloRoom() {
+  const me = rid(), data = {};
+  return { kind: 'solo', me, set(p) { Object.assign(data, p); }, peers: () => [{ id: me, me: true, data }], leave() {}, ok: () => true };
+}
+// In-memory hub for tests: several players in one process, with optional loss.
+export class MemoryHub {
+  constructor({ loss = 0, rng = Math.random } = {}) { this.rooms = new Map(); this.loss = loss; this.rng = rng; }
+  join(name) {
+    const room = this.rooms.get(name) || new Map(); this.rooms.set(name, room);
+    const me = rid(), mine = {}; room.set(me, {});
+    return {
+      kind: 'memory', me, ok: () => true,
+      set: p => { Object.assign(mine, p); for (const k in mine) if (mine[k] === null) delete mine[k]; if (room.has(me) && this.rng() >= this.loss) room.set(me, JSON.parse(JSON.stringify(mine))); },
+      peers: () => [...room].map(([id, data]) => ({ id, me: id === me, data: id === me ? mine : data })),
+      leave: () => room.delete(me),
+    };
+  }
+}
+// Tabs of the same browser, no server needed.
+export function tabRoom(name) {
+  const me = rid(), mine = {}, others = new Map(), ch = new BroadcastChannel('saltgrave:' + name);
+  ch.onmessage = e => { const { id, bye, data } = e.data || {}; if (!id) return; if (bye) others.delete(id); else others.set(id, { data, t: Date.now() }); };
+  return {
+    kind: 'tabs', me, ok: () => true,
+    set(p) { Object.assign(mine, p); for (const k in mine) if (mine[k] === null) delete mine[k]; ch.postMessage({ id: me, data: mine }); },
+    peers() { const now = Date.now(); for (const [k, v] of others) if (now - v.t > 6000) others.delete(k); return [{ id: me, me: true, data: mine }, ...[...others].map(([id, v]) => ({ id, me: false, data: v.data }))]; },
+    leave() { ch.postMessage({ id: me, bye: true }); ch.close(); },
+  };
+}
+// Our own relay (server/relay.mjs), for self-hosting.
+export function socketRoom(url, name) {
+  return new Promise((resolve, reject) => {
+    let me = null, mine = {}, others = new Map(), ws, closed = false, tries = 0, live = false;
+    const api = {
+      kind: 'server', get me() { return me; }, ok: () => live,
+      set(p) { Object.assign(mine, p); for (const k in mine) if (mine[k] === null) delete mine[k]; if (live && ws.bufferedAmount < 65536) ws.send(JSON.stringify({ t: 's', d: mine })); },
+      peers: () => [{ id: me, me: true, data: mine }, ...[...others].map(([id, data]) => ({ id, me: false, data }))],
+      leave() { closed = true; ws.close(); },
+    };
+    const open = () => {
+      ws = new WebSocket(url);
+      ws.onopen = () => ws.send(JSON.stringify({ t: 'j', room: name, id: me }));
+      ws.onmessage = e => {
+        let m; try { m = JSON.parse(e.data); } catch { return; }
+        if (m.t === 'w') { me = m.id; others = new Map(m.peers); live = true; tries = 0; resolve(api); }
+        else if (m.t === 's') others.set(m.id, m.d);
+        else if (m.t === 'x') others.delete(m.id);
+        else if (m.t === 'e') { closed = true; reject(new Error(m.why)); }
+      };
+      ws.onclose = () => { live = false; others.clear(); if (closed) return; if (!me && tries > 1) return reject(new Error('The server did not answer.')); setTimeout(open, Math.min(8000, 500 * 2 ** tries++)); };
+    };
+    open();
+  });
+}
+// The live room of a published claude.ai page. Everything travels as presence, which every
+// admitted viewer may set, so guests can play without extra rights.
+export async function claudeRoom(name) {
+  const c = typeof window !== 'undefined' && window.claude;
+  if (!c?.use) throw new Error('Live play is not available here.');
+  const lobby = await c.use('room'); if (!lobby) throw new Error('Live play is not available in this view.');
+  const room = await lobby.join(name); let me = null;
+  for (let i = 0; i < 50 && !me; i++) { me = room.peers().find(p => p.sameTab)?.peer; if (!me) await new Promise(r => setTimeout(r, 100)); }
+  if (!me) { room.leave(); throw new Error('Could not connect to the party.'); }
+  return {
+    kind: 'claude', me, ok: () => room.connected(),
+    set(p) { room.presence(p).catch(() => {}); },
+    peers: () => room.peers().filter(p => p.kind !== 'agent').map(p => ({ id: p.peer, me: p.sameTab, data: p.presence })),
+    leave() { room.leave().catch(() => {}); },
+  };
+}
