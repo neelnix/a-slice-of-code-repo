@@ -1,5 +1,5 @@
 import { Rng, clamp, randomSeed } from './rng.js';
-import { AFFIXES, BASES, UNIQUES, STATS, CURRENCY, RUNES, weaponDmg } from './data.js';
+import { AFFIXES, BASES, UNIQUES, STATS, CURRENCY, RUNES, weaponDmg, SETS } from './data.js';
 
 const FIXED = ['proj', 'chain', 'pierce', 'wardToDmg', 'dashKeg', 'minions', 'returning', 'fifth']; // never scaled by a unique's quality
 const baseById = Object.fromEntries(BASES.map(b => [b.id, b]));
@@ -87,6 +87,10 @@ export function itemStats(it) {
   } else for (const m of it.mods) { const a = AFFIXES.find(x => x.id === m.a); if (a) add(a.stat, Math.round(m.v * temper(it) * 10) / 10); }
   return out;
 }
+// Which pieces of a set are worn, and what that gives.
+export function setPieces(gear, id) { return new Set(Object.values(gear).filter(it => it && it.rar === 3 && uniqueById[it.u]?.set === id).map(it => it.u)); }
+export function setStats(gear) { const out = []; for (const id in SETS) { const n = setPieces(gear, id).size; for (const k of [2, 3]) if (n >= k) out.push(SETS[id][k]); } return out; }
+export function setInfo(it, gear) { const id = uniqueById[it.u]?.set; if (!id) return null; const on = setPieces(gear, id), n = on.size; return { name: SETS[id].name, pieces: UNIQUES.filter(u => u.set === id).map(u => ({ name: u.name, on: on.has(u.id) })), bonus: [2, 3].map(k => ({ n: k, on: n >= k, text: Object.entries(SETS[id][k]).map(([a, v]) => statText(a, v)) })) }; }
 export const defenceOf = it => { const b = baseOf(it); return b.def ? Math.round((b.def === 'ward' ? 4 + it.lvl * 1.3 : 9 + it.lvl * 4) * b.k * temper(it)) : 0; };
 // Tempering: salt makes everything on an item a little stronger, ten times over.
 export const TEMPER = 10, TEMPER_STEP = 3;

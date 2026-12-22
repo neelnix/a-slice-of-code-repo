@@ -32,8 +32,8 @@ Work through this from the top. Tick items when they are done, tested and pushed
 - [x] Bounties: a board in town with three small jobs; the zones they send you to have grown to your level; every fifth pays a unique.
 - [x] Logbook: every monster and boss, how many you have beaten, a line about each, and marks that find rarer items.
 - [x] After the story: tempering (salt makes gear stronger), mystery items at Odile's, and Today's Sounding with a sure unique once a day.
-- [ ] Endgame wall: bots stall near tier 11 to 12. Measure again with tempering.
-- [ ] More to find: new uniques for the empty slots, and sets of two or three that work together.
+- [x] Endgame wall: with tempering bots reach level 60 and tiers 14 to 17 (was 11 to 12).
+- [x] More to find: twelve new uniques in four sets, and a page in the logbook for every unique found.
 
 ## Upkeep
 - [x] Save compatibility test with a saved character from each released version (add one to test/saves when the format changes).

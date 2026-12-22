@@ -175,12 +175,31 @@ export const UNIQUES = [
   { id: 'lure', name: 'The Long Lure', base: 'amulet', lvl: 24, stats: { rarity: 45, dmgInc: 30, resAll: 14, xpInc: 8 }, text: 'Follow it. Everyone does.' },
   { id: 'saint', name: 'Splinter of the Saint', base: 'wand', lvl: 27, stats: { returning: 1, proj: 1, critMult: 50, eleInc: 45 }, text: 'It shows you, but later.' },
   { id: 'tide', name: 'What the Water Wanted', base: 'bodyE', lvl: 29, stats: { fifth: 1, moreDmg: 10, life: 110, move: 8 }, text: 'Only to come home.' },
+  // sets: each piece is good alone, better in company
+  { id: 'watch1', set: 'watch', name: 'Morrow\'s Spyglass Hat', base: 'helmA', lvl: 14, stats: { crit: 45, evasionInc: 35, life: 30 }, text: 'He saw them coming. He always saw them coming.' },
+  { id: 'watch2', set: 'watch', name: 'Morrow\'s Trigger Hand', base: 'glovesE', lvl: 14, stats: { atkSpeed: 12, addPhys: 8, critMult: 20 }, text: 'The other glove is still on the wheel.' },
+  { id: 'watch3', set: 'watch', name: 'Morrow\'s Deck Shoes', base: 'bootsE', lvl: 14, stats: { move: 20, evasionInc: 30, resAll: 8 }, text: 'Worn through at the spot where he stood.' },
+  { id: 'keel1', set: 'keel', name: 'Keelwright\'s Visor', base: 'helmA', lvl: 16, stats: { life: 60, armourInc: 40, resFire: 20 }, text: 'Scorched on the inside.' },
+  { id: 'keel2', set: 'keel', name: 'Keelwright\'s Grip', base: 'glovesA', lvl: 16, stats: { physInc: 30, atkSpeed: 8, str: 18 }, text: 'It has never let go of anything.' },
+  { id: 'keel3', set: 'keel', name: 'Keelwright\'s Tread', base: 'bootsA', lvl: 16, stats: { move: 16, life: 40, lifeRegen: 6 }, text: 'Leaves a mark in stone.' },
+  { id: 'choir1', set: 'choir', name: 'Hood of the Low Part', base: 'helmW', lvl: 18, stats: { ward: 40, manaRegen: 35, spellInc: 20 }, text: 'You can still hear them breathe in.' },
+  { id: 'choir2', set: 'choir', name: 'Hands of the Low Part', base: 'glovesE', lvl: 18, stats: { castSpeed: 14, ward: 28, coldInc: 25 }, text: 'Folded for so long they grew together.' },
+  { id: 'choir3', set: 'choir', name: 'Breath of the Low Part', base: 'amulet', lvl: 18, stats: { int: 25, minionMore: 20, wardInc: 30 }, text: 'One breath, shared by eleven.' },
+  { id: 'storm1', set: 'storm', name: 'Salt', base: 'ringS', lvl: 28, stats: { addStorm: 18, eleInc: 25, life: 45 }, text: 'Half of an argument.' },
+  { id: 'storm2', set: 'storm', name: 'Thunder', base: 'ringF', lvl: 28, stats: { addFire: 16, critMult: 30, atkSpeed: 8, castSpeed: 8 }, text: 'The other half.' },
+  { id: 'storm3', set: 'storm', name: 'What Was Said Between Them', base: 'belt', lvl: 28, stats: { life: 90, resAll: 16, flask: 30 }, text: 'Nobody who heard it will repeat it.' },
   // only the Long Dark carries these
   { id: 'heart', only: true, name: 'Second Heart of the Long Dark', base: 'amulet', lvl: 36, stats: { lifeInc: 16, lifeRegen: 22, burst: 18, moreDmg: 10 }, text: 'It beats when yours does not.' },
   { id: 'rib', only: true, name: 'Rib of the World', base: 'maul', lvl: 36, stats: { physInc: 130, fifth: 1, areaSize: 25, str: 45 }, text: 'Everything above you is resting on it.' },
   { id: 'calm', only: true, name: 'The Calm', base: 'bodyW', lvl: 36, stats: { ward: 170, wardInc: 60, resAll: 22, cdr: 22 }, text: 'No wind. No birds. No reason.' },
   { id: 'spine', only: true, name: 'Spine of the Long Dark', base: 'launcher', lvl: 36, stats: { proj: 2, returning: 1, pierce: 2, physInc: 60, crit: 60 }, text: 'Each vertebra remembers how to swim.' },
 ];
+export const SETS = {
+  watch: { name: 'Morrow\'s Watch', 2: { projInc: 30, move: 6 }, 3: { proj: 1, riposte: 1 } },
+  keel: { name: 'The Keelwright', 2: { lifeInc: 10, armourInc: 35 }, 3: { fifth: 1, thornsLife: 8 } },
+  choir: { name: 'The Low Part', 2: { minions: 1, manaRegen: 40, dr: 5 }, 3: { raise: 15, repeat: 14 } },
+  storm: { name: 'Salt and Thunder', 2: { eleInc: 30, resAll: 10 }, 3: { critBlast: 22, moreDmg: 12 } },
+};
 export const CURRENCY = {
   turning: { name: 'Tide glass', w: 40, desc: 'Turns a common item into a magic one.', from: [0] },
   churn:   { name: 'Churning shell', w: 34, desc: 'Rerolls the modifiers on a magic item.', from: [1] },

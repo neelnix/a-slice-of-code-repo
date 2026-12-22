@@ -7,8 +7,8 @@ import { progress, starsOf, winDaily } from './jobs.js';
 import { SKILLS, CLASSES, ELEMENTS, MONSTERS, QUESTS, mobXp, CURRENCY, RUNES, SHRINES } from './data.js';
 import { makeZone, zoneDef, WALL, VOID } from './zone.js';
 import { computeStats, skillNumbers, usable, mitigate, evadeChance } from './stats.js';
-import { rollLoot, itemName, makeItem, safeItem, gearCode } from './items.js';
-import { gainXp, xpFactor, finishQuest, BAG } from './character.js';
+import { rollLoot, itemName, makeItem, safeItem, gearCode, uniqueById } from './items.js';
+import { gainXp, xpFactor, finishQuest, findUnique, BAG } from './character.js';
 import { MobBrain, makeMob, RANK_LIFE } from './mobs.js';
 import { Outbox, Inbox, packMobs, unpackMobs, packBits, unpackBits } from '../net/link.js';
 import { clamp, dist, angDiff, randomSeed, Rng } from './rng.js';
@@ -210,7 +210,7 @@ export class World {
   drop(list, x, y) { list.forEach((d, i) => { const a = i * 2.4 + Math.random(), q = Math.min(1.9, .4 + i * .16), p = this.zone.nearestFree(x + Math.cos(a) * q, y + Math.sin(a) * q, .2); this.ground.push({ ...d, x: p.x, y: p.y, fx: x, fy: y, t: 0, uid: Math.random() }); if (d.k === 'item' && d.item.rar >= 2) this.fx.push({ t: 'sfx', k: d.item.rar === 3 ? 'unique' : 'rare' }); }); }
   pickup(g, forced) {
     const ch = this.ch;
-    if (g.k === 'item') { if (!forced && g.item.rar < ch.filter) return false; if (ch.bag.length >= BAG) { if (this.time - (this.fullT || -9) > 4) { this.fullT = this.time; this.say('Your bag is full', 'bad'); } return false; } ch.bag.push(g.item); this.fx.push({ t: 'got', text: itemName(g.item), rar: g.item.rar }); }
+    if (g.k === 'item') { if (!forced && g.item.rar < ch.filter) return false; if (ch.bag.length >= BAG) { if (this.time - (this.fullT || -9) > 4) { this.fullT = this.time; this.say('Your bag is full', 'bad'); } return false; } ch.bag.push(g.item); if (findUnique(ch, g.item)) this.say(`New unique: ${uniqueById[g.item.u].name}`, 'good'); this.fx.push({ t: 'got', text: itemName(g.item), rar: g.item.rar }); }
     else if (g.k === 'cur') { ch.cur[g.id] = (ch.cur[g.id] || 0) + g.n; this.fx.push({ t: 'got', text: CURRENCY[g.id].name, cur: true }); }
     else if (g.k === 'salt') { ch.salt += g.n; this.fx.push({ t: 'got', text: `${g.n} salt`, salt: true }); }
     else if (g.k === 'rune') { ch.runes[g.id] = Math.min(10, (ch.runes[g.id] || 0) + 1); this.fx.push({ t: 'got', text: `Rune: ${RUNES[g.id].name}${ch.runes[g.id] > 1 ? ` rank ${ch.runes[g.id]}` : ''}`, rune: true }); this.refresh(); }
@@ -371,7 +371,7 @@ export class World {
     else if (!this.owner) { this.ownerless = (this.ownerless || 0) + NET; if (this.ownerless > .6 && !here.some(p => less(key(p), mine))) this.takeOver(true); }
     // two people opened the same zone at once with different seeds: the later one moves over
     const clash = [...this.peers.values()].find(p => p.zone === this.zone.id && p.zs !== this.zone.seed && p.fresh && this.time - this.enteredAt < 2 && less(key(p), mine));
-    if (clash) { const { x, y } = this.zone.spawn; this.load(this.zone.id, clash.zs); this.owner = false; Object.assign(this.me, x ? this.zone.spawn : { x, y }); }
+    if (clash) { this.load(this.zone.id, clash.zs); this.owner = false; Object.assign(this.me, this.zone.spawn, { dash: null, act: null, safe: 2.5 }); for (const o of this.minions) Object.assign(o, this.zone.nearestFree(this.me.x + Math.random() - .5, this.me.y + Math.random() - .5)); }
   }
   takeOver(on) { this.owner = on; this.ownerless = 0; for (const m of this.mobs.values()) { m.act = null; m.dash = null; if (m.st > 1) { m.st = 1; m.t = 0; } m.tx = m.x; m.ty = m.y; if (m.def.boss && !Object.keys(m.cds).length) m.cds = Object.fromEntries(m.def.moves.map((k, i) => [k, 2 + i * 2])); } }
   publish() {

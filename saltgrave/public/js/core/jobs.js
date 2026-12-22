@@ -35,7 +35,7 @@ export function swapJob(ch, i) { if (!ch.jobs[i] || ch.salt < swapCost(ch)) retu
 // Pays out. Returns { ups, item, sure } or null when it cannot be claimed.
 export function claimJob(ch, i) {
   const j = ch.jobs[i]; if (!j || j.got < j.n) return null; const sure = (ch.jobN + 1) % RUN === 0, wants = (j.rare ? 1 : 0) + (sure ? 1 : 0); if (ch.bag.length + wants > BAG) return { full: true };
-  ch.jobN++; ch.salt += j.salt; const items = []; if (j.cur) ch.cur[j.cur] = (ch.cur[j.cur] || 0) + j.cn; if (j.rune) ch.runes[j.rune] = (ch.runes[j.rune] || 0) + 1; if (j.rare) items.push(makeItem({ lvl: j.lvl + 1, rar: 2 })); if (sure) items.push(makeItem({ lvl: j.lvl + 2, rar: 3 }));
+  ch.jobN++; ch.salt += j.salt; const items = []; if (j.cur) ch.cur[j.cur] = (ch.cur[j.cur] || 0) + j.cn; if (j.rune) ch.runes[j.rune] = Math.min(10, (ch.runes[j.rune] || 0) + 1); if (j.rare) items.push(makeItem({ lvl: j.lvl + 1, rar: 2 })); if (sure) items.push(makeItem({ lvl: j.lvl + 2, rar: 3 }));
   ch.bag.push(...items); const ups = gainXp(ch, j.xp); ch.jobs.splice(i, 1); fillJobs(ch); return { ups, items, sure };
 }
 export const jobReward = j => [`${j.salt} salt`, j.cur ? `${j.cn} ${CURRENCY[j.cur].name.toLowerCase()}` : j.rune ? `the rune ${RUNES[j.rune].name}` : 'a rare item'].join(', ');
