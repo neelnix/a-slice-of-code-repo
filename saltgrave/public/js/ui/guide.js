@@ -4,10 +4,13 @@ import { passivePoints } from '../core/character.js';
 import { baseOf, itemReq, slotOf } from '../core/items.js';
 import { computeStats, skillNumbers, runeSlots, usable } from '../core/stats.js';
 
-export function betterItem(ch, st) {
-  const sid = ch.bar[0], score = s => (sid && usable(sid, s) ? skillNumbers(sid, ch, s).dps : 0) * 3 + s.maxLife + s.maxWard + s.armourT * .3 + s.evasionT * .3, now = score(st);
-  return ch.bag.find(it => { if (itemReq(it) > ch.lvl) return false; const k = slotOf(it), slot = k === 'ring' ? (ch.gear.ring1 ? 'ring2' : 'ring1') : k; if (k === 'weapon' && baseOf(it).fam !== st.weapon.fam) return false; return !ch.gear[slot] || score(computeStats({ ...ch, gear: { ...ch.gear, [slot]: it } })) > now * 1.04; }) || null;
+const scorer = ch => { const sid = ch.bar[0]; return s => (sid && usable(sid, s) ? skillNumbers(sid, ch, s).dps : 0) * 3 + s.maxLife + s.maxWard + s.armourT * .3 + s.evasionT * .3; };
+export function isBetter(ch, st, it, score = scorer(ch), now = score(st)) {
+  if (itemReq(it) > ch.lvl) return false; const k = slotOf(it), slot = k === 'ring' ? (ch.gear.ring1 ? 'ring2' : 'ring1') : k; if (k === 'weapon' && baseOf(it).fam !== st.weapon.fam) return false;
+  return !ch.gear[slot] || score(computeStats({ ...ch, gear: { ...ch.gear, [slot]: it } })) > now * 1.04;
 }
+export const betterItem = (ch, st) => { const score = scorer(ch), now = score(st); return ch.bag.find(it => isBetter(ch, st, it, score, now)) || null; };
+export const betterIds = (ch, st) => { const score = scorer(ch), now = score(st); return new Set(ch.bag.filter(it => isBetter(ch, st, it, score, now)).map(it => it.id)); };
 // Skills a class would want on an empty slot the moment they open.
 export function autoSlot(ch, st, sid) {
   const sk = SKILLS[sid], i = [1, 2, 3].find(k => !ch.bar[k]); if (i === undefined || ch.bar.includes(sid) || sk.tags.includes('travel') || !usable(sid, st)) return -1;
