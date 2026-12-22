@@ -64,4 +64,12 @@ Work through this from the top. Tick items when they are done, tested and pushed
 - [x] Looked at in the real artifact viewer: party play was refused there (private rooms), so parties now share the page's one room. Lunging monsters can hurt the Long Watch lamp and hired hands.
 - [x] High Water: a second story after the Moon. All twelve places flooded, levels 38 to 55, new mixes of monsters, two bosses at once, a tide, 6 uniques found nowhere else (tools/high.mjs).
 - [x] Several heavy blows landing in the same instant count for less, so a pack can no longer erase you in one step.
-- [ ] Trophies: a room above the harbour that fills up with what you have beaten and caught.
+- [x] The Lamp Room, up the stairs on the west pier: a plinth for every boss (gold once its place is held at High Water), a tank with the fish you caught, a shelf of uniques, the far lamp. test/loft.test.mjs.
+
+## After High Water
+- [ ] Quick signals for parties on phones: one tap for help, thanks, here, wait, without typing.
+- [ ] Speed on a weak phone: measure with a slowed processor in the busiest zones and the Long Watch, then fix the slowest parts.
+- [ ] Easier to read: larger text and stronger shapes for attack warnings, as settings.
+- [ ] Bosses learn a new move each at High Water, so the second meeting is not the first one with more life.
+- [ ] Recipes at the tinker's bench: combine named finds into something new.
+- [ ] A fifth class, the Bellringer: rhythm, echoes and short-range sound.

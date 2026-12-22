@@ -1,11 +1,13 @@
 // Zone generation. Same id + seed gives the same map and the same monsters on every machine,
 // so players only need to share a seed, not a map.
+import { LOFT, STAIRS, makeLoft } from './loft.js';
 import { Rng, hash } from './rng.js';
 import { ZONES, MONSTERS, RARE_MODS, RARE_NAMES, DEEP_MODS, HIGH, SHRINES } from './data.js';
 import { watchDef, SPOT } from './watch.js';
 
 export const VOID = 0, FLOOR = 1, WALL = 2, POOL = 3;
 export function zoneDef(id) {
+  if (id === 'loft') return LOFT;
   if (ZONES[id]) return ZONES[id];
   const r = /^([a-z]+)\+(\d{1,2})$/.exec(id), was = r && ZONES[r[1]]; if (r) return !was || was.town || r[1] === 'maw' ? null : { ...was, base: r[1], lvl: Math.max(was.lvl, +r[2]), top: Math.max(was.lvl, +r[2]) + 1, next: null, prev: 'quay', blurb: `${was.blurb} Level ${Math.max(was.lvl, +r[2])} now.` }; // <zone>+<level>, for bounties
   const h = /^high(\d{1,2})$/.exec(id); if (h) { // the second story: high1 to high12
@@ -150,8 +152,9 @@ const PROPS = {
   drain: [['chain', 0], ['tap', 1], ['bones', 0], ['grate', 0], ['tubes', 1]], works: [['bigcog', 1], ['pipe', 1], ['gauge', 1, 1], ['grate', 0], ['anvil', 1]], above: [['moonrock', 1], ['starlamp', 0, 1], ['ribs', 0], ['anchor', 1], ['moonrock', 1]],
   shelf: [['tubes', 1], ['kelp', 0], ['starfish', 0], ['anchor', 1], ['boat', 1], ['starfish', 0]], glass: [['shard', 1, 1], ['shard', 1], ['pearl', 0, 1], ['starfish', 0]], brink: [['bell', 1], ['kelp', 0], ['pillar', 1], ['pearl', 0, 1], ['tubes', 1]],
 };
-export function makeZone(id, seed, { tide = false } = {}) {
+export function makeZone(id, seed, { tide = false, ch = {} } = {}) {
   const def = zoneDef(id); if (!def) return null;
+  if (def.loft) return makeLoft(new Zone(id, 30, 30), ch, FLOOR, WALL, POOL);
   if (def.town) return makeTown(id, def, tide);
   let z, spots, rng, dist, tries = 0;
   do { // reject the odd cramped roll
@@ -240,7 +243,7 @@ function makeTown(id, def, tide) {
     { k: 'stash', name: 'Your locker', x: 12, y: 19.5 },
     { k: 'keeper', name: 'Wick, lamp keeper', x: 18.5, y: 19.5, look: { coat: '#33475f', trim: '#ffe2a3', skin: '#8a5a3c' } },
     { k: 'board', name: 'Bounty board', x: 8.5, y: 17.5 },
-    { k: 'way', name: 'Wayfinder', x: 15, y: 12.5 },
+    { k: 'way', name: 'Wayfinder', x: 15, y: 12.5 }, { k: 'stairs', name: 'Stairs to the lamp room', to: 'loft', ...STAIRS },
     { k: 'crew', name: 'Ruda, hands for hire', x: 16.8, y: 9.2, look: { coat: '#8a7440', trim: '#f3ead2', skin: '#9c6644' } },
   ];
   z.props = [{ k: 'crate', x: 8.5, y: 9.5, v: 0 }, { k: 'crate', x: 8.5, y: 11.5, v: 2 }, { k: 'crate', x: 21.5, y: 20.5, v: 1 }, { k: 'rope', x: 20.5, y: 17.5, v: 0 }, { k: 'boat', x: 14.5, y: 1.5, v: 0 }, { k: 'boat', x: 27.5, y: 20.5, v: 1 }, { k: 'mast', x: 5.5, y: 7.5, v: 1 }];
@@ -251,7 +254,7 @@ function makeTown(id, def, tide) {
   } else z.props.push({ k: 'anchor', x: 4.5, y: 10.5, v: 0 }, { k: 'bones', x: 10.5, y: 25.5, v: 0 }, { k: 'rock', x: 25.5, y: 10.5, v: 1 }, { k: 'rock', x: 19.5, y: 5.5, v: 2 }, { k: 'bones', x: 23.5, y: 24.5, v: 0 }, { k: 'anchor', x: 6.5, y: 24.5, v: 0 });
   for (const [x, y] of [[7.5, 8.5], [22.5, 8.5], [7.5, 21.5], [22.5, 21.5], [13.5, 4.5], [13.5, 26.5], [25.5, 13.5], [3.5, 16.5]]) { z.props.push({ k: 'lamp', x, y, v: 0 }); z.lights.push({ x, y, r: 5, k: 'lamp' }); }
   for (const p of z.props) if (['crate', 'lamp'].includes(p.k)) z.set(p.x, p.y, POOL);
-  for (const n of z.npcs) if (n.k !== 'way' && n.k !== 'fish') z.set(n.x, n.y, POOL);
+  for (const n of z.npcs) if (!['way', 'fish', 'stairs'].includes(n.k)) z.set(n.x, n.y, POOL);
   z.area = 400;
   return z;
 }

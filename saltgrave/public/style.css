@@ -121,3 +121,4 @@ dl div{display:flex;justify-content:space-between;gap:10px;padding:3px 0;border-
 @media(max-width:1100px){.classes .class b{font-size:15px}}
 #quest,#feed div{background:#081c21b3;border-radius:5px;padding:4px 9px}#quest{width:auto;max-width:210px}#quest:empty{display:none}#feed div{width:fit-content;max-width:100%;margin-top:3px;padding:2px 8px}@media(max-width:640px){#quest{width:auto;max-width:44vw}}
 .pickbtn{position:absolute;right:12px;top:12px}.bagbox h3 .btn.main{margin-left:auto}.bagbox h3 .btn.main+.sort{margin-left:8px}
+.trophy canvas { width: 168px; height: 168px; display: block; margin: 0 auto 8px; }
