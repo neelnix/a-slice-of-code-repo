@@ -37,3 +37,4 @@ Work through this from the top. Tick items when they are done, tested and pushed
 
 ## Upkeep
 - [x] Save compatibility test with a saved character from each released version (add one to test/saves when the format changes).
+- [x] A fourth class: the Lamplighter, with lanterns, fire, two callings and a start in the middle of the tree. Melee skills hit harder.

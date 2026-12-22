@@ -13,6 +13,10 @@ export const CALLINGS = {
     ['Full crew', { minions: 3 }], ['Press gang', { raise: 22 }], ['Hard masters', { minionMore: 60 }], ['Human shield', { sacrifice: 30 }], ['Going down together', { minionBurst: 260 }]] },
   stormpriest: { cls: 'tidecaller', name: 'Storm priest', icon: 'arc', blurb: 'The sky still answers, if you shout.', perks: [
     ['Said twice', { repeat: 22 }], ['Brittle', { frostbite: 26, ailment: 20 }], ['Offering', { wardKill: 9, ward: 30 }], ['Forked tongue', { chain: 2, stormInc: 45 }], ['Pearl and thunder', { wardToDmg: 9, wardInc: 25 }]] },
+  lighthouse: { cls: 'lamplighter', name: 'Lighthouse keeper', icon: 'lantern', blurb: 'One light keeps a ship off the rocks. You have several.', perks: [
+    ['Another light', { lamps: 1 }], ['Trimmed wicks', { lampHaste: 32 }], ['Bright glass', { lampMore: 34 }], ['In the beam', { nearLamp: 24 }], ['Long watch', { regenPct: 1.2, lifeInc: 8, resAll: 10 }]] },
+  firebug: { cls: 'lamplighter', name: 'Firebug', icon: 'wildfire', blurb: 'You only meant to light the one.', perks: [
+    ['It spreads', { spread: 1, ailment: 40 }], ['Stoked', { scorched: 28 }], ['Accelerant', { fireInc: 35, areaSize: 18 }], ['Flash point', { critBlast: 28, crit: 30 }], ['Heat haze', { move: 8, castSpeed: 14, dr: 5 }]] },
 };
 export const callingPoints = ch => CALL_LEVELS.filter(l => ch.lvl >= l).length - (ch.calling?.perks.length || 0);
 export const callingCost = ch => ch.lvl * 40;

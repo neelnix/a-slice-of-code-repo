@@ -16,7 +16,7 @@ import { clamp, dist, angDiff, randomSeed, Rng } from './rng.js';
 const R = v => Math.round(v * 100) / 100, num = v => typeof v === 'number' && isFinite(v) ? v : 0;
 const NET = 1 / 15;
 const utf8 = typeof TextEncoder !== 'undefined' ? new TextEncoder() : null;
-export const PROTOCOL = 3; // goes up whenever zones or messages change, so mixed versions do not meet
+export const PROTOCOL = 4; // goes up whenever zones or messages change, so mixed versions do not meet
 
 export class World {
   constructor(ch, room) {
@@ -53,7 +53,7 @@ export class World {
   load(id, seed) {
     this.zone = makeZone(id, seed); this.zone.seed = this.zone.def.town ? 0 : seed; this.mobs = new Map(); this.nextAdd = 1000;
     for (const s of this.zone.mobs) this.mobs.set(s.id, makeMob(s, this.zone.def.eff));
-    this.shots = []; this.marks = []; this.fields = []; this.traps = []; this.pings = []; this.ground = []; this.timers = []; this.claims.clear(); this.brain.fields.clear(); this.bossDead = false; this.event = null; this.synced = false; this.lastK = null;
+    this.shots = []; this.marks = []; this.fields = []; this.lamps = []; this.traps = []; this.pings = []; this.ground = []; this.timers = []; this.claims.clear(); this.brain.fields.clear(); this.bossDead = false; this.event = null; this.synced = false; this.lastK = null;
     this.out.dropWhere(m => !/^(t|g!?|i[?!])$/.test(m[0])); this.seen = new Uint8Array(this.zone.w * this.zone.h);
   }
   targets() {
@@ -145,6 +145,11 @@ export class World {
       case 'summon': this.fx.push({ t: 'ring', x: ax, y: ay, r: 1.8, el }); const count = sk.count + (this.st.minions || 0); if (own) for (let i = 0; i < count; i++) { const q = z.nearestFree(ax + Math.cos(i * 2.1 + a) * .9, ay + Math.sin(i * 2.1 + a) * .9); this.sailor(q, n, count, i); } break;
       case 'drag': { const len = sk.range * n.area, w = sk.width * n.area; this.fx.push({ t: 'streak', x, y, a, len, w: w * .5, el }); if (own) for (const m of this.near(x, y, len)) { const dx = m.x - x, dy = m.y - y, f = dx * Math.cos(a) + dy * Math.sin(a), s = Math.abs(-dx * Math.sin(a) + dy * Math.cos(a)); if (f > 0 && s < w / 2 + m.r && z.sight(x, y, m.x, m.y)) this.hit(m, n, { pull: 6, fx: x, fy: y }); } break; }
       case 'trap': { const mine = this.traps.filter(q => q.src === src); if (mine.length >= sk.max) this.traps.splice(this.traps.indexOf(mine[0]), 1); this.traps.push({ x: ax, y: ay, r, t: 0, dur: sk.dur, n, own, el, src }); break; }
+      case 'lamp': { // a lantern stands still and shoots; a little sun drifts and burns
+        const sun = !!sk.every, m = own && this.st.lampMore ? 1 + this.st.lampMore / 100 : 1, q = { sid, x: sun ? x : ax, y: sun ? y : ay, t: 0, cd: .25, dur: sk.dur, r, sk, src, own, el, sun, vx: sun ? Math.cos(a) * sk.speed : 0, vy: sun ? Math.sin(a) * sk.speed : 0, n: m === 1 ? n : { ...n, total: n.total * m, dmg: Object.fromEntries(ELEMENTS.map(e => [e, n.dmg[e] * m])) }, every: sun ? sk.every : sk.every2 / (1 + (own ? this.st.lampHaste || 0 : 0) / 100) };
+        if (!sun) { Object.assign(q, z.nearestFree(ax, ay)); const mine = this.lamps.filter(o => o.src === src && !o.sun); if (mine.length >= sk.max + (own ? this.st.lamps || 0 : 3)) mine[0].t = 1e9; } this.lamps.push(q); this.fx.push({ t: 'ring', x: q.x, y: q.y, r: 1.2, el }); break; }
+      case 'wall': { const px = -Math.sin(a), py = Math.cos(a), spots = [-2, -1, 0, 1, 2].map(i => [ax + px * i * r * 1.25, ay + py * i * r * 1.25]).filter(([u, v]) => z.sight(ax, ay, u, v)); for (const [u, v] of spots) this.fields.push({ k: 'fire', x: u, y: v, r, t: 0, dur: sk.dur, el });
+        if (own) for (let i = 0; i * sk.every < sk.dur; i++) this.after(.15 + i * sk.every, () => { const seen = new Set(); for (const [u, v] of spots) for (const m of this.near(u, v, r)) if (!seen.has(m)) { seen.add(m); this.hit(m, n); } }); break; }
       case 'buff': this.fx.push({ t: 'ring', x, y, r: 3, el: 'heal' }); if (own || dist(x, y, this.me.x, this.me.y) < sk.r) this.buff(sk.buff); break;
     }
   }
@@ -171,7 +176,7 @@ export class World {
     v *= mult * (.88 + Math.random() * .24); if (st.finish && !m.def.boss && m.hp - v / this.mobMax(m) < st.finish / 100) v = Math.max(v, m.hp * this.mobMax(m) * 1.01);
     if (crit && st.critBlast && Math.random() * 100 < st.critBlast) { const x = m.x, y = m.y, d = v * .6; this.after(.06, () => this.blast(x, y, 1.9, d, 'fire', m)); }
     let f = crit ? 1 : 0; const p = k => Math.random() < (crit ? .5 : .14) * n.ailment * Math.min(1, n.dmg[k] / n.total * 2);
-    if (chill || p('cold')) f |= 2; if (p('fire')) f |= 4; if (p('storm')) f |= 8;
+    if (chill || p('cold')) f |= 2; if (n.lights || p('fire')) f |= 4; if (p('storm')) f |= 8;
     if (this.me.life > 0 && n.leech) this.me.life = Math.min(this.st.maxLife, this.me.life + Math.min(v * n.leech / 100, this.st.maxLife * .04));
     m.flash = .12; this.fx.push({ t: 'num', x: m.x, y: m.y, v: Math.round(v), crit, el: n.el, id: m.id });
     const kx = knock || pull ? (m.x - fx) : 0, ky = knock || pull ? (m.y - fy) : 0, kl = Math.hypot(kx, ky) || 1, kd = (knock ? knock : -Math.min(pull, Math.max(0, kl - .8))) * (m.def.boss ? 0 : m.rar === 2 ? .4 : 1);
@@ -193,7 +198,7 @@ export class World {
     const ch = this.ch, st = this.st, self = this.me;
     if (m.def.boss && !m.add) { this.bossDead = true; for (const o of this.mobs.values()) if (o.add && !o.dead && this.owner) this.kill(o, by); }
     if (by === null && m.def.ai === 'bomber') return;
-    if (!self.dead) { if (by === this.id) { ch.kills++; { const x = m.x, y = m.y, max = this.mobMax(m); if (st.burst) this.after(.07, () => this.blast(x, y, 2.2, max * st.burst / 100, 'cold')); if (st.powder) this.after(.1, () => this.blast(x, y, 2.2, max * st.powder / 100, 'fire')); if (st.raise && Math.random() * 100 < st.raise) this.after(.3, () => { this.sailor({ x, y }, this.num('drowned'), SKILLS.drowned.count + 2 + (st.minions || 0)); this.fx.push({ t: 'ring', x, y, r: 1.2, el: 'cold' }); }); }
+    if (!self.dead) { if (by === this.id) { ch.kills++; { const x = m.x, y = m.y, max = this.mobMax(m); if (st.spread && m.ign > 0) this.after(.12, () => { this.fx.push({ t: 'ring', x, y, r: 2.4, el: 'fire' }); const v = max * .05; for (const o of this.near(x, y, 2.4)) this.hit(o, { dmg: { phys: 0, fire: v, cold: 0, storm: 0 }, total: v, crit: 0, critMult: 1, el: 'fire', ailment: 0, bare: true, lights: true }); }); if (st.burst) this.after(.07, () => this.blast(x, y, 2.2, max * st.burst / 100, 'cold')); if (st.powder) this.after(.1, () => this.blast(x, y, 2.2, max * st.powder / 100, 'fire')); if (st.raise && Math.random() * 100 < st.raise) this.after(.3, () => { this.sailor({ x, y }, this.num('drowned'), SKILLS.drowned.count + 2 + (st.minions || 0)); this.fx.push({ t: 'ring', x, y, r: 1.2, el: 'cold' }); }); }
       if (st.rage) { const n = Math.min(10, (self.buffs.find(b => b.id === 'rage')?.n || 0) + 1); this.buff({ id: 'rage', n, dur: 5, stats: { speed: st.rage * n, move: st.rage * n * .7 } }); } if (st.wardKill) self.ward = Math.min(this.st.maxWard, self.ward + this.st.maxWard * st.wardKill / 100); self.life = Math.min(st.maxLife, self.life + (st.lifeKill || 0)); self.mana = Math.min(st.maxMana, self.mana + (st.manaKill || 0)); } self.flask[0] = Math.min(3, self.flask[0] + [.09, .2, .7, 3][m.rar]); self.flask[1] = Math.min(3, self.flask[1] + [.09, .2, .7, 3][m.rar]); }
     if (!self.dead) { const had = ch.book[m.type] || 0; ch.book[m.type] = had + 1; if (starsOf(m.type, had + 1) > starsOf(m.type, had)) { this.say(had ? `Logbook: ${m.def.name}, ${had + 1} beaten` : `New in the logbook: ${m.def.name}`, 'good'); this.refresh(); } }
     if (m.add) return; this.job('slay', m.type); if (m.rar === 2) this.job('lead'); if (m.def.boss) this.job('boss');
@@ -220,7 +225,7 @@ export class World {
   hurt(amount, el, mlvl, canEvade) {
     const m = this.me, s = this.st; if (m.dead || m.safe > 0) return;
     if (canEvade && Math.random() < evadeChance(s, mlvl)) { this.fx.push({ t: 'num', x: m.x, y: m.y, v: 'Evaded', me: true }); if (s.riposte) this.sure = true; return; }
-    let v = mitigate(amount * (.9 + Math.random() * .2), el, s); if (s.rooted && m.still > .35) v *= 1 - s.rooted / 100; if (s.sacrifice && this.minions.length) { const o = this.minions[Math.random() * this.minions.length | 0]; o.t -= v * s.sacrifice / 100 / s.maxLife * 40; v *= 1 - s.sacrifice / 100; } m.wardT = 3; m.hurt = .25;
+    let v = mitigate(amount * (.9 + Math.random() * .2), el, s); if (s.nearLamp && this.lamps.some(q => q.own && dist(q.x, q.y, m.x, m.y) < 3)) v *= 1 - s.nearLamp / 100; if (s.rooted && m.still > .35) v *= 1 - s.rooted / 100; if (s.sacrifice && this.minions.length) { const o = this.minions[Math.random() * this.minions.length | 0]; o.t -= v * s.sacrifice / 100 / s.maxLife * 40; v *= 1 - s.sacrifice / 100; } m.wardT = 3; m.hurt = .25;
     const w = Math.min(m.ward, v); m.ward -= w; m.life -= v - w; this.fx.push({ t: 'num', x: m.x, y: m.y, v: Math.round(v), me: true, el }, { t: 'sfx', k: 'hurt' });
     if (v > s.maxLife * .2) this.fx.push({ t: 'shake', v: Math.min(1, v / s.maxLife) });
     const thorn = (s.thorns || 0) * (1 + this.ch.lvl * .05) + s.maxLife * (s.thornsLife || 0) / 100; if (thorn) for (const o of this.near(m.x, m.y, 1.6).slice(0, 3)) this.hit(o, { dmg: { phys: thorn, fire: 0, cold: 0, storm: 0 }, total: thorn, crit: 0, critMult: 1, el: 'phys', ailment: 0, bare: true });
@@ -290,7 +295,7 @@ export class World {
     for (const o of this.mobs.values()) { if (o.dead) continue; o.flash -= dt; if (o.swing) { o.swing.t += dt; if (o.swing.t > o.swing.dur + .15) o.swing = null; } if (!this.owner) { const ox = o.x, k = Math.min(1, dt * 11); if (dist(o.x, o.y, o.tx, o.ty) > 4) { o.x = o.tx; o.y = o.ty; } o.x += (o.tx - o.x) * k; o.y += (o.ty - o.y) * k; } if (o.st === 1) o.walk += dt * o.spd; }
     for (let i = 0; i < this.timers.length; i++) { const t = this.timers[i]; if (t.at <= this.time) { this.timers.splice(i--, 1); t.fn(); if (this.zone !== z) return; } }
     for (const k of this.marks) k.t += dt; this.marks = this.marks.filter(k => k.t < k.dur); for (const f of this.fields) f.t += dt; this.fields = this.fields.filter(f => f.t < f.dur);
-    this.stepParty(dt); this.flyShots(dt); this.stepMinions(dt); this.stepTraps(dt); this.reveal();
+    this.stepParty(dt); this.flyShots(dt); this.stepMinions(dt); this.stepTraps(dt); this.stepLamps(dt); this.reveal();
   }
   stepMinions(dt) {
     const me = this.me, z = this.zone;
@@ -303,6 +308,15 @@ export class World {
     for (let i = 0; i < this.minions.length; i++) for (let j = 0; j < i; j++) { const a = this.minions[i], b = this.minions[j], dx = a.x - b.x || .01, dy = a.y - b.y, d = Math.hypot(dx, dy); if (d < .6) z.move(a, dx / d * dt * 2, dy / d * dt * 2, .25); }
     if (this.minions.some(o => o.t <= 0)) { for (const o of this.minions) if (o.t <= 0) { if (this.st.minionBurst) this.blast(o.x, o.y, 2.2, o.n.total * this.st.minionBurst / 100, 'cold'); else this.fx.push({ t: 'pop', x: o.x, y: o.y, el: 'cold', r: .6 }); } this.minions = this.minions.filter(o => o.t > 0); }
     for (const p of this.peers.values()) for (const o of p.minions) { const k = Math.min(1, dt * 11), far = dist(o.x, o.y, o.tx, o.ty) > 4, ox = o.x, oy = o.y; o.x = far ? o.tx : o.x + (o.tx - o.x) * k; o.y = far ? o.ty : o.y + (o.ty - o.y) * k; const v = dist(ox, oy, o.x, o.y); o.moving = !far && v > dt * .5; if (o.moving) { o.walk += v; o.left = (o.x - ox) - (o.y - oy) < 0; } }
+  }
+  stepLamps(dt) {
+    const z = this.zone; for (const q of this.lamps) {
+      q.t += dt; q.cd -= dt; if (q.sun) { const nx = q.x + q.vx * dt, ny = q.y + q.vy * dt; if ([WALL, VOID].includes(z.at(nx, ny))) q.vx = q.vy = 0; else { q.x = nx; q.y = ny; } } if (q.cd > 0 || q.t > q.dur) continue;
+      if (q.sun) { q.cd = q.every; if (q.own) for (const m of this.near(q.x, q.y, q.r)) this.hit(m, q.n); continue; }
+      let best = null, bd = q.sk.reach; for (const m of this.mobs.values()) if (!m.dead && m.awake) { const d = dist(m.x, m.y, q.x, q.y); if (d < bd && z.sight(q.x, q.y, m.x, m.y)) { bd = d; best = m; } } if (!best) { q.cd = .1; continue; } q.cd = q.every;
+      const a = Math.atan2(best.y - q.y, best.x - q.x); for (let i = 0; i < q.n.n; i++) { const b = a + (i - (q.n.n - 1) / 2) * .16; this.shots.push({ x: q.x, y: q.y, vx: Math.cos(b) * q.sk.speed, vy: Math.sin(b) * q.sk.speed, life: q.sk.life, r: q.sk.size, pierce: q.n.pierce, el: q.el, kind: 'bolt', own: q.own, n: q.n, hitSet: new Set() }); }
+    }
+    if (this.lamps.some(q => q.t > q.dur)) { for (const q of this.lamps) if (q.t > q.dur && q.t < 1e8) this.fx.push({ t: 'pop', x: q.x, y: q.y, el: q.el, r: .6 }); this.lamps = this.lamps.filter(q => q.t <= q.dur); }
   }
   stepTraps(dt) {
     for (const q of this.traps) { q.t += dt; if (q.t > .4 && this.near(q.x, q.y, q.r * .5).length) { q.t = 1e9; this.fx.push({ t: 'boom', x: q.x, y: q.y, r: q.r, el: q.el }); if (q.own) for (const m of this.near(q.x, q.y, q.r)) this.hit(m, q.n, { chill: true, fx: q.x, fy: q.y }); } }

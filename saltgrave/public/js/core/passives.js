@@ -56,6 +56,8 @@ export function buildTree() {
     n.stats = rng.pick(SMALL[n.sector]);
     n.name = 'Small passive';
   }
+  // The lamplighter starts in the middle. Added last, so every older node keeps its number.
+  const mid = { id: nodes.length, r: 0, ang: 0, x: 0, y: 0, sector: 3, kind: 'start', cls: 3, stats: {}, name: 'Lamplighter', links: [] }; nodes.push(mid); for (const i of [1, 4, 7]) link(mid, rings[1][i]);
   return nodes;
 }
 export const TREE = buildTree();

@@ -1,5 +1,5 @@
 // First-steps hints. One at a time, only when it matters, and never again once done.
-import { SKILLS } from '../core/data.js';
+import { SKILLS, CLASSES } from '../core/data.js';
 import { passivePoints } from '../core/character.js';
 import { callingPoints } from '../core/callings.js';
 import { baseOf, itemReq, slotOf } from '../core/items.js';
@@ -15,7 +15,7 @@ export const betterIds = (ch, st) => { const score = scorer(ch), now = score(st)
 // Skills a class would want on an empty slot the moment they open.
 export function autoSlot(ch, st, sid) {
   const sk = SKILLS[sid], i = [1, 2, 3].find(k => !ch.bar[k]); if (i === undefined || ch.bar.includes(sid) || sk.tags.includes('travel') || !usable(sid, st)) return -1;
-  if (sk.tags.includes('spell') !== (ch.cls === 'tidecaller') && !sk.tags.includes('buff')) return -1; ch.bar[i] = sid; return i;
+  const likes = CLASSES[ch.cls].likes; if (likes ? !likes.includes(sid) : sk.tags.includes('spell') || sid === 'saltward' || sid === 'beacon') return -1; ch.bar[i] = sid; return i;
 }
 const STEPS = [
   { id: 'flask', any: true, when: w => !w.zone.def.town && w.me.life < w.st.maxLife * .45 && w.me.flask[0] >= 1, done: w => w.me.heal > 0, el: '.flask.f0', text: t => t ? 'You are hurt. Tap the red flask.' : 'You are hurt. Press F to drink.' },

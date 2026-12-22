@@ -26,6 +26,7 @@ export const STATS = {
   bloodMagic: 'Skills cost life instead of mana', noCrit: 'You cannot deal critical strikes', noEvade: 'You cannot evade',
   burst: 'Enemies you kill burst for #% of their life as cold damage', dashKeg: 'Travel skills leave a lit powder keg behind', minions: '+# drowned sailors when you call them',
   returning: 'Projectiles that run out of range fly back to you', fifth: 'Every fifth skill you use sends out a shockwave',
+  regenPct: '#% of life regenerated per second', lamps: '+# lantern', lampMore: 'Lanterns and little suns deal #% more damage', lampHaste: 'Lanterns shoot #% faster', nearLamp: '#% less damage taken near one of your lanterns', spread: 'Burning enemies set fire to others when they die',
   asFire: 'Gain #% of damage as extra fire', rooted: '#% less damage taken while standing still', thornsLife: 'Enemies that hit you take #% of your maximum life as damage', undying: 'Once a minute, a killing blow leaves you at a third of your life instead',
   lifeToDmg: 'Gain 1% increased damage per # maximum life', rage: 'Each kill makes you #% faster for 5 seconds, up to 10 times', finish: 'Your hits finish off enemies below #% life, except bosses', bossDmg: '#% more damage to rare enemies and bosses',
   powder: 'Enemies you kill explode for #% of their life as fire damage', critBlast: 'Critical strikes have a #% chance to set off a blast', scorched: '#% more damage to burning enemies', firstBlood: '#% more damage to enemies above nine tenths of their life',
@@ -35,17 +36,18 @@ export const STATS = {
 
 // ---------- classes ----------
 export const CLASSES = {
-  breaker: { name: 'Breaker', blurb: 'Hits hard up close and shrugs off the reply.', str: 26, dex: 14, int: 10, start: 0, innate: { dr: 25, lifeRegen: 5, lifeInc: 14, leech: 1.2, armourInc: 25 }, trait: 'Takes 25% less damage', weapon: 'cleaver', skills: ['swing', 'slam', 'leap'], look: { coat: '#8f2f33', trim: '#d9c7a1', skin: '#d6a07c' } },
-  harpooner: { name: 'Harpooner', blurb: 'Fast on the salt, deadly at range.', str: 14, dex: 26, int: 10, start: 1, innate: { move: 6, crit: 20 }, trait: 'Moves faster, crits more often', weapon: 'launcher', skills: ['harpoon', 'broadside', 'slip'], look: { coat: '#2f6b63', trim: '#e3d5a8', skin: '#a56d4a' } },
-  tidecaller: { name: 'Tidecaller', blurb: 'Pulls cold water and storm out of dry air.', str: 10, dex: 14, int: 26, start: 2, innate: { ward: 15, manaRegen: 30 }, trait: 'Starts with a ward and quick mana', weapon: 'staff', skills: ['brine', 'arc', 'blink'], look: { coat: '#3d4f8f', trim: '#cfe6ea', skin: '#e2b696' } },
+  breaker: { name: 'Breaker', fam: 'melee', blurb: 'Hits hard up close and shrugs off the reply.', str: 26, dex: 14, int: 10, start: 0, innate: { dr: 25, lifeRegen: 5, lifeInc: 14, leech: 1.2, armourInc: 25 }, trait: 'Takes 25% less damage', weapon: 'cleaver', skills: ['swing', 'slam', 'leap'], look: { coat: '#8f2f33', trim: '#d9c7a1', skin: '#d6a07c' } },
+  harpooner: { name: 'Harpooner', fam: 'ranged', blurb: 'Fast on the salt, deadly at range.', str: 14, dex: 26, int: 10, start: 1, innate: { move: 6, crit: 20 }, trait: 'Moves faster, crits more often', weapon: 'launcher', skills: ['harpoon', 'broadside', 'slip'], look: { coat: '#2f6b63', trim: '#e3d5a8', skin: '#a56d4a' } },
+  tidecaller: { name: 'Tidecaller', fam: 'caster', blurb: 'Pulls cold water and storm out of dry air.', str: 10, dex: 14, int: 26, start: 2, innate: { ward: 15, manaRegen: 30 }, trait: 'Starts with a ward and quick mana', weapon: 'staff', skills: ['brine', 'arc', 'blink'], likes: ['brine', 'arc', 'ghostfire', 'maelstrom', 'drowned', 'tide', 'saltward'], look: { coat: '#3d4f8f', trim: '#cfe6ea', skin: '#e2b696' } },
+  lamplighter: { name: 'Lamplighter', fam: 'caster', blurb: 'Sets lanterns that do the shooting. Burns what gets past them.', str: 14, dex: 16, int: 20, start: 3, innate: { fireInc: 10, resFire: 15, lifeInc: 5 }, trait: 'Starts mid-tree, free to go anywhere', weapon: 'lamp', skills: ['flare', 'lantern', 'slip'], likes: ['flare', 'lantern', 'wildfire', 'sun', 'beacon'], look: { coat: '#a8762b', trim: '#f3e3b8', skin: '#8d5a3a' } },
 };
 
 // ---------- skills ----------
 // need: weapon family for attacks. eff: share of weapon damage. base/grow: spell damage by level.
 export const SKILLS = {
-  swing:     { name: 'Keelhaul', lvl: 1, tags: ['attack', 'melee', 'area'], exec: 'arc', el: 'phys', eff: 1.15, mana: 0, cd: 0, time: .52, r: 2.1, arc: 1.25, desc: 'A wide sweep that hits everything in front of you.' },
-  slam:      { name: 'Hullbreaker', lvl: 2, tags: ['attack', 'melee', 'area'], exec: 'slam', el: 'phys', eff: 2.15, mana: 7, cd: 0, time: .78, r: 2.3, reach: 1.5, knock: .7, desc: 'Crash your weapon down. Heavy damage, knocks enemies back.' },
-  whirl:     { name: 'Undertow', lvl: 6, tags: ['attack', 'melee', 'area'], exec: 'spin', el: 'phys', eff: .66, mana: 11, cd: 0, time: .9, r: 2.2, ticks: 4, freeMove: true, desc: 'Spin while moving, striking four times.' },
+  swing:     { name: 'Keelhaul', lvl: 1, tags: ['attack', 'melee', 'area'], exec: 'arc', el: 'phys', eff: 1.45, mana: 0, cd: 0, time: .52, r: 2.1, arc: 1.25, desc: 'A wide sweep that hits everything in front of you.' },
+  slam:      { name: 'Hullbreaker', lvl: 2, tags: ['attack', 'melee', 'area'], exec: 'slam', el: 'phys', eff: 2.7, mana: 7, cd: 0, time: .78, r: 2.3, reach: 1.5, knock: .7, desc: 'Crash your weapon down. Heavy damage, knocks enemies back.' },
+  whirl:     { name: 'Undertow', lvl: 6, tags: ['attack', 'melee', 'area'], exec: 'spin', el: 'phys', eff: .84, mana: 11, cd: 0, time: .9, r: 2.2, ticks: 4, freeMove: true, desc: 'Spin while moving, striking four times.' },
   leap:      { name: 'Anchor leap', lvl: 4, tags: ['attack', 'melee', 'area', 'travel'], exec: 'leap', el: 'phys', eff: 2.3, mana: 10, cd: 4, time: .25, r: 2.4, range: 7, desc: 'Jump to a spot and land on whatever is there.' },
   shanty:    { name: 'War shanty', lvl: 10, tags: ['buff'], exec: 'buff', el: 'phys', mana: 20, cd: 14, time: .5, r: 9, buff: { id: 'shanty', dur: 8, stats: { dmgInc: 30, speed: 12, move: 10 } }, desc: 'You and nearby allies hit harder and move faster for 8 seconds.' },
   harpoon:   { name: 'Harpoon shot', lvl: 1, tags: ['attack', 'proj'], exec: 'proj', el: 'phys', eff: 1.15, mana: 0, cd: 0, time: .5, speed: 15, n: 1, pierce: 2, life: .9, size: .28, sprite: 'harpoon', desc: 'Fire a harpoon that punches through two enemies and into a third.' },
@@ -60,8 +62,13 @@ export const SKILLS = {
   blink:     { name: 'Mirror step', lvl: 1, tags: ['travel'], exec: 'blink', el: 'cold', mana: 9, cd: 3.4, time: .08, range: 5.6, desc: 'Vanish and reappear a short way off.' },
   saltward:  { name: 'Salt ward', lvl: 10, tags: ['buff'], exec: 'buff', el: 'cold', mana: 22, cd: 16, time: .5, r: 9, buff: { id: 'saltward', dur: 7, stats: { dr: 25, resAll: 15 }, ward: .3 }, desc: 'You and nearby allies take 25% less damage and regain ward.' },
   drowned:   { name: 'Call the Drowned', lvl: 7, tags: ['spell', 'minion'], exec: 'summon', el: 'cold', base: 9, grow: 1.7, mana: 24, cd: 0, time: .7, range: 6, count: 3, dur: 18, every2: .9, desc: 'Three drowned sailors rise and fight for you for 18 seconds. Monsters often go for them first.' },
-  drag:      { name: 'Drag anchor', lvl: 12, tags: ['attack', 'melee', 'area'], exec: 'drag', el: 'phys', eff: 2.5, mana: 12, cd: 3, time: .6, range: 7.5, width: 1.7, desc: 'Hurl an anchor in a line and haul everything it catches back to you.' },
+  drag:      { name: 'Drag anchor', lvl: 12, tags: ['attack', 'melee', 'area'], exec: 'drag', el: 'phys', eff: 3, mana: 12, cd: 3, time: .6, range: 7.5, width: 1.7, desc: 'Hurl an anchor in a line and haul everything it catches back to you.' },
   trap:      { name: 'Barb trap', lvl: 12, tags: ['attack', 'area'], exec: 'trap', el: 'phys', eff: 2.7, mana: 13, cd: .7, time: .4, r: 2.4, range: 7, dur: 14, max: 4, desc: 'Set a trap that bursts when something steps close. Up to four at once. Chills what it hits.' },
+  flare:     { name: 'Flare', lvl: 1, tags: ['spell', 'area'], exec: 'arc', el: 'fire', base: 11.5, grow: 1, mana: 0, cd: 0, time: .52, r: 3.5, arc: .62, desc: 'Throw burning oil in a short, wide splash.' },
+  lantern:   { name: 'Set a lantern', lvl: 2, tags: ['spell', 'proj', 'lamp'], exec: 'lamp', el: 'fire', base: 7, grow: .82, mana: 12, cd: .6, time: .45, range: 7, dur: 12, max: 3, count: 3, every2: .75, reach: 7.5, speed: 12, life: .8, size: .26, sprite: 'bolt', desc: 'Set down a lantern that spits fire at whatever comes near for 12 seconds. Up to three at once.' },
+  wildfire:  { name: 'Wildfire', lvl: 6, tags: ['spell', 'area'], exec: 'wall', el: 'fire', base: 4.6, grow: .58, mana: 15, cd: 0, time: .6, r: .95, range: 8, dur: 4, every: .4, desc: 'A wall of fire across the way. It burns for four seconds.' },
+  beacon:    { name: 'Beacon', lvl: 10, tags: ['buff'], exec: 'buff', el: 'fire', mana: 22, cd: 16, time: .5, r: 9, buff: { id: 'beacon', dur: 8, stats: { regenPct: 3.5, crit: 40, eleInc: 25 } }, desc: 'You and nearby allies heal steadily and burn brighter for 8 seconds.' },
+  sun:       { name: 'Little sun', lvl: 12, tags: ['spell', 'area', 'lamp'], exec: 'lamp', el: 'fire', base: 11, grow: 1.2, mana: 22, cd: 3, time: .7, range: 9, r: 2.1, dur: 4.2, every: .3, speed: 2.1, desc: 'Let go of a small sun. It drifts forward and burns everything it passes.' },
   tide:      { name: 'King tide', lvl: 12, tags: ['spell', 'proj', 'area'], exec: 'proj', el: 'cold', base: 20, grow: 1.7, mana: 17, cd: 1.2, time: .7, speed: 8.5, n: 1, pierce: 99, life: 1, size: 1.15, knock: .7, sprite: 'wave', desc: 'A wall of water rolls forward, hitting everything and shoving it back.' },
 };
 
@@ -97,6 +104,7 @@ export const BASES = [
   { id: 'pistol', slot: 'weapon', fam: 'ranged', names: ['Rusted pistol', 'Flintlock', 'Officer\'s pistol', 'Pearl flintlock'], dmg: .82, rate: 1.24, imp: { crit: 25 } },
   { id: 'staff', slot: 'weapon', fam: 'caster', names: ['Driftwood staff', 'Coral staff', 'Lantern staff', 'Fathom staff'], dmg: .55, rate: 1, imp: { spellInc: 18 } },
   { id: 'wand', slot: 'weapon', fam: 'caster', names: ['Bone wand', 'Eel wand', 'Stormglass wand', 'Drowned sceptre'], dmg: .5, rate: 1.1, imp: { castSpeed: 10 } },
+  { id: 'lamp', slot: 'weapon', fam: 'caster', names: ['Tin lantern', 'Ship\'s lantern', 'Signal lamp', 'Drowned lighthouse'], dmg: .5, rate: 1, imp: { fireInc: 14 }, impGrow: .4 },
   { id: 'helmA', slot: 'helm', def: 'armour', k: .8, names: ['Iron cap', 'Diver\'s helm', 'Barnacled greathelm', 'Bathysphere helm'] },
   { id: 'helmW', slot: 'helm', def: 'ward', k: .8, names: ['Salt hood', 'Oracle hood', 'Pearl circlet', 'Fathom crown'] },
   { id: 'bodyA', slot: 'body', def: 'armour', k: 2, names: ['Leather jerkin', 'Scale coat', 'Hull plate', 'Leviathan plate'] },
@@ -175,6 +183,8 @@ export const UNIQUES = [
   { id: 'lure', name: 'The Long Lure', base: 'amulet', lvl: 24, stats: { rarity: 45, dmgInc: 30, resAll: 14, xpInc: 8 }, text: 'Follow it. Everyone does.' },
   { id: 'saint', name: 'Splinter of the Saint', base: 'wand', lvl: 27, stats: { returning: 1, proj: 1, critMult: 50, eleInc: 45 }, text: 'It shows you, but later.' },
   { id: 'tide', name: 'What the Water Wanted', base: 'bodyE', lvl: 29, stats: { fifth: 1, moreDmg: 10, life: 110, move: 8 }, text: 'Only to come home.' },
+  { id: 'wickless', name: 'The Wickless Lamp', base: 'lamp', lvl: 9, stats: { lamps: 1, fireInc: 35, castSpeed: 10 }, text: 'It has been out for years. It is still warm.' },
+  { id: 'moth', name: 'Mothcaller', base: 'lamp', lvl: 23, stats: { lampMore: 35, addFire: 18, spread: 1, crit: 35 }, text: 'They come from so far away. They are so happy.' },
   // sets: each piece is good alone, better in company
   { id: 'watch1', set: 'watch', name: 'Morrow\'s Spyglass Hat', base: 'helmA', lvl: 14, stats: { crit: 45, evasionInc: 35, life: 30 }, text: 'He saw them coming. He always saw them coming.' },
   { id: 'watch2', set: 'watch', name: 'Morrow\'s Trigger Hand', base: 'glovesE', lvl: 14, stats: { atkSpeed: 12, addPhys: 8, critMult: 20 }, text: 'The other glove is still on the wheel.' },

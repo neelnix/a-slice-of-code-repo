@@ -1,5 +1,5 @@
 // Bounties and the logbook: reasons to go back.
-import { ZONES, ZONE_ORDER, QUESTS, MONSTERS, CURRENCY, RUNES, DEEP_MODS, BASES, xpNeed } from './data.js';
+import { CLASSES, ZONES, ZONE_ORDER, QUESTS, MONSTERS, CURRENCY, RUNES, DEEP_MODS, BASES, xpNeed } from './data.js';
 import { Rng } from './rng.js';
 import { makeItem } from './items.js';
 import { gainXp, BAG } from './character.js';
@@ -54,7 +54,7 @@ export function winDaily(ch, zoneId, lvl) {
 // ---------- Odile's mystery items ----------
 export const mysteryCost = ch => 30 + ch.lvl * 40;
 export function mystery(ch, slot) {
-  if (ch.salt < mysteryCost(ch) || ch.bag.length >= BAG) return null; ch.salt -= mysteryCost(ch); const r = Math.random(), rar = r < .05 ? 3 : r < .4 ? 2 : 1, fam = { breaker: 'melee', harpooner: 'ranged', tidecaller: 'caster' }[ch.cls];
+  if (ch.salt < mysteryCost(ch) || ch.bag.length >= BAG) return null; ch.salt -= mysteryCost(ch); const r = Math.random(), rar = r < .05 ? 3 : r < .4 ? 2 : 1, fam = CLASSES[ch.cls].fam;
   const it = makeItem({ lvl: ch.lvl + 1, rar, slot, base: slot === 'weapon' && rar < 3 ? pick(BASES.filter(b => b.slot === 'weapon' && b.fam === fam)).id : undefined }); ch.bag.push(it); return it;
 }
 

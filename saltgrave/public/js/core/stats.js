@@ -24,7 +24,7 @@ export function computeStats(ch, buffs = []) {
   s.evasionT = g('noEvade') ? 0 : Math.round((14 + ch.lvl * 2 + g('evasion')) * (1 + (g('evasionInc') + s.dex * .25) / 100));
   for (const e of ['Fire', 'Cold', 'Storm']) s['r' + e] = Math.min(75, g('res' + e) + g('resAll'));
   s.manaReg = s.maxMana * .045 * (1 + g('manaRegen') / 100) + 1.2;
-  s.lifeReg = 1 + ch.lvl * .12 + g('lifeRegen');
+  s.lifeReg = 1 + ch.lvl * .12 + g('lifeRegen') + s.maxLife * g('regenPct') / 100;
   s.moveT = 4.3 * (1 + clamp(g('move'), -50, 90) / 100);
   s.weapon = ch.gear.weapon ? weaponInfo(ch.gear.weapon) : { dmg: weaponDmg(1) * .6, rate: 1, fam: 'none' };
   return s;
