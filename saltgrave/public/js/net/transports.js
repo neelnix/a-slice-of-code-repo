@@ -56,19 +56,20 @@ export function socketRoom(url, name) {
     open();
   });
 }
-// The live room of a published claude.ai page. Everything travels as presence, which every
-// admitted viewer may set, so guests can play without extra rights.
+// The live room of a claude.ai page. Everything travels as presence, which every admitted viewer may
+// set, so guests can play without extra rights. Private rooms are not offered to everyone, and friends
+// must never land in different ones, so all parties share the page's one room and `pn` tells them apart.
 export async function claudeRoom(name) {
   const c = typeof window !== 'undefined' && window.claude;
   if (!c?.use) throw new Error('Live play is not available here.');
-  const lobby = await c.use('room'); if (!lobby) throw new Error('Live play is not available in this view.');
-  const room = await lobby.join(name); let me = null;
-  for (let i = 0; i < 50 && !me; i++) { me = room.peers().find(p => p.sameTab)?.peer; if (!me) await new Promise(r => setTimeout(r, 100)); }
-  if (!me) { room.leave(); throw new Error('Could not connect to the party.'); }
+  const room = await c.use('room'); if (!room) throw new Error('Live play is not available in this view.');
+  let me = null, gone = false; const sent = new Set();
+  for (let i = 0; i < 50 && !me; i++) { me = room.peers().find(p => p.sameTab)?.peer; if (!me || !room.connected()) { me = null; await new Promise(r => setTimeout(r, 100)); } }
+  if (!me) throw new Error('Could not connect to the party. Try again in a moment.');
   return {
     kind: 'claude', me, ok: () => room.connected(),
-    set(p) { room.presence(p).catch(() => {}); },
-    peers: () => room.peers().filter(p => p.kind !== 'agent').map(p => ({ id: p.peer, me: p.sameTab, data: p.presence })),
-    leave() { room.leave().catch(() => {}); },
+    set(p) { if (gone) return; p = { ...p, pn: name }; for (const k in p) sent.add(k); room.presence(p).catch(() => {}); },
+    peers: () => room.peers().filter(p => p.kind !== 'agent' && (p.sameTab || p.presence?.pn === name)).map(p => ({ id: p.peer, me: p.sameTab, data: p.presence })),
+    leave() { gone = true; room.presence(Object.fromEntries([...sent].map(k => [k, null]))).catch(() => {}); },
   };
 }
