@@ -8,12 +8,12 @@ export function zoneDef(id) {
   if (ZONES[id]) return ZONES[id];
   const m = /^deep(\d+)$/.exec(id); if (!m) return null;
   const tier = +m[1], rng = new Rng('deep' + tier);
-  const src = ZONES[rng.pick(['flats', 'wreck', 'chapel', 'crypt', 'foundry', 'throne'])];
+  const src = ZONES[rng.pick(['flats', 'wreck', 'chapel', 'crypt', 'foundry', 'throne', ...(tier > 5 ? ['shelf', 'glass', 'brink'] : [])])];
   const mods = rng.shuffle(Object.keys(DEEP_MODS)).slice(0, Math.min(4, 1 + Math.floor(tier / 3)));
   const all = Object.keys(MONSTERS).filter(k => !MONSTERS[k].boss);
   const eff = { hp: 1 + tier * .06, dmg: 1 + tier * .035, spd: 1, packs: 1, rares: 1, bonus: tier * 6, dark: false };
   for (const k of mods) { const d = DEEP_MODS[k]; for (const x of ['hp', 'dmg', 'spd', 'packs', 'rares']) if (d[x]) eff[x] *= d[x]; eff.bonus += d.bonus; if (d.dark) eff.dark = true; }
-  return { ...src, name: `Sounding ${tier}`, deep: tier, lvl: 23 + tier * 2, top: 24 + tier * 2, mobs: rng.shuffle(all).slice(0, 4), boss: rng.pick(['pinch', 'morrow', 'bishop', 'gaoler', 'crucible', 'fathom']), next: null, prev: 'quay', mods, eff, blurb: mods.map(k => DEEP_MODS[k].name).join('. ') };
+  return { ...src, name: `Sounding ${tier}`, deep: tier, lvl: 23 + tier * 2, top: 24 + tier * 2, mobs: rng.shuffle(all).slice(0, 4), boss: rng.pick(['pinch', 'morrow', 'bishop', 'gaoler', 'crucible', 'fathom', ...(tier > 5 ? ['anglermother', 'saint', 'returning'] : [])]), next: null, prev: 'quay', mods, eff, blurb: mods.map(k => DEEP_MODS[k].name).join('. ') };
 }
 export class Zone {
   constructor(id, w, h) { this.id = id; this.w = w; this.h = h; this.t = new Uint8Array(w * h); this.props = []; this.mobs = []; this.chests = []; this.npcs = []; this.lights = []; }
@@ -112,6 +112,7 @@ const PROPS = {
   flats: [['bones', 0], ['rock', 1], ['anchor', 1], ['salt', 0], ['boat', 1]], wreck: [['mast', 1], ['crate', 1], ['planks', 0], ['rope', 0], ['boat', 1]],
   chapel: [['pillar', 1], ['candles', 0, 1], ['pew', 1], ['bones', 0]], crypt: [['kelp', 0], ['coffin', 1], ['pillar', 1], ['glow', 0, 1], ['bones', 0]],
   foundry: [['vent', 0, 1], ['coral', 1], ['crate', 1], ['anvil', 1]], throne: [['pearl', 0, 1], ['pillar', 1], ['coral', 1], ['kelp', 0]], quay: [['crate', 1], ['rope', 0]],
+  shelf: [['tubes', 1], ['kelp', 0], ['starfish', 0], ['anchor', 1], ['boat', 1], ['starfish', 0]], glass: [['shard', 1, 1], ['shard', 1], ['pearl', 0, 1], ['starfish', 0]], brink: [['bell', 1], ['kelp', 0], ['pillar', 1], ['pearl', 0, 1], ['tubes', 1]],
 };
 export function makeZone(id, seed) {
   const def = zoneDef(id); if (!def) return null;

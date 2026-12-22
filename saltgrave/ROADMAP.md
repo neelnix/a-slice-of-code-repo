@@ -11,10 +11,11 @@ Work through this from the top. Tick items when they are done, tested and pushed
 - [x] Breaker in the Abyssal Throne: down from 15 to 20 deaths to 0 to 10, usually 2 or 3.
 
 ## Content
-- [ ] Act 2: three zones, their monsters and a boss each.
-- [ ] More uniques that change how a skill plays, not only its numbers.
+- [x] Boss specials recharge while the boss swings, so fights are less slapping and more dodging.
+- [x] Act 2: the Weeping Shelf, the Glass Reef and the Brink, seven monsters, three bosses.
+- [x] More uniques that change how a skill plays, not only its numbers.
 - [ ] Side rooms and events: shrines, cursed chests, a wandering rare.
-- [ ] Town life: more to say from Odile and Wick as the story moves.
+- [x] Town life: more to say from Odile and Wick as the story moves.
 - [ ] Soundings: chosen modifiers, a pinnacle boss, target farming.
 
 ## Feel

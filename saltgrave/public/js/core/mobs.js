@@ -74,6 +74,7 @@ export class MobBrain {
   }
   think(m, p, d, dt) {
     const w = this.w, z = w.zone, def = m.def, rate = m.rate * (m.chill > 0 ? .75 : 1) * (def.boss && m.hp < .5 ? 1.35 : 1);
+    if (def.boss) for (const k in m.cds) m.cds[k] -= dt * rate * .7; // specials recharge while it swings, too
     if (m.dash) { const s = m.dash; s.t -= dt; z.move(m, s.vx * dt, s.vy * dt, Math.min(.42, m.r)); if (s.t <= 0) { m.dash = null; m.st = 3; m.t = def.rest; } return; }
     if (m.st === 2) { m.t -= dt * rate; if (m.t <= 0) { const act = m.act; m.act = null; m.st = 3; m.t = def.rest; act?.(); } return; }
     if (m.st === 3) { m.t -= dt * rate; if (m.t > 0) { if (def.ai === 'ranged' && d < 3.5) this.walk(m, p, d, dt, true); return; } m.st = 1; }
@@ -97,10 +98,9 @@ export class MobBrain {
   }
   boss(m, p, d, dt, rate) {
     const w = this.w, def = m.def, el = def.el || 'phys', D = k => Math.round(m.dmg * k), ang = Math.atan2(p.y - m.y, p.x - m.x), rng = Math.random, mad = m.hp < .5;
-    for (const k in m.cds) m.cds[k] -= dt * rate;
     const ready = def.moves.filter(k => m.cds[k] <= 0 && !(k === 'slam' && d > 4) && !(k === 'charge' && d < 2.5));
     if (ready.length) {
-      const k = ready[rng() * ready.length | 0]; m.cds[k] = { slam: 5, charge: 6, rain: 8, nova: 8, fan: 5, kegs: 8, cross: 9, summon: 17 }[k]; m.left = Math.cos(ang) - Math.sin(ang) < 0;
+      const k = ready[rng() * ready.length | 0]; m.cds[k] = { slam: 5, charge: 6, rain: 8, nova: 8, fan: 5, kegs: 8, cross: 9, summon: 17, spiral: 10, walls: 11 }[k]; m.left = Math.cos(ang) - Math.sin(ang) < 0;
       m.st = 2; m.t = def.wind; m.act = null;
       const A = (x, y, r, ms, k2, e = el) => w.attack(['a', R(x), R(y), r, ms, D(k2), m.lvl, e]);
       if (k === 'slam') { A(m.x, m.y, 3.3, 950, 1.7); m.t = .95; }
@@ -110,6 +110,8 @@ export class MobBrain {
       else if (k === 'nova') m.act = () => { w.attack(['p', R(m.x), R(m.y), R(ang), 14, 6.283, 5.4, D(.85), m.lvl, el]); if (mad) w.attack(['p', R(m.x), R(m.y), R(ang + .22), 14, 6.283, 4, D(.85), m.lvl, el]); };
       else if (k === 'fan') m.act = () => w.attack(['p', R(m.x), R(m.y), R(ang), mad ? 9 : 7, 1.15, 8, D(.85), m.lvl, el]);
       else if (k === 'cross') { const n = mad ? 6 : 4; for (let i = 0; i < n; i++) w.attack(['b', R(m.x), R(m.y), R(ang + i / n * 6.283), 10, 1.3, 1100, D(1.5), m.lvl, el]); m.t = 1; }
+      else if (k === 'spiral') { const dir = rng() < .5 ? 1 : -1, n = mad ? 18 : 13; for (let i = 0; i < n; i++) w.after(def.wind + i * .15, () => { if (!m.dead && w.owner && m.awake) w.attack(['p', R(m.x), R(m.y), R(ang + dir * i * .3), mad ? 4 : 3, 6.283, 5.2, D(.75), m.lvl, el]); }); m.t = def.wind + n * .15; }
+      else if (k === 'walls') { const a = rng() * 3.14, cx = Math.cos(a), sy = Math.sin(a), px = p.x, py = p.y, row = (off, ms) => { for (let i = -2; i <= 2; i++) { const o = i * 3.4 + off; w.attack(['b', R(px - sy * o - cx * 8), R(py + cx * o - sy * 8), R(a), 16, 1.8, ms, D(1.4), m.lvl, el]); } }; row(0, 1150); w.after(mad ? .8 : 1.1, () => { if (!m.dead && w.owner && m.awake) row(1.7, 1150); }); m.t = 1.6; }
       else if (k === 'summon') { m.act = () => { let n = 0; for (const o of w.mobs.values()) if (o.add && !o.dead) n++; for (let i = n; i < 4 + w.targets().length; i++) { const a = rng() * 6.28; w.summon(def.adds, m.x + Math.cos(a) * 2.5, m.y + Math.sin(a) * 2.5, m.lvl - 1); } }; }
       return;
     }

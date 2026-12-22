@@ -1,4 +1,4 @@
-import { CLASSES, SKILLS, QUESTS, MAX_LEVEL, RUNES, SLOTS, xpNeed } from './data.js';
+import { CLASSES, SKILLS, QUESTS, ZONES, ZONE_ORDER, MAX_LEVEL, RUNES, SLOTS, xpNeed } from './data.js';
 import { makeItem, slotOf, itemReq, sellValue } from './items.js';
 import { startNode, canTake, canRefund } from './passives.js';
 import { runeSlots, runeFits } from './stats.js';
@@ -24,6 +24,7 @@ export function loadCharacter(raw) {
   const ch = { ...base, ...raw, v: VERSION };
   ch.tips = raw.tips || (raw.lvl > 3 ? Object.fromEntries(['flask', 'move', 'pier', 'attack', 'gear', 'tree', 'rune', 'exit', 'sell', 'gift'].map(k => [k, 1])) : {});
   ch.bar = Array.from({ length: 5 }, (_, i) => SKILLS[raw.bar?.[i]] ? raw.bar[i] : null);
+  ZONE_ORDER.forEach((z, i) => { const q = QUESTS.find(q => q.zone === z), n = ZONE_ORDER[i + 1]; if (q && n && ch.quests.includes(q.id) && !ch.open.includes(n)) ch.open.push(n); });
   ch.runes = Object.fromEntries(Object.entries(ch.runes || {}).filter(([k]) => RUNES[k]));
   return ch;
 }
@@ -73,6 +74,7 @@ export function socket(ch, sid, i, rid) {
 export function finishQuest(ch, boss) {
   const q = QUESTS.find(x => x.boss === boss); if (!q || ch.quests.includes(q.id)) return null;
   ch.quests.push(q.id); ch.extra += q.points; if (q.rune) ch.runes[q.rune] = (ch.runes[q.rune] || 0) + 1;
+  const next = ZONES[q.zone]?.next; if (next && !ch.open.includes(next)) ch.open.push(next);
   if (boss === 'fathom' && ch.deep < 1) ch.deep = 1;
   return q;
 }

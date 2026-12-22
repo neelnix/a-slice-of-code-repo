@@ -1,6 +1,7 @@
 import { Rng, clamp, randomSeed } from './rng.js';
 import { AFFIXES, BASES, UNIQUES, STATS, CURRENCY, RUNES, weaponDmg } from './data.js';
 
+const FIXED = ['proj', 'chain', 'pierce', 'wardToDmg', 'dashKeg', 'minions', 'returning', 'fifth']; // never scaled by a unique's quality
 const baseById = Object.fromEntries(BASES.map(b => [b.id, b]));
 export const uniqueById = Object.fromEntries(UNIQUES.map(u => [u.id, u]));
 export const baseOf = it => baseById[it.base];
@@ -80,7 +81,7 @@ export function itemStats(it) {
   if (b.def) add(b.def, defenceOf(it));
   if (it.rar === 3) {
     const u = uniqueById[it.u].stats, q = (it.q || 100) / 100;
-    for (const k in u) add(k, ['proj', 'chain', 'pierce', 'wardToDmg'].includes(k) ? u[k] : Math.round(u[k] * q * 10) / 10);
+    for (const k in u) add(k, FIXED.includes(k) ? u[k] : Math.round(u[k] * q * 10) / 10);
   } else for (const m of it.mods) { const a = AFFIXES.find(x => x.id === m.a); if (a) add(a.stat, m.v); }
   return out;
 }
@@ -92,7 +93,7 @@ export function describe(it) {
   if (b.slot === 'weapon') { const w = weaponInfo(it); imp.push(`${Math.round(w.dmg * .8)}–${Math.round(w.dmg * 1.2)} damage`, `${Math.round(w.rate * 100)}% base speed`); }
   if (b.def) imp.push(statText(b.def, defenceOf(it)));
   if (b.imp) for (const k in b.imp) imp.push(statText(k, Math.round(b.imp[k] + (b.impGrow || 0) * it.lvl)));
-  if (it.rar === 3) { const u = uniqueById[it.u].stats, q = (it.q || 100) / 100; for (const k in u) mods.push(statText(k, ['proj', 'chain', 'pierce', 'wardToDmg'].includes(k) ? u[k] : u[k] * q)); }
+  if (it.rar === 3) { const u = uniqueById[it.u].stats, q = (it.q || 100) / 100; for (const k in u) mods.push(statText(k, FIXED.includes(k) ? u[k] : u[k] * q)); }
   else for (const m of it.mods) { const a = AFFIXES.find(x => x.id === m.a); if (a) mods.push(statText(a.stat, m.v)); }
   return { imp, mods, flavour: it.rar === 3 ? uniqueById[it.u].text : null };
 }

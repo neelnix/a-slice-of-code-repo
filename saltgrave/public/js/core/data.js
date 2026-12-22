@@ -24,6 +24,8 @@ export const STATS = {
   moreDmg: '#% more damage', lessLife: '#% less maximum life', manaCost: '#% increased mana cost',
   lowDmg: '#% more damage while below half life', wardToDmg: 'Gain 1% increased damage per # ward', thorns: 'Reflects # damage when hit',
   bloodMagic: 'Skills cost life instead of mana', noCrit: 'You cannot deal critical strikes', noEvade: 'You cannot evade',
+  burst: 'Enemies you kill burst for #% of their life as cold damage', dashKeg: 'Travel skills leave a lit powder keg behind', minions: '+# drowned sailors when you call them',
+  returning: 'Projectiles that run out of range fly back to you', fifth: 'Every fifth skill you use sends out a shockwave',
 };
 
 // ---------- classes ----------
@@ -161,6 +163,13 @@ export const UNIQUES = [
   { id: 'fathom', name: 'Mother\'s Tear', base: 'ringC', lvl: 20, stats: { coldInc: 45, addCold: 16, wardToDmg: 8, ward: 40 }, text: 'She wept once. The sea left with it.' },
   { id: 'whale', name: 'Whalesong', base: 'launcher', lvl: 20, stats: { proj: 2, pierce: 1, physInc: 70, atkSpeed: -10, addCold: 14 }, text: 'Heard from three valleys over.' },
   { id: 'crown', name: 'Crown of the Empty Sea', base: 'helmW', lvl: 24, stats: { ward: 80, all: 25, cdr: 20, moreDmg: 8 }, text: 'No one is left to bow.' },
+  { id: 'sorry', name: 'Quartermaster\'s Apology', base: 'bootsA', lvl: 11, stats: { dashKeg: 1, fireInc: 35, move: 18, resFire: 20 }, text: 'The note only said: run.' },
+  { id: 'boomer', name: 'The Gull That Came Back', base: 'launcher', lvl: 13, stats: { returning: 1, physInc: 65, atkSpeed: 8 }, text: 'You throw it away. You always throw it away.' },
+  { id: 'choir', name: 'Choirmaster\'s Ring', base: 'ringC', lvl: 13, stats: { minions: 2, spellInc: 25, mana: 30 }, text: 'Two more voices for the low part.' },
+  { id: 'wake', name: 'Dead Man\'s Wake', base: 'belt', lvl: 18, stats: { burst: 14, coldInc: 30, life: 50 }, text: 'They went out together, all at once.' },
+  { id: 'lure', name: 'The Long Lure', base: 'amulet', lvl: 24, stats: { rarity: 45, dmgInc: 30, resAll: 14, xpInc: 8 }, text: 'Follow it. Everyone does.' },
+  { id: 'saint', name: 'Splinter of the Saint', base: 'wand', lvl: 27, stats: { returning: 1, proj: 1, critMult: 50, eleInc: 45 }, text: 'It shows you, but later.' },
+  { id: 'tide', name: 'What the Water Wanted', base: 'bodyE', lvl: 29, stats: { fifth: 1, moreDmg: 10, life: 110, move: 8 }, text: 'Only to come home.' },
 ];
 export const CURRENCY = {
   turning: { name: 'Tide glass', w: 40, desc: 'Turns a common item into a magic one.', from: [0] },
@@ -188,13 +197,23 @@ export const MONSTERS = {
   smith:    { name: 'Coral smith', ai: 'caster', hp: 2.3, dmg: 1.6, spd: 1.7, r: .5, range: 2.4, wind: .5, rest: 1.2, el: 'fire', tele: 1.7, delay: .7, res: { fire: .5, phys: .2 }, body: 'human', weapon: 'hammer', big: 1.3, col: ['#c4583a', '#6b2b26', '#ffc27a'] },
   fry:      { name: 'Cinder fry', ai: 'ranged', hp: .5, dmg: .7, spd: 3.2, r: .28, range: 6, wind: .4, rest: .9, el: 'fire', ps: 8, res: { fire: .6 }, body: 'imp', col: ['#ee7a43', '#8a2f26', '#ffe08a'] },
   seer:     { name: 'Pale seer', ai: 'ranged', hp: 1.1, dmg: 1, spd: 2.1, r: .36, range: 8, wind: .6, rest: 1.5, el: 'cold', ps: 7, n: 3, spread: .5, body: 'robe', col: ['#d9dde6', '#7d86a6', '#a3203b'] },
+  urchin:   { name: 'Rolling urchin', ai: 'lunger', hp: 1.3, dmg: 1.2, spd: 2.7, r: .42, range: 5, wind: .6, rest: 1, res: { phys: .3 }, thorn: true, body: 'urchin', col: ['#5a3a6e', '#2c1b3b', '#ff9d7a'] },
+  shellback:{ name: 'Shellback', ai: 'caster', hp: 2.8, dmg: 1.5, spd: 1.2, r: .5, range: 6, wind: .6, rest: 1.9, el: 'cold', tele: 1.9, delay: 1, res: { phys: .4, cold: .3 }, big: 1.25, body: 'snail', col: ['#c98f5a', '#6e4128', '#9fc7b4'] },
+  angler:   { name: 'Lantern angler', ai: 'lunger', hp: 1.25, dmg: 1.35, spd: 3, r: .42, range: 4, wind: .5, rest: 1, fly: true, res: { cold: .3 }, body: 'angler', col: ['#3c5f78', '#1b2f42', '#ffe27a'] },
+  siren:    { name: 'Hoarse siren', ai: 'ranged', hp: .95, dmg: 1, spd: 2.4, r: .36, range: 7.5, wind: .55, rest: 1.4, el: 'storm', ps: 7.5, n: 5, spread: .9, body: 'robe', col: ['#2f8a86', '#174a50', '#f3d9c0'] },
+  prism:    { name: 'Reef prism', ai: 'nova', hp: 1.5, dmg: .9, spd: 1.1, r: .4, range: 6.5, wind: .7, rest: 1.5, el: 'fire', ps: 6, n: 6, fly: true, res: { fire: .4, cold: .4, storm: .4 }, body: 'crystal', col: ['#f3a6d6', '#9b4f9a', '#fff0fb'] },
+  shade:    { name: 'Glass drowned', ai: 'melee', hp: 1.2, dmg: 1.25, spd: 3.5, r: .36, range: 1.3, wind: .35, rest: .5, res: { storm: .3 }, body: 'human', weapon: 'cutlass', col: ['#b9a3e0', '#6a559c', '#ffffff'] },
+  swell:    { name: 'Walking swell', ai: 'caster', hp: 2, dmg: 1.45, spd: 2.2, r: .48, range: 3.2, wind: .45, rest: 1.1, el: 'cold', tele: 1.8, delay: .65, res: { cold: .6, phys: .2 }, big: 1.15, body: 'wave', col: ['#3f9fb8', '#1c5570', '#effcff'] },
   // bosses: moves are chosen by cooldown; below half life they speed up
   pinch:    { name: 'Old Pinch', boss: true, hp: 26, dmg: 1.35, spd: 2.1, r: .95, range: 1.9, wind: .6, rest: .8, res: { phys: .2 }, body: 'crab', big: 2.3, col: ['#b8432f', '#5e1d20', '#ffd7a8'], moves: ['slam', 'charge', 'rain'], loot: 'pinch' },
   morrow:   { name: 'Captain Morrow', boss: true, hp: 40, dmg: 1.3, spd: 2.6, r: .55, range: 1.7, wind: .45, rest: .6, el: 'fire', body: 'human', weapon: 'gun', big: 1.55, hat: true, col: ['#7a2438', '#2f1a2b', '#e6d29a'], moves: ['fan', 'charge', 'kegs', 'summon'], adds: 'deckhand', loot: 'morrow' },
   bishop:   { name: 'The Tidebound Bishop', boss: true, hp: 52, dmg: 1.35, spd: 1.8, r: .65, range: 2, wind: .6, rest: .7, el: 'cold', res: { cold: .4 }, body: 'robe', big: 1.9, hat: true, col: ['#8c1f36', '#3c0f22', '#f0e3b8'], moves: ['nova', 'rain', 'summon', 'cross'], adds: 'acolyte', loot: 'hymn' },
   gaoler:   { name: 'The Kelp Gaoler', boss: true, hp: 56, dmg: 1.4, spd: 2.3, r: .8, range: 2, wind: .55, rest: .7, body: 'eel', big: 2.4, col: ['#3e6b3f', '#182c20', '#d6e36c'], moves: ['charge', 'cross', 'summon', 'slam'], adds: 'eel', loot: 'thirst' },
   crucible: { name: 'Crucible Prime', boss: true, hp: 50, dmg: 1.5, spd: 1.8, r: .85, range: 2.1, wind: .65, rest: .7, el: 'fire', res: { fire: .6 }, body: 'human', weapon: 'hammer', big: 2.1, col: ['#d0603a', '#57211f', '#ffd27d'], moves: ['slam', 'kegs', 'nova', 'cross'], loot: 'foundry' },
-  fathom:   { name: 'Mother Fathom', boss: true, hp: 62, dmg: 1.5, spd: 2, r: 1, range: 2.3, wind: .6, rest: .55, el: 'cold', res: { cold: .5, storm: .3 }, fly: true, body: 'jelly', big: 2.8, col: ['#dfe7f2', '#46568f', '#ff6f7d'], moves: ['nova', 'cross', 'rain', 'summon', 'fan'], adds: 'seer', loot: 'fathom' },
+  fathom:   { name: 'Mother Fathom', boss: true, hp: 56, dmg: 1.5, spd: 2, r: 1, range: 2.3, wind: .6, rest: .55, el: 'cold', res: { cold: .5, storm: .3 }, fly: true, body: 'jelly', big: 2.8, col: ['#dfe7f2', '#46568f', '#ff6f7d'], moves: ['nova', 'cross', 'rain', 'summon', 'fan'], adds: 'seer', loot: 'fathom' },
+  anglermother: { name: 'The Anglermother', boss: true, hp: 62, dmg: 1.45, spd: 2.5, r: 1, range: 2.2, wind: .55, rest: .6, res: { cold: .4 }, fly: true, body: 'angler', big: 2.7, col: ['#2f4a63', '#13202f', '#ffe27a'], moves: ['charge', 'spiral', 'summon', 'fan', 'slam'], adds: 'angler', loot: 'lure' },
+  saint:    { name: 'The Glass Saint', boss: true, hp: 60, dmg: 1.4, spd: 1.7, r: .9, range: 2.1, wind: .6, rest: .6, el: 'storm', res: { storm: .5, fire: .3 }, fly: true, body: 'crystal', big: 2.6, col: ['#ffc4e6', '#8a4aa0', '#ffffff'], moves: ['spiral', 'walls', 'nova', 'summon'], adds: 'prism', loot: 'saint' },
+  returning:{ name: 'The Returning Sea', boss: true, hp: 74, dmg: 1.5, spd: 2.1, r: 1, range: 2.4, wind: .6, rest: .5, el: 'cold', res: { cold: .6, phys: .15 }, body: 'wave', big: 2.7, col: ['#2f8fb0', '#123f5c', '#f2feff'], moves: ['walls', 'spiral', 'rain', 'summon', 'cross', 'slam'], adds: 'swell', loot: 'tide' },
 };
 export const RARE_MODS = {
   swift: { name: 'Swift', spd: 1.4 }, stalwart: { name: 'Stalwart', hp: 1.6 }, savage: { name: 'Savage', dmg: 1.35 },
@@ -210,9 +229,12 @@ export const ZONES = {
   chapel:   { name: 'The Drowned Chapel', lvl: 9, top: 11, set: 'chapel', gen: 'rooms', size: 66, packs: 24, mobs: ['acolyte', 'deckhand', 'bloat', 'husk'], boss: 'bishop', next: 'crypt', prev: 'wreck', blurb: 'The choir never surfaced.' },
   crypt:    { name: 'Kelp Catacombs', lvl: 12, top: 15, set: 'crypt', gen: 'rooms', size: 70, packs: 26, mobs: ['eel', 'bloat', 'knight', 'wisp'], boss: 'gaoler', next: 'foundry', prev: 'chapel', blurb: 'Something moves the weeds.' },
   foundry:  { name: 'The Coral Foundry', lvl: 16, top: 19, set: 'foundry', gen: 'rooms', size: 72, packs: 27, mobs: ['smith', 'fry', 'knight', 'jelly'], boss: 'crucible', next: 'throne', prev: 'crypt', blurb: 'It is still making things.' },
-  throne:   { name: 'The Abyssal Throne', lvl: 20, top: 23, set: 'throne', gen: 'rooms', size: 72, packs: 28, mobs: ['seer', 'jelly', 'knight', 'eel'], boss: 'fathom', prev: 'foundry', blurb: 'Where the sea went.' },
+  throne:   { name: 'The Abyssal Throne', lvl: 20, top: 23, set: 'throne', gen: 'rooms', size: 72, packs: 28, mobs: ['seer', 'jelly', 'knight', 'eel'], boss: 'fathom', next: 'shelf', prev: 'foundry', blurb: 'Where the sea went.' },
+  shelf:    { name: 'The Weeping Shelf', lvl: 22, top: 25, set: 'shelf', gen: 'open', size: 70, packs: 26, mobs: ['urchin', 'shellback', 'angler', 'crab'], boss: 'anglermother', next: 'glass', prev: 'throne', blurb: 'The first wet ground in weeks.' },
+  glass:    { name: 'The Glass Reef', lvl: 25, top: 28, set: 'glass', gen: 'open', size: 70, packs: 27, mobs: ['prism', 'shade', 'siren', 'urchin'], boss: 'saint', next: 'brink', prev: 'shelf', blurb: 'It remembers your face.' },
+  brink:    { name: 'The Brink', lvl: 28, top: 30, set: 'brink', gen: 'rooms', size: 74, packs: 29, mobs: ['swell', 'siren', 'angler', 'shellback'], boss: 'returning', prev: 'glass', blurb: 'The sea is on the other side.' },
 };
-export const ZONE_ORDER = ['quay', 'flats', 'wreck', 'chapel', 'crypt', 'foundry', 'throne'];
+export const ZONE_ORDER = ['quay', 'flats', 'wreck', 'chapel', 'crypt', 'foundry', 'throne', 'shelf', 'glass', 'brink'];
 // Endgame: 'deep' zones are built from these by tier.
 export const DEEP_MODS = {
   fierce: { name: 'Monsters deal 25% more damage', dmg: 1.25, bonus: 14 }, thick: { name: 'Monsters have 40% more life', hp: 1.4, bonus: 14 },
@@ -226,12 +248,15 @@ export const QUESTS = [
   { id: 'q4', zone: 'crypt', boss: 'gaoler', title: 'Cut the weeds', text: 'Kill the Kelp Gaoler in the Catacombs.', points: 1, rune: 'echo' },
   { id: 'q5', zone: 'foundry', boss: 'crucible', title: 'Cold iron', text: 'Shut down Crucible Prime.', points: 2 },
   { id: 'q6', zone: 'throne', boss: 'fathom', title: 'Give back the sea', text: 'Face Mother Fathom on the Abyssal Throne.', points: 2 },
+  { id: 'q7', zone: 'shelf', boss: 'anglermother', title: 'Something in the shallows', text: 'Put out the light on the Weeping Shelf.', points: 1, rune: 'keen' },
+  { id: 'q8', zone: 'glass', boss: 'saint', title: 'Seven years\' luck', text: 'Break the Glass Saint.', points: 2 },
+  { id: 'q9', zone: 'brink', boss: 'returning', title: 'High water', text: 'Stand at the Brink and turn back the sea.', points: 3 },
 ];
 
 // ---------- curves ----------
 export const MAX_LEVEL = 60;
 export const mobLife = l => (13 + l * 5 + l * l * 1.05) * 1.045 ** l;
 export const mobDmg = l => 4 + l * 1.9 + l * l * .14;
-export const mobXp = l => 8 + l * 3;
+export const mobXp = l => 8 + l * 3 + Math.max(0, l - 20) * 6; // the second act gives a little extra, so players arrive at the right level
 export const xpNeed = l => Math.round(12 + 18 * l ** 1.9);
 export const weaponDmg = l => 6 + l * 1.8 + l * l * .07;

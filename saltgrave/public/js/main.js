@@ -45,7 +45,7 @@ class Game {
     this.party = name.slice(0, 20); this.start(ch, room); return null;
   }
   travel(id) { if (id === 'quay') this.world.recall(); else this.world.enter(id); }
-  use() { const n = this.world.nearby(); if (!n) return; if (n.k === 'trader' || n.k === 'stash' || n.k === 'bench') return this.ui.show('gear', n.k); if (n.k === 'way') return this.ui.show('map'); if (n.k === 'keeper') return this.ui.show('menu'); if (n.k === 'exit' && this.world.zone.def.town) return this.world.ch.open.length <= 2 && !this.world.peers.size ? this.world.enter('flats') : this.ui.show('map'); this.world.interact(n); }
+  use() { const n = this.world.nearby(); if (!n) return; if (n.k === 'trader' || n.k === 'stash' || n.k === 'bench') return this.ui.show('gear', n.k); if (n.k === 'way') return this.ui.show('map'); if (n.k === 'keeper') return this.ui.show('talk'); if (n.k === 'exit' && this.world.zone.def.town) return this.world.ch.open.length <= 2 && !this.world.peers.size ? this.world.enter('flats') : this.ui.show('map'); this.world.interact(n); }
   tapWorld(px, py) {
     const w = this.world; if (!w || w.me.dead) return false; const p = this.r.toWorld(px, py + 10), me = w.me, near = (o, r) => Math.hypot(o.x - p.x, o.y - p.y) < r && Math.hypot(o.x - me.x, o.y - me.y) < 3;
     const g = w.ground.find(g => !g.taken && g.t > .4 && near(g, 1)); if (g) { w.pickup(g, true); return true; } const n = w.nearby(), at = n && (n.n || n.c || n.p || w.zone.exit); if (n && near(at, 1.7)) { this.use(); return true; } return false;
