@@ -55,7 +55,7 @@ class Game {
     const g = w.ground.find(g => !g.taken && g.t > .4 && near(g, 1)); if (g) { w.pickup(g, true); return true; } const n = w.nearby(), at = n && (n.n || n.c || n.p || w.zone.exit); if (n && near(at, 1.7)) { this.use(); return true; } return false;
   }
   // ---------- hud ----------
-  buildBar() { const ch = this.world.ch, el = $('#bar'); el.innerHTML = ch.bar.map((s, i) => `<button class="skill k${i}${s ? ' el-' + SKILLS[s].el : ' none'}" data-i="${i}" aria-label="${s ? SKILLS[s].name : 'Empty slot'}">${s ? skillIcon(s) : '+'}<i class="cd"></i><u>${['1', '2', '3', '4', '␣'][i]}</u></button>`).join(''); [...el.children].forEach((b, i) => { if (ch.bar[i]) this.input.bindSkill(b, i); else b.onclick = () => { this.ui.slot = i; this.ui.show('skills'); }; }); this.barEls = [...el.children]; }
+  buildBar() { const ch = this.world.ch, el = $('#bar'); el.innerHTML = ch.bar.map((s, i) => `<button class="skill k${i}${s ? ' el-' + SKILLS[s].el : ' none'}" data-i="${i}" aria-label="${s ? SKILLS[s].name : 'Empty slot'}">${s ? skillIcon(s) : '+'}<i class="cd"></i><u data-p="${['RT', 'RB', 'X', 'Y', 'B'][i]}">${['1', '2', '3', '4', '␣'][i]}</u></button>`).join(''); [...el.children].forEach((b, i) => { if (ch.bar[i]) this.input.bindSkill(b, i); else b.onclick = () => { this.ui.slot = i; this.ui.show('skills'); }; }); this.barEls = [...el.children]; }
   hud(force) {
     const w = this.world; if (!w) return; const { me, st, ch } = w, set = (id, v) => { const e = $(id); if (e.textContent !== v) e.textContent = v; }, wide = (id, v) => { $(id).style.transform = `scaleX(${Math.max(0, Math.min(1, v))})`; };
     set('#v-name', ch.name); set('#v-lvl', String(ch.lvl)); wide('#v-life', me.life / st.maxLife); wide('#v-ward', st.maxWard ? me.ward / st.maxWard : 0); wide('#v-mana', me.mana / st.maxMana); wide('#v-xp', ch.xp / xpNeed(ch.lvl)); set('#t-life', `${Math.ceil(me.life)}${me.ward > 1 ? ' + ' + Math.round(me.ward) : ''}`); set('#t-mana', String(Math.floor(me.mana)));
@@ -63,7 +63,7 @@ class Game {
     const pts = passivePoints(ch) + callingPoints(ch); $('#b-tree').dataset.n = pts || ''; $('#b-gear').dataset.n = ch.bag.length >= 40 ? '!' : ''; const n = w.nearby(), u = $('#use'); u.hidden = !n || !!this.ui.open; if (n) set('#use span', n.k === 'exit' && w.zone.def.town ? (w.ch.open.length <= 2 && !w.peers.size ? 'Go to The Salt Flats' : 'Travel') : n.label); $('#home').hidden = !!w.zone.def.town; $('#chatbtn').hidden = w.room.kind === 'solo';
     let boss = null; for (const m of w.mobs.values()) if (m.def.boss && m.awake && !m.dead) boss = m; $('#boss').hidden = !boss; bossMusic(boss ? boss.hp : null); if (boss) { set('#boss b', boss.def.name); wide('#boss-hp', boss.hp); }
     const q = nextQuest(ch), bounty = ch.jobs.find(j => j.got < j.n && j.z === (w.zone.def.base || w.zone.id) && w.zone.def.lvl >= j.lvl - 2); set('#quest', w.event ? `Cursed chest: wave ${w.event.wave} of 3` : w.zone.def.town ? (q ? q.text : 'The Soundings are open. Use the wayfinder.') : w.zone.def.deep ? (w.exitOpen() ? 'The way out is open' : 'Find what rules this Sounding') : bounty ? `${jobText(bounty)}: ${bounty.got} of ${bounty.n}` : w.zone.def.base ? 'The way out is open' : w.exitOpen() ? 'The way onward is open' : q && q.zone === w.zone.id ? q.text : ''); $('#buffs').innerHTML = me.buffs.map(b => `<span>${b.id === 'shanty' ? 'War shanty' : b.id === 'beacon' ? 'Beacon' : b.id === 'rage' ? `Red tide x${b.n}` : SHRINES[b.id.slice(7)]?.name || 'Salt ward'} ${Math.ceil(b.t)}</span>`).join('');
-    const crew = [...w.peers.values()].map(p => `<div class="${p.dead ? 'down' : ''}"><b>${esc(p.name)} <small>${p.lvl}</small></b><i><s style="transform:scaleX(${p.life})"></s></i><small>${p.fresh ? p.zone === w.zone.id ? (p.dead ? 'Down' : '') : esc(zoneDef(p.zone)?.name || '') : 'Away'}</small></div>`).join(''); if (this.crewHtml !== crew) { this.crewHtml = crew; $('#party').innerHTML = crew; }
+    const crew = [...w.peers.values()].map(p => `<div class="${p.dead ? 'down' : ''}"><b>${esc(p.name)} <small>${p.lvl}</small></b><i><s style="transform:scaleX(${p.life})"></s></i><small>${p.fresh ? p.zone === w.zone.id ? (p.lost ? 'Gone' : p.dead ? 'Down' : '') : esc(zoneDef(p.zone)?.name || '') : 'Away'}</small></div>`).join(''); if (this.crewHtml !== crew) { this.crewHtml = crew; $('#party').innerHTML = crew; }
     const mm = $('#minimap'), d = Math.min(2, devicePixelRatio || 1), s = mm.clientWidth; if (mm.width !== s * d) mm.width = mm.height = s * d; this.drawMap(mm, s, s, d, s / 46);
   }
   drawMap(cv, W, H, d, s, full) {
@@ -74,7 +74,7 @@ class Game {
   // hints and the arrow that points the way
   help() {
     const w = this.world, el = $('#guide'); if ((this.helpT = (this.helpT || 0) - 1) <= 0) { this.helpT = 5; if (this.bagN !== w.ch.bag.length + w.ch.lvl * 100) { this.bagN = w.ch.bag.length + w.ch.lvl * 100; w.better = w.ch.tips.gear ? null : betterItem(w.ch, w.st); }
-      const g = this.ui.open || w.me.dead || performance.now() < (this.titleTill || 0) ? null : guide(w, this.input.touch), id = g?.id || ''; if (id !== this.guideId) { this.guideId = id; el.hidden = !g; if (g) el.textContent = g.text; for (const e of document.querySelectorAll('.nudge')) e.classList.remove('nudge'); if (g?.el) document.querySelector(g.el)?.classList.add('nudge'); } }
+      const g = this.ui.open || w.me.dead || performance.now() < (this.titleTill || 0) ? null : guide(w, this.input.touch, this.input.pad.on), id = g?.id || ''; if (id !== this.guideId) { this.guideId = id; el.hidden = !g; if (g) el.textContent = g.text; for (const e of document.querySelectorAll('.nudge')) e.classList.remove('nudge'); if (g?.el) document.querySelector(g.el)?.classList.add('nudge'); } }
   }
   point() {
     const w = this.world, a = $('#arrow'), g = this.ui.open || w.me.dead ? null : goal(w); if (!g) { a.hidden = true; return; } a.hidden = false; a.className = g.k;
@@ -97,7 +97,7 @@ class Game {
   // Hit-stop. Only alone: in a party your clock must keep up with everyone else's.
   freeze(sec, k = .06) { const now = performance.now(); if (this.world.peers.size || k === .06 && now - (this.froze || 0) < 160) return; this.froze = now; if (sec > (this.stopT || 0)) { this.stopT = sec; this.stopK = k; } }
   frame(t) {
-    let dt = Math.min(.1, (t - this.last) / 1000); this.last = t; const w = this.world; if (this.stopT > 0) { this.stopT -= dt; dt *= this.stopK; }
+    let dt = Math.min(.1, (t - this.last) / 1000); this.last = t; this.input.pad.step(dt); const w = this.world; if (this.stopT > 0) { this.stopT -= dt; dt *= this.stopK; }
     if (w) { try { if (!w.me.dead && !(this.ui.open && !this.input.stick)) this.input.apply(w, this.r); else w.me.mx = w.me.my = 0; w.tick(dt); this.events(); if (this.world) { this.r.draw(this.world, dt); this.point(); if ((this.hudT -= dt) <= 0) { this.hudT = .09; this.hud(); this.help(); } if ((this.saveT += dt) > 20) { this.saveT = 0; this.persist(); } } } catch (e) { console.error(e); this.errs = (this.errs || 0) + 1; if (this.errs === 1) this.toast('Something went wrong. Your progress is saved.', 'bad'); } }
     requestAnimationFrame(t => this.frame(t));
   }

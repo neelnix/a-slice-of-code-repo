@@ -1,12 +1,13 @@
 // Turns keys, mouse and touch into the same few intents: move, aim, hold skill n.
 import { UI } from './icons.js';
+import { Pad } from './pad.js';
 export class Input {
   constructor(game) {
-    this.g = game; this.keys = new Set(); this.mouse = { x: innerWidth / 2, y: innerHeight / 2 }; this.held = new Map(); this.stick = null; this.touch = matchMedia('(pointer: coarse)').matches; document.body.classList.toggle('touch', this.touch);
+    this.g = game; this.keys = new Set(); this.mouse = { x: innerWidth / 2, y: innerHeight / 2 }; this.held = new Map(); this.stick = null; this.pad = new Pad(this); this.touch = matchMedia('(pointer: coarse)').matches; document.body.classList.toggle('touch', this.touch);
     addEventListener('keydown', e => this.key(e)); addEventListener('keyup', e => { this.keys.delete(e.code); this.release('k' + e.code); }); addEventListener('blur', () => { this.keys.clear(); this.held.clear(); });
     const cv = game.canvas; cv.addEventListener('contextmenu', e => e.preventDefault());
-    cv.addEventListener('pointerdown', e => { game.wake(); if (e.pointerType === 'touch') this.setTouch(true); else this.setTouch(false); if (e.pointerType === 'touch') { if (!this.stick) { this.stick = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0, t: performance.now() }; cv.setPointerCapture(e.pointerId); this.drawStick(); } return; } this.mouse = { x: e.clientX, y: e.clientY }; if (e.button === 0 && game.tapWorld(e.clientX, e.clientY)) return; this.held.set('m' + e.button, { slot: e.button === 2 ? 1 : 0 }); });
-    cv.addEventListener('pointermove', e => { if (this.stick?.id === e.pointerId) { const s = this.stick; let dx = e.clientX - s.x, dy = e.clientY - s.y; const l = Math.hypot(dx, dy), m = 52; if (l > m) { s.x += dx * (1 - m / l) * .6; s.y += dy * (1 - m / l) * .6; dx *= m / l; dy *= m / l; } s.dx = dx / m; s.dy = dy / m; s.far = Math.max(s.far || 0, l); this.drawStick(); } else if (e.pointerType !== 'touch') this.mouse = { x: e.clientX, y: e.clientY }; });
+    cv.addEventListener('pointerdown', e => { game.wake(); this.pad.set(false); if (e.pointerType === 'touch') this.setTouch(true); else this.setTouch(false); if (e.pointerType === 'touch') { if (!this.stick) { this.stick = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0, t: performance.now() }; cv.setPointerCapture(e.pointerId); this.drawStick(); } return; } this.mouse = { x: e.clientX, y: e.clientY }; if (e.button === 0 && game.tapWorld(e.clientX, e.clientY)) return; this.held.set('m' + e.button, { slot: e.button === 2 ? 1 : 0 }); });
+    cv.addEventListener('pointermove', e => { if (this.stick?.id === e.pointerId) { const s = this.stick; let dx = e.clientX - s.x, dy = e.clientY - s.y; const l = Math.hypot(dx, dy), m = 52; if (l > m) { s.x += dx * (1 - m / l) * .6; s.y += dy * (1 - m / l) * .6; dx *= m / l; dy *= m / l; } s.dx = dx / m; s.dy = dy / m; s.far = Math.max(s.far || 0, l); this.drawStick(); } else if (e.pointerType !== 'touch') { this.mouse = { x: e.clientX, y: e.clientY }; if (Math.hypot(e.movementX, e.movementY) > 3) this.pad.set(false); } });
     const up = e => { this.release('m' + e.button); if (this.stick?.id === e.pointerId) { const s = this.stick; this.stick = null; this.drawStick(); if ((s.far || 0) < 10 && performance.now() - s.t < 260) game.tapWorld(e.clientX, e.clientY); } }; addEventListener('pointerup', up); addEventListener('pointercancel', up);
   }
   setTouch(v) { if (v !== this.touch) { this.touch = v; document.body.classList.toggle('touch', v); } }
@@ -16,7 +17,7 @@ export class Input {
     if (e.target.closest?.('input,textarea')) { if (e.code === 'Escape') e.target.blur(); return; } const g = this.g; if (e.ctrlKey || e.metaKey || e.altKey) return; if (!g.world) return; const c = e.code;
     const act = { KeyI: 'gear', KeyC: 'gear', KeyK: 'skills', KeyP: 'tree', KeyM: 'map', Escape: 'esc', Enter: 'chat', KeyE: 'use', KeyT: 'home', KeyF: 'f0', KeyV: 'ping', KeyG: 'f1', KeyR: 'f1' }[c]; if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(c) && !g.ui.open) e.preventDefault();
     if (act && !e.repeat) { g.wake(); if (act === 'ping') { const p = g.r.toWorld(this.mouse.x, this.mouse.y); g.world.ping(p.x, p.y); } else if (act === 'f0') g.world.drink(0); else if (act === 'f1') g.world.drink(1); else if (act === 'use') g.use(); else if (act === 'home') g.world.recall(); else if (act === 'chat') { e.preventDefault(); g.ui.chat(); } else if (act === 'esc') g.ui.open ? g.ui.close() : g.ui.show('menu'); else g.ui.toggle(act); return; }
-    this.keys.add(c); const slot = { Digit1: 0, Digit2: 1, Digit3: 2, Digit4: 3, Digit5: 4, Space: 4, KeyQ: 2 }[c]; if (slot !== undefined && !e.repeat && !g.ui.open) this.held.set('k' + c, { slot });
+    this.pad.set(false); this.keys.add(c); const slot = { Digit1: 0, Digit2: 1, Digit3: 2, Digit4: 3, Digit5: 4, Space: 4, KeyQ: 2 }[c]; if (slot !== undefined && !e.repeat && !g.ui.open) this.held.set('k' + c, { slot });
   }
   // skill buttons: tap to auto-aim, drag to aim yourself
   bindSkill(el, slot) {
@@ -25,11 +26,11 @@ export class Input {
     const up = () => { this.held.delete('b' + slot); el.classList.remove('down'); }; el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('contextmenu', e => e.preventDefault());
   }
   apply(w, r) {
-    const k = this.keys, has = (...a) => a.some(x => k.has(x)); let sx = 0, sy = 0; if (!this.g.ui.typing) { sx = (has('KeyD', 'ArrowRight') ? 1 : 0) - (has('KeyA', 'ArrowLeft') ? 1 : 0); sy = (has('KeyS', 'ArrowDown') ? 1 : 0) - (has('KeyW', 'ArrowUp') ? 1 : 0); } if (this.stick) { sx = this.stick.dx; sy = this.stick.dy; }
+    const k = this.keys, has = (...a) => a.some(x => k.has(x)); let sx = 0, sy = 0; if (!this.g.ui.typing) { sx = (has('KeyD', 'ArrowRight') ? 1 : 0) - (has('KeyA', 'ArrowLeft') ? 1 : 0); sy = (has('KeyS', 'ArrowDown') ? 1 : 0) - (has('KeyW', 'ArrowUp') ? 1 : 0); } if (this.stick) { sx = this.stick.dx; sy = this.stick.dy; } else if (this.pad.on && this.pad.move.l) { sx = this.pad.move.x; sy = this.pad.move.y; }
     const l = Math.hypot(sx, sy); if (l > .14) { // screen direction to world direction, at full speed whatever the angle
       const wx = sx / 32 + sy / 16, wy = sy / 16 - sx / 32, n = Math.hypot(wx, wy) || 1, m = Math.min(1, l * 1.15); w.me.mx = wx / n * m; w.me.my = wy / n * m; } else w.me.mx = w.me.my = 0;
     const list = [...this.held.values()].sort((a, b) => b.slot - a.slot); for (const h of list) { const aim = this.aim(w, r, h); if (w.cast(h.slot, aim.x, aim.y)) break; }
-    if (!this.touch && !w.me.act && w.me.mx === 0 && w.me.my === 0) { const p = r.toWorld(this.mouse.x, this.mouse.y); w.me.face = Math.atan2(p.y - w.me.y, p.x - w.me.x); }
+    if (this.pad.on) { const q = this.pad.look; if (q.l && !w.me.act) w.me.face = Math.atan2(q.y / 16 - q.x / 32, q.x / 32 + q.y / 16); } else if (!this.touch && !w.me.act && w.me.mx === 0 && w.me.my === 0) { const p = r.toWorld(this.mouse.x, this.mouse.y); w.me.face = Math.atan2(p.y - w.me.y, p.x - w.me.x); }
   }
   aim(w, r, h) {
     const me = w.me, sid = w.ch.bar[h.slot]; if (!h.btn) { const p = r.toWorld(this.mouse.x, this.mouse.y + 14); return p; }

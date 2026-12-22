@@ -47,5 +47,5 @@ Work through this from the top. Tick items when they are done, tested and pushed
 ## After Act 3
 - [x] Trading: a two-sided table for party members. Tested with random button mashing on a bad line: nothing lost, nothing copied.
 - [x] One-life characters: better finds, death is final, and the fallen are listed on the title screen.
-- [ ] Gamepad support, including the menus.
+- [x] Gamepad support, including the menus and the passive tree (npm run test:pad drives a simulated one).
 - [ ] Lantern Quay changes once the story is over: the sea is back.

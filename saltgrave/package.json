@@ -8,6 +8,7 @@
     "start": "node server/relay.mjs",
     "test": "node --test test/*.test.mjs",
     "test:browser": "node test/browser.mjs",
+    "test:pad": "node test/pad.mjs",
     "balance": "node tools/balance.mjs"
   },
   "dependencies": { "ws": "^8.18.0" }

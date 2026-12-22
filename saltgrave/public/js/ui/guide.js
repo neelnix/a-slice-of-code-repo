@@ -18,26 +18,26 @@ export function autoSlot(ch, st, sid) {
   const likes = CLASSES[ch.cls].likes; if (likes ? !likes.includes(sid) : sk.tags.includes('spell') || sid === 'saltward' || sid === 'beacon') return -1; ch.bar[i] = sid; return i;
 }
 const STEPS = [
-  { id: 'flask', any: true, when: w => !w.zone.def.town && w.me.life < w.st.maxLife * .45 && w.me.flask[0] >= 1, done: w => w.me.heal > 0, el: '.flask.f0', text: t => t ? 'You are hurt. Tap the red flask.' : 'You are hurt. Press F to drink.' },
-  { id: 'move', when: () => true, done: w => w.me.walk > 3, text: t => t ? 'Drag anywhere on the screen to walk.' : 'Walk with W, A, S and D.' },
+  { id: 'flask', pad: 'You are hurt. Press LB to drink.', any: true, when: w => !w.zone.def.town && w.me.life < w.st.maxLife * .45 && w.me.flask[0] >= 1, done: w => w.me.heal > 0, el: '.flask.f0', text: t => t ? 'You are hurt. Tap the red flask.' : 'You are hurt. Press F to drink.' },
+  { id: 'move', pad: 'Walk with the left stick.', when: () => true, done: w => w.me.walk > 3, text: t => t ? 'Drag anywhere on the screen to walk.' : 'Walk with W, A, S and D.' },
   { id: 'pier', when: w => w.zone.def.town && w.ch.kills === 0, done: w => !w.zone.def.town, text: () => 'Follow the arrow to the east pier.' },
-  { id: 'attack', any: true, when: w => !w.zone.def.town && [...w.mobs.values()].some(m => !m.dead && m.awake), done: w => w.ch.kills > 0, el: '.skill.k0', text: t => t ? 'Hold the big button to attack. It aims for you.' : 'Aim with the mouse and hold the left button.' },
-  { id: 'gear', slow: true, when: w => !!w.better, done: w => w.ch.tips.wore, el: '#b-gear', text: t => 'You found something better to wear. Open your bag.' },
-  { id: 'tree', slow: true, when: w => passivePoints(w.ch) > 0, done: w => w.ch.tree.length > 0, el: '#b-tree', text: () => 'You levelled up. Spend a passive point.' },
+  { id: 'attack', pad: 'Hold RT to attack. It aims for you, or use the right stick.', any: true, when: w => !w.zone.def.town && [...w.mobs.values()].some(m => !m.dead && m.awake), done: w => w.ch.kills > 0, el: '.skill.k0', text: t => t ? 'Hold the big button to attack. It aims for you.' : 'Aim with the mouse and hold the left button.' },
+  { id: 'gear', pad: 'You found something better to wear. Press left on the d-pad.', slow: true, when: w => !!w.better, done: w => w.ch.tips.wore, el: '#b-gear', text: t => 'You found something better to wear. Open your bag.' },
+  { id: 'tree', pad: 'You levelled up. Press down on the d-pad to spend a passive point.', slow: true, when: w => passivePoints(w.ch) > 0, done: w => w.ch.tree.length > 0, el: '#b-tree', text: () => 'You levelled up. Spend a passive point.' },
   { id: 'calling', slow: true, when: w => callingPoints(w.ch) > 0, done: w => !!w.ch.calling?.perks.length, el: '#b-tree', text: () => 'You can choose a calling now. Open the passive tree.' },
   { id: 'rune', slow: true, when: w => runeSlots(w.ch.lvl) > 0 && Object.keys(w.ch.runes).length > 0, done: w => Object.values(w.ch.sockets).some(s => s.some(Boolean)), el: '#b-skills', text: () => 'You have a rune. Put it into a skill to change it.' },
   { id: 'exit', when: w => !w.zone.def.town && w.exitOpen(), done: w => w.ch.open.length > 2, text: () => 'The way onward is open. Follow the arrow.' },
   { id: 'sell', slow: true, when: w => w.ch.bag.length >= 28 && !w.zone.def.town, done: w => w.zone.def.town && w.ch.bag.length >= 20, el: '#home', text: () => 'Your bag is filling up. Go home and sell to Odile.' },
 ];
-export function guide(w, touch) {
+export function guide(w, touch, pad) {
   const tips = w.ch.tips; let busy = false; for (const m of w.mobs.values()) if (m.awake && !m.dead && Math.hypot(m.x - w.me.x, m.y - w.me.y) < 9) { busy = true; break; }
-  let show = null; for (const s of STEPS) { if (tips[s.id]) continue; if (s.done(w)) { tips[s.id] = 1; continue; } if (!show && !(busy && !s.any) && s.when(w)) show = { id: s.id, el: s.el, text: s.text(touch) }; }
+  let show = null; for (const s of STEPS) { if (tips[s.id]) continue; if (s.done(w)) { tips[s.id] = 1; continue; } if (!show && !(busy && !s.any) && s.when(w)) show = { id: s.id, el: s.el, text: pad && s.pad || s.text(touch) }; }
   return show;
 }
 // Where the arrow points, if anywhere.
 export function goal(w) {
   const ping = w.pings.at(-1); if (ping) return { x: ping.x, y: ping.y, k: 'ping', label: ping.name };
-  for (const p of w.inZone()) if (p.dead && p.fresh) return { x: p.x, y: p.y, k: 'down', label: `${p.name} is down` };
+  for (const p of w.inZone()) if (p.dead && p.fresh && !p.lost) return { x: p.x, y: p.y, k: 'down', label: `${p.name} is down` };
   const z = w.zone; if (z.exit && (z.def.town ? w.ch.open.length <= 2 && !w.ch.quests.length : w.exitOpen())) return { x: z.exit.x, y: z.exit.y, k: 'exit' };
   return null;
 }
