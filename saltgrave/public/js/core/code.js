@@ -1,5 +1,5 @@
 // A character as a piece of text, to carry to another phone or keep somewhere safe.
-import { loadCharacter, newCharacter, startOf, BAG } from './character.js';
+import { fitGreat, loadCharacter, newCharacter, startOf, BAG } from './character.js';
 import { hash } from './rng.js';
 import { CLASSES, SKILLS, QUESTS, HIGH, ZONES, RUNES, CURRENCY, SLOTS, MAX_LEVEL, xpNeed } from './data.js';
 import { safeItem, slotOf } from './items.js';
@@ -18,7 +18,7 @@ export function safeCharacter(raw) {
   ch.quests = QUESTS.map(q => q.id).filter(q => list(raw.quests).includes(q)); ch.high = ch.quests.includes('q12') ? i(raw.high, 0, HIGH.length) : 0; ch.extra = Math.min(i(raw.extra, 0, 99), QUESTS.reduce((v, q) => v + (ch.quests.includes(q.id) ? q.points : 0), 0) + ch.high); ch.open = [...new Set(['quay', 'flats', ...list(raw.open).filter(z => has(ZONES, z))])];
   ch.gear = {}; for (const k of SLOTS) { const it = safeItem(obj(raw.gear)[k]); if (it && slotOf(it) === k.replace(/\d$/, '')) ch.gear[k] = it; } ch.bag = list(raw.bag).slice(0, BAG).map(safeItem).filter(Boolean);
   ch.runes = Object.fromEntries(Object.entries(obj(raw.runes)).filter(([k, v]) => has(RUNES, k) && v > 0).map(([k, v]) => [k, i(v, 1, 99)])); ch.cur = Object.fromEntries(Object.entries(obj(raw.cur)).filter(([k]) => has(CURRENCY, k)).map(([k, v]) => [k, i(v, 0, 1e6)]));
-  ch.bar = Array.from({ length: 5 }, (_, j) => has(SKILLS, raw.bar?.[j]) ? raw.bar[j] : null); ch.sockets = Object.fromEntries(Object.entries(obj(raw.sockets)).filter(([k]) => has(SKILLS, k)).map(([k, v]) => [k, list(v).slice(0, 6).map(r => has(ch.runes, r) ? r : null)]));
+  ch.bar = Array.from({ length: 5 }, (_, j) => has(SKILLS, raw.bar?.[j]) && !SKILLS[raw.bar[j]].great ? raw.bar[j] : null); fitGreat(ch); ch.sockets = Object.fromEntries(Object.entries(obj(raw.sockets)).filter(([k]) => has(SKILLS, k)).map(([k, v]) => [k, list(v).slice(0, 6).map(r => has(ch.runes, r) ? r : null)]));
   const want = new Set(list(raw.tree).filter(t => Number.isInteger(t) && TREE[t])), room = ch.lvl - 1 + ch.extra; ch.tree = []; for (let more = true; more;) { more = false; for (const t of want) if (ch.tree.length < room && canTake(ch.tree, startOf(ch), t)) { ch.tree.push(t); want.delete(t); more = true; } }
   ch.tips = Object.fromEntries(Object.keys(obj(raw.tips)).filter(k => /^[a-z]{1,12}$/.test(k)).slice(0, 40).map(k => [k, 1])); ch.day = typeof raw.day === 'string' && /^[\w-]{0,12}$/.test(raw.day) ? raw.day : ''; for (const k of ['jobs', 'book', 'calling', 'found', 'fish', 'letters', 'mate', 'cats', 'map', 'chart', 'race', 'medals', 'duels']) if (raw[k] !== undefined) ch[k] = raw[k];
   ch.jobs = list(raw.jobs).slice(0, 3).map(j => Object.fromEntries(Object.entries(obj(j)).filter(([, v]) => typeof v === 'number' || typeof v === 'boolean' || typeof v === 'string' && /^\w{1,20}$/.test(v)))); if (raw.one === true) { ch.one = true; if (raw.fallen) ch.fallen = raw.fallen; }

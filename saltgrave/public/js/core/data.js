@@ -76,6 +76,12 @@ export const SKILLS = {
   hang:      { name: 'Hang a bell', lvl: 6, tags: ['spell', 'area', 'bell'], exec: 'bell', el: 'phys', base: 8.5, grow: .95, mana: 14, cd: 1, time: .5, range: 6, r: 2.7, dur: 14, max: 2, count: 2, every2: .7, desc: 'Hang a bell on a post for 14 seconds, up to two at once. It rings once when hung, and rings back whenever you ring.' },
   vespers:   { name: 'Vespers', lvl: 10, tags: ['buff'], exec: 'buff', el: 'phys', mana: 22, cd: 16, time: .5, r: 9, buff: { id: 'vespers', dur: 8, stats: { dr: 14, speed: 14, areaSize: 20 } }, desc: 'You and nearby allies move to one beat: faster, wider and harder to hurt for 8 seconds.' },
   hours:     { name: 'Strike the hour', lvl: 12, tags: ['spell', 'area', 'bell'], exec: 'hours', el: 'phys', base: 17.5, grow: 1.7, mana: 18, cd: 2.4, time: .7, r: 4.4, ticks: 3, desc: 'Three rings roll out of you, each wider than the last. You can walk while they do.' },
+  // Great skills, one to a class. They come at level 20 with a button of their own and never take a place on the bar.
+  ship:      { name: 'Bring down the ship', lvl: 20, great: 'breaker', tags: ['attack', 'melee', 'area', 'great'], exec: 'ship', el: 'phys', eff: 13, mana: 26, cd: 30, time: .7, r: 4.4, range: 8, delay: 1.05, desc: 'Something large is still up there. Pull. A whole hull comes down where you point.' },
+  longshot:  { name: 'The long harpoon', lvl: 20, great: 'harpooner', tags: ['attack', 'area', 'great'], exec: 'lance', el: 'phys', eff: 17, mana: 26, cd: 28, time: .8, range: 15, width: 2.6, desc: 'A harpoon meant for whales. Goes through everything in a long line and nails it to the floor for three seconds.' },
+  spring:    { name: 'Spring tide', lvl: 20, great: 'tidecaller', tags: ['spell', 'area', 'great'], exec: 'sweep', el: 'cold', base: 36, grow: 2.4, mana: 34, cd: 30, time: .8, range: 15, width: 10, ticks: 3, desc: 'Three walls of water, one behind the other, from behind you to as far as you can see.' },
+  daybreak:  { name: 'Daybreak', lvl: 20, great: 'lamplighter', tags: ['spell', 'area', 'great'], exec: 'dawn', el: 'fire', base: 21, grow: 1.6, mana: 34, cd: 32, time: .8, r: 7, dur: 5, every: .5, desc: 'Morning comes with you for five seconds. It burns whatever is near and heals you and your friends.' },
+  greatbell: { name: 'The great bell', lvl: 20, great: 'bellringer', tags: ['spell', 'area', 'bell', 'great'], exec: 'great', el: 'phys', base: 19, grow: 1.6, mana: 34, cd: 32, time: .7, r: 5, ticks: 6, desc: 'The chapel bell, all four tons, hangs over your head and tolls six times. You can walk about under it.' },
 };
 
 // ---------- runes: attach to a skill and change how it behaves ----------
@@ -89,7 +95,7 @@ export const RUNES = {
   rime:     { name: 'Rime', stats: { asCold: 24 }, g: { asCold: 3 }, desc: 'Adds a share of the damage as cold.' },
   static:   { name: 'Static', stats: { asStorm: 26 }, g: { asStorm: 3 }, desc: 'Adds a share of the damage as storm.' },
   leeching: { name: 'Leeching', stats: { leech: 3, moreDmg: 5 }, g: { moreDmg: 2 }, desc: 'Returns some damage as life.' },
-  echo:     { name: 'Echo', not: ['travel', 'buff', 'minion'], stats: { echo: 1, moreDmg: -35, manaCost: 25 }, g: { moreDmg: 2 }, desc: 'The skill repeats itself.' },
+  echo:     { name: 'Echo', not: ['travel', 'buff', 'minion', 'great'], stats: { echo: 1, moreDmg: -35, manaCost: 25 }, g: { moreDmg: 2 }, desc: 'The skill repeats itself.' },
   brute:    { name: 'Brute', stats: { moreDmg: 34, manaCost: 45 }, g: { moreDmg: 3 }, desc: 'Much more damage for more mana.' },
   thrift:   { name: 'Thrift', stats: { manaCost: -45, moreDmg: 6 }, g: { moreDmg: 2 }, desc: 'Costs far less mana.' },
   cull:     { name: 'Cull', stats: { cull: 45 }, g: { cull: 4 }, desc: 'Much more damage to enemies below a third of their life.' },
@@ -99,7 +105,7 @@ export const RUNES = {
   seeking:  { name: 'Seeking', way: 'seek', only: ['proj', 'lantern'], no: ['tide', 'rain'], stats: { moreDmg: 6 }, g: { moreDmg: 3 }, desc: 'Shots bend towards enemies as they fly.' },
   forking:  { name: 'Forking', way: 'fork', only: ['proj', 'lantern'], no: ['tide', 'rain'], stats: { moreDmg: -14 }, g: { moreDmg: 3 }, desc: 'The first enemy hit splits the shot in two, and both halves fly on.' },
   mirror:   { name: 'Mirror', way: 'mirror', only: ['arc', 'proj', 'drag'], no: ['rain', 'lantern'], stats: { moreDmg: -16, manaCost: 20 }, g: { moreDmg: 3 }, desc: 'The skill also goes off behind you.' },
-  undertow: { name: 'Riptide', way: 'pull', only: ['area'], no: ['maelstrom', 'wildfire', 'sun', 'trap', 'brine'], stats: { moreDmg: 6 }, g: { moreDmg: 2 }, desc: 'Drags enemies in where it would have pushed them away.' },
+  undertow: { name: 'Riptide', way: 'pull', only: ['area'], no: ['ship', 'spring', 'daybreak', 'maelstrom', 'wildfire', 'sun', 'trap', 'brine'], stats: { moreDmg: 6 }, g: { moreDmg: 2 }, desc: 'Drags enemies in where it would have pushed them away.' },
   embers:   { name: 'Afterglow', way: 'glow', only: ['arc', 'slam', 'leap', 'keg', 'nova', 'hours'], no: ['arc'], stats: { moreDmg: -12 }, g: { moreDmg: 3 }, desc: 'The ground goes on hurting whatever stands there for three seconds.' },
   patience: { name: 'Patience', way: 'wait', stats: { moreDmg: -25 }, g: { moreDmg: 3 }, desc: 'Grows while you leave the skill alone: up to double damage after four seconds.' },
   contagion:{ name: 'Contagion', way: 'sick', stats: { moreDmg: -6 }, g: { moreDmg: 2 }, desc: 'Whatever this skill kills bursts, for a tenth of its life.' },

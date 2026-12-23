@@ -33,7 +33,7 @@ export function loadCharacter(raw) {
   const base = newCharacter(raw.name, raw.cls);
   const ch = { ...base, ...raw, v: VERSION };
   ch.tips = raw.tips || (raw.lvl > 3 ? Object.fromEntries(['flask', 'move', 'pier', 'attack', 'gear', 'tree', 'rune', 'exit', 'sell', 'gift'].map(k => [k, 1])) : {});
-  ch.bar = Array.from({ length: 5 }, (_, i) => SKILLS[raw.bar?.[i]] ? raw.bar[i] : null);
+  ch.bar = Array.from({ length: 5 }, (_, i) => SKILLS[raw.bar?.[i]] && !SKILLS[raw.bar[i]].great ? raw.bar[i] : null); fitGreat(ch);
   for (const it of [...ch.bag, ...Object.values(ch.gear)]) if (it?.rar === 3 && !it.u) { it.rar = 2; it.nm ||= 'Nameless find'; } // a bounty once paid with a unique that was not one
   ch.found = (Array.isArray(raw.found) ? raw.found : []).filter(u => uniqueById[u]); for (const it of [...ch.bag, ...Object.values(ch.gear)]) findUnique(ch, it);
   ch.high = Math.max(0, Math.min(HIGH.length, raw.high | 0)); ch.watch = Math.max(0, Math.min(999, raw.watch | 0)); ch.mate = safeMate(raw.mate); ch.fish = safeFish(raw.fish); ch.letters = safeLetters(raw.letters); ch.cats = safeCats(raw.cats); ch.map = safeMap(raw.map); ch.duels = Math.max(0, Math.min(99999, raw.duels | 0)); ch.race = safeRace(raw.race); ch.medals = safeMedals(raw.medals); ch.chart = safeChart(raw.chart, ch.deep);
@@ -50,7 +50,7 @@ export function gainXp(ch, amount) {
   ch.xp += Math.round(amount);
   let ups = 0;
   while (ch.lvl < MAX_LEVEL && ch.xp >= xpNeed(ch.lvl)) { ch.xp -= xpNeed(ch.lvl); ch.lvl++; ups++; }
-  return ups;
+  if (ups) fitGreat(ch); return ups;
 }
 export const xpFactor = (plvl, mlvl) => { const d = Math.abs(plvl - mlvl) - 3; return d <= 0 ? 1 : Math.max(.05, 1 - d * .13); };
 export function takeNode(ch, id) { if (passivePoints(ch) < 1 || !canTake(ch.tree, startOf(ch), id)) return false; ch.tree.push(id); return true; }
@@ -75,7 +75,7 @@ export function sell(ch, ids) {
   ch.salt += got; return got;
 }
 export function setSkill(ch, slot, sid) {
-  if (sid && ch.lvl < SKILLS[sid].lvl) return false;
+  if (sid && (ch.lvl < SKILLS[sid].lvl || SKILLS[sid].great) || slot > 4) return false;
   const at = ch.bar.indexOf(sid); if (sid && at >= 0) ch.bar[at] = ch.bar[slot];
   ch.bar[slot] = sid; return true;
 }
@@ -100,4 +100,7 @@ export function finishHigh(ch, n) { if (n !== highOpen(ch) || ch.high >= n) retu
 export const nextQuest = ch => QUESTS.find(q => !ch.quests.includes(q.id)) || null;
 export { SLOTS };
 // The skills worth telling this class about. Anyone may still pick any other they can use.
-export const ownSkill = (cls, s) => { const k = SKILLS[s], likes = CLASSES[cls].likes; return likes ? likes.includes(s) : k.tags.includes('attack') || k.tags.includes('travel') || k.tags.includes('buff') && k.el === 'phys'; };
+// The sixth place on the bar is not yours to fill: it opens by itself.
+export const greatOf = cls => Object.keys(SKILLS).find(s => SKILLS[s].great === cls);
+export function fitGreat(ch) { ch.bar.length = 5; ch.bar[5] = ch.lvl >= 20 ? greatOf(ch.cls) : null; return ch; }
+export const ownSkill = (cls, s) => { const k = SKILLS[s], likes = CLASSES[cls].likes; if (k.great) return k.great === cls; return likes ? likes.includes(s) : k.tags.includes('attack') || k.tags.includes('travel') || k.tags.includes('buff') && k.el === 'phys'; };

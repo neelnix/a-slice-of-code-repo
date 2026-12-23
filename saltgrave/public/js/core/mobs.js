@@ -35,7 +35,7 @@ export class MobBrain {
     for (const m of w.mobs.values()) {
       if (m.dead || w.sealed(m)) continue; m.dmg = (m.dmg0 ||= m.dmg) * crowd;
       if (m.ign > 0) { m.ign -= dt; w.applyHit(m, m.ignD * dt, 0, m.ignBy); if (m.dead) continue; }
-      m.chill -= dt; m.shock -= dt;
+      m.chill -= dt; m.shock -= dt; if (m.pin > 0) { m.pin -= dt; m.st = 0; m.act = m.dash = null; continue; } // nailed to the floor
       m.quiet = (m.quiet || 0) + dt; if (m.regen && m.hp < 1 && m.awake && m.quiet > 2.5) m.hp = Math.min(1, m.hp + m.regen * dt);
       if (wiped && m.awake && !m.add) { if (!(m.ret > 0)) m.healTo = Math.min(1, m.hp + .15); m.ret = 6; } // everyone is down: go home instead of camping the body
       if (m.ret > 0) { m.ret -= dt; const hx = m.hx - m.x, hy = m.hy - m.y, l = Math.hypot(hx, hy); m.st = 1; m.act = m.dash = null; if (l < .4 || m.ret <= 0) { m.x = m.hx; m.y = m.hy; m.ret = 0; m.awake = false; m.st = 0; } else { z.move(m, hx / l * 5 * dt, hy / l * 5 * dt, .28); } if (m.def.boss) m.hp = Math.max(m.hp, Math.min(m.healTo ?? 1, m.hp + dt * .05)); continue; }

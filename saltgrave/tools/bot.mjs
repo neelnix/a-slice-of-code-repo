@@ -20,12 +20,12 @@ export class Bot {
     for (const c of ['turning', 'making', 'chaos']) for (const k in ch.gear) if (ch.cur[c] > 0 && CURRENCY[c].from.includes(ch.gear[k].rar) && c !== 'chaos') { ch.cur[c]--; const n = craft(ch.gear[k], c); if (n && this.power({ ...ch, gear: { ...ch.gear, [k]: n } }) > this.power(ch) * .98) ch.gear[k] = n; }
     while (passivePoints(ch) > 0) { let best = null; for (const n of TREE) { if (n.kind === 'small' || n.kind === 'start' || n.kind === 'keystone' || ch.tree.includes(n.id)) continue; const p = pathTo(ch.tree, startOf(ch), n.id); if (!p) continue; const gain = this.power({ ...ch, tree: [...ch.tree, ...p] }) / this.power(ch); const v = (gain - 1) / p.length; if (!best || v > best.v) best = { v, p }; } if (!best || !takeNode(ch, best.p[0])) break; }
     if (this.calling && callingPoints(ch) > 0) { chooseCalling(ch, this.calling); for (let i = 0; i < 5; i++) takePerk(ch, i); }
-    const s = computeStats(ch), opts = Object.keys(SKILLS).filter(k => ch.lvl >= SKILLS[k].lvl && usable(k, s) && SKILLS[k].exec !== 'buff' && !SKILLS[k].tags.includes('travel') && (CLASSES[ch.cls].likes ? CLASSES[ch.cls].likes.includes(k) : !SKILLS[k].tags.includes('spell'))).sort((a, b) => this.worth(b) - this.worth(a));
-    ch.bar = [ch.bar[0], null, null, null, ch.bar[4]]; let i = 1; for (const o of opts) if (i < 4 && o !== ch.bar[0]) setSkill(ch, i++, o);
+    const s = computeStats(ch), opts = Object.keys(SKILLS).filter(k => ch.lvl >= SKILLS[k].lvl && usable(k, s) && SKILLS[k].exec !== 'buff' && !SKILLS[k].great && !SKILLS[k].tags.includes('travel') && (CLASSES[ch.cls].likes ? CLASSES[ch.cls].likes.includes(k) : !SKILLS[k].tags.includes('spell'))).sort((a, b) => this.worth(b) - this.worth(a));
+    ch.bar = [ch.bar[0], null, null, null, ch.bar[4], ch.bar[5]]; let i = 1; for (const o of opts) if (i < 4 && o !== ch.bar[0]) setSkill(ch, i++, o);
     for (const k of ch.bar) if (k) { let j = 0; for (const r of ['brute', 'gale', 'reach', 'volley', 'ember', 'static', 'rime', 'leeching', 'keen']) if (ch.runes[r] && runeFits(r, k) && j < runeSlots(ch.lvl)) socket(ch, k, j++, r); }
     this.w.refresh();
   }
-  reach(k) { const s = SKILLS[k]; return s.exec === 'proj' ? s.speed * s.life * .9 : ['nova', 'spin', 'arc', 'hours'].includes(s.exec) ? s.r * .9 : s.exec === 'slam' ? s.reach + s.r * .7 : s.range || 99; }
+  reach(k) { const s = SKILLS[k]; return s.exec === 'proj' ? s.speed * s.life * .9 : ['nova', 'spin', 'arc', 'hours'].includes(s.exec) ? s.r * .9 : s.great ? s.exec === 'dawn' || s.exec === 'great' ? s.r * .8 : 8 : s.exec === 'slam' ? s.reach + s.r * .7 : s.range || 99; }
   worth(k) { const n = this.w.num(k); return n.dps * (n.sk.tags.includes('area') ? 2 : 1); }
   step(dt) {
     const w = this.w, me = w.me; this.think -= dt; w.fx.length = 0;
@@ -54,7 +54,7 @@ export class Bot {
       if (ch.bag.length > 25) this.tune(); if (passivePoints(ch) > 0) this.tune(); }
     if (!t) return; const melee = ch.cls === 'breaker' || ch.cls === 'bellringer', range = melee ? 1.6 : 5, d = dist(t, me), see = z.sight(me.x, me.y, t.x, t.y);
     if (d < range + (melee ? t.r : 1) && see) {
-      const opts = [1, 2, 3].filter(i => ch.bar[i] && !(SKILLS[ch.bar[i]].exec === 'summon' && w.minions.length > 1) && !(SKILLS[ch.bar[i]].exec === 'bell' && w.lamps.filter(q => q.own && q.t < q.dur - 2 && dist(q, me) < 6).length > 1) && d < this.reach(ch.bar[i]) + t.r).sort((a, b) => this.worth(ch.bar[b]) - this.worth(ch.bar[a])); for (const i of opts) if (me.mana > w.num(ch.bar[i]).mana + st.maxMana * .1 && w.cast(i, t.x, t.y)) return; w.cast(0, t.x, t.y);
+      const opts = [1, 2, 3, 5].filter(i => ch.bar[i] && !(i === 5 && t.hp < .3) && !(SKILLS[ch.bar[i]].exec === 'summon' && w.minions.length > 1) && !(SKILLS[ch.bar[i]].exec === 'bell' && w.lamps.filter(q => q.own && q.t < q.dur - 2 && dist(q, me) < 6).length > 1) && d < this.reach(ch.bar[i]) + t.r).sort((a, b) => (b === 5) - (a === 5) || this.worth(ch.bar[b]) - this.worth(ch.bar[a])); for (const i of opts) if (me.mana > w.num(ch.bar[i]).mana + st.maxMana * .1 && w.cast(i, t.x, t.y)) return; w.cast(0, t.x, t.y);
       if (!melee && d < 3) { me.mx = me.x - t.x; me.my = me.y - t.y; }
     } else this.dest = t;
     const p = this.last || me; if (dist(p, me) < .05 && !me.act) { if (++this.stuck > 6) { me.mx = Math.random() - .5; me.my = Math.random() - .5; } } else this.stuck = 0; this.last = { x: me.x, y: me.y };

@@ -2,8 +2,8 @@
 import { TREE } from '../core/passives.js';
 import { startOf } from '../core/character.js';
 import { store } from '../save.js';
-const A = 0, B = 1, X = 2, Y = 3, LB = 4, RB = 5, LT = 6, RT = 7, BACK = 8, START = 9, R3 = 11, UP = 12, DOWN = 13, LEFT = 14, RIGHT = 15;
-const SKILL = { [RT]: 0, [RB]: 1, [X]: 2, [Y]: 3, [B]: 4 }, PAGES = ['gear', 'skills', 'tree', 'map', 'menu'], DEAD = .22;
+const A = 0, B = 1, X = 2, Y = 3, LB = 4, RB = 5, LT = 6, RT = 7, BACK = 8, START = 9, L3 = 10, R3 = 11, UP = 12, DOWN = 13, LEFT = 14, RIGHT = 15;
+const SKILL = { [RT]: 0, [RB]: 1, [X]: 2, [Y]: 3, [B]: 4, [L3]: 5 }, PAGES = ['gear', 'skills', 'tree', 'map', 'menu'], DEAD = .22;
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 const stick = (x = 0, y = 0) => { const l = Math.hypot(x, y); if (l < DEAD) return { x: 0, y: 0, l: 0 }; const k = Math.min(1, (l - DEAD) / (1 - DEAD - .08)); return { x: x / l * k, y: y / l * k, l: k }; };
 const nameOf = e => e.id || JSON.stringify(e.dataset);

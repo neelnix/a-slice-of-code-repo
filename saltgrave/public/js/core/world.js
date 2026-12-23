@@ -27,7 +27,7 @@ import { clamp, dist, angDiff, randomSeed, Rng } from './rng.js';
 const R = v => Math.round(v * 100) / 100, num = v => typeof v === 'number' && isFinite(v) ? v : 0;
 const NET = 1 / 15;
 const utf8 = typeof TextEncoder !== 'undefined' ? new TextEncoder() : null;
-export const PROTOCOL = 18; // goes up whenever zones or messages change, so mixed versions do not meet
+export const PROTOCOL = 19; // goes up whenever zones or messages change, so mixed versions do not meet
 
 export class World {
   constructor(ch, room) {
@@ -126,7 +126,7 @@ export class World {
     const sid = this.ch.bar[slot], m = this.me; if (!sid || m.dead || m.act || m.dash || this.zone.def.town && !SKILLS[sid].tags.includes('travel') || this.duel && !this.duel.fighting) return false;
     if ((m.cds[sid] || 0) > 0) return false;
     if (!usable(sid, this.st)) { if (this.time - (this.nagT || -9) > 2) { this.nagT = this.time; this.say(SKILLS[sid].tags.includes('melee') ? `${SKILLS[sid].name} needs a melee weapon` : `${SKILLS[sid].name} needs a ranged weapon`, 'bad'); } return false; }
-    const n = this.num(sid), sk = n.sk;
+    const n = this.num(sid), sk = n.sk; if (sk.great && this.duel) { this.say('Not in the ring', 'bad'); return false; }
     if (this.st.bloodMagic) { if (m.life <= n.mana + 1) return false; m.life -= n.mana; }
     else { if (m.mana < n.mana) { if (this.time - (this.nagT || -9) > 1.5) { this.nagT = this.time; this.say('Not enough mana', 'bad'); } return false; } m.mana -= n.mana; }
     const a = Math.atan2(ay - m.y, ax - m.x), far = Math.min(sk.range || 99, dist(ax, ay, m.x, m.y));
@@ -138,7 +138,7 @@ export class World {
   fire(act) {
     const m = this.me; let n = this.num(act.sid); act.done = true; if (n.sk.tags.includes('bell')) n = this.ring(n); if (n.f.wait) { const k = 1 + this.waited(act.sid); n = { ...n, total: n.total * k, dmg: Object.fromEntries(ELEMENTS.map(e => [e, n.dmg[e] * k])) }; if (k > 1.95) this.fx.push({ t: 'ring', x: m.x, y: m.y, r: 1.1, el: n.el, slow: true }); } (this.lastUse ||= {})[act.sid] = this.time; if (this.st.fifth && !n.sk.tags.includes('travel') && (this.nth = (this.nth || 0) + 1) % 5 === 0) this.after(.12, () => { this.fx.push({ t: 'ring', x: m.x, y: m.y, r: 3.4, el: 'cold', heavy: true }, { t: 'sfx', k: 'nova' }); if (n.total) for (const o of this.near(m.x, m.y, 3.4)) this.hit(o, n, { knock: .6, fx: m.x, fy: m.y }); }); const seed = Math.random() * 1e6 | 0;
     const go = () => { this.exec(this.me, act.sid, act.ax, act.ay, n, true, seed); this.send(['c', act.sid, R(m.x), R(m.y), R(act.ax), R(act.ay), n.n, R(n.area), ELEMENTS.indexOf(n.el), n.chains, seed, n.pierce, WAYS.reduce((v, k, i) => v | (n.f[k] ? 1 << i : 0), 0)]); };
-    if (this.st.repeat && n.sk.tags.includes('spell') && !n.sk.tags.includes('minion') && Math.random() * 100 < this.st.repeat) this.after(.2, () => { if (!this.me.dead) go(); });
+    if (this.st.repeat && !n.sk.great && n.sk.tags.includes('spell') && !n.sk.tags.includes('minion') && Math.random() * 100 < this.st.repeat) this.after(.2, () => { if (!this.me.dead) go(); });
     go(); if (n.echo) this.after(Math.min(.28, n.time * .6), () => { if (!this.me.dead) go(); });
   }
   waited(sid) { return Math.min(4, this.time - (this.lastUse?.[sid] ?? -9)) / 4; }
@@ -196,6 +196,12 @@ export class World {
         if (!sun) { Object.assign(q, z.nearestFree(ax, ay)); const mine = this.lamps.filter(o => o.src === src && !o.sun && !o.bell); if (mine.length >= sk.max + (own ? this.st.lamps || 0 : 3)) mine[0].t = 1e9; } this.lamps.push(q); this.fx.push({ t: 'ring', x: q.x, y: q.y, r: 1.2, el }); break; }
       case 'wall': { const px = -Math.sin(a), py = Math.cos(a), spots = [-2, -1, 0, 1, 2].map(i => [ax + px * i * r * 1.25, ay + py * i * r * 1.25]).filter(([u, v]) => z.sight(ax, ay, u, v)); for (const [u, v] of spots) this.fields.push({ k: 'fire', x: u, y: v, r, t: 0, dur: sk.dur, el });
         if (own) for (let i = 0; i * sk.every < sk.dur; i++) this.after(.15 + i * sk.every, () => { const seen = new Set(); for (const [u, v] of spots) for (const m of this.near(u, v, r)) if (!seen.has(m)) { seen.add(m); this.hit(m, n); } }); break; }
+      // the great ones
+      case 'ship': this.marks.push({ k: 'ship', x: ax, y: ay, r, t: 0, dur: sk.delay, el, a }); this.after(sk.delay, () => { this.fx.push({ t: 'ring', x: ax, y: ay, r, el, heavy: true }, { t: 'boom', x: ax, y: ay, r: r * .8, el }, { t: 'shake', v: .7 }, { t: 'sfx', k: 'slam', x: ax, y: ay }); this.fields.push({ k: 'wreck', x: ax, y: ay, r, t: 0, dur: 2.6, el, a }); blast(ax, ay, r, { knock: 1.4 }); }); break;
+      case 'lance': { const len = sk.range * n.area, wd = sk.width * n.area; this.fields.push({ k: 'lance', x, y, a, len, r: 1, t: 0, dur: .55, el }); this.fx.push({ t: 'streak', x, y, a, len, w: wd * .5, el }, { t: 'shake', v: .4 }); if (own) for (const m of this.near(x + Math.cos(a) * len / 2, y + Math.sin(a) * len / 2, len / 2 + wd)) { const dx = m.x - x, dy = m.y - y, fw = dx * Math.cos(a) + dy * Math.sin(a), sd = Math.abs(-dx * Math.sin(a) + dy * Math.cos(a)); if (fw > -.6 && fw < len && sd < wd / 2 + m.r) this.after(fw / len * .3, () => this.hit(m, n, { pin: true, fx: x, fy: y })); } break; }
+      case 'sweep': { const wide = sk.width * n.area, back = 3, dur = (sk.range + back) / 10; for (let i = 0; i < sk.ticks; i++) this.after(i * .6, () => { const X = src.x, Y = src.y, seen = new Set(); this.fields.push({ k: 'surf', x: X, y: Y, a, back, len: sk.range, w: wide, r: 1.5, t: 0, dur, el }); this.fx.push({ t: 'sfx', k: 'proj', el, x: X, y: Y }, { t: 'shake', v: .25 }); if (own) for (let q = 0; q < dur; q += .07) this.after(q, () => { const f = q * 10 - back, cx = X + Math.cos(a) * f, cy = Y + Math.sin(a) * f; for (const m of this.near(cx, cy, wide / 2 + .8)) { if (seen.has(m)) continue; const dx = m.x - cx, dy = m.y - cy; if (Math.abs(dx * Math.cos(a) + dy * Math.sin(a)) < 1 + m.r && Math.abs(-dx * Math.sin(a) + dy * Math.cos(a)) < wide / 2 + m.r) { seen.add(m); this.hit(m, n, { knock: 1.6, chill: true, fx: m.x - Math.cos(a), fy: m.y - Math.sin(a) }); } } }); }); break; }
+      case 'dawn': this.fields.push({ k: 'dawn', x, y, src, r, t: 0, dur: sk.dur, el }); this.fx.push({ t: 'ring', x, y, r, el, slow: true }); for (let i = 1; i * sk.every <= sk.dur; i++) this.after(i * sk.every, () => { if (src.dead) return; if (own) for (const m of this.near(src.x, src.y, r)) this.hit(m, n); const me = this.me; if (!me.dead && dist(me.x, me.y, src.x, src.y) < r) me.life = Math.min(this.st.maxLife, me.life + this.st.maxLife * .035); }); break;
+      case 'great': this.fields.push({ k: 'greatbell', x, y, src, r, t: 0, dur: sk.ticks * .85 + .3, el }); for (let i = 0; i < sk.ticks; i++) this.after(.25 + i * .85, () => { if (src.dead) return; this.fx.push({ t: 'ring', x: src.x, y: src.y, r, el, slow: true, brass: true, heavy: true }, { t: 'sfx', k: 'peal', x: src.x, y: src.y }, { t: 'shake', v: .2 }); if (own) for (const m of this.near(src.x, src.y, r)) this.hit(m, n, { knock: .35, fx: src.x, fy: src.y }); }); break;
       case 'buff': this.fx.push({ t: 'ring', x, y, r: 3, el: 'heal' }); if (own || dist(x, y, this.me.x, this.me.y) < sk.r) this.buff(f.long ? { ...sk.buff, dur: sk.buff.dur * 1.67 } : sk.buff); break;
     }
   }
@@ -215,7 +221,7 @@ export class World {
   // A plain blast that belongs to no skill, so it cannot crit or set off more of itself.
   blast(x, y, r, v, el, skip) { this.fx.push({ t: 'boom', x, y, r, el }); for (const o of this.near(x, y, r)) if (o !== skip) this.hit(o, { dmg: { phys: 0, fire: 0, cold: 0, storm: 0, [el]: v }, total: v, crit: 0, critMult: 1, el, ailment: 0, bare: true }); }
   near(x, y, r) { const out = []; for (const m of this.mobs.values()) if (!m.dead && Math.abs(m.x - x) < r + m.r && dist(m.x, m.y, x, y) < r + m.r) out.push(m); return out; }
-  hit(m, n, { mult = 1, knock = 0, pull = 0, fx, fy, chill } = {}) {
+  hit(m, n, { mult = 1, knock = 0, pull = 0, fx, fy, chill, pin } = {}) {
     if (m.dead || !n.total || this.sealed(m)) return; if (n.f?.pull && fx !== undefined && !pull) { knock = 0; pull = n.sk.ticks || n.sk.every ? .4 : 1.3; } if (n.f?.sick) m.sick = this.time; const res = m.def.res || {}; let v = 0;
     for (const e of ELEMENTS) v += n.dmg[e] * (1 - (res[e] || 0));
     const st = this.st, crit = !n.bare && (Math.random() * 100 < n.crit || this.sure && !st.noCrit); if (crit) { v *= n.critMult; this.sure = false; }
@@ -226,7 +232,7 @@ export class World {
     if (crit && st.critBlast && Math.random() * 100 < st.critBlast) { const x = m.x, y = m.y, d = v * .6; this.after(.06, () => this.blast(x, y, 1.9, d, 'fire', m)); }
     if (m.duel) { const kx = knock || pull ? m.x - fx : 0, ky = knock || pull ? m.y - fy : 0, l = Math.hypot(kx, ky) || 1, d = knock ? knock * 1.6 : -Math.min(pull, Math.max(0, l - 1)); return this.duel.strike(m, v, kx / l * d, ky / l * d, crit, n.el); }
     let f = crit ? 1 : 0; const p = k => Math.random() < (crit ? .5 : .14) * n.ailment * Math.min(1, n.dmg[k] / n.total * 2);
-    if (chill || p('cold')) f |= 2; if (n.lights || p('fire')) f |= 4; if (p('storm')) f |= 8;
+    if (chill || p('cold')) f |= 2; if (n.lights || p('fire')) f |= 4; if (p('storm')) f |= 8; if (pin) f |= 16;
     if (this.me.life > 0 && n.leech) this.me.life = Math.min(this.st.maxLife, this.me.life + Math.min(v * n.leech / 100, this.st.maxLife * .04));
     m.flash = .12; this.fx.push({ t: 'num', x: m.x, y: m.y, v: Math.round(v), crit, el: n.el, id: m.id });
     const kx = knock || pull ? (m.x - fx) : 0, ky = knock || pull ? (m.y - fy) : 0, kl = Math.hypot(kx, ky) || 1, kd = (knock ? knock : -Math.min(pull, Math.max(0, kl - .8))) * (m.def.boss ? 0 : m.rar === 2 ? .4 : 1);
@@ -237,7 +243,7 @@ export class World {
   sealed(m) { return !!this.race && !this.race.open && m.id === 0; }
   applyHit(m, v, f, by, px = 0, py = 0) { // owner only
     if (m.dead || m.duel || this.sealed(m)) return; if (!m.awake && f !== undefined) this.brain.wake(m);
-    if (f & 2) m.chill = 2.2; if (f & 8) m.shock = 3; if (f & 4) { m.ign = 3; m.ignD = Math.max(m.ignD * (m.ign > 0 ? 1 : 0), v * .22); m.ignBy = by; }
+    if (f & 16 && !m.def.boss) m.pin = 3; if (f & 2) m.chill = 2.2; if (f & 8) m.shock = 3; if (f & 4) { m.ign = 3; m.ignD = Math.max(m.ignD * (m.ign > 0 ? 1 : 0), v * .22); m.ignBy = by; }
     if (px || py) this.zone.move(m, clamp(px, -6, 6), clamp(py, -6, 6), .28);
     m.quiet = 0; m.hp -= v / this.mobMax(m); if (m.hp <= 0) this.kill(m, by);
   }
@@ -387,7 +393,7 @@ export class World {
     this.race?.step(dt); this.duel?.step(dt); if (z.scenes?.length) stepScenes(this, dt); if (this.owner && !z.def.town && !this.duel) { this.brain.step(dt); this.callFriend(); const e = this.event; if (e && this.time - e.t > 1.2 && ![...this.mobs.values()].some(m => m.add && !m.dead)) { if (e.wave < 3) { this.send(['cu', e.id, e.wave + 1]); this.curse(e.id, e.wave + 1); } else { this.send(['cd', e.id]); this.lifted(e.id); } } }
     for (const o of this.mobs.values()) { if (o.dead) continue; o.flash -= dt; if (o.swing) { o.swing.t += dt; if (o.swing.t > o.swing.dur + .15) o.swing = null; } if (!this.owner) { const ox = o.x, k = Math.min(1, dt * 11); if (dist(o.x, o.y, o.tx, o.ty) > 4) { o.x = o.tx; o.y = o.ty; } o.x += (o.tx - o.x) * k; o.y += (o.ty - o.y) * k; } if (o.st === 1) o.walk += dt * o.spd; }
     for (let i = 0; i < this.timers.length; i++) { const t = this.timers[i]; if (t.at <= this.time) { this.timers.splice(i--, 1); t.fn(); if (this.zone !== z) return; } }
-    for (const k of this.marks) { k.t += dt; if (k.k === 'whirl' && !m.dead && !m.dash && m.safe <= 0) { const q = dist(k.x, k.y, m.x, m.y); if (q < k.r && q > .3) z.move(m, (k.x - m.x) / q * 2.1 * dt, (k.y - m.y) / q * 2.1 * dt); } } this.marks = this.marks.filter(k => k.t < k.dur); for (const f of this.fields) f.t += dt; this.fields = this.fields.filter(f => f.t < f.dur);
+    for (const k of this.marks) { k.t += dt; if (k.k === 'whirl' && !m.dead && !m.dash && m.safe <= 0) { const q = dist(k.x, k.y, m.x, m.y); if (q < k.r && q > .3) z.move(m, (k.x - m.x) / q * 2.1 * dt, (k.y - m.y) / q * 2.1 * dt); } } this.marks = this.marks.filter(k => k.t < k.dur); for (const f of this.fields) { f.t += dt; if (f.src) { f.x = f.src.x; f.y = f.src.y; } } this.fields = this.fields.filter(f => f.t < f.dur);
     if (s.moonpull && !m.dead && (this.moonT = (this.moonT || 0) - dt) <= 0) { const near = this.near(m.x, m.y, 7).filter(o => o.awake); this.moonT = near.length ? 4 : .3; if (near.length) { this.fx.push({ t: 'ring', x: m.x, y: m.y, r: 7, el: 'cold', slow: true }); const n = { dmg: { phys: 0, fire: 0, cold: 5 + this.ch.lvl, storm: 0 }, total: 5 + this.ch.lvl, crit: 0, critMult: 1, el: 'cold', ailment: 0, bare: true }; for (const o of near) this.hit(o, n, { pull: 5, chill: true, fx: m.x, fy: m.y }); } }
     this.stepParty(dt); this.flyShots(dt); this.stepMinions(dt); this.stepMate(dt); this.watch?.step(dt); if (this.zone !== z) return; this.stepTraps(dt); this.stepLamps(dt); stepFinds(this); this.reveal();
   }

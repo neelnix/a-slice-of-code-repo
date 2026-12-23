@@ -88,3 +88,7 @@ Work through this from the top. Tick items when they are done, tested and pushed
 - [x] Set pieces on the way through a place: something to defend, chase, ring or outrun, two or three to a map.
 - [x] An opening scene and a picture between the acts.
 - [x] Balance: Bellringer dies most (about 7 times), Breaker's last boss fights run past four minutes.
+
+## Something to look forward to
+- [x] A great skill for each class at level 20: rare, slow to come back, and worth stopping to watch.
+- [ ] The three far-shore bosses get a harder move of their own deep in the Soundings.
