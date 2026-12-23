@@ -1,0 +1,98 @@
+// Things to come across off the main path: twelve harbour cats, one hiding in each place of the story,
+// stones that sing, a pedlar who sells out of half a boat, and spots marked on torn maps.
+// Where they are is part of the zone. What you have found is your own: friends each find theirs.
+import { Rng, hash } from './rng.js';
+import { ZONES, ZONE_ORDER, RUNES, CURRENCY } from './data.js';
+import { makeItem, rollLoot, itemName } from './items.js';
+import { BAG, findUnique } from './character.js';
+import { mysteryCost } from './jobs.js';
+
+// coat, belly, markings (0 none, 1 stripes, 2 patches, 3 socks), eyes
+export const CATS = [
+  { z: 'flats', name: 'Crumb', col: ['#e8dcc4', '#fffaf0', 0, '#5f8f5a'], line: 'Crumb leans on your leg. Salt everywhere.' },
+  { z: 'wreck', name: 'Bosun', col: ['#4b4f55', '#e9edf0', 3, '#e6b84a'], line: 'Bosun inspects your boots and finds them wanting.' },
+  { z: 'chapel', name: 'Vesper', col: ['#23272e', '#23272e', 0, '#8fd8f2'], line: 'Vesper hums the ninth verse. You are fairly sure of it.' },
+  { z: 'crypt', name: 'Kelpie', col: ['#6f7f56', '#c7cfa4', 1, '#ffd65a'], line: 'Kelpie has something green in her mouth and will not discuss it.' },
+  { z: 'foundry', name: 'Clinker', col: ['#c8642f', '#f6d9b0', 1, '#3f7d6a'], line: 'Clinker is as warm as a loaf.' },
+  { z: 'throne', name: 'Duchess', col: ['#f3ead2', '#ffffff', 2, '#b06ad8'], line: 'Duchess allows it. Once.' },
+  { z: 'shelf', name: 'Drizzle', col: ['#7f93a6', '#dfe9f0', 1, '#e6b84a'], line: 'Drizzle has never once been dry and does not see the problem.' },
+  { z: 'glass', name: 'Shard', col: ['#b9d6d8', '#f1fbfb', 0, '#e5705a'], line: 'You can nearly see through Shard. She can see right through you.' },
+  { z: 'brink', name: 'Ledge', col: ['#5a4334', '#d8b48a', 2, '#6fcf9a'], line: 'Ledge pushes a cup off the pier and watches it fall.' },
+  { z: 'drain', name: 'Plug', col: ['#9a6b45', '#e9cba6', 3, '#7fb2ff'], line: 'Plug sits on the one thing you needed.' },
+  { z: 'works', name: 'Cog', col: ['#8a5f2c', '#f3c66b', 1, '#aef3ee'], line: 'Cog purrs at exactly sixty to the minute.' },
+  { z: 'above', name: 'Comet', col: ['#2f3a63', '#cfd8ff', 2, '#ffe9a8'], line: 'Comet looks up a lot. So do you, now.' },
+];
+export const catHere = z => CATS.findIndex(c => c.z === (z.def.base || z.id));
+export const safeCats = v => [...new Set(Array.isArray(v) ? v : [])].filter(i => Number.isInteger(i) && i >= 0 && i < CATS.length);
+export const safeMap = v => typeof v === 'string' && ZONES[v] && !ZONES[v].town && v !== 'maw' ? v : null;
+// Where they sit once they live at the harbour.
+const HOME = [[13.6, 18.6], [9.4, 12.6], [20.6, 11.6], [16.4, 24.4], [21.4, 18.6], [8.6, 15.6], [13.5, 6.6], [17.2, 14.4], [22.4, 14.4], [10.6, 20.6], [21.4, 9.4], [4.6, 15.6]];
+export const homeCats = ch => ch.cats.map(i => ({ k: 'cat', i, home: true, x: HOME[i][0], y: HOME[i][1] }));
+
+const RING = [[2, 0], [0, 2], [-2, 0], [0, -2]];
+// Uses its own dice, so the rest of the zone comes out exactly as it did before there were finds.
+export function placeFinds(z, def, seed, tiles) {
+  z.finds = []; if (def.watch || def.gen === 'arena' || !tiles.length) return; const rng = new Rng(`finds:${z.id}:${seed}`), far = (x, y, o, d) => Math.hypot(x - o.x, y - o.y) >= d, clear = (x, y, d) => far(x, y, z.spawn, 12) && far(x, y, z.bossAt, 10) && [...z.chests, ...z.shrines, ...z.finds, ...(z.treasure ? [z.treasure] : [])].every(o => far(x, y, o, d));
+  const spot = (ok, score) => { let best = null, bs = -1; for (let i = 0; i < 60; i++) { const c = rng.pick(tiles), x = c % z.w + .5, y = ((c / z.w) | 0) + .5; if (!z.free(x, y, .4) || !clear(x, y, 5) || !ok(x, y)) continue; const s = score ? score(x, y) : 1; if (s > bs) { bs = s; best = { x, y }; } if (!score) break; } return best; };
+  const reach = z.flood(z.spawn.x, z.spawn.y), on = (x, y) => reach[(x | 0) + (y | 0) * z.w] >= 0;
+  const add = (k, p, more) => p && z.finds.push({ id: z.finds.length, k, ...p, ...more });
+  if (catHere(z) >= 0) add('cat', spot(on, (x, y) => Math.min(Math.hypot(x - z.spawn.x, y - z.spawn.y), Math.hypot(x - z.bossAt.x, y - z.bossAt.y) * 1.4)), { i: catHere(z) });
+  add('dig', spot(on));
+  if (rng.chance(def.lvl > 2 ? .34 : 0)) add('stones', spot((x, y) => on(x, y) && [[0, 0], ...RING, [1, 1], [-1, 1], [1, -1], [-1, -1], [3, 0], [0, 3], [3, 1], [1, 3], [2, 2], [3, 3], [4, 1], [1, 4]].every(([i, j]) => z.free(x + i, y + j, .45))), { song: Array.from({ length: 4 + (def.lvl > 15 ? 1 : 0) }, () => rng.int(0, 3)) });
+  if (rng.chance(def.lvl > 3 ? .24 : 0)) add('pedlar', spot(on));
+}
+export const stoneAt = (f, i) => ({ x: f.x + RING[i][0], y: f.y + RING[i][1] });
+
+// What the button would do here, if anything.
+export function findNear(w) {
+  const { me, ch } = w, d = (x, y) => Math.hypot(me.x - x, me.y - y);
+  for (const f of w.zone.finds || []) {
+    if (f.done || d(f.x, f.y) > 4) continue;
+    if (f.k === 'cat' && (f.home || !ch.cats.includes(f.i)) && d(f.x, f.y) < 1.5) return { k: 'find', f, label: f.home ? `Pet ${CATS[f.i].name}` : 'Pick up the cat' };
+    if (f.k === 'dig' && ch.map === (w.zone.def.base || w.zone.id) && d(f.x, f.y) < 1.5) return { k: 'find', f, label: 'Dig here' };
+    if (f.k === 'pedlar' && d(f.x, f.y) < 1.9) return { k: 'pedlar', f, label: 'See what he has' };
+    if (f.k === 'stones') { if (d(f.x, f.y) < .95) return { k: 'find', f, label: f.heard ? 'Hear it again' : 'Listen to the stones' }; if (f.heard && !(f.play > w.time)) for (let i = 0; i < 4; i++) { const s = stoneAt(f, i); if (d(s.x, s.y) < 1.05) return { k: 'find', f, i, label: 'Strike this stone' }; } }
+  }
+  return null;
+}
+const STEP = .55;
+export function useFind(w, { f, i }) {
+  const ch = w.ch, fx = (...a) => w.fx.push(...a);
+  if (f.k === 'cat') {
+    fx({ t: 'sfx', k: 'meow' }); if (f.home) return w.say(CATS[f.i].line, 'chat');
+    ch.cats.push(f.i); f.done = true; const n = ch.cats.length; fx({ t: 'pop', x: f.x, y: f.y, el: 'heal', r: .8 }, { t: 'sfx', k: 'quest' }, { t: 'save' }); w.say(`${CATS[f.i].name} trots off home to the harbour. ${n} of ${CATS.length} cats`, 'good');
+    w.xp(18 * w.zone.def.lvl ** 1.5 + 20, w.zone.def.lvl); if (n === CATS.length) w.drop([{ k: 'item', item: makeItem({ lvl: Math.max(20, ch.lvl), rar: 3, unique: 'ninelives' }) }], f.x, f.y); return;
+  }
+  if (f.k === 'dig') {
+    ch.map = null; f.done = true; const lvl = Math.max(w.zone.def.lvl, ch.lvl), at = { x: f.x, y: f.y }; fx({ t: 'ring', x: f.x, y: f.y, r: 1.6, el: 'phys', heavy: true }, { t: 'sfx', k: 'chest' }, { t: 'sfx', k: 'unique' }, { t: 'save' }); w.say('Somebody meant to come back for this', 'good');
+    for (const rank of [2, 2, 1]) w.drop(rollLoot({ lvl, rank, rarity: w.st.rarity + 60, bonus: 60 }), at.x, at.y); if (Math.random() < .25) w.drop([{ k: 'item', item: makeItem({ lvl, rar: 3 }) }], at.x, at.y); return;
+  }
+  if (f.k !== 'stones') return;
+  if (i === undefined) { f.heard = true; f.at = 0; f.play = w.time + .3 + f.song.length * STEP; f.song.forEach((s, k) => w.after(.3 + k * STEP, () => ring(w, f, s))); return; }
+  ring(w, f, i); if (f.song[f.at] !== i) { f.at = 0; f.heard = false; w.after(.25, () => fx({ t: 'sfx', k: 'curse' })); return w.say('The stones go quiet. Listen again', 'bad'); }
+  if (++f.at < f.song.length) return; f.done = true; const lvl = w.zone.def.lvl + 2; w.after(.35, () => { fx({ t: 'ring', x: f.x, y: f.y, r: 3.2, el: 'heal' }, { t: 'sfx', k: 'shrine' }); w.say('The stones remember the rest of it', 'good'); w.xp(22 * lvl ** 1.5 + 30, lvl); for (const rank of [2, 2]) w.drop(rollLoot({ lvl, rank, rarity: w.st.rarity, bonus: 40 }), f.x, f.y); });
+}
+function ring(w, f, i) { const s = stoneAt(f, i); f.lit = i; f.litT = w.time; w.fx.push({ t: 'sfx', k: 'stone' + i }, { t: 'ring', x: s.x, y: s.y, r: .9, el: ['fire', 'heal', 'cold', 'storm'][i] }); }
+// Small things that go on by themselves: a cat that calls when you are close.
+export function stepFinds(w) {
+  for (const f of w.zone.finds || []) if (f.k === 'cat' && !f.home && !f.done && !w.ch.cats.includes(f.i)) { const d = Math.hypot(w.me.x - f.x, w.me.y - f.y); if (d < 10 && w.time > (f.next || 0)) { f.next = w.time + 5; f.call = w.time; w.fx.push({ t: 'sfx', k: d < 6 ? 'meow' : 'mew' }); } }
+}
+// Rare monsters and bosses sometimes carry half a map. One at a time.
+export function maybeMap(w, m) {
+  const ch = w.ch; if (ch.map || w.watch || Math.random() > (m.def.boss ? .3 : m.rar === 2 ? .07 : 0)) return false; const at = ch.open.filter(safeMap).slice(-6); if (!at.length) return false;
+  ch.map = at[Math.random() * at.length | 0]; w.say(`A torn map. The cross is in ${ZONES[ch.map].name.replace(/^The /, 'the ')}`, 'good'); w.fx.push({ t: 'sfx', k: 'quest' }, { t: 'save' }); return true;
+}
+
+// ---------- the pedlar ----------
+export function pedlarDeals(w, f) {
+  if (f.deals) return f.deals; const ch = w.ch, lvl = Math.max(w.zone.def.lvl, Math.min(ch.lvl, w.zone.def.lvl + 6)), rnd = n => Math.random() * n | 0, all = [];
+  const it = makeItem({ lvl, rar: 2 }), un = makeItem({ lvl, rar: 3 }), rune = Object.keys(RUNES).filter(r => !ch.runes[r])[0] ? Object.keys(RUNES).filter(r => !ch.runes[r])[rnd(Object.keys(RUNES).filter(r => !ch.runes[r]).length)] : null, cur = Object.keys(CURRENCY)[rnd(Object.keys(CURRENCY).length)];
+  all.push({ k: 'item', item: un, name: itemName(un), text: '"Do not ask who it was."', cost: mysteryCost(ch) * 9 }, { k: 'item', item: it, name: itemName(it), text: '"Hardly drowned at all."', cost: mysteryCost(ch) * 3 });
+  if (rune) all.push({ k: 'rune', id: rune, name: `Rune: ${RUNES[rune].name}`, text: `${RUNES[rune].desc} You do not have this one.`, cost: 50 + ch.lvl * 22 }); else all.push({ k: 'cur', id: cur, n: 4, name: `Four of ${CURRENCY[cur].name.toLowerCase()}`, text: CURRENCY[cur].desc, cost: 60 + ch.lvl * 14 });
+  if (!ch.map) all.push({ k: 'map', name: 'Half a map', text: '"The other half is just sea."', cost: 40 + ch.lvl * 16 }); return f.deals = all;
+}
+export function buyDeal(w, f, n) {
+  const ch = w.ch, d = pedlarDeals(w, f)[n]; if (!d || d.sold || ch.salt < d.cost) return 'no'; if (d.k === 'item' && ch.bag.length >= BAG) return 'full'; if (d.k === 'map' && ch.map) return 'no';
+  ch.salt -= d.cost; d.sold = true; if (d.k === 'item') { ch.bag.push(d.item); findUnique(ch, d.item); } else if (d.k === 'rune') ch.runes[d.id] = Math.min(10, (ch.runes[d.id] || 0) + 1); else if (d.k === 'cur') ch.cur[d.id] = (ch.cur[d.id] || 0) + d.n;
+  else { const at = ch.open.filter(safeMap).slice(-6); ch.map = at[Math.random() * at.length | 0]; } return 'ok';
+}
