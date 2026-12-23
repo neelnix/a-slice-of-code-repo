@@ -1,4 +1,4 @@
-// What the twelve bosses have learned since: one new move each at High Water and in Soundings from tier 10.
+// What the bosses have learned since: one new move each at High Water and in Soundings from tier 10.
 // Every one gives fair warning and leaves a way out on foot; test/highmoves.test.mjs walks it.
 // q: { p target, ang towards it, mad below half life, A circle, B strip, P shots, after, rng, z }. Returns how long the boss is busy.
 const C = Math.cos, S = Math.sin;
@@ -27,4 +27,10 @@ export const HIGH_MOVES = {
   tidewinder: { name: 'Every Hour', cd: 13, go(m, q) { const { ang, B, after, mad } = q, n = 6, x = m.x, y = m.y; for (let k = 0; k < (mad ? 3 : 2); k++) after(k * 1.1, () => { for (let i = 0; i < n; i++) B(x, y, ang + (i + (k % 2 ? .5 : 0)) / n * 6.283, 11, 1.9, 1200, 1.3); }); return mad ? 3.2 : 2.4; } },
   // full, then new: stand clear, then stand close
   moon: { name: 'Waxing and Waning', cd: 14, go(m, q) { const { A, after, mad } = q, x = m.x, y = m.y; A(x, y, 4.2, 1300, 1.7); after(1.2, () => { for (const [r, n] of [[5.4, 14], [7.8, 19]]) for (let i = 0; i < n; i++) A(x + C(i / n * 6.283) * r, y + S(i / n * 6.283) * r, 1.5, mad ? 1500 : 1900, 1.4); }); return 3; } },
+  // crates on a grid, all but one square; the lids go in two lots
+  quartermaster: { name: 'Stocktaking', cd: 12, go(m, q) { const { p, ang, A, rng, mad } = q, x = p.x, y = p.y, safe = rng() * 9 | 0; for (let i = 0; i < 9; i++) if (i !== safe) { const u = (i % 3 - 1) * 2.7, v = ((i / 3 | 0) - 1) * 2.7; A(x + C(ang) * u - S(ang) * v, y + S(ang) * u + C(ang) * v, 1.35, (i + safe) % 2 ? 1300 : mad ? 1750 : 2100, 1.25, 'fire'); } return 2; } },
+  // stamped, sorted, sent: a cross where you stand, then the corners
+  postmistress: { name: 'Return to Sender', cd: 12, go(m, q) { const { p, ang, B, after, mad } = q, stamp = o => { const x = p.x, y = p.y; for (const k of [0, 1.5708]) B(x - C(ang + o + k) * 7, y - S(ang + o + k) * 7, ang + o + k, 14, 1.8, 1150, 1.3); }; stamp(0); after(1.1, () => stamp(.7854)); if (mad) after(2.2, () => stamp(0)); return mad ? 3 : 2.2; } },
+  // his beam comes round like a lighthouse; walk ahead of it or let it pass
+  farkeeper: { name: 'The Dark Beam', cd: 13, go(m, q) { const { ang, B, rng, mad } = q, dir = rng() < .5 ? -1 : 1, n = mad ? 9 : 7; for (let i = 0; i < n; i++) B(m.x, m.y, ang + dir * (i - 2) * .34, 11, 1.7, 1100 + i * 260, 1.35); return 2.4; } },
 };

@@ -91,4 +91,4 @@ Work through this from the top. Tick items when they are done, tested and pushed
 
 ## Something to look forward to
 - [x] A great skill for each class at level 20: rare, slow to come back, and worth stopping to watch.
-- [ ] The three far-shore bosses get a harder move of their own deep in the Soundings.
+- [x] The three far-shore bosses get a harder move of their own deep in the Soundings.
