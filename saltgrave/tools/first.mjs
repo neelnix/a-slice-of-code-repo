@@ -1,0 +1,13 @@
+// The first hour, for somebody who has never been here: node tools/first.mjs [class] [runs] [places]. What is new and when, and the longest waits between new things.
+import { playthrough } from './bot.mjs'; import { World } from '../public/js/core/world.js'; import { CLASSES, SKILLS } from '../public/js/core/data.js'; import { ownSkill } from '../public/js/core/character.js';
+const only = process.argv[2], runs = +process.argv[3] || 1, zones = ['flats', 'wreck', 'chapel', 'crypt', 'foundry', 'throne'].slice(0, +process.argv[4] || 6), tick = World.prototype.tick; let seen, log, clock;
+const note = (k, what) => { if (seen.has(k)) return; seen.add(k); log.push([clock, what]); };
+World.prototype.tick = function (dt) {
+  const r = tick.call(this, dt); clock += dt; const ch = this.ch, z = this.zone; note('z' + z.def.set, 'place ' + z.id); for (const m of this.mobs.values()) if (m.awake) { note('m' + m.type, (m.def.boss ? 'boss ' : m.def.crew ? 'rival ' : 'creature ') + m.type); if (m.rar === 2) for (const q of m.mods || []) note('mod' + q, 'trait ' + q); }
+  note('l' + ch.lvl, null); for (const k in SKILLS) if (SKILLS[k].lvl > 1 && SKILLS[k].lvl <= ch.lvl && ownSkill(ch.cls, k)) note('s' + k, 'skill ' + k); for (const k in ch.runes) note('r' + k, 'rune ' + k); for (const u of ch.found) note('u' + u, 'unique ' + u); for (const k in ch.tips) note('t' + k, 'tip ' + k); for (const q of ch.quests) note('q' + q, 'task done');
+  for (const s of z.scenes || []) if (s.phase) note('c' + s.k, 'scene ' + s.k); for (const f of z.finds || []) if (f.done) note('f' + f.k, 'find ' + f.k); for (const c of z.shrines) if (c.used) note('h' + c.k, 'shrine ' + c.k); for (const c of z.chests) if (c.open) note('chest' + !!c.cursed, c.cursed ? 'cursed chest' : 'chest'); return r;
+};
+for (const cls of Object.keys(CLASSES)) { if (only && only !== 'all' && cls !== only) continue; for (let i = 0; i < runs; i++) {
+  seen = new Set(); log = []; clock = 0; playthrough(cls, { zones }); log = log.filter(l => l[1]); const end = clock, gaps = log.slice(1).map((l, i) => [l[0] - log[i][0], log[i], l]).sort((a, b) => b[0] - a[0]); const per = zones.map(z => log.find(l => l[1] === 'place ' + z)?.[0]);
+  console.log(cls.padEnd(12), Math.round(end / 60) + ' min', log.length, 'new things,', (end / log.length).toFixed(0) + 's apart. Places at', per.map(t => t === undefined ? '-' : (t / 60).toFixed(1)).join(' '), '\n   longest waits:', gaps.slice(0, 5).map(g => `${Math.round(g[0])}s at ${(g[1][0] / 60).toFixed(1)} min (${g[1][1]} -> ${g[2][1]})`).join('; ')); if (process.env.ALL) console.log(log.map(l => `${(l[0] / 60).toFixed(1)} ${l[1]}`).join('\n'));
+} }

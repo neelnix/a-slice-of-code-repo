@@ -1,7 +1,7 @@
 // Three more things to meet in the later places, each player's own: a lamp that still turns and does not like you, an otter
 // with three pots, and stars that fall if you ask them to.
 import { dist } from './rng.js';
-export const SOLO = new Set(['beam', 'pots', 'stars']), LATE = 20;
+export const SOLO = new Set(['beam', 'pots', 'stars']), LATE = 16;
 export const ARMS = 3, REACH = 7.2, TURN = .85, WIDE = .12; // the lamp: how many beams, how far, how fast, half as wide as this
 export const MIX = [[3, .56], [5, .42], [7, .31]], STARS = 7, FALL = .95, GLOW = 2.9;
 const one = l => l[Math.random() * l.length | 0];

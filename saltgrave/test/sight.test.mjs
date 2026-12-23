@@ -1,0 +1,7 @@
+import test from 'node:test'; import assert from 'node:assert/strict'; import { Zone, makeZone, FLOOR, WALL } from '../public/js/core/zone.js';
+test('what you can see, a shot can reach: no corner is ever skipped', () => {
+  const z = makeZone('foundry', 77), tiles = []; for (let y = 0; y < z.h; y++) for (let x = 0; x < z.w; x++) if (z.t[x + y * z.w] === FLOOR) tiles.push([x, y]); let yes = 0, no = 0, s = 1; const rnd = () => (s = s * 16807 % 2147483647) / 2147483647;
+  for (let i = 0; i < 9000; i++) { const [a, b] = tiles[rnd() * tiles.length | 0], x = a + rnd(), y = b + rnd(), q = rnd() * 6.28, r = 1 + rnd() * 9, X = x + Math.cos(q) * r, Y = y + Math.sin(q) * r; if (z.t[(X | 0) + (Y | 0) * z.w] !== FLOOR) continue; const see = z.sight(x, y, X, Y); let hit = false; for (let k = 0; k <= r * 40; k++) { const v = z.at(x + Math.cos(q) * k / 40, y + Math.sin(q) * k / 40); if (v === WALL || v === 0) hit = true; } if (see) { yes++; assert.ok(!hit, `${x},${y} to ${X},${Y}`); } else no++; }
+  assert.ok(yes > 1500 && no > 300, `${yes} ${no}`);
+});
+test('sight works along straight lines, on one tile and both ways round', () => { const z = new Zone('t', 9, 9); for (let y = 0; y < 9; y++) for (let x = 0; x < 9; x++) z.set(x, y, FLOOR); assert.ok(z.sight(1.5, 1.5, 7.5, 1.5)); assert.ok(z.sight(1.5, 7.5, 1.5, 1.5)); assert.ok(z.sight(2.2, 2.2, 2.7, 2.4)); assert.ok(z.sight(3, 3, 3, 3)); z.set(4, 1, WALL); assert.ok(!z.sight(1.5, 1.5, 7.5, 1.5)); assert.ok(!z.sight(7.5, 1.5, 1.5, 1.5)); z.set(4, 4, WALL); assert.ok(!z.sight(1.5, 1.5, 7.5, 7.5)); });

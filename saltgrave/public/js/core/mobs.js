@@ -6,6 +6,7 @@ import { usePowers } from './powers.js';
 import { fetchHelp, noticeAt, stroll } from './habits.js';
 import { opening, recall, remind } from './rematch.js';
 import { crewThink } from './crew.js';
+import { HURRY, WITHIN } from './within.js';
 
 export const RANK_LIFE = [1, 1.9, 4.5, 1], RANK_DMG = [1, 1.2, 1.4, 1];
 export function makeMob(spec, eff) {
@@ -90,12 +91,13 @@ export class MobBrain {
       for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) { const v = f[cx + i + (cy + j) * z.w]; if (v >= 0 && v < bv && z.open(cx + i, cy) && z.open(cx, cy + j)) { bv = v; ax = cx + i + .5 - m.x; ay = cy + j + .5 - m.y; } }
     }
     const l = Math.hypot(ax, ay) || 1, wob = m.def.fly ? Math.sin(this.time * 3 + m.id) * .5 : 0;
-    const s = m.spd * (m.chill > 0 ? .62 : 1) * dt, c = Math.cos(wob), n = Math.sin(wob);
+    const s = m.spd * (m.chill > 0 ? .62 : 1) * (m.hot > this.w.time ? HURRY : 1) * dt, c = Math.cos(wob), n = Math.sin(wob);
     z.move(m, (ax * c - ay * n) / l * s, (ax * n + ay * c) / l * s, Math.min(.42, m.r)); m.left = (ax - ay) < 0;
   }
   think(m, p, d, dt) {
-    const w = this.w, z = w.zone, def = m.def, rate = m.rate * (m.chill > 0 ? .75 : 1) * (def.boss && m.hp < .5 ? 1.35 : 1);
+    const w = this.w, z = w.zone, def = m.def, rate = m.rate * (m.chill > 0 ? .75 : 1) * (m.hot > w.time ? HURRY : 1) * (def.boss && m.hp < .5 ? 1.35 : 1);
     if (def.boss) for (const k in m.cds) m.cds[k] -= dt * rate * .7; // specials recharge while it swings, too
+    const own = WITHIN[def.ai]; if (own) { m.hop = (m.hop || 0) - dt; m.puff = (m.puff || 0) - dt; } // theirs run whatever else they are doing
     if (m.dash) { const s = m.dash; s.t -= dt; z.move(m, s.vx * dt, s.vy * dt, Math.min(.42, m.r)); if (s.t <= 0) { m.dash = null; m.st = 3; m.t = def.rest; } return; }
     if (m.st === 2) { m.t -= dt * rate; if (m.t <= 0) { const act = m.act; m.act = null; m.st = 3; m.t = def.rest; act?.(); } return; }
     if (m.st === 3) { m.t -= dt * rate; if (m.t > 0) { if (def.ai === 'ranged' && d < 3.5) this.walk(m, p, d, dt, true); return; } m.st = 1; }
@@ -103,7 +105,7 @@ export class MobBrain {
     if (def.crew) return crewThink(this, m, p, d, dt, rate);
     if (def.ai === 'flee') return this.flee(m, dt);
     if (m.fetch && fetchHelp(this, m, dt)) return;
-    m.hop = (m.hop || 0) - dt; if (def.ai === 'mender' && this.mend(m, p, d, dt)) return;
+    if (own) return own(this, m, p, d, dt, rate); m.hop = (m.hop || 0) - dt; if (def.ai === 'mender' && this.mend(m, p, d, dt)) return;
     const see = z.sight(m.x, m.y, p.x, p.y), reach = def.range + (def.ai === 'melee' ? m.r * .5 : 0) - (def.ai === 'mender' ? def.range - 1.3 : 0);
     if (def.ai === 'blinker' && d > 1.7) { // steps through the air to stand behind you
       if (d > def.range || !see || m.hop > 0) return this.walk(m, p, d, dt); m.hop = 4.5; m.st = 2; m.t = def.wind; m.act = () => { const a = Math.atan2(p.y - m.y, p.x - m.x), q = z.nearestFree(p.x + Math.cos(a) * 1.2, p.y + Math.sin(a) * 1.2); w.attack(['j', m.id, R(q.x), R(q.y)]); m.t = .12; }; return; }

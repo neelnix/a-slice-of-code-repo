@@ -1,4 +1,5 @@
 import { uplandArt, UPSETS } from './upland.js';
+import { withinArt } from './within.js';
 import { HUES } from '../core/smash.js';
 import { readDye } from '../core/dyes.js';
 import { HEADS, METAL, flourish, wornLook } from './worn.js';
@@ -210,7 +211,7 @@ function crane(c, o, p, a) {
   P(c, [[4, -5], [-2, -39 + f], [-13, -30 + f], [-9, 3]]); fill(c, m); P(c, [[4, -5], [-2, -39 + f], [-6, -13]]); fill(c, d, 0); c.strokeStyle = '#9b8d6a'; c.lineWidth = .9; for (let i = 0; i < 4; i++) { c.beginPath(); c.moveTo(-9 + i, -24 + f * .7 + i * 5); c.lineTo(-4 + i, -27 + f * .7 + i * 5); c.stroke(); } c.save(); c.translate(1, 5); c.rotate(-.3); P(c, [[-4.5, -4], [4.5, -4], [4.5, 4], [-4.5, 4]]); fill(c, h, 1); c.fillStyle = '#fff'; c.fillRect(-2, -1.6, 4, 3.2); c.restore(); for (const x of [-2, 4]) limb(c, x, 11, x - 1 + s, 21, 1.4, h);
 }
 const UP = uplandArt({ P, fill, dot, limb, clipShade, shade, INK });
-const BODY = { ...UP.bodies, rat, figure, bottle, parcel, moth, lantern, octo, crane, gear, boiler, ray, star, moon, serpent, urchin, snail, angler, crystal, wave, human, robe, crab, bird, wisp, blob, eel, jelly, imp };
+const BODY = { ...UP.bodies, ...withinArt({ P, fill, dot, limb, clipShade, shade, INK }), rat, figure, bottle, parcel, moth, lantern, octo, crane, gear, boiler, ray, star, moon, serpent, urchin, snail, angler, crystal, wave, human, robe, crab, bird, wisp, blob, eel, jelly, imp };
 export function lookOf(type, def) {
   const heads = { husk: 'rot', deckhand: 'rot', netter: 'tricorn', knight: 'helm', smith: 'helm', morrow: 'tricorn', crucible: 'helm', shade: 'rot', diver: 'dome', halloran: 'dome', winder: 'key', postmark: 'helm', farkeeper: 'lit', beekeeper: 'skep' };
   return { body: def.body, col: def.col, clock: type === 'tidewinder', crown: type === 'bellow', weapon: def.weapon, head: heads[type], mitre: type === 'bishop', armor: ['knight', 'crucible'].includes(type) ? def.col[1] : null, skin: { siren: '#9fd6c4', shade: '#efe6ff', stayed: '#aab4cf', clerk: '#d9c6a2', farkeeper: '#8f9cc0', postmark: '#8a95ad', seer: '#f3f1ee', acolyte: '#0f1830', bishop: '#b8c9c4', morrow: '#9fb8a6', netter: '#a5b68a' }[type], eyes: { siren: '#ffe27a', shade: '#ff5fb4', stayed: '#dfe9ff', clerk: '#ffe27a', postmark: '#ffe27a', husk: '#7ce8de', deckhand: '#e6f79a', netter: '#e6f79a', morrow: '#ff6a55', acolyte: '#8fd8f2', bishop: '#ff6a55', seer: '#a3203b' }[type], hat: type === 'morrow' ? '#31182b' : '#3f4a33' };
@@ -230,7 +231,7 @@ export const npcLook = n => n.cls ? playerLook(n.cls, n.look, n.code) : ({ body:
 // key must identify the look; frame 0-7 walk, 8-13 attack
 export function sprite(key, look, frame, back, tint, big = 1) {
   const k = `${key}|${frame}|${back ? 1 : 0}|${tint || ''}`; let s = cache.get(k); if (s) return s;
-  const atk = frame >= 8, W = Math.ceil((atk && look.weapon ? 124 : ['figure', 'crane', 'octo', 'rat', 'frog', 'heron', 'stag', 'goat', 'hedge', 'scarecrow', 'snowman'].includes(look.body) ? 104 : 76) * big), H = Math.ceil((look.body === 'stag' ? 108 : 86) * big), cv = document.createElement('canvas'); cv.width = W * RES; cv.height = H * RES; const c = cv.getContext('2d'); c.scale(RES, RES); c.translate(W / 2, H - 9 * big); c.scale(big, big); c.save();
+  const atk = frame >= 8, W = Math.ceil((atk && look.weapon ? 124 : ['figure', 'crane', 'octo', 'rat', 'frog', 'heron', 'stag', 'goat', 'hedge', 'scarecrow', 'snowman', 'monkey', 'sexton', 'turnkey', 'stoker', 'chandelier'].includes(look.body) ? 104 : 76) * big), H = Math.ceil((look.body === 'stag' ? 108 : 86) * big), cv = document.createElement('canvas'); cv.width = W * RES; cv.height = H * RES; const c = cv.getContext('2d'); c.scale(RES, RES); c.translate(W / 2, H - 9 * big); c.scale(big, big); c.save();
   BODY[look.body](c, look, atk ? 0 : frame / 8, atk ? (frame - 7) / 6 : 0, back); c.restore();
   if (tint) { c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-atop'; c.fillStyle = { hit: 'rgba(255,255,255,.75)', cold: 'rgba(110,190,240,.42)', fire: 'rgba(255,120,50,.32)', rare: 'rgba(255,214,90,.2)', champ: 'rgba(120,160,255,.22)', shade: 'rgba(12,20,34,.86)' }[tint]; c.fillRect(0, 0, cv.width, cv.height); }
   if (cache.size > 900) cache.delete(cache.keys().next().value);

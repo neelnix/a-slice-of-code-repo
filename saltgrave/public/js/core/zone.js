@@ -68,9 +68,9 @@ export class Zone {
     }
     return hit;
   }
-  sight(ax, ay, bx, by) { // pools do not block sight
-    const n = Math.ceil(Math.hypot(bx - ax, by - ay) * 2.5);
-    for (let i = 1; i < n; i++) { const v = this.at(ax + (bx - ax) * i / n, ay + (by - ay) * i / n); if (v === WALL || v === VOID) return false; }
+  sight(ax, ay, bx, by) { // pools do not block sight. Every tile the line goes through is looked at, so what you can see you can also hit
+    let x = Math.floor(ax), y = Math.floor(ay); const X = Math.floor(bx), Y = Math.floor(by), dx = bx - ax, dy = by - ay, sx = Math.sign(dx), sy = Math.sign(dy), ix = dx ? Math.abs(1 / dx) : 1e9, iy = dy ? Math.abs(1 / dy) : 1e9; let tx = dx ? (sx > 0 ? x + 1 - ax : ax - x) * ix : 1e9, ty = dy ? (sy > 0 ? y + 1 - ay : ay - y) * iy : 1e9;
+    for (let i = Math.abs(X - x) + Math.abs(Y - y); i > 0; i--) { if (tx < ty) { x += sx; tx += ix; } else { y += sy; ty += iy; } if (x === X && y === Y) return true; const v = this.at(x, y); if (v === WALL || v === VOID) return false; }
     return true;
   }
   // could a circle walk there in a straight line
@@ -297,12 +297,15 @@ function spawnMobs(z, def, rng, tiles, far) {
     z.mobs.push({ id: id++, type, x: p.x, y: p.y, rar, lvl: Math.round(def.lvl + (def.top - def.lvl) * t), ...extra });
   };
   push(def.boss, z.bossAt.x, z.bossAt.y, 3); z.mobs[0].lvl = def.top; if (z.treasure) push('snail', z.treasure.x, z.treasure.y, 2, { nm: 'Runaway snail' });
-  const packs = Math.round(def.packs * eff.packs), centres = [];
+  const packs = Math.round(def.packs * eff.packs), centres = []; let met = 0;
   for (let i = 0, tries = 0; i < packs && tries < 900; tries++) {
     const c = rng.pick(tiles), x = c % z.w + .5, y = ((c / z.w) | 0) + .5;
     if (!far(x, y, z.spawn, 9) || !far(x, y, z.bossAt, 9) || centres.some(o => !far(x, y, o, 5))) continue;
     centres.push({ x, y }); i++;
     const type = rng.pick(def.mobs), r = rng.next(), soft = def.lvl === 1 && !far(x, y, z.spawn, 30), kind = soft ? 0 : r < .09 * eff.rares ? 2 : r < .28 ? 1 : 0; // the first stretch of the first zone is for learning
+    if (def.within && Math.hypot(x - z.spawn.x, y - z.spawn.y) > maxD * .38 && (met < 2 || rng.chance(.17))) { // somebody the door never told you about, with a crowd
+      met++; for (let k = 0, n = rng.int(4, 6); k < n; k++) { const a = rng.range(0, 6.28), d = rng.range(.4, 1.9), own = !k || k === 1 && rng.chance(.4), lead = kind === 2 && !k; push(own ? def.within : type, x + Math.cos(a) * d, y + Math.sin(a) * d, lead ? 2 : kind === 1 && k < 3 ? 1 : 0, lead ? { pk: i, mods: rng.shuffle(powersFor(def.lvl)).slice(0, howMany(def.lvl)), nm: rng.pick(RARE_NAMES[0]) + rng.pick(RARE_NAMES[1]) } : { pk: i }); } continue;
+    }
     const n = MONSTERS[type].hp > 1.8 ? rng.int(2, 3) - soft : rng.int(4, 7) - 2 * (def.lvl === 1);
     for (let k = 0; k < n; k++) {
       const a = rng.range(0, 6.28), d = rng.range(.4, 1.9);

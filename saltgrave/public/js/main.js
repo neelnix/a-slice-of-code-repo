@@ -37,7 +37,7 @@ import { usable } from './core/stats.js';
 import { Show } from './ui/show.js';
 
 const $ = s => document.querySelector(s);
-const STUFF = { human: 'man', robe: 'ghost', crab: 'shell', bird: 'shell', wisp: 'ghost', blob: 'wet', eel: 'wet', jelly: 'ghost', imp: 'man', urchin: 'shell', snail: 'shell', angler: 'wet', crystal: 'glass', wave: 'wet', serpent: 'wet', gear: 'glass', boiler: 'shell', ray: 'wet', star: 'glass', moon: 'ghost', rat: 'man', figure: 'shell', bottle: 'glass', parcel: 'shell', moth: 'ghost', lantern: 'glass', octo: 'wet', crane: 'ghost' };
+const STUFF = { human: 'man', monkey: 'man', sexton: 'man', turnkey: 'man', stoker: 'shell', chandelier: 'glass', robe: 'ghost', crab: 'shell', bird: 'shell', wisp: 'ghost', blob: 'wet', eel: 'wet', jelly: 'ghost', imp: 'man', urchin: 'shell', snail: 'shell', angler: 'wet', crystal: 'glass', wave: 'wet', serpent: 'wet', gear: 'glass', boiler: 'shell', ray: 'wet', star: 'glass', moon: 'ghost', rat: 'man', figure: 'shell', bottle: 'glass', parcel: 'shell', moth: 'ghost', lantern: 'glass', octo: 'wet', crane: 'ghost' };
 const SOFT = new Set(['gear', 'tree', 'calling', 'rune', 'sell', 'exit']); // hints that say their piece, step back, and come again a minute later
 class Game {
   constructor() {
