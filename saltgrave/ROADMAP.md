@@ -138,7 +138,7 @@ Work through this from the top. Tick items when they are done, tested and pushed
 - [x] Monsters that behave like themselves: sleepers (the first blow counts double), patrols, ambushes under the floor, ones that run for help.
 
 ## Next tides
-- [ ] Bosses that remember your last fight: each one opens differently the second and third time you meet it.
+- [x] Bosses that remember your last fight: a line for you, a different opening, hardened to what beat them and soft elsewhere, a new move for old friends, and better drops each time.
 - [ ] A guild hall for a party: a shared room that fills with what you have done together.
 - [ ] The Breaker's late places take a third longer than the other classes': find out why and fix it.
 - [ ] Listen to every sound as numbers: loudness, length and clashes, since nobody here can hear them.

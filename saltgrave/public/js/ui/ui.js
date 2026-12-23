@@ -20,6 +20,7 @@ import { CHART, CHART_MAX, chartLeft, chartPoints, chartLetters, canMark, mark }
 import { BUILDS, SITES, allDone, build, costOf, stepOf, stepsDone, townLights } from '../core/harbour.js';
 import { house } from '../render/town.js';
 import { grudgeName } from '../core/grudge.js';
+import { foeText } from '../core/rematch.js';
 import { FEATS, isDone } from '../core/feats.js';
 import { HABITS, bring, habitOf } from '../core/stray.js';
 import { CATS, pedlarDeals, buyDeal } from '../core/finds.js';
@@ -221,7 +222,7 @@ export class GameUI {
   }
   v_book() {
     const ch = this.ch; for (const it of [...ch.bag, ...Object.values(ch.gear), ...store.stash]) findUnique(ch, it); const all = Object.keys(MONSTERS), n = stars(ch), met = all.filter(t => ch.book[t]).length, bosses = all.filter(t => MONSTERS[t].boss), rest = all.filter(t => !MONSTERS[t].boss);
-    const row = t => { const k = ch.book[t] || 0, st = starsOf(t, k), nx = nextStep(t, k); return `<li class="${k ? '' : 'unmet'}"><canvas data-mob="${t}" width="112" height="112"></canvas><div><b>${k ? esc(MONSTERS[t].name) : 'Not met yet'}</b><span class="pips" aria-label="${st} of 3 marks">${[0, 1, 2].map(i => `<i class="${i < st ? 'on' : ''}"></i>`).join('')}</span>${k ? `<p>${esc(LORE[t] || '')}</p><small>${k} beaten${nx ? `, next mark at ${nx}` : ''}</small>` : ''}</div></li>`; };
+    const row = t => { const k = ch.book[t] || 0, st = starsOf(t, k), nx = nextStep(t, k); return `<li class="${k ? '' : 'unmet'}"><canvas data-mob="${t}" width="112" height="112"></canvas><div><b>${k ? esc(MONSTERS[t].name) : 'Not met yet'}</b><span class="pips" aria-label="${st} of 3 marks">${[0, 1, 2].map(i => `<i class="${i < st ? 'on' : ''}"></i>`).join('')}</span>${k ? `<p>${esc(LORE[t] || '')}</p><small>${k} beaten${nx ? `, next mark at ${nx}` : ''}</small>${MONSTERS[t].boss && foeText(ch, t) ? `<small class="foe">${esc(foeText(ch, t))}</small>` : ''}` : ''}</div></li>`; };
     const tabs = this.tabbar('book', [['mobs', 'Creatures', `${met}/${all.length}`], ['finds', 'Uniques', `${ch.found.length}/${UNIQUES.length}`], ['pets', ch.quests.includes('q12') ? 'Cats and fish' : 'Cats']]), seen = l => l.filter(t => ch.book[t]).map(row).join('') || '<li class="unmet"><p>None yet.</p></li>', left = all.length - met, feats = `<button class="btn" data-do="feats">Feats, ${ch.feats?.length || 0} of ${FEATS.length}</button>`;
     if (this.tabs.book === 'mobs') return ['Logbook', `${tabs}${feats}<p>${met} of ${all.length} met, ${n} mark${n === 1 ? '' : 's'}. Every mark finds you ${STAR_RARITY}% rarer items, so ${n * STAR_RARITY}% now.</p><h3>Bosses</h3><ul class="book">${seen(bosses)}</ul><h3>Everything else</h3><ul class="book">${seen(rest)}</ul>${left ? `<p class="dim">${left} more out there that you have not met.</p>` : ''}`];
     if (this.tabs.book === 'pets') return ['Logbook', `${tabs}${this.catBook(ch)}${ch.quests.includes('q12') ? fishBook(ch) : ''}`];

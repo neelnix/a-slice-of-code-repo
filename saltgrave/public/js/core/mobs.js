@@ -4,6 +4,7 @@ import { dist, angDiff } from './rng.js';
 import { HIGH_MOVES } from './highmoves.js';
 import { usePowers } from './powers.js';
 import { fetchHelp, noticeAt, stroll } from './habits.js';
+import { opening, recall, remind } from './rematch.js';
 
 export const RANK_LIFE = [1, 1.9, 4.5, 1], RANK_DMG = [1, 1.2, 1.4, 1];
 export function makeMob(spec, eff) {
@@ -77,7 +78,7 @@ export class MobBrain {
   wake(m) {
     m.awake = true; m.ret = 0; m.st = 1; m.t = 0; if (m.habit === 'lurk' || m.habit === 'nap') { m.st = 3; m.t = m.habit === 'nap' ? .7 : .45; }
     if (this.w.zone.def.jar !== 'lullaby') for (const o of this.w.mobs.values()) if (!o.dead && !o.awake && !o.def.boss && (dist(o.x, o.y, m.x, m.y) < 4 || o.pk !== undefined && o.pk === m.pk)) { o.awake = true; o.st = 1; if (o.habit === 'lurk' || o.habit === 'nap') { o.st = 3; o.t = .4 + (o.id % 5) * .12; } }
-    if (m.def.boss) { m.cds = Object.fromEntries(m.def.moves.map((k, i) => [k, 1.5 + i * 2])); const def = this.w.zone.def; if (HIGH_MOVES[m.type] && !m.add && (def.high || def.deep >= 10)) m.cds.high = 4; }
+    if (m.def.boss) { m.cds = Object.fromEntries(m.def.moves.map((k, i) => [k, 1.5 + i * 2])); const def = this.w.zone.def; if (HIGH_MOVES[m.type] && !m.add && (def.high || def.deep >= 10)) m.cds.high = 4; recall(this.w, m); }
   }
   walk(m, p, d, dt, away) {
     const z = this.w.zone; let ax, ay;
@@ -96,7 +97,7 @@ export class MobBrain {
     if (m.dash) { const s = m.dash; s.t -= dt; z.move(m, s.vx * dt, s.vy * dt, Math.min(.42, m.r)); if (s.t <= 0) { m.dash = null; m.st = 3; m.t = def.rest; } return; }
     if (m.st === 2) { m.t -= dt * rate; if (m.t <= 0) { const act = m.act; m.act = null; m.st = 3; m.t = def.rest; act?.(); } return; }
     if (m.st === 3) { m.t -= dt * rate; if (m.t > 0) { if (def.ai === 'ranged' && d < 3.5) this.walk(m, p, d, dt, true); return; } m.st = 1; }
-    if (def.boss) return this.boss(m, p, d, dt, rate);
+    if (def.boss) { if (m.know) { remind(w, m); if (opening(this, m, p, d, dt)) return; } return this.boss(m, p, d, dt, rate); }
     if (def.ai === 'flee') return this.flee(m, dt);
     if (m.fetch && fetchHelp(this, m, dt)) return;
     m.hop = (m.hop || 0) - dt; if (def.ai === 'mender' && this.mend(m, p, d, dt)) return;
