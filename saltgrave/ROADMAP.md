@@ -169,5 +169,5 @@ Work through this from the top. Tick items when they are done, tested and pushed
 ## Next
 - [x] Something to build together over several days: the Whole Lot, a ship on the north pier that everybody adds loads to, and a voyage on her once she is done (three stretches, leaks, guns, boarders, the Undertow). `core/hull.js`, `core/voyage.js`, `render/ship.js`, `tools/sail.mjs`.
 - [ ] A seventh look at the last three places: in a storm most drownings are there. Is it the boss, the packs, or the ground?
-- [ ] More for the rival crew: what they do when you bring a friend, and a last meeting once all six are won over.
+- [x] More for the rival crew: they bring more people when you bring a friend and go for you together; once all six are won over they ask you to what is left of their ship (three pairs, then everybody), and then any of them can be hired for nothing. Hired hands patch leaks at sea. `core/last.js`, `tools/last.mjs`.
 - [ ] Play the first act again with every class at phone size and time how long until something new happens.

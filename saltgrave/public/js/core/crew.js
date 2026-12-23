@@ -23,27 +23,37 @@ export const CREW = {
 export const CREW_IDS = Object.keys(CREW), typeOf = k => 'crew' + k;
 // Known to the game but in none of its lists: no Logbook page of the usual kind, no bounty, no deep place full of them.
 for (const k of CREW_IDS) { const c = CREW[k]; if (!MONSTERS[typeOf(k)]) Object.defineProperty(MONSTERS, typeOf(k), { enumerable: false, value: { name: c.name, crew: k, hp: c.d.hp * 2.1, dmg: 1.6, spd: c.d.spd, r: .38, range: c.d.range, wind: .45, rest: .35, ai: c.d.ranged ? 'ranged' : 'melee', el: c.el === 'phys' ? undefined : c.el, body: 'human', weapon: CLASSES[c.cls].weapon, col: [c.look.coat, '#22343a', c.look.trim] } }); }
-export const GUESTS = Object.fromEntries(CREW_IDS.map(k => [k, { name: CREW[k].name.replace(/^Dame /, '').split(' ')[0], look: [CREW[k].cls, CREW[k].look, CREW[k].code], ...CREW[k].mate }]));
+const DOES = { nettie: 'Fires hooks from a little way off. Keeps count.', hob: 'Stands in front, and things go for him first.', isla: 'Shoots a long way, hard and often.', perpetua: 'Cold from a distance, with footnotes.', wim: 'Fire from a distance, safely.', audrey: 'Stands in front and rings anything that comes close.' };
+export const GUESTS = Object.fromEntries(CREW_IDS.map(k => [k, { job: CLASSES[CREW[k].cls].name, does: DOES[k], name: CREW[k].name.replace(/^Dame /, '').split(' ')[0], look: [CREW[k].cls, CREW[k].look, CREW[k].code], ...CREW[k].mate }]));
 export const safeCrew = v => { const o = {}; for (const k of CREW_IDS) { const n = Math.min(999, Math.floor(+v?.[k]) || 0); if (n > 0) o[k] = n; } return Object.keys(o).length ? o : undefined; };
 export const winsOver = (ch, k) => ch.crew?.[k] || 0, isFriend = (ch, k) => winsOver(ch, k) >= WON, beatenAll = ch => CREW_IDS.reduce((n, k) => n + Math.min(WON, winsOver(ch, k)), 0);
 const plain = d => !d.town && !d.watch && !d.whale && !d.sail && !d.ring && !d.race && !d.fall && !d.jar && !d.under && d.gen !== 'arena', pick = l => l[Math.random() * l.length | 0];
 
+// Said when you turn up with a friend, by whoever wakes first.
+const MANY = { nettie: 'Two of you? I will need more paper.', hob: 'Oh good, everybody is here! Sorry!', isla: 'More targets. Lovely.', perpetua: 'A larger sample. At last.', wim: 'One at a time, please!', audrey: 'YOU BROUGHT A CHOIR.' };
+// When more than one of them is up, now and then they all go for the same person at once.
+export function together(w, up, every) {
+  if (up.length < 2) { w.togT = null; return; } if (w.togT == null || w.togT < w.time - 5) { w.togT = w.time + every * .6; return; } if (w.time < w.togT) return; w.togT = w.time + every; const all = w.targets(); if (!all.length) return;
+  const p = all[Math.random() * all.length | 0], near = up.filter(m => dist(m.x, m.y, p.x, p.y) < 13); if (near.length < 2) return; w.bubbles.set('crew' + near[0].def.crew, { text: 'Together!', t: w.time, m: near[0] }); w.fx.push({ t: 'sfx', k: 'ping' });
+  near.forEach((m, i) => { m.big = Math.max(m.big ?? 0, 2.5); w.attack(['b', R(m.x), R(m.y), R(Math.atan2(p.y - m.y, p.x - m.x)), 14, 1.1, 1000 + i * 200, Math.round(m.dmg * 1.15), m.lvl, m.def.el || 'phys']); });
+}
 // Whoever runs the monsters decides, once for every time somebody walks in.
 export function stepCrew(w) {
-  for (const m of w.mobs.values()) if (m.def.crew && m.awake && !m.dead && !m.spoke && w.time > (w.crewSay ?? -9)) { w.crewSay = w.time + 2.4; m.spoke = true; const k = m.def.crew; w.bubbles.set('crew' + k, { text: CREW[k].hi[Math.min(2, winsOver(w.ch, k))], t: w.time, m }); }
+  for (const m of w.mobs.values()) if (m.def.crew && m.awake && !m.dead && !m.spoke && w.time > (w.crewSay ?? -9)) { w.crewSay = w.time + 2.4; m.spoke = true; const k = m.def.crew; w.bubbles.set('crew' + k, { text: w.inZone().length ? MANY[k] : CREW[k].hi[Math.min(2, winsOver(w.ch, k))], t: w.time, m }); }
+  if (w.owner && !w.last && w.zone.vista) together(w, [...w.mobs.values()].filter(m => m.def.crew && m.awake && !m.dead), 12);
   const z = w.zone, ch = w.ch, v = z.vista; // crewT: when they last came, so they are not everywhere
   if (w.crewAsked || !v || !w.owner || w.time < w.enteredAt + 1.2) return; w.crewAsked = true; if (!plain(z.def) || z.def.lvl < FROM || !ch.quests.length || w.time - (w.crewT ?? -1e9) < 150) return;
   const all = beatenAll(ch), first = !all && !ch.crew, foes = CREW_IDS.filter(k => !isFriend(ch, k)), pals = CREW_IDS.filter(k => isFriend(ch, k)); if (!first && Math.random() > .42) return;
   if (dist(w.me.x, w.me.y, v.x, v.y) < 9) return; w.crewT = w.time; const at = i => z.nearestFree(v.x + [2.4, -2.2, 1.2][i], v.y + [1.1, 2.4, 2.5][i]);
   if (pals.length && !w.inZone().length && (!foes.length || Math.random() < .5)) { const k = pick(pals), c = CREW[k], p = at(0); z.npcs.push({ k: 'crewmate', who: k, name: c.name, cls: c.cls, look: c.look, code: c.code, x: p.x, y: p.y }); w.say(`${c.name} is here somewhere, waiting for you`, 'good'); return; }
-  const pool = foes.length ? foes : CREW_IDS, a = first ? 'nettie' : pick(pool), rest = CREW_IDS.filter(k => k !== a && (foes.includes(k) || !foes.length)), two = all >= 2 && rest.length ? [a, pick(rest)] : [a], lvl = Math.max(z.def.lvl, Math.min(z.def.top + 1, ch.lvl));
-  two.forEach((k, i) => { const p = at(i); w.summon(typeOf(k), p.x, p.y, lvl, 2, `${CREW[k].name}||1`); }); w.say(first ? `Somebody from ${CREW_SHIP} got here before you` : `${two.map(k => CREW[k].name).join(' and ')} got here first`, 'bad'); w.fx.push({ t: 'sfx', k: 'ping' });
+  const pool = foes.length ? foes : CREW_IDS, a = first ? 'nettie' : pick(pool), rest = CREW_IDS.filter(k => k !== a && (foes.includes(k) || !foes.length)).sort(() => Math.random() - .5), pack = w.inZone().length, two = [a, ...rest.slice(0, Math.min(2, (all >= 2 ? 1 : 0) + (pack ? 1 : 0)))], lvl = Math.max(z.def.lvl, Math.min(z.def.top + 1, ch.lvl));
+  two.forEach((k, i) => { const p = at(i); w.summon(typeOf(k), p.x, p.y, lvl, 2, `${CREW[k].name}||1`); }); w.say(first ? `Somebody from ${CREW_SHIP} got here before you` : `${two.length > 2 ? 'Three of the Second Chance' : two.map(k => CREW[k].name).join(' and ')} got here first`, 'bad'); w.fx.push({ t: 'sfx', k: 'ping' });
 }
 // They do not die. They give up, say something, and go.
 export function crewBeaten(w, m) {
-  const ch = w.ch, k = m.def.crew, c = CREW[k], n = (ch.crew ||= {})[k] = Math.min(999, winsOver(ch, k) + 1); w.bubbles.set('crew' + k, { text: c.lose[Math.min(2, n - 1)], t: w.time, x: m.x, y: m.y }); w.fx.push({ t: 'sfx', k: 'level' }, { t: 'save' });
+  if (w.last) return w.last.beat(m); const ch = w.ch, k = m.def.crew, c = CREW[k], n = (ch.crew ||= {})[k] = Math.min(999, winsOver(ch, k) + 1); w.bubbles.set('crew' + k, { text: c.lose[Math.min(2, n - 1)], t: w.time, x: m.x, y: m.y }); w.fx.push({ t: 'sfx', k: 'level' }, { t: 'save' });
   w.drop([{ k: 'item', item: n === WON ? makeItem({ lvl: m.lvl, rar: 3 }) : makeItem({ lvl: m.lvl + 1, rar: 2, base: CLASSES[c.cls].weapon }) }, { k: 'salt', n: Math.round(15 + m.lvl * 8) }], m.x, m.y); w.drop(rollLoot({ lvl: m.lvl, rank: 2, rarity: w.st.rarity, bonus: 30 }), m.x, m.y);
-  if (n === WON) w.say(`${c.name} has had enough of losing to you. Look for them by the sights, and ask them along`, 'good'); else if (n < WON) w.say(`${c.name} gives up. ${n} of ${WON}`, 'good');
+  if (n === WON) w.say(`${c.name} has had enough of losing to you. Look for them by the sights, and ask them along`, 'good'); if (n === WON && CREW_IDS.every(q => isFriend(ch, q))) w.after(4, () => w.say('All six of them want one last go. See the map, under Dares', 'good')); else if (n < WON) w.say(`${c.name} gives up. ${n} of ${WON}`, 'good');
 }
 export function joinUp(w, n) { w.zone.npcs = w.zone.npcs.filter(q => q !== n); w.guest = n.who; w.mate = null; w.fx.push({ t: 'sfx', k: 'quest' }); w.say(`${n.name} comes along until you leave here`, 'good'); }
 

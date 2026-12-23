@@ -44,7 +44,7 @@ export const safeMeal = m => m && mealOf(m.id) && m.left > 0 ? { id: m.id, left:
 export function safeMugs(v) { const l = []; for (const m of Array.isArray(v) ? v : []) { if (!m || typeof m !== 'object' || !Object.hasOwn(CLASSES, m.c) || l.length >= MUGS) continue; const n = String(m.n || '').replace(/[^\p{L}\p{N} '_-]/gu, '').trim().slice(0, 16); if (!n || l.some(o => o.n === n && o.c === m.c)) continue; l.push({ n, c: m.c, b: int(m.b, 0, 9999), m: int(m.m, 0, 9999), u: int(m.u, 0, 9999) }); } return l.length ? l : undefined; }
 // ---------- finding things ----------
 export const foodsIn = set => FOOD_IDS.filter(k => FOODS[k].from.includes(set));
-const wild = d => !d.town && !d.race && !d.fall && !d.ring && !d.whale && !d.sail && !d.watch;
+const wild = d => !d.town && !d.race && !d.fall && !d.ring && !d.whale && !d.sail && !d.last && !d.watch;
 export function forage(w, m, rnd = Math.random) {
   const ch = w.ch; if (m.add || w.me.dead || !wild(w.zone.def) || !ch.quests.length) return; const first = !ch.larder && !ch.menu; if (rnd() > (m.def.boss ? 1 : first ? .2 : [.035, .09, .28][m.rar] ?? 0)) return;
   const l = foodsIn(w.zone.def.set); if (!l.length) return; w.drop([{ k: 'food', id: l[Math.floor(rnd() * l.length)] }], m.x, m.y);

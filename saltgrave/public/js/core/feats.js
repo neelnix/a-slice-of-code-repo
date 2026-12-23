@@ -40,6 +40,7 @@ export const FEATS = [
   ['shell1', 'Who Beat the Cat', 'Beat everyone at shells, the cat included', ch => beaten(ch), ORDER.length],
   ['fall1', 'the Plumb', 'Clear ten fathoms on the Plumb Line', ch => ch.fall?.best || 0, 10], ['fall2', 'Who Let Go', 'Clear twenty fathoms on the Plumb Line', ch => ch.fall?.best || 0, 20],
   ['sail', 'Able Seaman', 'Bring the Whole Lot home', ch => ch.sails || 0, 1], ['sail2', 'the Captain', 'Bring the Whole Lot home ten times', ch => ch.sails || 0, 10],
+  ['last', 'of the Second Chance', 'Beat all six of the crew in one evening', ch => ch.last || 0, 1],
   ['whale', 'Who Sang Back', 'Hunt Old Lament', ch => ch.whales || 0, 1], ['whale2', 'the Whaler', 'Hunt Old Lament ten times', ch => ch.whales || 0, 10], ['gold', 'the Punctual', 'Earn three golds on the Tide Table', ch => ch.medals[2], 3], ['duel', 'the Quarrelsome', 'Win ten duels', ch => ch.duels, 10],
 ].map(([id, title, text, have, need]) => ({ id, title, text, have, need }));
 const byId = new Map(FEATS.map(f => [f.id, f]));

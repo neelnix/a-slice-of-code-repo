@@ -25,9 +25,9 @@ export const HATS = {
   skep: { head: 'skep' }, bell: { head: 'ringer', brass: '#7fa89a' }, watch1: { head: 'tricorn', hat: '#1f3a5a', x: 'glass' }, keel1: { head: 'helm', metal: '#8a5f3a' }, choir1: { head: 'hood', hood: '#3a3f6e', gem: '#e6bf6a' }, halloran: { head: 'dome', dome: '#c79a4c' }, tenth: { head: 'dome', dome: '#33465c', eyes: '#ffd77a' }, crown: { head: 'crown', brass: '#8fc7cf', gem: '#73e0d6' }, verse: { head: 'crown', brass: '#e6bf6a', gem: '#c0392b' },
 };
 export const HANDS = { under2: '#8a5d3d', thirst: '#a3203b', watch2: '#1f3a5a', keel2: '#8a5f3a', choir2: '#3a3f6e', handshake: '#e5614f' };
-export const FEET = { gulls: ['#f7f3e8', 'wing'], sorry: ['#3a2a2a', 'ember'], watch3: ['#1f3a5a'], keel3: ['#8a5f3a'], wader: ['#e8c33a', 'tall'], prints: ['#2f7480', 'tall'], fuse: ['#c9553a', 'ember'] };
-export const WAIST = { widow: ['#2a2338', '#efe6ff'], wake: ['#4d5f66', '#7ce8de'], ledger: ['#7a2c33', '#f3d08a'], mainspring: ['#d7ad62', '#8a3f35'], storm3: ['#3d4f8f', '#ffe14d'], married: ['#e6dec6', '#73e0d6'], sparekey: ['#3b2a20', '#ffd65a'] };
-export const NECK = { under3: '#c79a66', lament2: '#e8c98a', eye: '#f3f1ee', lure: '#ffe27a', ninelives: '#ff9a4a', choir3: '#8f9cff', heart: '#e5414f', highlamp: '#ffd77a', lookback: '#8fd8ff', thaw: '#cff4ff', sun: '#ffb347' };
+export const FEET = { last3: ['#8a3f3a', 'wing'], gulls: ['#f7f3e8', 'wing'], sorry: ['#3a2a2a', 'ember'], watch3: ['#1f3a5a'], keel3: ['#8a5f3a'], wader: ['#e8c33a', 'tall'], prints: ['#2f7480', 'tall'], fuse: ['#c9553a', 'ember'] };
+export const WAIST = { last2: ['#8a5d3d', '#e2c48a'], widow: ['#2a2338', '#efe6ff'], wake: ['#4d5f66', '#7ce8de'], ledger: ['#7a2c33', '#f3d08a'], mainspring: ['#d7ad62', '#8a3f35'], storm3: ['#3d4f8f', '#ffe14d'], married: ['#e6dec6', '#73e0d6'], sparekey: ['#3b2a20', '#ffd65a'] };
+export const NECK = { last1: '#f1e8d2', under3: '#c79a66', lament2: '#e8c98a', eye: '#f3f1ee', lure: '#ffe27a', ninelives: '#ff9a4a', choir3: '#8f9cff', heart: '#e5414f', highlamp: '#ffd77a', lookback: '#8fd8ff', thaw: '#cff4ff', sun: '#ffb347' };
 const has = (o, k) => k && Object.hasOwn(o, k) ? o[k] : null, tier = v => Math.max(0, Math.min(3, v | 0));
 // Codes come from other people's games, so anything unknown is simply not drawn.
 export function wornLook(code) {

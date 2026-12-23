@@ -27,7 +27,7 @@ export function progressOf(total) {
   const n = countLoads(left), refit = Math.min(REFITS, Math.floor(n / REFIT)); return { step, need: null, have: null, refit, spare: refit >= REFITS ? 0 : n % REFIT };
 }
 export const wantOf = total => { const want = safeLoads(), had = safeLoads(total); let sum = safeLoads(); for (const s of STEPS) sum = addLoads(sum, s.need); for (const k of LOAD_IDS) want[k] = Math.max(0, sum[k] - had[k]); return want; };
-const wild = d => !d.town && !d.race && !d.fall && !d.ring && !d.jar && !d.under && !d.watch && !d.sail;
+const wild = d => !d.town && !d.race && !d.fall && !d.ring && !d.jar && !d.under && !d.watch && !d.sail && !d.last;
 // A boss leaves four, a rare creature one now and then. Whatever she is shortest of turns up most.
 export function gainLoads(w, m, rnd = Math.random) {
   const ch = w.ch; if (m.add || w.me.dead || !wild(w.zone.def) || ch.quests.length < HULL_AFTER) return 0; const n = m.def.boss ? 4 : m.rar === 2 && rnd() < .5 ? 1 : 0; if (!n) return 0;

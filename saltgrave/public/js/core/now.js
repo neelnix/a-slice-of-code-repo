@@ -4,7 +4,7 @@ import { waiting } from './hands.js';
 import { held } from './galley.js';
 import { ZONES, HIGH, RUNES, SKILLS } from './data.js';
 import { nextQuest, nextHigh, passivePoints } from './character.js';
-import { giftReady } from './almanac.js'; import { HEIR_AFTER, heirloom } from './heirloom.js'; import { STEED_AFTER, TRUST, ate, scraps } from './steed.js'; import { WATCH_AFTER } from './watch.js'; import { WHALE_AFTER } from './whale.js'; import { countLoads } from './hull.js'; import { HIRE_AFTER } from './mate.js'; import { jarsHeld } from './bottles.js'; import { FALL_AFTER } from './fall.js'; import { SITES, stepsDone, costOf } from './harbour.js'; import { runeSlots, runeFits } from './stats.js'; import { callingPoints } from './callings.js';
+import { giftReady } from './almanac.js'; import { HEIR_AFTER, heirloom } from './heirloom.js'; import { STEED_AFTER, TRUST, ate, scraps } from './steed.js'; import { WATCH_AFTER } from './watch.js'; import { WHALE_AFTER } from './whale.js'; import { canLast } from './last.js'; import { countLoads } from './hull.js'; import { HIRE_AFTER } from './mate.js'; import { jarsHeld } from './bottles.js'; import { FALL_AFTER } from './fall.js'; import { SITES, stepsDone, costOf } from './harbour.js'; import { runeSlots, runeFits } from './stats.js'; import { callingPoints } from './callings.js';
 const it = (id, title, text, act, main = false) => ({ id, title, text, act, main });
 export const looseRune = ch => { for (const sid of ch.bar) { if (!sid) continue; const own = ch.sockets[sid] || []; for (let i = 0; i < runeSlots(ch.lvl); i++) if (!own[i]) { const r = Object.keys(ch.runes).find(r => RUNES[r] && runeFits(r, sid) && !own.includes(r)); if (r) return { sid, r }; } } return null; };
 export function whatNow(ch, { day = null, better = 0, keep = new Set() } = {}) {
@@ -35,6 +35,7 @@ export function whatNow(ch, { day = null, better = 0, keep = new Set() } = {}) {
   if (n >= 3 && !ch.sky && ch.deaths < n) fresh.unshift(it('sky', 'Go out in worse weather', 'You make this look easy. Rough weather and storms hurt more and pay a good deal better.', ['show', 'map', 'places']));
   if (n >= WATCH_AFTER && !ch.watch) fresh.push(it('watch', 'Keep the far lamp lit', 'The Long Watch: hold a lighthouse against waves, and pick some help between them.', ['show', 'map', 'dares']));
   if (countLoads(ch.hold) >= 6) fresh.unshift(it('hull', 'Marn is waiting for those loads', `You are carrying ${countLoads(ch.hold)} for the ship. Take them to the end of the north pier.`, ['show', 'hull']));
+  if (canLast(ch) && !ch.last) fresh.unshift(it('last', 'One last go', 'All six of the Second Chance want to fight you in one evening. Then they are on your side.', ['show', 'map', 'dares']));
   if (n >= WHALE_AFTER && !ch.whales) fresh.push(it('whale', 'Hunt the whale', 'The Lament. The first hunt always finds a unique.', ['show', 'map', 'dares']));
   if (ch.quests.includes('q12') && !Object.keys(ch.fish || {}).length) fresh.push(it('fish', 'The sea is back, so is the fishing', 'At the end of the pier.', ['show', 'fish']));
   if (n >= 6 && !ch.race) fresh.push(it('race', 'Race the tide', 'The Tide Table: the same run for everybody, new each week, with medals.', ['show', 'tide']));
