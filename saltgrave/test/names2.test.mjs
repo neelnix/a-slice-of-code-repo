@@ -1,0 +1,8 @@
+import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs';
+// The pages in ui/ keep things on the shared ui, world and game objects. One of them once wrote over a method of the same name, and the bag stopped opening.
+const dir = new URL('../public/js/', import.meta.url), read = f => fs.readFileSync(new URL(f, dir), 'utf8'), all = [...['core', 'ui', 'render', 'net'].flatMap(d => fs.readdirSync(new URL(d + '/', dir)).map(f => `${d}/${f}`)), 'main.js', 'save.js'];
+const methods = (src, cls) => { const at = src.indexOf(`class ${cls}`), out = new Set(); assert.ok(at >= 0, cls); for (const line of src.slice(at).split('\n').slice(1)) { if (/^}/.test(line)) break; const m = line.match(/^ {2}(?:async |get |set )*([a-zA-Z_]\w*)\(.*\{/); if (m) out.add(m[1]); } assert.ok(out.size > 20, `${cls} ${out.size}`); return out; };
+test('nobody writes over a method of the menu, the world, the renderer or the game', () => {
+  const ui = methods(read('ui/ui.js'), 'GameUI'), world = methods(read('core/world.js'), 'World'), r = methods(read('render/renderer.js'), 'Renderer'), bad = [], look = (f, src, name, set) => { for (const m of src.matchAll(new RegExp(`(?<![\\w.])${name}\\.([a-zA-Z_]\\w*)\\s*(?:=(?![=>])|\\|\\|=|\\?\\?=|\\+\\+|--|[-+*]=)`, 'g'))) if (set.has(m[1])) bad.push(`${f}: ${name}.${m[1]}`); };
+  for (const f of all) { const src = read(f); look(f, src, 'ui', ui); look(f, src, 'w', world); look(f, src, 'world', world); if (f === 'ui/ui.js') look(f, src, 'this', ui); if (f === 'core/world.js') look(f, src, 'this', world); if (f === 'render/renderer.js') look(f, src, 'this', r); } assert.deepEqual(bad, []);
+});
