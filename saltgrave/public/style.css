@@ -150,3 +150,4 @@ dl div{display:flex;justify-content:space-between;gap:10px;padding:3px 0;border-
 .cats .btn.small{min-height:44px;padding:4px 10px;font-size:14px;margin-top:4px;justify-self:stretch}
 .feats{list-style:none;padding:0;display:grid;gap:7px}.feats li{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:9px 11px;background:var(--deep);border-radius:6px}.feats div{flex:1;min-width:0}.feats b{display:block;line-height:1.25}.feats .on b{color:var(--sand)}.feats small{color:var(--dim);font-size:14px;line-height:1.3}.feats .btn{min-height:44px;min-width:74px}.feats i{display:block;height:4px;margin-top:6px;border-radius:2px;background:#0c1a1f;overflow:hidden}.feats s{display:block;height:100%;background:var(--sand);transform-origin:left}
 .feats{margin:0 0 18px}#panel-body[data-page=book]>.btn:first-child{margin-bottom:14px}
+.daynote.foe{border-left-color:var(--coral)}

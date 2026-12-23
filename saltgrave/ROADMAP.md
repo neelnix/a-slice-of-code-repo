@@ -116,3 +116,9 @@ Work through this from the top. Tick items when they are done, tested and pushed
 - [x] Kill streaks that pay a little for tearing through a crowd.
 - [x] One of your harbour cats comes along and fetches salt and glass for you.
 - [x] A page of feats, with something to show for them.
+
+## Coming home
+- [x] Grudges: whatever drowned you gets a name, grows on it, and waits for you somewhere.
+- [ ] Rebuild the harbour with salt: buildings you can see go up, each with a small lasting help.
+- [ ] A fifth act: three new places, their creatures and bosses, and what the sea wanted.
+- [ ] First ten minutes on a phone, played again from nothing with fresh eyes.

@@ -37,7 +37,7 @@ export class MobBrain {
       if (m.ign > 0) { m.ign -= dt; w.applyHit(m, m.ignD * dt, 0, m.ignBy); if (m.dead) continue; }
       m.chill -= dt; m.shock -= dt; if (m.pin > 0) { m.pin -= dt; m.st = 0; m.act = m.dash = null; continue; } // nailed to the floor
       m.quiet = (m.quiet || 0) + dt; if (m.regen && m.hp < 1 && m.awake && m.quiet > 2.5) m.hp = Math.min(1, m.hp + m.regen * dt);
-      if (wiped && m.awake && !m.add) { if (!(m.ret > 0)) m.healTo = Math.min(1, m.hp + .15); m.ret = 6; } // everyone is down: go home instead of camping the body
+      if (wiped && m.awake && (!m.add || m.tag)) { if (!(m.ret > 0)) m.healTo = Math.min(1, m.hp + .15); m.ret = 6; } // everyone is down: go home instead of camping the body
       if (m.ret > 0) { m.ret -= dt; const hx = m.hx - m.x, hy = m.hy - m.y, l = Math.hypot(hx, hy); m.st = 1; m.act = m.dash = null; if (l < .4 || m.ret <= 0) { m.x = m.hx; m.y = m.hy; m.ret = 0; m.awake = false; m.st = 0; } else { z.move(m, hx / l * 5 * dt, hy / l * 5 * dt, .28); } if (m.def.boss) m.hp = Math.max(m.hp, Math.min(m.healTo ?? 1, m.hp + dt * .05)); continue; }
       if (!players.length) { if (m.st === 1) m.st = 0; continue; } // mid-dash or just arrived: wait, do not wander off
       let best = null, bd = 1e9;
@@ -79,7 +79,7 @@ export class MobBrain {
     const z = this.w.zone; let ax, ay;
     if (away || d < 1.5 || z.clear(m.x, m.y, p.x, p.y, Math.min(.42, m.r))) { ax = p.x - m.x; ay = p.y - m.y; if (away) { ax = -ax; ay = -ay; } }
     else {
-      const f = this.field(p), cx = m.x | 0, cy = m.y | 0, here = f[cx + cy * z.w]; m.lost = here < 0 ? (m.lost || 0) + dt : 0; if (m.lost > 5 && !m.def.boss && !m.add) { m.lost = 0; m.healTo = 1; m.ret = 6; return; } let bv = here < 0 ? 999 : here; if (m.lost > 3 && m.add) { m.lost = 0; const a = Math.random() * 6.28; Object.assign(m, z.nearestFree(p.x + Math.cos(a) * 6, p.y + Math.sin(a) * 6)); this.w.attack(['j', m.id, R(m.x), R(m.y)]); return; } ax = p.x - m.x; ay = p.y - m.y;
+      const f = this.field(p), cx = m.x | 0, cy = m.y | 0, here = f[cx + cy * z.w]; m.lost = here < 0 ? (m.lost || 0) + dt : 0; if (m.lost > 5 && !m.def.boss && (!m.add || m.tag)) { m.lost = 0; m.healTo = 1; m.ret = 6; return; } let bv = here < 0 ? 999 : here; if (m.lost > 3 && m.add && !m.tag) { m.lost = 0; const a = Math.random() * 6.28; Object.assign(m, z.nearestFree(p.x + Math.cos(a) * 6, p.y + Math.sin(a) * 6)); this.w.attack(['j', m.id, R(m.x), R(m.y)]); return; } ax = p.x - m.x; ay = p.y - m.y;
       for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) { const v = f[cx + i + (cy + j) * z.w]; if (v >= 0 && v < bv && z.open(cx + i, cy) && z.open(cx, cy + j)) { bv = v; ax = cx + i + .5 - m.x; ay = cy + j + .5 - m.y; } }
     }
     const l = Math.hypot(ax, ay) || 1, wob = m.def.fly ? Math.sin(this.time * 3 + m.id) * .5 : 0;
