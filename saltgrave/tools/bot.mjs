@@ -60,8 +60,8 @@ export class Bot {
     const p = this.last || me; if (dist(p, me) < .05 && !me.act) { if (++this.stuck > 6) { me.mx = Math.random() - .5; me.my = Math.random() - .5; } } else this.stuck = 0; this.last = { x: me.x, y: me.y };
   }
 }
-export function playthrough(cls, { zones = ['flats', 'wreck', 'chapel', 'crypt', 'foundry', 'throne', 'shelf', 'glass', 'brink', 'drain', 'works', 'above', 'raft', 'post', 'farquay'], limit = 1500, dt = 1 / 20, mate = null, keep = {} } = {}) {
-  const b = keep.bot = new Bot(cls), rows = [];
+export function playthrough(cls, { zones = ['flats', 'wreck', 'chapel', 'crypt', 'foundry', 'throne', 'shelf', 'glass', 'brink', 'drain', 'works', 'above', 'raft', 'post', 'farquay'], limit = 1500, dt = 1 / 20, mate = null, keep = {}, Make = Bot } = {}) {
+  const b = keep.bot = new Make(cls), rows = [];
   for (const id of zones) {
     if (mate && b.ch.quests.length > 1) b.ch.mate = { now: mate, hired: [mate] }; b.w.enter(id); b.tune(); const d0 = b.ch.deaths, l0 = b.ch.lvl; let t = 0, bossAt = null, bossT = 0;
     while (t < limit && !(b.w.bossDead && [...b.w.mobs.values()].filter(m => !m.dead).length < 25)) { b.step(dt); t += dt; const boss = b.w.mobs.get(0); if (boss.awake && !boss.dead) bossT += dt; if (boss.dead && bossAt === null) bossAt = t; }
