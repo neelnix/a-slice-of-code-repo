@@ -28,12 +28,15 @@ export const CATS = [
   { z: 'reeds', name: 'Sedge', col: ['#8a7a4a', '#d9cf9a', 1, '#9fd65a'], line: 'Sedge once caught a frog, and thought better of it.' },
   { z: 'orchard', name: 'Pippin', col: ['#d8703a', '#fbe3c4', 2, '#7dbb5c'], line: 'Pippin only likes the apples that roll.' },
   { z: 'spring', name: 'Button', col: ['#f4f8fb', '#ffffff', 3, '#6fa8ff'], line: 'Button is white all over. It was days before anybody noticed Button.' },
+  { z: 'pier', name: 'Tuppence', col: ['#c9a27a', '#f7ead2', 2, '#f0a03c'], line: 'Tuppence has been in the prize machine since Thursday, on purpose.' },
+  { z: 'hotel', name: 'Room Service', col: ['#2f3240', '#f4f1e6', 1, '#e8c25a'], line: 'Room Service comes when you ring. Room Service also comes when you do not.' },
+  { z: 'sands', name: 'Sandy', col: ['#e6c684', '#fbf1d8', 3, '#5aa7d8'], line: 'Sandy was asleep under the only parasol that worked.' },
 ];
 export const catHere = z => CATS.findIndex(c => c.z === (z.def.base || z.id));
 export const safeCats = v => [...new Set(Array.isArray(v) ? v : [])].filter(i => Number.isInteger(i) && i >= 0 && i < CATS.length);
 export const safeMap = v => typeof v === 'string' && ZONES[v] && !ZONES[v].town && v !== 'maw' ? v : null;
 // Where they sit once they live at the harbour.
-const HOME = [[13.6, 18.6], [9.4, 12.6], [20.6, 11.6], [16.4, 24.4], [21.4, 18.6], [8.6, 15.6], [13.5, 6.6], [12.4, 11.7], [22.4, 14.4], [10.6, 20.6], [21.4, 9.4], [4.6, 15.6], [7.7, 10.4], [12.6, 16.5], [19.3, 15.7], [12.2, 13.4], [16, 20.4], [17.6, 11.8]];
+const HOME = [[13.6, 18.6], [9.4, 12.6], [20.6, 11.6], [16.4, 24.4], [21.4, 18.6], [8.6, 15.6], [13.5, 6.6], [12.4, 11.7], [22.4, 14.4], [10.6, 20.6], [21.4, 9.4], [4.6, 15.6], [7.7, 10.4], [12.6, 16.5], [19.3, 15.7], [12.2, 13.4], [16, 20.4], [17.6, 11.8], [19.4, 20.2], [10.4, 8.6], [22.6, 15.6]];
 export const homeCats = ch => ch.cats.filter(i => i !== ch.pet).map(i => ({ k: 'cat', i, home: true, x: HOME[i][0], y: HOME[i][1] }));
 
 const RING = [[2, 0], [0, 2], [-2, 0], [0, -2]];

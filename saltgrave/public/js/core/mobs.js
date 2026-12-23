@@ -6,6 +6,7 @@ import { usePowers } from './powers.js';
 import { fetchHelp, noticeAt, stroll } from './habits.js';
 import { opening, recall, remind } from './rematch.js';
 import { crewThink } from './crew.js';
+import { OWN, MOVES, COOL, PASSING } from './resort.js';
 import { HURRY, WITHIN } from './within.js';
 
 export const RANK_LIFE = [1, 1.9, 4.5, 1], RANK_DMG = [1, 1.2, 1.4, 1];
@@ -68,7 +69,7 @@ export class MobBrain {
   hazard(z, players, dt) {
     this.hazT = (this.hazT ?? 5) - dt; if (this.hazT > 0) return; this.hazT = 3.4 + Math.random() * 1.6; const w = this.w, lvl = z.def.lvl, dmg = Math.round(mobDmg(lvl) * .8 * (z.def.eff?.dmg || 1)), rnd = v => (Math.random() - .5) * v;
     for (const p of players) { if (dist(p.x, p.y, z.spawn.x, z.spawn.y) < 9 || dist(p.x, p.y, z.bossAt.x, z.bossAt.y) < 13) continue; const x = p.x + rnd(6), y = p.y + rnd(6);
-      if (z.def.hazard === 'whirl') w.attack(['w', R(x), R(y), 4.2, 2400, dmg, lvl, 'cold']);
+      if (PASSING[z.def.hazard]) PASSING[z.def.hazard](w, p, x, y, dmg, lvl); else if (z.def.hazard === 'whirl') w.attack(['w', R(x), R(y), 4.2, 2400, dmg, lvl, 'cold']);
       else if (z.def.hazard === 'piston') { const a = Math.random() < .5 ? 0 : 1.57; for (const s of [-1, 1]) w.attack(['b', R(x - Math.cos(a) * 7 + (a ? s * 1.8 : 0)), R(y - Math.sin(a) * 7 + (a ? 0 : s * 1.8)), a, 14, 1.3, 1500, dmg, lvl, 'phys']); }
       else if (z.def.hazard === 'swell') { const a = Math.random() * 3.14, s = Math.random() < .5 ? 1 : -1; for (let i = 0; i < 3; i++) w.attack(['b', R(x - Math.cos(a) * 8 - Math.sin(a) * s * (i - 1) * 2.1), R(y - Math.sin(a) * 8 + Math.cos(a) * s * (i - 1) * 2.1), R(a), 16, 1.5, 1300 + i * 330, dmg, lvl, 'cold']); }
       else if (z.def.hazard === 'stamp') { w.attack(['a', R(p.x + rnd(3)), R(p.y + rnd(3)), 2.3, 1350, dmg, lvl, 'phys']); w.attack(['a', R(x), R(y), 2.3, 1900, dmg, lvl, 'phys']); }
@@ -97,7 +98,7 @@ export class MobBrain {
   think(m, p, d, dt) {
     const w = this.w, z = w.zone, def = m.def, rate = m.rate * (m.chill > 0 ? .75 : 1) * (m.hot > w.time ? HURRY : 1) * (def.boss && m.hp < .5 ? 1.35 : 1);
     if (def.boss) for (const k in m.cds) m.cds[k] -= dt * rate * .7; // specials recharge while it swings, too
-    const own = WITHIN[def.ai]; if (own) { m.hop = (m.hop || 0) - dt; m.puff = (m.puff || 0) - dt; } // theirs run whatever else they are doing
+    const own = WITHIN[def.ai] || OWN[def.ai]; if (own) { m.hop = (m.hop || 0) - dt; m.puff = (m.puff || 0) - dt; } // theirs run whatever else they are doing
     if (m.dash) { const s = m.dash; s.t -= dt; z.move(m, s.vx * dt, s.vy * dt, Math.min(.42, m.r)); if (s.t <= 0) { m.dash = null; m.st = 3; m.t = def.rest; } return; }
     if (m.st === 2) { m.t -= dt * rate; if (m.t <= 0) { const act = m.act; m.act = null; m.st = 3; m.t = def.rest; act?.(); } return; }
     if (m.st === 3) { m.t -= dt * rate; if (m.t > 0) { if (def.ai === 'ranged' && d < 3.5) this.walk(m, p, d, dt, true); return; } m.st = 1; }
@@ -146,10 +147,11 @@ export class MobBrain {
       m.t = h.go(m, { p, ang, mad, rng, z, A: (x, y, r, ms, k, e = el) => w.attack(['a', R(x), R(y), r, ms, D(k), m.lvl, e]), B: (x, y, a, len, wide, ms, k) => w.attack(['b', R(x), R(y), R(a), R(len), wide, ms, D(k), m.lvl, el]), P: (x, y, a, n, spread, v, k) => w.attack(['p', R(x), R(y), R(a), n, spread, v, D(k), m.lvl, el]), W: (x, y, r, ms, k) => w.attack(['w', R(x), R(y), r, ms, D(k), m.lvl, el]), after: (s, f) => s > 0 ? w.after(s, () => { if (alive()) f(); }) : f() }); return;
     }
     if (ready.length) {
-      const k = ready[rng() * ready.length | 0]; m.cds[k] = { slam: 5, charge: 6, rain: 8, nova: 8, fan: 5, kegs: 8, cross: 9, summon: 17, spiral: 10, walls: 11, flood: 15, pull: 13, hands: 11, stars: 7, arms: 9, sort: 11, snuff: 13, leap: 8, comb: 9, antlers: 8 }[k]; m.left = Math.cos(ang) - Math.sin(ang) < 0;
+      const k = ready[rng() * ready.length | 0]; m.cds[k] = { slam: 5, charge: 6, rain: 8, nova: 8, fan: 5, kegs: 8, cross: 9, summon: 17, spiral: 10, walls: 11, flood: 15, pull: 13, hands: 11, stars: 7, arms: 9, sort: 11, snuff: 13, leap: 8, comb: 9, antlers: 8, ...COOL }[k]; m.left = Math.cos(ang) - Math.sin(ang) < 0;
       m.st = 2; m.t = def.wind; m.act = null;
       const A = (x, y, r, ms, k2, e = el) => w.attack(['a', R(x), R(y), r, ms, D(k2), m.lvl, e]);
-      if (k === 'slam') { A(m.x, m.y, 3.3, 950, 1.7); m.t = .95; }
+      if (MOVES[k]) m.t = MOVES[k](m, { p, ang, mad, rng, z, A, B: (x, y, a, len, wide, ms, q) => w.attack(['b', R(x), R(y), R(a), R(len), wide, ms, D(q), m.lvl, el]), after: (s, f) => w.after(s, () => { if (!m.dead && w.owner && m.awake) f(); }) });
+      else if (k === 'slam') { A(m.x, m.y, 3.3, 950, 1.7); m.t = .95; }
       else if (k === 'charge') this.charge(m, ang, Math.min(11, d + 3), .75, D(1.5), 'phys', rate);
       else if (k === 'rain') for (const t of w.targets()) for (let i = 0; i < (mad ? 9 : 6); i++) A(t.x + (i ? (rng() - .5) * 7 : 0), t.y + (i ? (rng() - .5) * 7 : 0), 1.5, 850 + i * 170, 1.1);
       else if (k === 'kegs') for (let i = 0; i < 6; i++) A(p.x + (rng() - .5) * 6, p.y + (rng() - .5) * 6, 1.9, 1250 + i * 90, 1.4, 'fire');

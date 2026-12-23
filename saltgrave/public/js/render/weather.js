@@ -19,6 +19,9 @@ const W = {
   farquay: [{ as: 'puff', n: 9, v: [13, 1], sway: 6, col: '#a9b6da', a: .1, r: 64 }, { as: 'dot', n: 22, v: [-7, 19], sway: 14, col: '#dbe4ff', a: .5, r: 1.6 }],
   reeds: [{ as: 'puff', n: 8, v: [10, 1], sway: 8, col: '#dff0e2', a: .12, r: 60 }, { as: 'dot', n: 26, v: [22, 7], sway: 18, col: '#fffbe4', a: .75, r: 1.7 }],
   orchard: [{ as: 'line', n: 34, v: [-70, 540], len: 17, col: '#e6f6fa', a: .3, w: 1.3 }, { as: 'dot', n: 16, v: [-26, 32], sway: 20, col: '#ffdbe6', a: .9, r: 2.2 }],
+  pier: [{ as: 'gull', n: 4, v: [70, 10], sway: 24, col: '#2b3b4a', a: .3, r: 9 }, { as: 'dot', n: 20, v: [12, 26], sway: 22, col: '#ffd2e4', a: .85, r: 2 }],
+  hotel: [{ as: 'glow', n: 22, v: [4, -5], sway: 14, col: '#ffe2a3', a: .45, r: 1.7 }],
+  sands: [{ as: 'glow', n: 18, v: [7, -10], sway: 14, col: '#fff0b8', a: .5, r: 2 }, { as: 'gull', n: 2, v: [40, 6], sway: 20, col: '#5b4a2c', a: .28, r: 8 }],
   spring: [{ as: 'dot', n: 64, v: [-20, 44], sway: 15, col: '#ffffff', a: .9, r: 2.1 }],
 };
 const DAY = { salt: W.flats, still: [], warm: [{ as: 'glow', n: 14, v: [5, -9], sway: 16, col: '#ffe2a3', a: .5, r: 1.7 }], gulls: [{ as: 'gull', n: 4, v: [64, 13], sway: 26, col: '#0b1318', a: .3, r: 9 }], low: [], clear: [{ as: 'gull', n: 2, v: [44, 9], sway: 26, col: '#0b1318', a: .22, r: 8 }], bells: W.chapel, market: [], lantern: [{ as: 'dot', n: 26, v: [-9, 23], sway: 15, col: '#ffffff', a: .6, r: 1.9 }] };

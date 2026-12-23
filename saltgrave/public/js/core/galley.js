@@ -9,6 +9,7 @@ export const FOODS = {
   wine: { name: 'Chapel wine', from: ['chapel', 'crypt'] }, kelp: { name: 'Kelp', from: ['crypt', 'shelf', 'drain'] }, pepper: { name: 'Foundry pepper', from: ['foundry', 'works'] },
   salt: { name: 'Pink salt', from: ['chapel', 'glass', 'foundry'] }, roe: { name: 'Jelly roe', from: ['throne', 'glass', 'brink'] }, butter: { name: 'Engine butter', from: ['works', 'drain', 'throne'] },
   cheese: { name: 'Moon cheese', from: ['above', 'farquay'] }, biscuit: { name: 'Ship\'s biscuit', from: ['raft', 'post', 'brink'] }, shroom: { name: 'Frogcap', from: ['reeds', 'spring', 'post'] }, honey: { name: 'Smoke honey', from: ['orchard', 'farquay', 'spring'] },
+  cone: { name: 'Ninety-nine', from: ['sands', 'pier'] }, rock: { name: 'Stick of rock', from: ['pier', 'hotel'] },
 };
 export const FOOD_IDS = Object.keys(FOODS);
 const D = (id, name, of, stats, text, hint) => ({ id, name, of: of.split(' ').sort(), stats, text, hint });
@@ -31,6 +32,8 @@ export const DISHES = [
   D('cake', 'Harbour cake', 'butter egg honey', { all: 25, xpInc: 8 }, 'Tam has had some. Tam has had most of it.', 'What you would bake for a birthday, given an engine'),
   D('tea', 'Orchard tea', 'honey shroom wine', { leech: 1, flask: 40 }, 'The Beekeeper says two minutes. She means four.', 'Three things steeped: bees, frogs and priests'),
   D('pie', 'Stargazer pie', 'cheese egg roe', { bossDmg: 22 }, 'It looks up at you. It looks up at everything.', 'The sky, a gull and a jelly under one crust'),
+  D('sundae', 'The thirty-first', 'cone cone honey', { resFire: 25, move: 10, lifeInc: 10 }, 'You have to eat it before it is over.', 'Two of something that melts, and something that never goes off'),
+  D('hightea', 'High tea at the Grand', 'biscuit butter rock', { cdr: 12, all: 22 }, 'Little finger out. Watch the trunk.', 'What they serve on a pier, a raft and an engine, cut into triangles'),
 ];
 export const dishById = Object.fromEntries(DISHES.map(d => [d.id, d]));
 const PLAIN = { id: 'plain', name: 'Something in a bowl', of: [], stats: { life: 25, lifeRegen: 2 }, text: 'It is hot. It is finished. Nobody asks.' };
@@ -78,6 +81,7 @@ const SEATED = [
   { q: 'q12', who: 'Pell', look: { coat: '#3f7d6a', trim: '#e9d7a0', skin: '#d8a27c' }, say: ['First boat back, last to the table.', 'My nan put an egg in everything. She was mostly right.', 'Is that the same soup?'] },
   { q: 'q15', who: 'Corrie', look: { coat: '#b5503c', trim: '#f3ead2', skin: '#a96f4b' }, say: ['Eleven months of biscuit. Pass me anything else.', 'You can put butter on a biscuit. You can put cheese on that.'] },
   { q: 'q18', who: 'Ness', look: { coat: '#6a9a4f', trim: '#ffe2c4', skin: '#e0a884' }, say: ['Frogcaps want butter. Everybody knows that.', 'Honey, wine and patience. I forget the third thing. It was not patience.'] },
+  { q: 'q21', who: 'Dot', look: { coat: '#c98a5c', trim: '#f5efdf', skin: '#e3b28e' }, say: ['Somebody else made the tea. I do not know what to do with my hands.', 'Two ice creams and the honey, dear. Quick, before it goes.'] },
 ];
 export const seated = ch => SEATED.filter(s => ch.quests.includes(s.q));
 export function makeGalley(z, ch, FLOOR, WALL, POOL) {
@@ -87,7 +91,7 @@ export function makeGalley(z, ch, FLOOR, WALL, POOL) {
   z.props.push({ k: 'crate', x: 1.6, y: 6.5, v: 0 }, { k: 'crate', x: 1.6, y: 8.2, v: 2 }, { k: 'barrel', x: 1.6, y: 10, v: 0 }); for (const p of z.props) if (p.k === 'crate' || p.k === 'barrel') z.set(p.x, p.y, POOL);
   z.npcs = [{ k: 'stove', name: 'The pot', x: 4.5, y: 1.7 }, { k: 'mugs', name: ch.mugs?.length ? `Mugs on the wall, ${ch.mugs.length}` : 'Hooks for mugs', x: 15.5, y: 1.4, l: (ch.mugs || []).map(m => m.c) }, { k: 'stairs', name: 'Back to the pier', to: 'quay', x: 10, y: 14.3 }];
   for (const [x, y] of [[4, 1], [5, 1], [14, 1], [15, 1], [16, 1]]) z.set(x, y, POOL);
-  seated(ch).forEach((s, i) => { const [x, y] = [[8, 5.9], [12, 5.9], [14, 9.1], [6, 9.1], [10, 5.9]][i]; z.npcs.push({ k: 'eater', name: s.who, x, y, look: s.look, who: 20 + SEATED.indexOf(s), i: SEATED.indexOf(s) }); z.set(x, y, POOL); });
+  seated(ch).forEach((s, i) => { const [x, y] = [[8, 5.9], [12, 5.9], [14, 9.1], [6, 9.1], [10, 5.9], [16, 5.9]][i]; z.npcs.push({ k: 'eater', name: s.who, x, y, look: s.look, who: 20 + SEATED.indexOf(s), i: SEATED.indexOf(s) }); z.set(x, y, POOL); });
   z.area = 200; return z;
 }
 export const chat = (i, n) => { const s = SEATED[i]; return s ? `${s.who}: ${s.say[n % s.say.length]}` : ''; };

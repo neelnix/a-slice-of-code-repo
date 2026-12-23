@@ -16,6 +16,7 @@ import { placeScenes } from './scenes.js';
 import { siteAt, townLights } from './harbour.js';
 import { placeSmash } from './smash.js';
 import { placeSight } from './sights.js';
+import { RESORT, RESORT_TIER, carvePier, carveHotel, carveSands } from './resort.js';
 import { placeSlate } from './chalk.js';
 import { makeUnder, placeHatch, underDef } from './under.js';
 import { watchDef, SPOT } from './watch.js';
@@ -41,13 +42,13 @@ export function zoneDef(id) {
   const n = /^watch([1-9]\d?)$/.exec(id); if (n) return watchDef(+n[1]);
   const m = /^deep(\d{1,3})(?:\.([a-z]*))?(?:\.([a-z]*))?(?:\.([A-Z]{0,12}))?$/.exec(id); if (!m) return null; // deep<tier>.<wagers>.<boss>.<marks on the chart>
   const tier = +m[1], rng = new Rng('deep' + tier);
-  const src = ZONES[rng.pick(['flats', 'wreck', 'chapel', 'crypt', 'foundry', 'throne', ...(tier > 5 ? ['shelf', 'glass', 'brink'] : []), ...(tier > 8 ? ['drain', 'works', 'above'] : []), ...(tier > 11 ? ['raft', 'post', 'farquay'] : []), ...(tier > 14 ? ['reeds', 'orchard', 'spring'] : [])])];
+  const src = ZONES[rng.pick(['flats', 'wreck', 'chapel', 'crypt', 'foundry', 'throne', ...(tier > 5 ? ['shelf', 'glass', 'brink'] : []), ...(tier > 8 ? ['drain', 'works', 'above'] : []), ...(tier > 11 ? ['raft', 'post', 'farquay'] : []), ...(tier > 14 ? ['reeds', 'orchard', 'spring'] : []), ...(tier > RESORT_TIER ? RESORT : [])])];
   const own = rng.shuffle(Object.keys(DEEP_MODS)).slice(0, Math.min(4, 1 + Math.floor(tier / 3))), wagers = Object.keys(DEEP_MODS).filter(k => m[2]?.includes(k[0]) && !own.includes(k)), mods = own.concat(wagers);
-  const all = Object.keys(MONSTERS).filter(k => !MONSTERS[k].boss && !MONSTERS[k].treasure && tier > (MONSTERS[k].late === 2 ? 14 : MONSTERS[k].late ? 11 : 0));
+  const all = Object.keys(MONSTERS).filter(k => !MONSTERS[k].boss && !MONSTERS[k].treasure && tier > (MONSTERS[k].late === 3 ? RESORT_TIER : MONSTERS[k].late === 2 ? 14 : MONSTERS[k].late ? 11 : 0));
   const eff = { hp: 1 + tier * .06, dmg: 1 + tier * .035, spd: 1, packs: 1, rares: 1, bonus: tier * 6, dark: false };
   for (const k of mods) { const d = DEEP_MODS[k]; for (const x of ['hp', 'dmg', 'spd', 'packs', 'rares']) if (d[x]) eff[x] *= d[x]; eff.bonus += Math.round(d.bonus * (wagers.includes(k) ? 1.6 : 1)); if (d.dark) eff.dark = true; if (d.cursed) eff.cursed = true; if (d.bossHp) eff.bossHp = d.bossHp; }
   const chart = m[4] || '', L = k => chart.includes(k); if (L('R')) eff.rares *= 1.5; const lvl = 23 + tier * 2 + (L('D') ? 2 : 0);
-  const d = { ...src, name: `Sounding ${tier}`, deep: tier, chart, lvl, top: lvl + 1, mobs: rng.shuffle(all).slice(0, 4), boss: MONSTERS[m[3]]?.boss && !MONSTERS[m[3]].hoard ? m[3] : rng.pick(['pinch', 'morrow', 'bishop', 'gaoler', 'crucible', 'fathom', ...(tier > 5 ? ['anglermother', 'saint', 'returning'] : []), ...(tier > 8 ? ['halloran', 'tidewinder', 'moon'] : []), ...(tier > 11 ? ['quartermaster', 'postmistress', 'farkeeper'] : []), ...(tier > 14 ? ['bellow', 'beekeeper', 'longwinter'] : [])]), next: null, prev: 'quay', mods, eff, blurb: mods.map(k => DEEP_MODS[k].name).join('. ') };
+  const d = { ...src, name: `Sounding ${tier}`, deep: tier, chart, lvl, top: lvl + 1, mobs: rng.shuffle(all).slice(0, 4), boss: MONSTERS[m[3]]?.boss && !MONSTERS[m[3]].hoard ? m[3] : rng.pick(['pinch', 'morrow', 'bishop', 'gaoler', 'crucible', 'fathom', ...(tier > 5 ? ['anglermother', 'saint', 'returning'] : []), ...(tier > 8 ? ['halloran', 'tidewinder', 'moon'] : []), ...(tier > 11 ? ['quartermaster', 'postmistress', 'farkeeper'] : []), ...(tier > 14 ? ['bellow', 'beekeeper', 'longwinter'] : []), ...(tier > RESORT_TIER ? ['punch', 'nightman', 'august'] : [])]), next: null, prev: 'quay', mods, eff, blurb: mods.map(k => DEEP_MODS[k].name).join('. ') };
   if (L('T')) d.with = rng.pick(['pinch', 'morrow', 'bishop', 'gaoler', 'crucible', 'fathom'].filter(b => b !== d.boss)); return d;
 }
 export class Zone {
@@ -219,6 +220,7 @@ const PROPS = {
   drain: [['chain', 0], ['tap', 1], ['bones', 0], ['grate', 0], ['tubes', 1]], works: [['bigcog', 1], ['pipe', 1], ['gauge', 1, 1], ['grate', 0], ['anvil', 1]], above: [['moonrock', 1], ['starlamp', 0, 1], ['ribs', 0], ['anchor', 1], ['moonrock', 1]],
   raft: [['crate', 1], ['rope', 0], ['buoy', 1, 1], ['mast', 1], ['planks', 0], ['crate', 1]], post: [['mailsack', 1], ['letters', 0], ['candles', 0, 1], ['crate', 1], ['letters', 0]], farquay: [['deadlamp', 1], ['crate', 1], ['rope', 0], ['deadlamp', 1], ['glow', 0, 1]],
   reeds: [['reeds', 0], ['willow', 1], ['lily', 0], ['boat', 1], ['reeds', 0], ['print', 0]], orchard: [['appletree', 1], ['hive', 1], ['apples', 0], ['appletree', 1], ['basket', 1], ['print', 0]], spring: [['pine', 1], ['drift', 0], ['cairn', 1], ['icelamp', 1, 1], ['pine', 1], ['print', 0]],
+  pier: [['bulbs', 1, 1], ['telescope', 1], ['ticket', 0], ['stall', 1], ['ticket', 0], ['seat', 1]], hotel: [['palm', 1], ['floorlamp', 1, 1], ['rug', 0], ['armchair', 1], ['luggage', 1], ['rug', 0]], sands: [['brolly', 1], ['towel', 0], ['bucket', 0], ['windbreak', 1], ['starfish', 0], ['towel', 0], ['brolly', 1]],
   shelf: [['tubes', 1], ['kelp', 0], ['starfish', 0], ['anchor', 1], ['boat', 1], ['starfish', 0]], glass: [['shard', 1, 1], ['shard', 1], ['pearl', 0, 1], ['starfish', 0]], brink: [['bell', 1], ['kelp', 0], ['pillar', 1], ['pearl', 0, 1], ['tubes', 1]],
 };
 export function makeZone(id, seed, { tide = false, ch = {} } = {}) {
@@ -226,12 +228,12 @@ export function makeZone(id, seed, { tide = false, ch = {} } = {}) {
   if (def.sail) return makeDeck(new Zone(id, def.size, def.size), def, seed, FLOOR, POOL);
   if (def.last) return makeLast(new Zone(id, def.size, def.size), def, seed, FLOOR, WALL, POOL);
   if (def.under) return makeUnder(new Zone(id, def.size, def.size), def, seed, FLOOR, WALL, VOID, POOL); if (def.galley) return makeGalley(new Zone(id, 30, 30), ch, FLOOR, WALL, POOL); if (def.loft) return makeLoft(new Zone(id, 30, 30), ch, FLOOR, WALL, POOL);
-  if (def.town) { const z = makeTown(id, def, tide, ch.quests?.includes('q15'), ch.quests?.includes('q18')); z.lights.push(...townLights(ch)); if ((ch.quests?.length || 0) >= HULL_AFTER) { z.npcs.push({ k: 'slip', name: 'The Whole Lot', ...BERTH }); z.props = z.props.filter(p => !(p.k === 'boat' && p.y < 3)); } const s = steedNpc(ch); if (s) { z.npcs.push(s); z.set(s.x, s.y, POOL); } return z; }
+  if (def.town) { const z = makeTown(id, def, tide, ch.quests?.includes('q15'), ch.quests?.includes('q18'), ch.quests?.includes('q21')); z.lights.push(...townLights(ch)); if ((ch.quests?.length || 0) >= HULL_AFTER) { z.npcs.push({ k: 'slip', name: 'The Whole Lot', ...BERTH }); z.props = z.props.filter(p => !(p.k === 'boat' && p.y < 3)); } const s = steedNpc(ch); if (s) { z.npcs.push(s); z.set(s.x, s.y, POOL); } return z; }
   let z, spots, rng, dist, tries = 0;
   do { // reject the odd cramped roll
     rng = new Rng(hash(id + ':' + seed + ':' + tries++));
     z = new Zone(id, def.size, def.size); z.def = def; z.seed = seed;
-    spots = def.fall ? carveFall(z, rng, disc, FLOOR, VOID) : def.gen === 'open' ? carveOpen(z, rng) : def.gen === 'ring' ? carveRing(z, disc, VOID) : def.gen === 'watch' ? carveWatch(z) : def.gen === 'arena' ? carveArena(z) : def.gen === 'spiral' ? carveSpiral(z, rng) : def.gen === 'isles' ? carveIsles(z, rng) : def.gen === 'raft' ? carveRaft(z, rng) : def.gen === 'stacks' ? carveStacks(z, rng) : def.gen === 'streets' ? carveStreets(z, rng) : def.gen === 'braid' ? carveBraid(z, rng) : def.gen === 'fields' ? carveFields(z, rng) : def.gen === 'terraces' ? carveTerraces(z, rng) : def.gen === 'bottle' ? carveBottle(z, rng, FLOOR, VOID) : carveRooms(z, rng);
+    spots = def.fall ? carveFall(z, rng, disc, FLOOR, VOID) : def.gen === 'open' ? carveOpen(z, rng) : def.gen === 'ring' ? carveRing(z, disc, VOID) : def.gen === 'watch' ? carveWatch(z) : def.gen === 'arena' ? carveArena(z) : def.gen === 'spiral' ? carveSpiral(z, rng) : def.gen === 'isles' ? carveIsles(z, rng) : def.gen === 'raft' ? carveRaft(z, rng) : def.gen === 'stacks' ? carveStacks(z, rng) : def.gen === 'streets' ? carveStreets(z, rng) : def.gen === 'braid' ? carveBraid(z, rng) : def.gen === 'fields' ? carveFields(z, rng) : def.gen === 'terraces' ? carveTerraces(z, rng) : def.gen === 'pier' ? carvePier(z, rng, disc, FLOOR) : def.gen === 'hotel' ? carveHotel(z, rng, FLOOR) : def.gen === 'sands' ? carveSands(z, rng, disc, FLOOR, VOID) : def.gen === 'bottle' ? carveBottle(z, rng, FLOOR, VOID) : carveRooms(z, rng);
     dist = z.flood(spots.spawn.x, spots.spawn.y);
     z.area = dist.reduce((n, d) => n + (d >= 0), 0);
   } while (tries < 12 && !def.ring && !def.fall && (z.area < (def.jar ? 700 : 850) || dist[(spots.boss.x | 0) + (spots.boss.y | 0) * z.w] < 25));
@@ -319,7 +321,7 @@ function spawnMobs(z, def, rng, tiles, far) {
   if (def.chart?.includes('V') && z.chests[0]) { const c = z.chests[0]; c.cursed = false; z.vault = []; for (let i = 0; i < 4; i++) { z.vault.push(id); push(rng.pick(def.mobs), c.x + [1.6, -1.6, 0, 0][i], c.y + [0, 0, 1.6, -1.6][i], 2, { mods: some(1), nm: named() }); } }
   if (def.chart?.includes('N')) { let at = null, bs = 1e9; for (let i = 0; i < 50; i++) { const c = rng.pick(tiles), x = c % z.w + .5, y = ((c / z.w) | 0) + .5, s = Math.abs(Math.hypot(x - z.spawn.x, y - z.spawn.y) - Math.hypot(x - z.bossAt.x, y - z.bossAt.y)); if (s < bs && far(x, y, z.spawn, 12)) { bs = s; at = { x, y }; } } if (at) push(rng.pick(['knight', 'husk', 'acolyte']), at.x, at.y, 2, { mods: some(3), nm: 'The nameless captain', rival: true }); }
 }
-function makeTown(id, def, tide, home, stream) {
+function makeTown(id, def, tide, home, stream, autumn) {
   const z = new Zone(id, 30, 30); z.tide = tide; z.def = tide ? { ...def, blurb: 'The tide is in.' } : def; z.seed = 0;
   for (let y = 0; y < 30; y++) for (let x = 0; x < 30; x++) {
     const pier = (x >= 7 && x <= 22 && y >= 8 && y <= 21) || (x >= 13 && x <= 16 && y >= 3 && y <= 26) || (x >= 3 && x <= 26 && y >= 13 && y <= 16);
@@ -344,10 +346,11 @@ function makeTown(id, def, tide, home, stream) {
     z.npcs.push({ k: 'fish', name: 'Fishing spot', x: 15, y: 25.8 }, { k: 'folk', who: 0, name: 'Pell, first boat back', x: 20.5, y: 13.5, look: { coat: '#3f7d6a', trim: '#e9d7a0', skin: '#d8a27c' } }, { k: 'folk', who: 1, name: 'Sister Anse', x: 9.5, y: 14.5, look: { coat: '#6a4a7a', trim: '#e8dcf4', skin: '#7a4b33' } }, { k: 'folk', who: 2, name: 'Tam, aged seven', x: 15.5, y: 23.5, look: { coat: '#c4703f', trim: '#ffe2a3', skin: '#c98e66' } });
     if (home) z.npcs.push({ k: 'folk', who: 3, name: 'Corrie, home at last', x: 16.4, y: 5.5, look: { coat: '#b5503c', trim: '#f3ead2', skin: '#a96f4b' } });
     if (stream) { z.npcs.push({ k: 'folk', who: 4, name: 'Ness, down from the orchard', x: 13.5, y: 21.5, look: { coat: '#6a9a4f', trim: '#ffe2c4', skin: '#e0a884' } }); z.props.push({ k: 'trough', x: 11, y: 21.5, v: 0 }); }
+    if (autumn) { z.npcs.push({ k: 'folk', who: 5, name: 'Dot, who had the tea van', x: 18.5, y: 17.5, look: { coat: '#c98a5c', trim: '#f5efdf', skin: '#e3b28e' } }); z.props.push({ k: 'seat', x: 20.5, y: 17.5, v: 0 }); }
   } else z.props.push({ k: 'anchor', x: 4.5, y: 10.5, v: 0 }, { k: 'bones', x: 10.5, y: 25.5, v: 0 }, { k: 'rock', x: 25.5, y: 10.5, v: 1 }, { k: 'rock', x: 19.5, y: 5.5, v: 2 }, { k: 'bones', x: 23.5, y: 24.5, v: 0 }, { k: 'anchor', x: 6.5, y: 24.5, v: 0 });
   for (const [x, y] of [[7.5, 8.5], [22.5, 8.5], [7.5, 21.5], [22.5, 21.5], [13.5, 4.5], [13.5, 26.5], [25.5, 13.5], [3.5, 16.5]]) { z.props.push({ k: 'lamp', x, y, v: 0 }); z.lights.push({ x, y, r: 5, k: 'lamp' }); }
   z.props = z.props.filter(p => !siteAt(p.x, p.y));
-  for (const p of z.props) if (['crate', 'lamp', 'trough'].includes(p.k)) z.set(p.x, p.y, POOL);
+  for (const p of z.props) if (['crate', 'lamp', 'trough', 'seat'].includes(p.k)) z.set(p.x, p.y, POOL);
   for (const n of z.npcs) if (!['way', 'fish', 'stairs'].includes(n.k)) z.set(n.x, n.y, POOL);
   z.area = 400;
   return z;

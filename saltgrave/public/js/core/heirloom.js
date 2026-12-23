@@ -5,7 +5,7 @@ export const HEIR_AFTER = 4, WAKE = [1, 200, 800, 2500, 7000]; // beaten with it
 export const MEMORIES = {
   pinch: ['Hard shell', { armourInc: 30, thorns: 12 }], morrow: ['Forty years at sea', { dmgInc: 28 }], bishop: ['The long sermon', { manaRegen: 45, castSpeed: 8 }], gaoler: ['A ring of keys', { speed: 10 }], crucible: ['Still warm', { fireInc: 38, asFire: 4 }], fathom: ['Deep breath', { lifeInc: 14 }],
   anglermother: ['A small light', { crit: 45 }], saint: ['Glass bones', { critMult: 32 }], returning: ['It came back', { areaSize: 16 }], halloran: ['Drained', { leech: 1.4 }], tidewinder: ['Wound tight', { speed: 7, cdr: 10 }], moon: ['The pull', { coldInc: 30, ailment: 18 }],
-  quartermaster: ['Everything counted', { rarity: 30 }], postmistress: ['Return to sender', { stormInc: 38 }], farkeeper: ['Kept lit', { regenPct: 1 }], bellow: ['Mud in the works', { dr: 7 }], beekeeper: ['Temper', { rage: 1 }], longwinter: ['Cold hands', { frostbite: 16 }], longdark: ['What it was before', { moreDmg: 10 }],
+  quartermaster: ['Everything counted', { rarity: 30 }], postmistress: ['Return to sender', { stormInc: 38 }], farkeeper: ['Kept lit', { regenPct: 1 }], bellow: ['Mud in the works', { dr: 7 }], beekeeper: ['Temper', { rage: 1 }], longwinter: ['Cold hands', { frostbite: 16 }], punch: ['The way to do it', { critMult: 28 }], nightman: ['Every room', { cdr: 11 }], august: ['One more day', { xpInc: 15, rarity: 15 }], longdark: ['What it was before', { moreDmg: 10 }],
 };
 const ORDER = Object.keys(MEMORIES);
 export const heirloom = ch => Object.values(ch.gear).concat(ch.bag).find(it => it?.h) || null;

@@ -253,6 +253,11 @@ export const UNIQUES = [
   { id: 'skep', name: 'A Hat Full of Bees', base: 'helmW', lvl: 44, stats: { ward: 95, thorns: 160, speed: 9, resAll: 12 }, text: 'You have to tell them the news, or they leave.' },
   { id: 'antler', name: 'Shed in Spring', base: 'cleaver', lvl: 46, stats: { physInc: 90, addCold: 46, critMult: 45, lifeKill: 14 }, text: 'It grows a new pair every year. That was the whole trouble.' },
   { id: 'thaw', name: 'The First Drop', base: 'amulet', lvl: 46, stats: { all: 26, coldInc: 45, lifeRegen: 20, manaRegen: 40 }, text: 'It has somewhere to be.' },
+  { id: 'swazzle', name: 'That\'s the Way to Do It', base: 'maul', lvl: 48, stats: { physInc: 112, areaSize: 24, crit: 55, atkSpeed: 14 }, text: 'It makes a noise when it lands. You get used to the noise.' },
+  { id: 'stick', name: 'Stick of Rock', base: 'wand', lvl: 48, stats: { spellInc: 98, castSpeed: 20, crit: 45, manaKill: 8 }, text: 'It says your name all the way through.' },
+  { id: 'flipflop', name: 'One Flip-Flop', base: 'bootsE', lvl: 48, stats: { move: 38, evasionInc: 65, life: 75, crit: 30 }, text: 'The other one is still on the beach, having the time of its life.' },
+  { id: 'passkey', name: 'The Master Key', base: 'amulet', lvl: 50, stats: { cdr: 18, move: 10, rarity: 32, resAll: 14 }, text: 'Opens every room but the one you were given.' },
+  { id: 'lastsun', name: 'The Last of the Sun', base: 'helmW', lvl: 52, stats: { ward: 105, fireInc: 60, asFire: 12, resFire: 30 }, text: 'Warm on one side only.' },
   { id: 'heart', only: true, name: 'Second Heart of the Long Dark', base: 'amulet', lvl: 36, stats: { lifeInc: 16, lifeRegen: 22, burst: 18, moreDmg: 10 }, text: 'It beats when yours does not.' },
   { id: 'rib', only: true, name: 'Rib of the World', base: 'maul', lvl: 36, stats: { physInc: 130, fifth: 1, areaSize: 25, str: 45 }, text: 'Everything above you is resting on it.' },
   { id: 'calm', only: true, name: 'The Calm', base: 'bodyW', lvl: 36, stats: { ward: 170, wardInc: 60, resAll: 22, cdr: 22 }, text: 'No wind. No birds. No reason.' },
@@ -362,6 +367,19 @@ export const MONSTERS = {
   hare:     { name: 'Snow hare', late: 2, ai: 'melee', hp: .55, dmg: .95, spd: 4.3, r: .3, range: 1.1, wind: .3, rest: .45, res: { cold: .4 }, body: 'hare', col: ['#f4f8fb', '#cddae6', '#f0b0b8'] },
   snowman:  { name: 'Somebody\'s snowman', late: 2, ai: 'ranged', hp: 1.4, dmg: 1.05, spd: 1.7, r: .4, range: 8, wind: .55, rest: 1.3, el: 'cold', ps: 7.5, res: { cold: .6 }, body: 'snowman', col: ['#f2f8fc', '#2f3a4a', '#c9403a'] },
   goat:     { name: 'Cliff goat', late: 2, ai: 'lunger', hp: 1.8, dmg: 1.3, spd: 2.7, r: .42, range: 5.8, wind: .65, rest: 1.1, res: { cold: .3, phys: .2 }, body: 'goat', col: ['#e8e2d4', '#8d8375', '#7a6a55'] },
+  // the Last Resort: how they behave is in core/resort.js
+  chipgull: { name: 'Chip thief', late: 3, ai: 'melee', hp: .5, dmg: .9, spd: 4.5, r: .3, range: 1.1, wind: .3, rest: .45, fly: true, body: 'bird', col: ['#f4f1e6', '#7f8c95', '#f0a03c'] },
+  horse:    { name: 'Loose carousel horse', late: 3, ai: 'ride', hp: 1.15, dmg: 1.35, spd: 4, r: .4, range: 5, wind: .55, rest: 1, body: 'carousel', col: ['#f3e6d2', '#c8455a', '#e8b84a'] },
+  grabber:  { name: 'Prize grabber', late: 3, ai: 'claw', hp: 1.9, dmg: 1.45, spd: 1.6, r: .44, range: 7.5, wind: .5, rest: 1.3, el: 'storm', res: { phys: .2 }, body: 'grabber', big: 1.1, col: ['#c8455a', '#7a2438', '#8fe0ff'] },
+  candy:    { name: 'Candyfloss', late: 3, ai: 'caster', hp: 1.3, dmg: 1.35, spd: 2.6, r: .4, range: 3.2, wind: .5, rest: 1, el: 'cold', tele: 1.8, delay: .7, res: { cold: .3, fire: -.1 }, body: 'floss', col: ['#ffb3d1', '#e07fae', '#fff0f6'] },
+  bellhop:  { name: 'Bellhop', late: 3, ai: 'usher', hp: 1.1, dmg: 1.2, spd: 3, r: .34, range: 1.2, wind: .4, rest: .8, body: 'human', col: ['#2f9088', '#17403f', '#f0cf6a'] },
+  sheet:    { name: 'Unmade bed', late: 3, ai: 'lunger', hp: .95, dmg: 1.25, spd: 3.1, r: .38, range: 4.4, wind: .5, rest: .9, el: 'cold', fly: true, res: { phys: .25 }, body: 'sheet', col: ['#eef2f4', '#a9b8c4', '#5b7fa6'] },
+  teapot:   { name: 'Morning tea', late: 3, ai: 'nova', hp: 1.7, dmg: 1, spd: 1.8, r: .4, range: 5.5, wind: .75, rest: 1.5, el: 'fire', ps: 5.5, n: 10, res: { fire: .5 }, body: 'teapot', col: ['#f2ece0', '#5b86a8', '#c98a5c'] },
+  trunk:    { name: 'Unclaimed trunk', late: 3, ai: 'snap', hp: 1.9, dmg: 1.45, spd: 5.4, r: .46, range: 1.7, wind: .5, rest: 1.1, res: { phys: .3 }, body: 'trunk', big: 1.1, col: ['#8a5a38', '#54331f', '#d9b05a'] },
+  deckchair:{ name: 'Deckchair', late: 3, ai: 'snap', hp: .95, dmg: 1.45, spd: 6.2, r: .4, range: 1.6, wind: .45, rest: 1, body: 'deckchair', col: ['#d9504a', '#f5efdf', '#b98a55'] },
+  castle:   { name: 'Sandcastle', late: 3, ai: 'ranged', hp: 2.3, dmg: 1, spd: 1.3, r: .48, range: 8, wind: .6, rest: 1.6, el: 'phys', ps: 8, n: 3, spread: .5, res: { phys: .3, cold: -.15 }, body: 'castle', big: 1.15, col: ['#e6c684', '#b8925a', '#d9504a'] },
+  cone:     { name: 'Ninety-nine', late: 3, ai: 'ranged', hp: .9, dmg: 1.05, spd: 2.7, r: .34, range: 7.5, wind: .45, rest: 1.2, el: 'cold', ps: 9, res: { cold: .5, fire: -.2 }, body: 'cone', col: ['#fff6e6', '#d99a4e', '#7a4a2c'] },
+  sunburn:  { name: 'Somebody who fell asleep', late: 3, ai: 'caster', hp: 1.35, dmg: 1.4, spd: 2.3, r: .36, range: 7.5, wind: .5, rest: 1.4, el: 'fire', tele: 1.6, delay: .9, res: { fire: .4 }, body: 'human', col: ['#3f86a8', '#f5efdf', '#ffe27a'] },
   // bosses: moves are chosen by cooldown; below half life they speed up
   pinch:    { name: 'Old Pinch', boss: true, hp: 26, dmg: 1.35, spd: 2.1, r: .95, range: 1.9, wind: .6, rest: .8, res: { phys: .2 }, body: 'crab', big: 2.3, col: ['#b8432f', '#5e1d20', '#ffd7a8'], moves: ['slam', 'charge', 'rain'], loot: 'pinch' },
   morrow:   { name: 'Captain Morrow', boss: true, hp: 40, dmg: 1.3, spd: 2.6, r: .55, range: 1.7, wind: .45, rest: .6, el: 'fire', body: 'human', weapon: 'gun', big: 1.55, hat: true, col: ['#7a2438', '#2f1a2b', '#e6d29a'], moves: ['fan', 'charge', 'kegs', 'summon'], adds: 'deckhand', loot: 'morrow' },
@@ -382,6 +400,9 @@ export const MONSTERS = {
   bellow:   { name: 'Grandfather Bellow', late: 2, boss: true, hp: 68, dmg: 1.45, spd: 2, r: 1, range: 2.4, wind: .55, rest: .55, el: 'cold', res: { cold: .4, phys: .1 }, body: 'frog', big: 2.9, col: ['#5f8f4a', '#33552c', '#efe08a'], moves: ['leap', 'nova', 'summon', 'slam', 'rain'], adds: 'frog', loot: 'lowpart' },
   beekeeper:{ name: 'The Beekeeper', late: 2, boss: true, hp: 66, dmg: 1.45, spd: 2.2, r: .85, range: 2.3, wind: .5, rest: .5, el: 'fire', res: { fire: .4, storm: .2 }, body: 'human', weapon: 'staff', big: 2.3, col: ['#f0e6c8', '#8a7a55', '#e8a62e'], moves: ['comb', 'spiral', 'summon', 'fan', 'cross', 'rain'], adds: 'wasp', loot: 'skep' },
   longwinter:{ name: 'The Long Winter', late: 2, boss: true, hp: 72, dmg: 1.5, spd: 2.5, r: 1, range: 2.5, wind: .55, rest: .5, el: 'cold', res: { cold: .5, phys: .15 }, body: 'stag', big: 2.7, col: ['#dbe8f3', '#8aa3bd', '#a9e6fa'], moves: ['antlers', 'charge', 'flood', 'summon', 'walls', 'stars'], adds: 'hare', loot: 'thaw' },
+  punch:    { name: 'Mr. Punch', late: 3, boss: true, hp: 68, dmg: 1.45, spd: 2.7, r: .85, range: 2.4, wind: .5, rest: .5, res: { storm: .3, phys: .15 }, body: 'punch', big: 2.4, col: ['#c8322f', '#f2c14a', '#2f6fae'], moves: ['slapstick', 'charge', 'fan', 'summon', 'kegs', 'cross'], adds: 'chipgull', loot: 'swazzle' },
+  nightman: { name: 'The Night Manager', late: 3, boss: true, hp: 68, dmg: 1.45, spd: 2.2, r: .85, range: 2.3, wind: .5, rest: .5, el: 'cold', res: { cold: .3, storm: .2 }, body: 'manager', big: 2.3, col: ['#23263a', '#12131f', '#e8c25a'], moves: ['rooms', 'hands', 'summon', 'pull', 'fan', 'walls'], adds: 'bellhop', loot: 'passkey' },
+  august:   { name: 'The Last of August', late: 3, boss: true, hp: 78, dmg: 1.5, spd: 2.1, r: 1, range: 2.6, wind: .55, rest: .5, el: 'fire', res: { fire: .5, phys: .1 }, body: 'august', big: 2.7, col: ['#ffcf5a', '#e8803a', '#fff3c4'], moves: ['sundial', 'rain', 'summon', 'charge', 'spiral', 'stars'], adds: 'cone', loot: 'lastsun' },
   whale:    { name: 'Old Lament', late: true, boss: true, whale: true, hp: 74, dmg: 3, spd: 0, r: 1.6, range: 0, wind: .5, rest: .5, el: 'cold', res: { cold: .3 }, body: 'whale', big: 3, col: ['#4f7486', '#2b4757', '#c9d3c6'], moves: [], hoard: ['lament1', 'lament2', 'lament3', 'lament4'] },
   grasp:    { name: 'The Undertow', late: true, boss: true, sail: true, still: true, hp: 40, dmg: 2, spd: 0, r: 2.4, range: 0, wind: .5, rest: .5, el: 'cold', res: { cold: .3, fire: -.1 }, body: 'whale', big: 3, col: ['#a8485a', '#7d3044', '#f0c9b8'], moves: [], hoard: ['under1', 'under2', 'under3', 'under4'] },
   // not a fighter: it runs, and it is worth chasing
@@ -423,10 +444,13 @@ export const ZONES = {
   farquay:  { name: 'The Other Quay', lvl: 40, top: 42, set: 'farquay', gen: 'streets', size: 70, packs: 30, mobs: ['moth', 'unlit', 'stayed', 'pilgrim'], boss: 'farkeeper', next: 'reeds', prev: 'post', hazard: 'beam', blurb: 'You know these streets.' },
   reeds:    { name: 'The Reed Country', lvl: 42, top: 44, set: 'reeds', gen: 'braid', size: 76, packs: 30, mobs: ['frog', 'heron', 'reedman', 'leech'], boss: 'bellow', next: 'orchard', prev: 'farquay', hazard: 'tread', blurb: 'Something very big went through here.' },
   orchard:  { name: 'The Windfall Orchard', lvl: 44, top: 46, set: 'orchard', gen: 'fields', size: 60, packs: 31, mobs: ['wasp', 'windfall', 'hedge', 'scarecrow'], boss: 'beekeeper', next: 'spring', prev: 'reeds', hazard: 'windfall', blurb: 'Every tree is heavy. Nobody has come to pick.' },
-  spring:   { name: 'Where It Starts', lvl: 46, top: 48, set: 'spring', gen: 'terraces', size: 68, packs: 31, mobs: ['hare', 'snowman', 'goat', 'seer'], boss: 'longwinter', prev: 'orchard', hazard: 'slide', blurb: 'It is only a small one.' },
+  spring:   { name: 'Where It Starts', lvl: 46, top: 48, set: 'spring', gen: 'terraces', size: 68, packs: 31, mobs: ['hare', 'snowman', 'goat', 'seer'], boss: 'longwinter', next: 'pier', prev: 'orchard', hazard: 'slide', blurb: 'It is only a small one.' },
+  pier:     { name: 'The Penny Pier', lvl: 51, top: 53, set: 'pier', gen: 'pier', size: 76, packs: 30, mobs: ['horse', 'grabber', 'candy', 'chipgull'], boss: 'punch', next: 'hotel', prev: 'spring', hazard: 'gallop', blurb: 'Wish you were here.' },
+  hotel:    { name: 'The Grand', lvl: 53, top: 55, set: 'hotel', gen: 'hotel', size: 72, packs: 31, mobs: ['bellhop', 'sheet', 'teapot', 'trunk'], boss: 'nightman', next: 'sands', prev: 'pier', hazard: 'trolley', blurb: 'Nobody has ever checked out.' },
+  sands:    { name: 'The Thirty-First', lvl: 55, top: 57, set: 'sands', gen: 'sands', size: 68, packs: 32, mobs: ['deckchair', 'castle', 'cone', 'sunburn'], boss: 'august', prev: 'hotel', hazard: 'glare', blurb: 'Four in the afternoon. Still.' },
   maw:      { name: 'The Long Dark', lvl: 40, top: 40, set: 'brink', gen: 'arena', size: 46, packs: 0, mobs: ['angler'], boss: 'longdark', next: 'quay', prev: 'quay', blurb: 'It was asleep.' },
 };
-export const ZONE_ORDER = ['quay', 'flats', 'wreck', 'chapel', 'crypt', 'foundry', 'throne', 'shelf', 'glass', 'brink', 'drain', 'works', 'above', 'raft', 'post', 'farquay', 'reeds', 'orchard', 'spring'];
+export const ZONE_ORDER = ['quay', 'flats', 'wreck', 'chapel', 'crypt', 'foundry', 'throne', 'shelf', 'glass', 'brink', 'drain', 'works', 'above', 'raft', 'post', 'farquay', 'reeds', 'orchard', 'spring', 'pier', 'hotel', 'sands'];
 // Endgame: 'deep' zones are built from these by tier.
 export const SHRINES = {
   fury: { name: 'Bone of fury', text: 'You hit far harder', col: '#ff7a55', dur: 30, stats: { moreDmg: 35, atkSpeed: 20, castSpeed: 20 } },
@@ -476,6 +500,9 @@ export const QUESTS = [
   { id: 'q16', zone: 'reeds', boss: 'bellow', title: 'Very large footprints', text: 'Follow the footprints into the Reed Country.', points: 2 },
   { id: 'q17', zone: 'orchard', boss: 'beekeeper', title: 'Nobody has come to pick', text: 'Ask the Beekeeper why it stopped raining.', points: 2 },
   { id: 'q18', zone: 'spring', boss: 'longwinter', title: 'It is only a small one', text: 'Climb to Where It Starts and see what is sitting on it.', points: 3 },
+  { id: 'q19', zone: 'pier', boss: 'punch', title: 'Wish you were here', text: 'Find out who keeps sending postcards from the Penny Pier.', points: 2 },
+  { id: 'q20', zone: 'hotel', boss: 'nightman', title: 'Late checkout', text: 'Ask the Night Manager of the Grand for the bill.', points: 2 },
+  { id: 'q21', zone: 'sands', boss: 'august', title: 'The thirty-first', text: 'Go down to the beach and tell somebody what day it is.', points: 3 },
 ];
 
 // ---------- curves ----------

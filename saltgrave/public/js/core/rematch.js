@@ -29,6 +29,9 @@ export const LINES = {
   bellow: ['You make a good low note.', 'I had a sore throat, that time.', 'Take the harmony. You know it.'],
   beekeeper: ['They made honey of it.', 'The bees talk about you.', 'I set out a second hat.'],
   longwinter: ['You kept well, in the frost.', 'Snow falls back where it fell.', 'It is nearly spring. Hurry.'],
+  punch: ['That\'s the way to do it!', 'Oh no you didn\'t!', 'Oh, it\'s YOU! Sausages for two!'],
+  nightman: ['Your room was just as you left it.', 'You did not sign out, last time.', 'The usual room? The usual end?'],
+  august: ['Stay. The water is lovely.', 'It got dark after you. I liked it.', 'One more swim. Then home. I promise.'],
 };
 export const remembers = def => !!def && !def.town && !def.watch && !def.whale && !def.sail && !def.ring && !def.race && !def.fall && !def.jar;
 const int = (v, a, b) => Math.max(a, Math.min(b, Math.round(+v) || a));

@@ -14,6 +14,8 @@ const DRAW = {
   cheese: c => { sh(c, '#f3e9b8', () => { c.moveTo(-10, 5); c.quadraticCurveTo(-8, -10, 9, -8); c.lineTo(9, 6); c.closePath(); }); c.fillStyle = '#c9ba7c'; for (const [x, y, r] of [[-2, 0, 2.4], [5, -4, 1.8], [5, 3, 1.6]]) { c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); } },
   biscuit: c => { sh(c, '#c89a5c', () => c.roundRect(-9, -8, 18, 16, 4)); c.fillStyle = '#7d5a30'; for (let i = 0; i < 9; i++) { c.beginPath(); c.arc(-5 + i % 3 * 5, -4 + (i / 3 | 0) * 4, .95, 0, 7); c.fill(); } },
   shroom: c => { sh(c, '#efe6cf', () => c.roundRect(-3, 0, 6, 11, 2)); sh(c, '#6f9a45', () => { c.moveTo(-11, 2); c.quadraticCurveTo(-9, -11, 0, -11); c.quadraticCurveTo(9, -11, 11, 2); c.closePath(); }); c.fillStyle = '#e6e07a'; for (const [x, y] of [[-5, -3], [1, -7], [6, -2]]) { c.beginPath(); c.arc(x, y, 1.7, 0, 7); c.fill(); } },
+  cone: c => { sh(c, '#d99a4e', () => { c.moveTo(-6, 0); c.lineTo(6, 0); c.lineTo(0, 12); c.closePath(); }); sh(c, '#fff6e6', () => { c.moveTo(-8, 1); c.quadraticCurveTo(-10, -6, -4, -7); c.quadraticCurveTo(-3, -12, 2, -13); c.quadraticCurveTo(3, -8, 6, -6); c.quadraticCurveTo(10, -3, 7, 1); c.closePath(); }); ln(c, '#7a4a2c', 3, [[3, -9], [8, -14]]); },
+  rock: c => { ln(c, INK, 9.6, [[-9, 8], [9, -8]]); ln(c, '#ff8fb4', 6.4, [[-9, 8], [9, -8]]); for (const q of [-6, -1, 4]) ln(c, '#fff6f0', 1.8, [[q - 1.4, -q * .9 - 1.6], [q + 2.4, -q * .9 + 1.4]]); },
   honey: c => { sh(c, '#e8a02e', () => c.roundRect(-8, -5, 16, 16, 5)); sh(c, '#8a5a34', () => c.roundRect(-7, -11, 14, 6, 2)); ln(c, '#ffdf8a', 2, [[-4, 0], [-4, 6]]); },
 };
 const wave = x => [[x, 11], [x + 3, 6], [x - 2, 0], [x + 3, -6], [x, -11]];

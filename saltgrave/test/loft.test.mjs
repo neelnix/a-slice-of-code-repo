@@ -1,7 +1,7 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { World } from '../public/js/core/world.js'; import { soloRoom } from '../public/js/net/transports.js'; import { newCharacter } from '../public/js/core/character.js'; import { trophies, catches, filled } from '../public/js/core/loft.js'; import { zoneDef } from '../public/js/core/zone.js';
 test('the lamp room starts empty and fills up', () => {
-  const w = new World(newCharacter('T', 'breaker'), soloRoom()), ch = w.ch; assert.equal(trophies(ch).length, 19); assert.ok(trophies(ch).every(t => !t.n && !t.gold)); assert.equal(filled(ch), 0);
+  const w = new World(newCharacter('T', 'breaker'), soloRoom()), ch = w.ch; assert.equal(trophies(ch).length, 22); assert.ok(trophies(ch).every(t => !t.n && !t.gold)); assert.equal(filled(ch), 0);
   ch.book.pinch = 3; ch.high = 1; ch.fish = { sprat: 9 }; ch.watch = 8; const t = trophies(ch); assert.deepEqual([t[0].n, t[0].gold, t[1].gold], [3, true, false]); assert.equal(catches(ch).length, 1); assert.ok(filled(ch) > 0);
   const open = [...ch.open]; w.enter('loft'); assert.deepEqual(ch.open, open); assert.ok(w.zone.def.town); assert.equal(w.mobs.size, 0); assert.equal(w.zone.npcs.filter(n => n.k === 'trophy' && n.n).length, 1);
 });

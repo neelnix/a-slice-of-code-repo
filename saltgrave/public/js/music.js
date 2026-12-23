@@ -25,9 +25,12 @@ export const TUNES = {
   reeds:   { key: 55, mode: 'lydian', beat: .3, bar: 6, chords: [0, 4, 5, 4], lead: 'reed', arp: [0, 4, 7, 9, 7, 4], a: '4 - - 2 - 4 6 - - 4 - - 5 - 4 2 - 1 4 - - - . .', b: '7 - - 9 - 8 7 - 4 - - - 8 - 7 5 - 4 4 - - - . .' },
   orchard: { key: 60, mode: 'major', beat: .25, bar: 6, chords: [0, 3, 4, 0], lead: 'pluck', arp: [0, 4, 2, 4, 7, 4], a: '4 - 5 4 - 2 5 - 7 5 - - 6 - 5 4 - 1 2 - - 0 . .', b: '7 - 9 8 - 7 5 - 4 5 - - 8 - 6 4 - 6 7 - - - . .' },
   spring:  { key: 64, mode: 'lydian', beat: .4, bar: 6, chords: [0, 1, 4, 0], lead: 'bell', arp: [0, 7, 4, 9, 7, 11], a: '7 - - - - 4 6 - - - . . 5 - - - - 2 4 - - - . .', b: '9 - - 8 - 7 11 - - - . . 8 - 7 5 - 6 7 - - - . .' },
+  pier:    { key: 60, mode: 'major', beat: .2, bar: 6, chords: [0, 4, 3, 4], lead: 'reed', arp: [0, 4, 7, 0, 4, 7], a: '7 - 6 7 - 9 8 - 7 6 - 4 5 - 4 5 - 7 6 - 5 4 - .', b: '11 - 10 9 - 7 8 - 9 8 - 6 7 - 5 3 - 5 6 - 8 7 - .' },
+  hotel:   { key: 53, mode: 'harmonic', beat: .33, bar: 8, chords: [0, 3, 0, 4], lead: 'pluck', arp: [0, 4, 2, 7, 4, 2, 7, 4], tick: true, a: '4 - . 3 4 - 7 - 5 - - 4 3 - . . 4 - . 2 0 - 2 - 1 - - - - - . .', b: '9 - . 8 7 - 4 - 7 - - 5 3 - . . 2 - 4 - 7 - 6 - 4 - - - - - . .' },
+  sands:   { key: 59, mode: 'lydian', beat: .37, bar: 8, chords: [0, 1, 0, 1], lead: 'pluck', arp: [0, 4, 9, 7, 4, 7, 9, 4], a: '4 - - - 6 - 4 - 5 - - - - - . . 4 - - - 2 - 0 - 1 - - - - - . .', b: '9 - - - 7 - 6 - 8 - - - 5 - . . 7 - 6 - 4 - 2 - 1 - - - - - . .' },
 };
 // Some tunes are thinner than others. Written by: node tools/listen.mjs tune
-const LEVEL = { quay: 0.99, tide: 1.01, galley: 1, flats: 0.99, wreck: 0.99, chapel: 0.99, crypt: 0.98, foundry: 1.01, throne: 0.99, shelf: 0.99, glass: 1.01, brink: 0.99, drain: 1, works: 1.01, above: 0.98, raft: 1.01, post: 0.99, farquay: 1.08, reeds: 1.01, orchard: 0.99, spring: 1.02 };
+export const LEVEL = { quay: 0.93, tide: 0.92, galley: 1.08, flats: 1.09, wreck: 1.06, chapel: 1, crypt: 1.47, foundry: 1.27, throne: 0.95, shelf: 1.2, glass: 1.08, brink: 1.55, drain: 1.43, works: 1.34, above: 0.76, raft: 1.08, post: 1.04, farquay: 1.78, reeds: 1.06, orchard: 1.17, spring: 1.12, pier: 0.91, hotel: 1.43, sands: 1.36 };
 export const parse = s => { const t = s.trim().split(/\s+/), out = []; for (let i = 0; i < t.length; i++) { if (t[i] === '.' || t[i] === '-') { out.push(null); continue; } let n = 1; while (t[i + n] === '-') n++; out.push({ step: +t[i], n }); } return out; };
 export const hz = (tune, step) => { const m = MODE[tune.mode], o = Math.floor(step / 7); return 440 * 2 ** ((tune.key + o * 12 + m[step - o * 7] - 69) / 12); };
 
