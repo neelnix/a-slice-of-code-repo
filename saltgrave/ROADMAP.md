@@ -79,5 +79,5 @@ Work through this from the top. Tick items when they are done, tested and pushed
 - [x] The chart table: one mark for each Sounding tier opened (14 at most, 20 places), in four lines: Hoards, Hunts, Strangers, Deeps. Marks that change the place travel in its id. core/chart.js, test/chart.test.mjs.
 - [x] The Tide Table: three timed runs a week, the same for everybody (seeded by week), a seal on the boss, medals, and an opt-in shared board. core/race.js, board code in save.js, tools/race.mjs, test/race.test.mjs.
 - [ ] Duels at the harbour for party members, with no loss for the loser.
-- [ ] Worn things show: belts, gloves, boots and uniques change how you look.
+- [x] Worn things show: gloves, boots, belts, amulets, better weapons and every unique change how you look; your figure stands in the gear screen. render/worn.js, test/worn.test.mjs.
 - [ ] A fourth act.

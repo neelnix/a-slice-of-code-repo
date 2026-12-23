@@ -1,0 +1,44 @@
+// How gear looks when somebody has it on. Ordinary pieces take their colour from how good the base is; every unique you
+// can wear or hold has its own. Read by sprites.js; the letters come from gearCode() in items.js.
+export const METAL = ['#8d7a64', '#8d9aa0', '#c79a4c', '#8fc7cf'], HIDE = ['#7a5a3e', '#4d5f66', '#6e3f3a', '#33707a'];
+// The part of each weapon that catches the eye, from the plainest base to the best.
+export const HEADS = {
+  cleaver: ['#a9a79d', '#c6d0d3', '#e0c98c', '#9fd6dc'], maul: ['#8a7a66', '#8d9aa0', '#c79a4c', '#7fb3c4'], launcher: ['#a9a79d', '#c6d0d3', '#e0c98c', '#9fd6dc'], pistol: ['#7d6a5a', '#59656c', '#b08a4a', '#e8dcd6'],
+  staff: ['#7f8b62', '#d97a62', '#c79a4c', '#4f8f8a'], wand: ['#e4d9bd', '#7ba06a', '#9aa6ea', '#5fb0b0'], lamp: ['#5d4a3a', '#6b6f72', '#8a3f35', '#3f6a72'], handbell: ['#b08a4a', '#c9554a', '#d9a441', '#6fb0a8'],
+};
+// a: the head or blade, b: the handle, g: a glow, x: something extra on it
+export const HELD = {
+  pinch: { a: '#e5614f', b: '#8a3f35', x: 'spikes' }, tidemark: { a: '#4fb4cf', b: '#dff3f2', g: '#58d8ff', x: 'drops' }, split: { a: '#6b4a30', b: '#4a3322', g: '#ffd98a', x: 'crack' }, longhand: { a: '#f0e2b6', b: '#a3203b', x: 'dial' }, rib: { a: '#efe6d2', b: '#d8ccb0', x: 'spikes' }, forge: { a: '#ff8a4c', b: '#3a2a2a', g: '#ff6a2c', x: 'crack' },
+  boomer: { a: '#f7f3e8', b: '#c9a24c', x: 'feather' }, whale: { a: '#cfe6ea', b: '#3f6fa0', g: '#6fa8ff', x: 'drops' }, spine: { a: '#efe6d2', b: '#2a2338', g: '#b38cff', x: 'spikes' }, far: { a: '#f6f2e2', b: '#5f6da6', g: '#9fb8ff', x: 'stars' }, flock: { a: '#ffffff', b: '#5a7f8f', g: '#ffffff', x: 'feather' }, morrow: { a: '#e0b84e', b: '#23423f', x: 'dial' },
+  lantern: { a: '#ffcf6a', b: '#3b2c25', g: '#ffd77a', x: 'stars' }, eelgrace: { a: '#ffe14d', b: '#2f4f7a', g: '#ffe14d', x: 'sparks' }, saint: { a: '#f5b8e0', b: '#ffffff', g: '#ff9ade', x: 'spikes' }, ebb: { a: '#73e0d6', b: '#2a5f8a', g: '#73e0d6', x: 'drops' },
+  wickless: { a: '#2b2f3a', b: '#23262e', f: '#6fa8ff', g: '#6fa8ff' }, moth: { a: '#a58a5f', b: '#5d4a3a', x: 'moth' }, moonlamp: { a: '#5f6da6', b: '#c9d4ff', f: '#fffbe6', g: '#dfe6ff', x: 'stars' }, mothsun: { a: '#c9553a', b: '#5d2a2a', f: '#ffb347', g: '#ff9a4a', x: 'moth' }, angelus: { a: '#8f9c96', b: '#4a3b2f', x: 'crack' }, midnight: { a: '#2f356e', b: '#e6bf6a', g: '#8f9cff', x: 'dial' },
+};
+// coat and trim, or a plate, and something on the chest
+export const WORN = {
+  hymn: { coat: '#e6dec6', trim: '#3d4f8f', x: 'lines' }, calm: { coat: '#bfe0e2', trim: '#ffffff', g: '#bff3ff' }, tide: { coat: '#1f6f7a', trim: '#bff3ea', strap: '#e6dfcc' }, foundry: { plate: '#4a3a3a', x: 'heart', g: '#ff8a4c' }, keel: { plate: '#8a5f3a', x: 'planks' },
+};
+export const HATS = {
+  bell: { head: 'ringer', brass: '#7fa89a' }, watch1: { head: 'tricorn', hat: '#1f3a5a', x: 'glass' }, keel1: { head: 'helm', metal: '#8a5f3a' }, choir1: { head: 'hood', hood: '#3a3f6e', gem: '#e6bf6a' }, halloran: { head: 'dome', dome: '#c79a4c' }, tenth: { head: 'dome', dome: '#33465c', eyes: '#ffd77a' }, crown: { head: 'crown', brass: '#8fc7cf', gem: '#73e0d6' }, verse: { head: 'crown', brass: '#e6bf6a', gem: '#c0392b' },
+};
+export const HANDS = { thirst: '#a3203b', watch2: '#1f3a5a', keel2: '#8a5f3a', choir2: '#3a3f6e', handshake: '#e5614f' };
+export const FEET = { gulls: ['#f7f3e8', 'wing'], sorry: ['#3a2a2a', 'ember'], watch3: ['#1f3a5a'], keel3: ['#8a5f3a'], wader: ['#e8c33a', 'tall'], fuse: ['#c9553a', 'ember'] };
+export const WAIST = { widow: ['#2a2338', '#efe6ff'], wake: ['#4d5f66', '#7ce8de'], mainspring: ['#d7ad62', '#8a3f35'], storm3: ['#3d4f8f', '#ffe14d'], married: ['#e6dec6', '#73e0d6'] };
+export const NECK = { eye: '#f3f1ee', lure: '#ffe27a', ninelives: '#ff9a4a', choir3: '#8f9cff', heart: '#e5414f', highlamp: '#ffd77a', lookback: '#8fd8ff', sun: '#ffb347' };
+const has = (o, k) => k && Object.hasOwn(o, k) ? o[k] : null, tier = v => Math.max(0, Math.min(3, v | 0));
+// Codes come from other people's games, so anything unknown is simply not drawn.
+export function wornLook(code) {
+  const f = String(code || '').split('.'), uniq = (f[11] || '').split('-').slice(0, 9), one = o => { for (const u of uniq) { const v = has(o, u); if (v) return v; } return null; }, out = {}, gl = /^([AE])(\d)$/.exec(f[6]), bo = /^([AE])(\d)$/.exec(f[7]);
+  out.held = one(HELD); out.wt = f[10] === undefined || f[10] === '' ? null : tier(f[10]); out.hat = one(HATS); out.body = one(WORN);
+  out.gloves = one(HANDS) || (gl ? (gl[1] === 'A' ? METAL : HIDE)[tier(gl[2])] : null); const ft = one(FEET); out.boots = ft ? ft[0] : bo ? (bo[1] === 'A' ? METAL : HIDE)[tier(bo[2])] : null; out.bootX = ft?.[1] || (bo?.[1] === 'A' && tier(bo[2]) > 1 ? 'tall' : null);
+  const w = one(WAIST); out.belt = w ? w[0] : /^\d$/.test(f[8]) ? HIDE[tier(f[8])] : null; out.buckle = w ? w[1] : /^\d$/.test(f[8]) ? METAL[tier(f[8])] : null; out.neck = one(NECK) || (f[9] === '1' ? '#e6dfcc' : null); return out;
+}
+// Extras, drawn at the business end of a weapon.
+export function flourish(c, kind, x, y, u, INK) {
+  c.lineCap = 'round'; const g = u.g || '#fff';
+  if (kind === 'spikes') { c.fillStyle = u.a; c.strokeStyle = INK; c.lineWidth = 1; for (const [a, b] of [[-7, -5], [-8, 3], [7, -7], [8, 2]]) { c.beginPath(); c.moveTo(x + a * .55, y + b - 2); c.lineTo(x + a * 1.5, y + b - 1); c.lineTo(x + a * .55, y + b + 2); c.closePath(); c.fill(); c.stroke(); } }
+  else if (kind === 'crack') { c.strokeStyle = u.g || INK; c.lineWidth = 1.5; c.beginPath(); c.moveTo(x - 5, y - 5); c.lineTo(x - 1, y - 1); c.lineTo(x - 3, y + 2); c.lineTo(x + 3, y + 5); c.stroke(); }
+  else if (kind === 'dial') { c.fillStyle = '#fbf3dc'; c.strokeStyle = INK; c.lineWidth = 1.1; c.beginPath(); c.arc(x, y, 4, 0, 7); c.fill(); c.stroke(); c.beginPath(); c.moveTo(x, y - 2.8); c.lineTo(x, y); c.lineTo(x + 2, y + 1); c.stroke(); }
+  else if (kind === 'feather') { for (const s of [-1, 1]) for (let i = 0; i < 3; i++) { c.fillStyle = '#fff'; c.strokeStyle = INK; c.lineWidth = .9; c.beginPath(); c.ellipse(x + s * (6 + i * 1.5), y + i * 4, 5.5 - i, 1.9, s * (.5 - i * .1), 0, 7); c.fill(); c.stroke(); } }
+  else if (kind === 'moth') { for (const s of [-1, 1]) { c.fillStyle = '#e9dfc9'; c.strokeStyle = INK; c.lineWidth = 1; c.beginPath(); c.ellipse(x + s * 8, y - 3, 4.6, 3, -s * .6, 0, 7); c.fill(); c.stroke(); c.beginPath(); c.ellipse(x + s * 7, y + 3, 3, 2.2, s * .5, 0, 7); c.fill(); c.stroke(); } }
+  else if (kind === 'drops' || kind === 'stars' || kind === 'sparks') { c.fillStyle = g; for (const [a, b, r] of [[-8, -6, 1.7], [8, -10, 1.4], [-6, 6, 1.2], [9, 3, 1.8]]) { c.beginPath(); if (kind === 'drops') c.arc(x + a, y + b, r, 0, 7); else { const k = r * 2; c.moveTo(x + a, y + b - k); c.lineTo(x + a + .8, y + b - .8); c.lineTo(x + a + k, y + b); c.lineTo(x + a + .8, y + b + .8); c.lineTo(x + a, y + b + k); c.lineTo(x + a - .8, y + b + .8); c.lineTo(x + a - k, y + b); c.lineTo(x + a - .8, y + b - .8); } c.fill(); } }
+}
