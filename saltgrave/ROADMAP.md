@@ -92,3 +92,8 @@ Work through this from the top. Tick items when they are done, tested and pushed
 ## Something to look forward to
 - [x] A great skill for each class at level 20: rare, slow to come back, and worth stopping to watch.
 - [x] The three far-shore bosses get a harder move of their own deep in the Soundings.
+
+## Together
+- [x] Afflictions react: fire on something chilled, cold on something shocked and so on, stronger when two players do it between them.
+- [ ] The Whale: a hunt for something too big for the screen, fought in parts, best with friends.
+- [ ] Dyes, so two Breakers in one party need not look the same.

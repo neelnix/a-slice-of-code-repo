@@ -8,6 +8,7 @@ import { SKILLS, CLASSES, ELEMENTS, MONSTERS, QUESTS, HIGH, UNIQUES, mobXp, CURR
 import { makeZone, zoneDef, WALL, VOID } from './zone.js';
 import { computeStats, skillNumbers, usable, mitigate, evadeChance } from './stats.js';
 import { Duel } from './duel.js';
+import { REACT, R_KEYS, react } from './react.js';
 import { sceneNear, useScene, begin, done, pipSays, stepScenes, sceneState, followScenes } from './scenes.js';
 import { shieldedBy, SHIELDED, grieve, split } from './powers.js';
 const WAYS = ['seek', 'fork', 'mirror', 'glow', 'leash', 'wake', 'long']; // rune effects that friends can see too
@@ -27,7 +28,7 @@ import { clamp, dist, angDiff, randomSeed, Rng } from './rng.js';
 const R = v => Math.round(v * 100) / 100, num = v => typeof v === 'number' && isFinite(v) ? v : 0;
 const NET = 1 / 15;
 const utf8 = typeof TextEncoder !== 'undefined' ? new TextEncoder() : null;
-export const PROTOCOL = 19; // goes up whenever zones or messages change, so mixed versions do not meet
+export const PROTOCOL = 20; // goes up whenever zones or messages change, so mixed versions do not meet
 
 export class World {
   constructor(ch, room) {
@@ -240,9 +241,15 @@ export class World {
     if (this.owner) this.applyHit(m, v, f, this.id, px, py);
     else { const c = this.claims.get(m.id) || { d: 0, f: 0, px: 0, py: 0 }; c.d += v; c.f |= f; c.px += px; c.py += py; this.claims.set(m.id, c); m.hp = Math.max(.001, m.hp - v / this.mobMax(m)); }
   }
+  reacted(k, x, y, both, by, other, to) { this.send(['rx', R_KEYS.indexOf(k), R(x), R(y), both ? 1 : 0, by, other ?? null, to.slice(0, 3).map(([a, b]) => [R(a), R(b)])]); this.showReact(k, x, y, both, by, other, to); }
+  showReact(k, x, y, both, by, other, to = []) {
+    const q = REACT[k]; if (!q) return; this.fx.push({ t: 'word', x, y, v: both ? `${q.name}!` : q.name, el: q.el, both }, { t: 'sfx', k: 'boom', x, y }); if (q.r && !q.jumps) this.fx.push({ t: 'ring', x, y, r: q.r, el: 'fire', slow: true }, { t: 'boom', x, y, r: q.r * .6, el: 'cold' }); if (k === 'shatter') this.fx.push({ t: 'ring', x, y, r: 1.5, el: 'cold', heavy: true }); for (const [a, b] of to) this.fx.push({ t: 'bolt', pts: [[x, y], [a, b]], el: 'storm' });
+    if (both) { this.fx.push({ t: 'ring', x, y, r: 3, el: q.el, slow: true }); if (by === this.id || other === this.id) { const o = this.peers.get(by === this.id ? other : by); if (this.ch.tips && !this.ch.tips.both) { this.ch.tips.both = 1; this.say(`${q.name} with ${o?.name || 'a friend'}! Two of you together hit more than twice as hard`, 'good'); } } }
+  }
   sealed(m) { return !!this.race && !this.race.open && m.id === 0; }
   applyHit(m, v, f, by, px = 0, py = 0) { // owner only
     if (m.dead || m.duel || this.sealed(m)) return; if (!m.awake && f !== undefined) this.brain.wake(m);
+    if (react(this, m, v, f, by) && m.dead) return; const who = m.by ||= {}; if (f & 2) who.chill = by; if (f & 8) who.shock = by; if (f & 4) who.ign = by;
     if (f & 16 && !m.def.boss) m.pin = 3; if (f & 2) m.chill = 2.2; if (f & 8) m.shock = 3; if (f & 4) { m.ign = 3; m.ignD = Math.max(m.ignD * (m.ign > 0 ? 1 : 0), v * .22); m.ignBy = by; }
     if (px || py) this.zone.move(m, clamp(px, -6, 6), clamp(py, -6, 6), .28);
     m.quiet = 0; m.hp -= v / this.mobMax(m); if (m.hp <= 0) this.kill(m, by);
@@ -482,6 +489,7 @@ export class World {
     else if (k === 's') this.addMob(m);
     else if (k === 'dh') { if (m[1] === this.id) this.duel?.struck(p, num(m[2]), num(m[3]), num(m[4]), m[5]); }
     else if (k === 'do') { if (this.duel && m[1] === this.id) this.say(`You knocked out ${p.name}`, 'good'); }
+    else if (k === 'rx') { if (p.ow && R_KEYS[m[1]]) this.showReact(R_KEYS[m[1]], num(m[2]), num(m[3]), !!m[4], m[5], m[6], (Array.isArray(m[7]) ? m[7] : []).slice(0, 3).map(q => [num(q?.[0]), num(q?.[1])])); }
     else if (k === 'sc') begin(this, this.zone.scenes?.[m[1]]); else if (k === 'sd') { if (p.ow) done(this, this.zone.scenes?.[m[1]]); } else if (k === 'sy') pipSays(this, this.zone.scenes?.[m[1]], num(m[2])); else if (k === 'sq') { const s = this.zone.scenes?.[m[1]]; if (s && s.phase === 1) s.phase = s.p = 0; }
     else if (k === 'cu') { if (!this.event || p.ow) this.curse(m[1], clamp(num(m[2]), 1, 3)); }
     else if (k === 'wn') { if (this.owner && this.watch?.phase === 'rest' && num(m[1]) === this.watch.wave) this.watch.t = 0; }
