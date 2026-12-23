@@ -2,6 +2,8 @@ import { drawFish } from '../ui/fishing.js';
 import { lighthouse, sprite, lookOf, playerLook, npcLook, SETS, drawFloorTile, wallSprite, prop, EL, RES } from './sprites.js';
 import { CLASSES, SKILLS, CURRENCY, SHRINES, MONSTERS, RARE_MODS } from '../core/data.js';
 import { shieldedBy, SHIELD } from '../core/powers.js';
+import { weather } from './weather.js';
+import { HUES } from '../core/smash.js';
 import { HOLD } from '../core/scenes.js';
 import { festoon, fireworks, glowStrings, STRINGS } from './festival.js';
 import { cradle } from './whale.js';
@@ -54,6 +56,7 @@ export class Renderer {
     } else if (f.t === 'word') { this.words = (this.words || []).slice(-5); this.words.push({ ...f, t: 0, col }); this.burst(f.x, f.y, col, f.both ? 26 : 12, 3.4, 16, 3.4); } else if (f.t === 'slash') this.rings.push({ k: 'slash', ...f, l: .2, tt: 0, col }); else if (f.t === 'ring') { this.rings.push({ k: 'ring', ...f, l: f.slow ? .38 : .26, tt: 0, col }); if (f.heavy) { this.burst(f.x, f.y, '#cfc4ad', 14, f.r * 1.6, 2, 3.2); this.decal(f.x, f.y, f.r * .7); if (Math.hypot(f.x - w.me.x, f.y - w.me.y) < 5) this.shake = Math.max(this.shake, .25); } }
     else if (f.t === 'boom') { this.rings.push({ k: 'boom', ...f, l: .32, tt: 0, col }); this.burst(f.x, f.y, col, 14, f.r * 1.7, 6, 3.4); this.decal(f.x, f.y, f.r * .7); }
     else if (f.t === 'pop') { this.rings.push({ k: 'boom', ...f, l: .2, tt: 0, col }); this.burst(f.x, f.y, col, 5, 2.4, 20); } else if (f.t === 'bolt') { this.rings.push({ k: 'bolt', ...f, l: .22, tt: 0, col, seed: Math.random() }); for (const p of f.pts.slice(1)) this.burst(p[0], p[1], col, 4, 2, 20); }
+    else if (f.t === 'smash') { const h = HUES[f.v] || HUES[1]; this.burst(f.x, f.y, h[0], 9, 2.6, 12, 4.4); this.burst(f.x, f.y, h[1], 6, 2, 8, 3.6); this.burst(f.x, f.y, h[2], 3, 3, 16, 2.4); }
     else if (f.t === 'streak') { this.rings.push({ k: 'streak', ...f, l: .22, tt: 0, col }); for (let i = 1; i < f.len; i += 1.4) this.burst(f.x + Math.cos(f.a) * i, f.y + Math.sin(f.a) * i, col, 2, 2, 4); } else if (f.t === 'barb') this.rings.push({ k: 'barb', ...f, l: .3, tt: 0 });
     else if (f.t === 'trail') { if (f.k === 'blink') { this.burst(f.x, f.y, EL.cold, 14, 2.6, 22); this.burst(f.tx, f.ty, EL.cold, 14, 2.6, 22); } else for (let i = 0; i < 6; i++) this.burst(f.x + (f.tx - f.x) * i / 6, f.y + (f.ty - f.y) * i / 6, '#e8e1d0', 2, 1, 3); }
     else if (f.t === 'die' && (f.m.def.part || f.m.def.whale)) { this.burst(f.x, f.y, f.m.def.col[0], 40, 5, 30, 5); this.burst(f.x, f.y, f.m.def.col[2], 24, 4, 40, 4); this.shake = 1; }
@@ -79,7 +82,7 @@ export class Renderer {
     // walls in view: walk the visible diamond only
     const x0 = Math.max(0, Math.floor((L / 32 + T / 16) / 2) - 1), x1 = Math.min(z.w - 1, Math.ceil((R / 32 + B / 16) / 2) + 3), y0 = Math.max(0, Math.floor((T / 16 - R / 32) / 2) - 1), y1 = Math.min(z.h - 1, Math.ceil((B / 16 - L / 32) / 2) + 3);
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (z.t[x + y * z.w] === WALL && vis(x, y)) list.push({ s: x + y + 1, k: 0, x, y });
-    for (const p of z.props) if (vis(p.x, p.y)) list.push({ s: p.x + p.y, k: 1, o: p }); for (const h of z.chests) if (vis(h.x, h.y)) list.push({ s: h.x + h.y, k: 1, o: { k: 'chest', x: h.x, y: h.y, v: (h.open ? 1 : 0) + (h.big ? 2 : 0) + (h.cursed ? 4 : 0) } }); for (const h of z.shrines) if (vis(h.x, h.y)) list.push({ s: h.x + h.y, k: 1, o: { k: 'shrine', x: h.x, y: h.y, v: (h.used ? 1 : 0) + Object.keys(SHRINES).indexOf(h.k) * 2 } });
+    for (const p of z.props) if (!p.gone && vis(p.x, p.y)) list.push({ s: p.x + p.y, k: 1, o: p }); for (const q of z.smash || []) if (vis(q.x, q.y)) { if (q.broke) list.push({ s: q.x + q.y - 3, k: 1, o: { k: 'bits', x: q.x, y: q.y, v: q.v * 4 + q.id % 4 } }); else if (!q.prop) list.push({ s: q.x + q.y, k: 1, o: q }); } for (const h of z.chests) if (vis(h.x, h.y)) list.push({ s: h.x + h.y, k: 1, o: { k: 'chest', x: h.x, y: h.y, v: (h.open ? 1 : 0) + (h.big ? 2 : 0) + (h.cursed ? 4 : 0) } }); for (const h of z.shrines) if (vis(h.x, h.y)) list.push({ s: h.x + h.y, k: 1, o: { k: 'shrine', x: h.x, y: h.y, v: (h.used ? 1 : 0) + Object.keys(SHRINES).indexOf(h.k) * 2 } });
     if (z.festive) for (const o of STRINGS) list.push({ s: Math.max(o.x + o.y, o.x2 + o.y2) - .5, k: 14, o });
     for (const f of [...w.fields, ...w.marks]) if (GREAT.has(f.k)) list.push({ s: f.k === 'greatbell' ? f.x + f.y + 90 : f.k === 'surf' ? surfAt(f) : f.x + f.y + (f.k === 'ship' ? 3 : 1), k: 12, o: f });
     for (const s of z.scenes || []) { const put = (k, v, x, y, d = x + y) => vis(x, y) && list.push({ s: d, k: 1, o: { k, x, y, v } });
@@ -111,7 +114,7 @@ export class Renderer {
       else if (e.k === 8) { const bob = Math.sin(this.t * 4 + o.x) * 1.5, end = o.t < 2 ? .35 + .3 * Math.abs(Math.sin(o.t * 6)) : .8; c.globalAlpha = end; this.body(c, 'drowned', DROWNED, o.x, o.y, o.swing > 0 ? 8 + Math.min(5, Math.floor((.35 - o.swing) / .35 * 6)) : o.moving ? Math.floor(o.walk * 4) % 8 : 0, false, o.left, .92, null, 2 + bob); c.globalAlpha = 1; }
       else this.shot(c, o);
     }
-    this.rain(c, w); this.light(c, w, z, S, sc); this.glowPass(c, w, dt); this.labels(c, w, dt);
+    this.rain(c, w); this.light(c, w, z, S, sc); this.glowPass(c, w, dt); weather(this, c, w); this.labels(c, w, dt);
   }
   // The water or the lack of it: pier legs, and either ripples, moonlight and jumping fish, or crabs on dry mud.
   harbour(c, z, dt, vis) {

@@ -109,3 +109,10 @@ Work through this from the top. Tick items when they are done, tested and pushed
 - [x] Spring tide in the Tide Table is paced unlike the other two. Measure it and bring it into line.
 - [x] The Bellringer's last boss fight runs long. Find out why.
 - [x] Visitors at the harbour who come and go with the kind of day.
+
+## Feel
+- [x] Things that break: crates, jars and barrels along the walls, with something in them now and then.
+- [x] Weather in every place: salt on the wind, rain, spores, embers, drifting paper.
+- [x] Kill streaks that pay a little for tearing through a crowd.
+- [ ] One of your harbour cats comes along and fetches salt and glass for you.
+- [ ] A page of feats, with something to show for them.
