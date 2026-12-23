@@ -1,3 +1,4 @@
+import { SIGNALS } from '../core/signals.js';
 import { UNIQUES, SETS, SKILLS, RUNES, CURRENCY, CLASSES, SLOTS, SLOT_NAMES, RARITIES, ZONES, ZONE_ORDER, QUESTS, HIGH, RUNE_SLOT_LEVELS, xpNeed, STATS, DEEP_MODS, MONSTERS } from '../core/data.js';
 import { setInfo, TEMPER, temperCost, itemName, baseName, describe, baseOf, slotOf, itemReq, sellValue, craft, makeItem, statText } from '../core/items.js';
 import { findUnique, equip, unequip, sell, setSkill, socket, passivePoints, takeNode, refundNode, refundCost, startOf, nextQuest, nextHigh, highOpen, BAG, STASH } from '../core/character.js';
@@ -28,13 +29,16 @@ export class GameUI {
     this.g = g; this.open = null; this.mode = 'gear'; this.pick = null; this.tv = null; this.typing = false; this.panel = $('#panel'); this.body = $('#panel-body');
     $('#panel').addEventListener('click', e => { const b = e.target.closest('[data-do]'); if (b && !b.disabled) { sfx('click'); this.act(b.dataset.do, b.dataset); } });
     $('#panel').addEventListener('input', e => this.input(e)); $('#hud').addEventListener('click', e => { const b = e.target.closest('[data-open]'); if (b) { g.wake(); this.toggle(b.dataset.open); } });
-    $('#use').addEventListener('click', () => { g.wake(); g.use(); }); $('#home').addEventListener('click', () => { g.wake(); g.world.recall(); }); $('#chatbtn').addEventListener('click', () => this.chat());
+    $('#use').addEventListener('click', () => { g.wake(); g.use(); }); $('#home').addEventListener('click', () => { g.wake(); g.world.recall(); }); $('#chatbtn').addEventListener('click', () => { g.wake(); if ($('#chatform').hidden) this.chat(!g.input.touch); else this.hush(); });
+    $('#call-help').addEventListener('click', () => { g.wake(); if (g.world?.signal('help')) $('#call-help').textContent = 'Called'; });
+    $('#signals').innerHTML = Object.entries(SIGNALS).map(([k, s]) => `<button type="button" class="btn" data-sig="${k}">${esc(s.text)}</button>`).join(''); $('#signals').addEventListener('pointerdown', e => e.preventDefault()); $('#signals').addEventListener('click', e => { const b = e.target.closest('[data-sig]'); if (!b) return; g.wake(); g.world?.signal(b.dataset.sig); this.hush(); });
     document.querySelectorAll('[data-flask]').forEach(b => b.addEventListener('pointerdown', e => { e.preventDefault(); g.wake(); g.world.drink(+b.dataset.flask); }));
-    $('#chatform').addEventListener('submit', e => { e.preventDefault(); const i = $('#chatin'); g.world?.talk(i.value); i.value = ''; i.blur(); $('#chatform').hidden = true; this.typing = false; }); $('#chatin').addEventListener('blur', () => { this.typing = false; if (!$('#chatin').value) $('#chatform').hidden = true; });
+    $('#chatform').addEventListener('submit', e => { e.preventDefault(); const i = $('#chatin'); g.world?.talk(i.value); i.value = ''; i.blur(); this.hush(); }); $('#chatin').addEventListener('blur', () => { this.typing = false; if (!$('#chatin').value) this.hush(); }); $('#chatin').addEventListener('focus', () => { this.typing = true; });
     $('#minimap').addEventListener('click', () => this.toggle('map')); $('#dead').addEventListener('click', e => { const b = e.target.closest('button'); if (b?.id === 'farewell') { $('#dead').hidden = true; g.quit(); } else if (b) { g.world.respawn(b.id === 'to-town'); $('#dead').hidden = true; } });
   }
   get ch() { return this.g.world.ch; } get w() { return this.g.world; }
-  chat() { $('#chatform').hidden = false; $('#chatin').focus(); this.typing = true; }
+  chat(type = true) { if (this.w.room.kind === 'solo') return; $('#chatform').hidden = false; $('#chatbtn').setAttribute('aria-expanded', 'true'); if (type) { $('#chatin').focus(); this.typing = true; } }
+  hush() { $('#chatform').hidden = true; $('#chatbtn').setAttribute('aria-expanded', 'false'); this.typing = false; }
   toggle(k) { this.open === k ? this.close() : this.show(k); }
   show(k, mode) { this.open = k; this.mode = mode || (k === 'gear' ? 'gear' : null); this.pick = null; this.panel.hidden = false; this.panel.dataset.kind = k; document.body.classList.add('panelled'); this.render(); this.body.scrollTop = 0; sfx('click'); }
   close() { if (this.open === 'trade') this.w.endTrade(); this.open = null; this.panel.hidden = true; document.body.classList.remove('panelled'); this.g.persist(); }

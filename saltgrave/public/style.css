@@ -58,7 +58,7 @@ nav button[data-n]:not([data-n=""])::after{content:attr(data-n);position:absolut
 .nudge{outline:3px solid var(--bone)!important;outline-offset:3px;animation:nudge 1s ease-in-out infinite alternate}@keyframes nudge{to{outline-offset:8px}}
 .members{margin:8px 0}.members li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid #2c5b6466}.members b{display:block}#bigmap{touch-action:manipulation}
 #side{position:absolute;right:10px;bottom:14px;display:flex;gap:6px}
-#chatform{position:absolute;left:12px;right:12px;bottom:130px;max-width:420px}#chatform input{width:100%}
+#chatform{position:absolute;left:12px;right:12px;bottom:130px;max-width:420px}#chatform input{width:100%}#signals{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:8px}#signals .btn{min-height:44px;padding:4px 6px;font-size:15px}
 #actions{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);display:flex;align-items:center;gap:8px}#bar{display:flex;gap:6px;order:1}.flask.f1{order:2}
 .skill,.flask{position:relative;width:58px;height:58px;display:grid;place-items:center;background:var(--panel);border:2px solid var(--line);border-radius:8px;overflow:hidden;touch-action:none}.skill svg{width:32px;height:32px}.skill u{position:absolute;left:4px;top:1px;font-size:13px;text-decoration:none;color:var(--dim)}.skill .cd{position:absolute;inset:0;background:#040f12cc;transform-origin:bottom;transform:scaleY(0)}.skill.none{color:var(--dim);font-size:24px}.skill.down{border-color:var(--bone)}.skill.dry svg,.flask.dry{opacity:.42}
 .el-phys{color:#f2ead8}.el-fire{color:#ff9a63}.el-cold{color:#8fd8f2}.el-storm{color:#d6a8ff}

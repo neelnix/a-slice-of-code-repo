@@ -67,7 +67,7 @@ Work through this from the top. Tick items when they are done, tested and pushed
 - [x] The Lamp Room, up the stairs on the west pier: a plinth for every boss (gold once its place is held at High Water), a tank with the fish you caught, a shelf of uniques, the far lamp. test/loft.test.mjs.
 
 ## After High Water
-- [ ] Quick signals for parties on phones: one tap for help, thanks, here, wait, without typing.
+- [x] Quick signals for parties: eight things to say with one tap, as speech bubbles, with a mark for "Help!" and "Over here"; "Call for help" when drowned. test/signals.test.mjs.
 - [ ] Speed on a weak phone: measure with a slowed processor in the busiest zones and the Long Watch, then fix the slowest parts.
 - [ ] Easier to read: larger text and stronger shapes for attack warnings, as settings.
 - [ ] Bosses learn a new move each at High Water, so the second meeting is not the first one with more life.

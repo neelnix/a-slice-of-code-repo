@@ -13,19 +13,20 @@ import { MobBrain, makeMob, RANK_LIFE } from './mobs.js';
 import { Trade, giftName } from './trade.js';
 import { Mate } from './mate.js';
 import { Watch } from './watch.js';
+import { SIGNALS, heardSignal } from './signals.js';
 import { Outbox, Inbox, packMobs, unpackMobs, packBits, unpackBits } from '../net/link.js';
 import { clamp, dist, angDiff, randomSeed, Rng } from './rng.js';
 
 const R = v => Math.round(v * 100) / 100, num = v => typeof v === 'number' && isFinite(v) ? v : 0;
 const NET = 1 / 15;
 const utf8 = typeof TextEncoder !== 'undefined' ? new TextEncoder() : null;
-export const PROTOCOL = 9; // goes up whenever zones or messages change, so mixed versions do not meet
+export const PROTOCOL = 10; // goes up whenever zones or messages change, so mixed versions do not meet
 
 export class World {
   constructor(ch, room) {
     this.ch = ch; this.room = room; this.time = 0; this.fx = []; this.netT = 0; this.hidden = false;
     this.out = new Outbox(); this.inbox = new Map(); this.peers = new Map(); this.claims = new Map(); this.chat = [];
-    this.brain = new MobBrain(this); this.owner = false; this.minions = []; this.traps = []; this.pings = []; this.gifts = new Map(); this.looks = new Map();
+    this.brain = new MobBrain(this); this.owner = false; this.minions = []; this.traps = []; this.pings = []; this.bubbles = new Map(); this.gifts = new Map(); this.looks = new Map();
     this.me = { x: 0, y: 0, face: .8, mx: 0, my: 0, moving: false, life: 1, mana: 1, ward: 0, dead: false, buffs: [], cds: {}, act: null, dash: null, flask: [3, 3], heal: 0, healM: 0, wardT: 0, safe: 0, walk: 0, hurt: 0 };
     this.refresh(); this.me.life = this.st.maxLife; this.me.mana = this.st.maxMana; this.me.ward = this.st.maxWard;
     this.mobs = new Map(); this.enter('quay');
@@ -284,6 +285,7 @@ export class World {
   ping(x, y) { this.pings = this.pings.filter(q => q.name !== 'You').concat({ x, y, t: 0, name: 'You' }); this.send(['pi', R(x), R(y)]); this.fx.push({ t: 'sfx', k: 'ping' }); }
   returnGifts() { this.endTrade(); for (const g of this.gifts.values()) this.takeBack(g); this.gifts.clear(); }
   stepParty(dt) {
+    for (const [id, b] of this.bubbles) if (this.time - b.t > 4) this.bubbles.delete(id);
     for (const q of this.pings) q.t += dt; if (this.pings.some(q => q.t > 8)) this.pings = this.pings.filter(q => q.t <= 8);
     for (const [id, g] of this.gifts) if (this.time - g.t > 7) { this.gifts.delete(id); this.takeBack(g); this.say(`${giftName(g)} came back. ${g.name} could not be reached.`, 'bad'); this.fx.push({ t: 'save' }, { t: 'party' }); }
     const t = this.trade, q = t && this.peers.get(t.id); if (t && !q?.fresh) this.endTrade(`${t.name} left the table`); else if (t && this.time - t.t > 3) { t.t = this.time; t.say(); if (t.ok) this.send(['tr+', t.id, t.rev, t.theirRev]); } // said again now and then, in case it was lost
@@ -391,7 +393,11 @@ export class World {
 
   // ---------- network ----------
   send(m) { if (this.room.kind !== 'solo') this.out.push(m, this.time); }
-  talk(text) { text = String(text).slice(0, 140).trim(); if (!text) return; this.send(['t', text]); this.fx.push({ t: 'chat', who: this.ch.name, text, me: true }); }
+  talk(text) { text = String(text).slice(0, 140).trim(); if (!text) return; this.send(['t', text]); this.fx.push({ t: 'chat', who: this.ch.name, text, me: true }); this.bubble(this.id, text); }
+  // One tap instead of typing. Not more than one a second.
+  signal(k) { const s = SIGNALS[k]; if (!s || this.time - (this.sigT ?? -9) < 1) return false; this.sigT = this.time; this.send(['sg', k, R(this.me.x), R(this.me.y)]); if (s.ping) this.pings = this.pings.filter(q => q.name !== 'You'); this.fx.push({ t: 'chat', who: this.ch.name, text: s.text, me: true }); this.bubble(this.id, s.text); return true; }
+  hearSignal(p, m) { const s = Object.hasOwn(SIGNALS, m[1]) ? SIGNALS[m[1]] : null; if (!s || this.time - (p.sigT ?? -9) < .5) return; p.sigT = this.time; const here = p.zone === this.zone.id && p.zs === this.zone.seed; this.fx.push({ t: 'chat', who: p.name, text: heardSignal(p.name, m[1], here ? '' : zoneDef(p.zone)?.name) }, { t: 'sfx', k: 'ping' }); this.bubble(p.id, s.text); if (here && s.ping) this.pings = this.pings.filter(q => q.name !== p.name).concat({ x: num(m[2]), y: num(m[3]), t: 0, name: p.name, bad: !!s.bad }); }
+  bubble(id, text) { this.bubbles.set(id, { text: text.length > 28 ? text.slice(0, 27) + '…' : text, t: this.time }); }
   receive() {
     if (this.room.kind === 'solo') return; const seen = new Set();
     for (const { id, me, data: d } of this.room.peers()) {
@@ -401,7 +407,7 @@ export class World {
       const moved = p.zone !== d.z || p.zs !== d.zs;
       Object.assign(p, { name: String(d.n).slice(0, 16), cls: d.c, lvl: num(d.l), zone: d.z, zs: d.zs, zt: num(d.zt), ow: !!d.ow, tx: num(d.x), ty: num(d.y), face: num(d.f), life: clamp(num(d.h), 0, 1), dead: !!d.de, lost: d.de === 2, wep: String(d.wp || '').slice(0, 60), acks: d.ak || {}, kill: num(d.ki) }); const mn = Array.isArray(d.mn) ? d.mn.slice(0, 12) : []; p.minions.length = Math.min(p.minions.length, mn.length >> 1); for (let i = 0; i + 1 < mn.length; i += 2) { const o = p.minions[i >> 1] ||= { id: `${id}m${i}`, x: num(mn[i]), y: num(mn[i + 1]), walk: 0, moving: false, left: false, swing: 0 }; o.tx = num(mn[i]); o.ty = num(mn[i + 1]); } if (moved) { p.x = p.tx; p.y = p.ty; p.dash = null; }
       const here = p.zone === this.zone.id && p.zs === this.zone.seed;
-      for (const m of this.inbox.get(id).take(d.q)) { if (!Array.isArray(m)) continue; if (m[0] === 't') { this.fx.push({ t: 'chat', who: p.name, text: String(m[1]).slice(0, 140) }); continue; } if (/^(pi|g!?|i[?!]|tr[-+$]?)$/.test(m[0])) { try { this.hearParty(p, m); } catch (e) { console.warn('bad message', m, e); } continue; } if (here) try { this.hear(p, m); } catch (e) { console.warn('bad message', m, e); } }
+      for (const m of this.inbox.get(id).take(d.q)) { if (!Array.isArray(m)) continue; if (m[0] === 't') { this.fx.push({ t: 'chat', who: p.name, text: String(m[1]).slice(0, 140) }); this.bubble(p.id, String(m[1])); continue; } if (m[0] === 'sg') { this.hearSignal(p, m); continue; } if (/^(pi|g!?|i[?!]|tr[-+$]?)$/.test(m[0])) { try { this.hearParty(p, m); } catch (e) { console.warn('bad message', m, e); } continue; } if (here) try { this.hear(p, m); } catch (e) { console.warn('bad message', m, e); } }
       if (here && p.zone === this.zone.id && p.ow && !this.owner && typeof d.s === 'string') { this.snapshot(d); if (this.watch) this.watch.follow(d.wt); if (Array.isArray(d.ev) && !this.event && this.zone.chests[d.ev[0]]) this.event = { id: d.ev[0], wave: num(d.ev[1]), t: this.time }; else if (this.event && !d.ev && this.time - this.event.t > 3) { if (this.event.wave > 2) this.lifted(this.event.id); else this.event = null; } else if (d.ev && this.event && num(d.ev[1]) > this.event.wave) { this.event.wave = num(d.ev[1]); this.event.t = this.time; } } // after messages, so kills pay out first
     }
     for (const [id, p] of this.peers) if (!seen.has(id)) { this.peers.delete(id); this.inbox.delete(id); this.fx.push({ t: 'left', name: p.name }); }
