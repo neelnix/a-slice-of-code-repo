@@ -3,6 +3,7 @@ import { resortArt, RSETS } from './resort.js';
 import { withinArt } from './within.js';
 import { HUES } from '../core/smash.js';
 import { readDye } from '../core/dyes.js';
+import { hatOf } from '../core/arcade.js';
 import { HEADS, METAL, flourish, wornLook } from './worn.js';
 import { CATS } from '../core/finds.js';
 import { SHRINES } from '../core/data.js';
@@ -223,7 +224,7 @@ const GLOW = [null, '#86b6ff', '#ffd65a', '#ff8a4c'];
 // code comes from gearCode() in items.js, or is just a weapon name
 export function playerLook(cls, look, code) {
   const f = String(code || '').split('.'), [wep, rar, body, bt, helm, ht] = f, [dc, dt] = readDye(f[12]), u = wornLook(code), q = u.body || {}, h = u.hat || {}, coat = dc || q.coat || (body === 'bodyE' ? hexShade(look.coat, -.18) : look.coat);
-  return { body: 'human', col: [coat, dc || q.coat ? hexShade(coat, -.5) : shade(coat, -.5), dt || q.trim || look.trim], skin: look.skin, head: h.head || (helm === 'helmA' ? 'helm' : helm === 'helmW' ? 'hood' : HEAD[cls]), metal: h.metal || (helm === 'helmA' ? METAL[ht] || METAL[1] : null), gem: h.gem || (helm === 'helmW' ? METAL[ht] || METAL[1] : null), hat: h.hat, hatX: h.x, hood: h.hood, dome: h.dome, brass: h.brass, eyes: h.eyes,
+  return { body: 'human', col: [coat, dc || q.coat ? hexShade(coat, -.5) : shade(coat, -.5), dt || q.trim || look.trim], skin: look.skin, head: hatOf(+f[13] || 0) || h.head || (helm === 'helmA' ? 'helm' : helm === 'helmW' ? 'hood' : HEAD[cls]), metal: h.metal || (helm === 'helmA' ? METAL[ht] || METAL[1] : null), gem: h.gem || (helm === 'helmW' ? METAL[ht] || METAL[1] : null), hat: h.hat, hatX: h.x, hood: h.hood, dome: h.dome, brass: h.brass, eyes: h.eyes,
     weapon: /^[a-z]+$/.test(wep) ? wep : null, shine: u.held?.g || GLOW[rar] || null, held: u.held, wt: u.wt, gloves: u.gloves, boots: u.boots, bootX: u.bootX, belt: u.belt, buckle: u.buckle, neck: u.neck, chest: q.x || null,
     plate: q.plate || (body === 'bodyA' ? METAL[bt] || METAL[1] : null), strap: q.strap || (body === 'bodyE' ? METAL[bt] || METAL[0] : null), skirt: body === 'bodyW', armor: q.plate || (body === 'bodyA' ? METAL[bt] || METAL[1] : cls === 'breaker' && !body ? '#7f8d94' : null) };
 }
@@ -263,6 +264,7 @@ Object.assign(SETS, {
 });
 Object.assign(SETS, UPSETS, RSETS);
 SETS.galley = { amb: [30, 22, 20, .42], floor: ['#8a6a4a', '#7e6043', '#93724f'], line: '#573f2a', style: 'plank', top: '#7d4a34', l: '#4a2b20', r: '#633a2a', h: 74, pool: ['#8a6a4a', '#7e6043'], void: '#171012' };
+SETS.arcade = { amb: [40, 18, 40, .36], floor: ['#6a3f63', '#5f3859', '#75466d'], line: '#e8b84a', bloom: '#e8b84a', style: 'carpet', top: '#3a2440', l: '#2f4a6a', r: '#3f6288', h: 74, pool: ['#6a3f63', '#5f3859'], void: '#140c1a' };
 SETS.loft = { amb: [16, 22, 36, .5], floor: ['#7c5b3d', '#72523a', '#856244'], line: '#4d3625', style: 'plank', top: '#3d5560', l: '#2b3f49', r: '#35505b', h: 74, pool: ['#7c5b3d', '#72523a'], void: '#0d1b22' };
 SETS.quaydry = { ...SETS.quay, pool: ['#8e8571', '#75705f'], dry: true }; // the harbour before the water comes back
 

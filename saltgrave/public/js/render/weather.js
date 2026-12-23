@@ -28,7 +28,7 @@ const DAY = { salt: W.flats, still: [], warm: [{ as: 'glow', n: 14, v: [5, -9], 
 const frac = v => v - Math.floor(v), H = i => frac(Math.sin(i * 127.1 + 11.7) * 43758.5453);
 // What you chose to go out in, on top of what the place does by itself.
 const SQUALL = [[], [{ as: 'line', n: 40, v: [-260, 640], len: 20, col: '#cfe3ee', a: .34, w: 1.5 }], [{ as: 'line', n: 84, v: [-420, 760], len: 27, col: '#d9ebf5', a: .42, w: 1.7 }, { as: 'puff', n: 6, v: [-150, 12], sway: 8, col: '#0d1a26', a: .16, r: 80 }]];
-export const airOf = (def, today) => def.loft || def.galley ? [] : def.town ? DAY[today?.k] || [] : W[def.set] || [];
+export const airOf = (def, today) => def.loft || def.galley || def.arcade ? [] : def.town ? DAY[today?.k] || [] : W[def.set] || [];
 export function weather(r, c, w) {
   if (r.calm) return; const sky = skyOf(w), list = sky ? [...airOf(w.zone.def, w.today), ...SQUALL[sky]] : airOf(w.zone.def, w.today); if (!list.length) return;
   const d = r.d * r.s, VW = r.cv.width / d, VH = r.cv.height / d, t = r.t, more = Math.min(2.6, VW * VH / 140000) * (r.lite ? .4 : 1), pad = 70, BW = VW + pad * 2, BH = VH + pad * 2;

@@ -33,6 +33,7 @@ import { takeGrudge, stepGrudge, readTag, settle } from './grudge.js';
 import { checkFeats, titleOf } from './feats.js';
 import { stepStrays } from './stray.js';
 import { crush } from './smash.js';
+import { findPenny } from './arcade.js';
 import { haul, takeUp, snapped, shaken, smelled, sceneNear, useScene, begin, done, pipSays, stepScenes, sceneState, followScenes } from './scenes.js';
 import { shieldedBy, SHIELDED, grieve, split } from './powers.js';
 const WAYS = ['seek', 'fork', 'mirror', 'glow', 'leash', 'wake', 'long']; // rune effects that friends can see too
@@ -55,7 +56,7 @@ import { clamp, dist, angDiff, randomSeed, Rng } from './rng.js';
 const R = v => Math.round(v * 100) / 100, num = v => typeof v === 'number' && isFinite(v) ? v : 0;
 const NET = 1 / 15;
 const utf8 = typeof TextEncoder !== 'undefined' ? new TextEncoder() : null;
-export const PROTOCOL = 42; // goes up whenever zones or messages change, so mixed versions do not meet
+export const PROTOCOL = 43; // goes up whenever zones or messages change, so mixed versions do not meet
 
 // The Breaker's own: what you keep hitting comes apart. Yours alone, and it closes up if you leave it.
 export const CRACKS = 8;
@@ -99,7 +100,7 @@ export class World {
     if (back) { for (const i of li.dead) { const q = this.mobs.get(i); if (q) { q.dead = true; q.gone = true; } } for (const c of this.zone.chests) if (li.chests.includes(c.id)) c.open = true; for (const c of this.zone.shrines) if (li.shrines.includes(c.id)) c.used = true; if (this.race) { this.race.t = li.rt + this.time - li.at; this.race.over = li.ro; if (this.mobs.get(0).dead) this.bossDead = this.race.over = true; } }
     m.dash = m.act = null; m.safe = 2.5; m.path = null; for (const o of this.minions) Object.assign(o, this.zone.nearestFree(m.x + Math.random() - .5, m.y + Math.random() - .5));
     this.owner = !friend; this.enteredAt = this.time; this.zt = Date.now();
-    if (!this.ch.open.includes(id) && !zoneDef(id).deep && !zoneDef(id).base && !zoneDef(id).watch && !zoneDef(id).whale && !zoneDef(id).sail && !zoneDef(id).last && !zoneDef(id).race && !zoneDef(id).jar && !zoneDef(id).ring && !zoneDef(id).loft && !zoneDef(id).galley && !zoneDef(id).under && !deep) this.ch.open.push(id);
+    if (!this.ch.open.includes(id) && !zoneDef(id).deep && !zoneDef(id).base && !zoneDef(id).watch && !zoneDef(id).whale && !zoneDef(id).sail && !zoneDef(id).last && !zoneDef(id).race && !zoneDef(id).jar && !zoneDef(id).ring && !zoneDef(id).loft && !zoneDef(id).galley && !zoneDef(id).arcade && !zoneDef(id).under && !deep) this.ch.open.push(id);
     this.fx.push({ t: 'zone', id, name: this.zone.def.name, blurb: this.zone.def.blurb });
     if (this.zone.def.town) { m.life = this.st.maxLife; m.mana = this.st.maxMana; m.flask = [3, 3]; }
     if (deep) this.fall.arrive(); this.netT = 0;
@@ -328,6 +329,7 @@ export class World {
     if (by === null && m.def.ai === 'bomber') return; if (by !== null) streakKill(this, m);
     if (!self.dead) { if (by === this.id) { ch.kills++; if (m.sid) this.practise(m.sid, m.def.boss ? 15 : m.rar === 2 ? 5 : m.rar ? 2 : 1); { const x = m.x, y = m.y, max = this.mobMax(m); if (st.spread && m.ign > 0) this.after(.12, () => { this.fx.push({ t: 'ring', x, y, r: 2.4, el: 'fire' }); const v = max * .05; for (const o of this.near(x, y, 2.4)) this.hit(o, { dmg: { phys: 0, fire: v, cold: 0, storm: 0 }, total: v, crit: 0, critMult: 1, el: 'fire', ailment: 0, bare: true, lights: true }); }); if (st.burst) this.after(.07, () => this.blast(x, y, 2.2, max * st.burst / 100, 'cold')); if (m.sick && this.time - m.sick < 1.5) this.after(.09, () => this.blast(x, y, 2, max * .1, 'phys')); if (st.powder) this.after(.1, () => this.blast(x, y, 2.2, max * st.powder / 100, 'fire')); if (z0(this) === 'powder' && !m.def.boss) this.after(.16, () => this.blast(x, y, 2.6, max * .55, 'fire')); if (st.raise && Math.random() * 100 < st.raise) this.after(.3, () => { this.sailor({ x, y }, this.num('drowned'), SKILLS.drowned.count + 2 + (st.minions || 0)); this.fx.push({ t: 'ring', x, y, r: 1.2, el: 'cold' }); }); }
       if (st.rage) { const n = Math.min(10, (self.buffs.find(b => b.id === 'rage')?.n || 0) + 1); this.buff({ id: 'rage', n, dur: 5, stats: { speed: st.rage * n, move: st.rage * n * .7 } }); } if (st.wardKill) self.ward = Math.min(this.st.maxWard, self.ward + this.st.maxWard * st.wardKill / 100); self.life = Math.min(st.maxLife, self.life + (st.lifeKill || 0)); self.mana = Math.min(st.maxMana, self.mana + (st.manaKill || 0)); } self.flask[0] = Math.min(3, self.flask[0] + [.09, .2, .7, 3][m.rar]); self.flask[1] = Math.min(3, self.flask[1] + [.09, .2, .7, 3][m.rar]); }
+    if (!self.dead && !m.def.part && !m.add) { const n = findPenny(ch, !!m.def.boss, Math.random()); if (n) this.fx.push({ t: 'got', text: n > 1 ? `${n} old pennies` : 'An old penny', cur: 1 }); }
     if (!self.dead) witness(this, m, by === this.id); if (m.def.part) { this.whale?.broke(m); this.voyage?.cut(m); } if (!self.dead && !m.def.part && !m.def.crew) { const had = ch.book[m.type] || 0; ch.book[m.type] = had + 1; if (starsOf(m.type, had + 1) > starsOf(m.type, had)) { this.say(had ? `Logbook: ${m.def.name}, ${had + 1} beaten` : `New in the logbook: ${m.def.name}`, 'good'); this.refresh(); } }
     if (m.add && m.rar === 3 && this.zone.def.chart?.includes('T') && by !== null) this.drop(rollLoot({ lvl: m.lvl, rank: 3, rarity: st.rarity, bossLoot: m.def.loot, bonus: this.zone.def.eff?.bonus }), m.x, m.y);
     if (this.fall) { if (!m.add) this.fall.killed(m); return; }

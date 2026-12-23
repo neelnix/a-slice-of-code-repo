@@ -2,6 +2,7 @@
 // so players only need to share a seed, not a map.
 import { LOFT, STAIRS, makeLoft } from './loft.js';
 import { GALLEY, HATCH, makeGalley } from './galley.js';
+import { ARCADE, DOOR, isOpen, makeArcade } from './arcade.js';
 import { Rng, hash } from './rng.js';
 import { ZONES, MONSTERS, RARE_NAMES, DEEP_MODS, HIGH, SHRINES } from './data.js';
 import { powersFor, howMany } from './powers.js';
@@ -27,7 +28,7 @@ import { whaleDef, placeWhale, MID as WMID } from './whale.js';
 
 export const VOID = 0, FLOOR = 1, WALL = 2, POOL = 3;
 export function zoneDef(id) {
-  if (id === 'loft') return LOFT; if (id === 'galley') return GALLEY; if (id === 'ring') return RING;
+  if (id === 'loft') return LOFT; if (id === 'galley') return GALLEY; if (id === 'arcade') return ARCADE; if (id === 'ring') return RING;
   if (ZONES[id]) return ZONES[id];
   const r = /^([a-z]+)\+(\d{1,2})$/.exec(id), was = r && ZONES[r[1]]; if (r) return !was || was.town || r[1] === 'maw' ? null : { ...was, base: r[1], lvl: Math.max(was.lvl, +r[2]), top: Math.max(was.lvl, +r[2]) + 1, next: null, prev: 'quay', blurb: `${was.blurb} Level ${Math.max(was.lvl, +r[2])} now.` }; // <zone>+<level>, for bounties
   const h = /^high(\d{1,2})$/.exec(id); if (h) { // the second story: high1 to high12
@@ -227,8 +228,8 @@ export function makeZone(id, seed, { tide = false, ch = {} } = {}) {
   const def = zoneDef(id); if (!def) return null;
   if (def.sail) return makeDeck(new Zone(id, def.size, def.size), def, seed, FLOOR, POOL);
   if (def.last) return makeLast(new Zone(id, def.size, def.size), def, seed, FLOOR, WALL, POOL);
-  if (def.under) return makeUnder(new Zone(id, def.size, def.size), def, seed, FLOOR, WALL, VOID, POOL); if (def.galley) return makeGalley(new Zone(id, 30, 30), ch, FLOOR, WALL, POOL); if (def.loft) return makeLoft(new Zone(id, 30, 30), ch, FLOOR, WALL, POOL);
-  if (def.town) { const z = makeTown(id, def, tide, ch.quests?.includes('q15'), ch.quests?.includes('q18'), ch.quests?.includes('q21')); z.lights.push(...townLights(ch)); if ((ch.quests?.length || 0) >= HULL_AFTER) { z.npcs.push({ k: 'slip', name: 'The Whole Lot', ...BERTH }); z.props = z.props.filter(p => !(p.k === 'boat' && p.y < 3)); } const s = steedNpc(ch); if (s) { z.npcs.push(s); z.set(s.x, s.y, POOL); } return z; }
+  if (def.under) return makeUnder(new Zone(id, def.size, def.size), def, seed, FLOOR, WALL, VOID, POOL); if (def.galley) return makeGalley(new Zone(id, 30, 30), ch, FLOOR, WALL, POOL); if (def.arcade) return makeArcade(new Zone(id, 30, 30), ch, FLOOR, WALL, POOL); if (def.loft) return makeLoft(new Zone(id, 30, 30), ch, FLOOR, WALL, POOL);
+  if (def.town) { const z = makeTown(id, def, tide, ch.quests?.includes('q15'), ch.quests?.includes('q18'), ch.quests?.includes('q21')); z.lights.push(...townLights(ch)); if ((ch.quests?.length || 0) >= HULL_AFTER) { z.npcs.push({ k: 'slip', name: 'The Whole Lot', ...BERTH }); z.props = z.props.filter(p => !(p.k === 'boat' && p.y < 3)); } if (ch.quests && isOpen(ch)) z.npcs.push({ k: 'stairs', name: 'The Penny Arcade', to: 'arcade', ...DOOR }); const s = steedNpc(ch); if (s) { z.npcs.push(s); z.set(s.x, s.y, POOL); } return z; }
   let z, spots, rng, dist, tries = 0;
   do { // reject the odd cramped roll
     rng = new Rng(hash(id + ':' + seed + ':' + tries++));

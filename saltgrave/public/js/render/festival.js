@@ -10,8 +10,8 @@ export function festoon(r, c, o) {
 const S = k => Math.sin(k * Math.PI);
 export function glowStrings(g) { for (const o of STRINGS) for (let i = 1; i < 6; i += 2) { const k = i / 6; g(o.x + (o.x2 - o.x) * k, o.y + (o.y2 - o.y) * k, 44, COLS[i % 6], .34, UP - S(k) * 9 - 12); } }
 // Drawn in added light, in the sky at the far end of the harbour. None for people who asked for a calmer picture.
-export function fireworks(r, c, w, dt) {
-  if (r.calm || r.lite) return; const F = r.fw ||= { t: 1, list: [] }; F.t -= dt; const [mx, my] = iso(w.me.x, w.me.y);
+export function fireworks(r, c, w, dt, asked) {
+  if (r.calm || r.lite && !asked) return; const F = r.fw ||= { t: 1, list: [] }; F.t -= dt; const [mx, my] = iso(w.me.x, w.me.y);
   if (F.t <= 0) { F.t = 1.1 + Math.random() * 2.6; F.list.push({ x: mx + (Math.random() - .5) * 520, y: my - 230 - Math.random() * 150, t: 0, col: COLS[Math.random() * 6 | 0], n: 16 + (Math.random() * 3 | 0) * 6, size: 58 + Math.random() * 44, two: Math.random() < .35 }); }
   for (const f of F.list) { f.t += dt; const up = Math.min(1, f.t / .7); if (up < 1) { c.globalAlpha = .7; c.strokeStyle = '#fff1c9'; c.lineWidth = 2.4; const y = f.y + (1 - up) * 210; c.beginPath(); c.moveTo(f.x, y); c.lineTo(f.x, y + 16); c.stroke(); continue; } const k = Math.min(1, (f.t - .7) / 1.4), e = 1 - (1 - k) ** 3; c.lineCap = 'round'; for (let i = 0; i < f.n; i++) { const a = i / f.n * 6.283 + f.x, d = f.size * e * (i % 2 ? 1 : .68), x = f.x + Math.cos(a) * d, y = f.y + Math.sin(a) * d * .9 + k * k * 34; c.globalAlpha = (1 - k) * .95; c.strokeStyle = f.two && i % 2 ? '#fff1c9' : f.col; c.lineWidth = 3.4 * (1 - k * .5); c.beginPath(); c.moveTo(x, y); c.lineTo(x - Math.cos(a) * 12 * (1 - k), y - Math.sin(a) * 11 * (1 - k)); c.stroke(); } }
   F.list = F.list.filter(f => f.t < 2.1); c.globalAlpha = 1;

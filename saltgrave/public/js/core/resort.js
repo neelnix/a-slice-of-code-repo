@@ -34,7 +34,7 @@ export const OWN = {
 // q: { p, ang, mad, rng, z, A circle, B strip, after }. Each returns how long the boss is busy.
 export const MOVES = {
   // all of one side of him, then all of the other: that's the way to do it
-  slapstick(m, { p, ang, mad, rng, B, after }) { const x = m.x, y = m.y, s = rng() < .5 ? 1 : -1, side = (q, ms) => { for (let i = 0; i < 4; i++) B(x, y, ang + q * (.2 + i * .42), 8.5, 2.3, ms, 1.5); }; side(s, 1000); after(1.05, () => side(-s, 950)); if (mad) after(2.1, () => side(s, 900)); return mad ? 3 : 2; },
+  slapstick(m, { p, ang, mad, rng, B, after }) { const x = m.x, y = m.y, s = rng() < .5 ? 1 : -1, side = (q, ms) => { for (let i = 0; i < 4; i++) B(x, y, ang + q * (.2 + i * .42), 8.5, 2.3, ms, 1.15); }; side(s, 1000); after(1.05, () => side(-s, 950)); if (mad) after(2.1, () => side(s, 900)); return mad ? 3 : 2; },
   // nine rooms, and eight of the doors slam: one is yours
   rooms(m, { p, mad, rng, z, A, after }) {
     const go = () => { const x = p.x, y = p.y, a = rng() * 1.571, cells = []; for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) cells.push([x + (C(a) * i - S(a) * j) * 2.7, y + (S(a) * i + C(a) * j) * 2.7]); const free = cells.map((q, i) => i).filter(i => i !== 4 && z.free(...cells[i], .4) && z.clear(x, y, ...cells[i], .3)), mine = free.length ? free[rng() * free.length | 0] : -1; let n = 0; cells.map((q, i) => [rng(), i]).sort((u, v) => u[0] - v[0]).forEach(([, i]) => { if (i !== mine) A(cells[i][0], cells[i][1], 1.42, 1050 + n++ * 150, 1.35); }); };
