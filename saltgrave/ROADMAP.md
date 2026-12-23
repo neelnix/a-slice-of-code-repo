@@ -141,4 +141,4 @@ Work through this from the top. Tick items when they are done, tested and pushed
 - [x] Bosses that remember your last fight: a line for you, a different opening, hardened to what beat them and soft elsewhere, a new move for old friends, and better drops each time.
 - [x] A shared room for a party: the galley on the pier. Creatures leave food, any three things go in the pot, eighteen dishes to find, meals shared with whoever is in the room, and a mug on the wall for everyone you have fought, eaten or been picked up beside.
 - [x] The Breaker was slow in the late places. Now each blow cracks what it hits, up to eight cracks, and late bosses fall as fast as for anybody else.
-- [ ] Listen to every sound as numbers: loudness, length and clashes, since nobody here can hear them.
+- [x] Listen to every sound as numbers. `node tools/listen.mjs` plays every sound and tune into a buffer and measures loudness, length and how much a phone can play; `tune music` levels them. Hits and warnings were nearly silent under the music, thuds vanished on a phone, and one sound did not exist.
