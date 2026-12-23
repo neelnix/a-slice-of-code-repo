@@ -68,6 +68,12 @@ function crack(w, m, each) {
   if (w.time - (m.crkT ?? -9) > 4.5) m.crk = 0; const n = m.crk || 0; m.crkT = w.time; if (n < CRACKS && w.time - (m.crkA ?? -9) > .12) { m.crk = n + 1; m.crkA = w.time; if (m.crk === CRACKS && (m.def.boss || m.rar === 2)) { w.fx.push({ t: 'word', x: m.x, y: m.y, v: 'Cracked!', el: 'phys', both: false }, { t: 'sfx', k: 'boom', x: m.x, y: m.y }); if (w.ch.tips && !w.ch.tips.crack) { w.ch.tips.crack = 1; w.say('Keep hitting the same one: it is cracked, and takes 40% more from you', 'good'); } } }
   return 1 + n * each / 100;
 }
+// The Tidecaller's own: when the ward goes, it goes outward. Most of the blow that broke it is lost in the splash, and whatever was close is cold and further off.
+export const SURGE = 8;
+function surge(w) {
+  const m = w.me; w.surgeT = w.time + SURGE; w.fx.push({ t: 'ring', x: m.x, y: m.y, r: 3.2, el: 'cold', heavy: true }, { t: 'boom', x: m.x, y: m.y, r: 1.8, el: 'cold' }, { t: 'sfx', k: 'wave' }); const n = w.num(w.body.bar[0] || 'swing');
+  if (n.total) for (const o of w.near(m.x, m.y, 3.2)) w.hit(o, n, { mult: w.st.surge / 100, knock: 1.9, fx: m.x, fy: m.y, chill: true }); if (w.ch.tips && !w.ch.tips.surge) { w.ch.tips.surge = 1; w.say('Your ward broke, and took the wave with it', 'good'); }
+}
 const z0 = w => w.zone.def.jar;
 export class World {
   constructor(ch, room) {
@@ -387,7 +393,8 @@ export class World {
     if (v > s.maxLife * .12) { if (this.time - (m.blowT ?? -9) > .35) { m.blows = 0; m.blowT = this.time; } v *= [1, .5, .3][m.blows++] ?? .2; } m.wardT = 3; m.hurt = .25;
     // And no single blow takes anybody from well to drowned: it leaves a breath to do something about it.
     if (v >= m.life + m.ward && m.life + m.ward >= s.maxLife * .8) v = m.life + m.ward - s.maxLife * .08;
-    const w = Math.min(m.ward, v); m.ward -= w; m.life -= v - w; if (v > s.maxLife * .02) shaken(this); this.fx.push({ t: 'num', x: m.x, y: m.y, v: Math.round(v), me: true, el }, { t: 'sfx', k: 'hurt' });
+    let spill = v - Math.min(m.ward, v); if (s.surge && spill > 0 && m.ward > 0 && this.time >= (this.surgeT || 0)) { spill *= .4; v = m.ward + spill; surge(this); }
+    m.ward = spill > 0 ? 0 : m.ward - v; m.life -= spill; if (v > s.maxLife * .02) shaken(this); this.fx.push({ t: 'num', x: m.x, y: m.y, v: Math.round(v), me: true, el }, { t: 'sfx', k: 'hurt' });
     if (v > s.maxLife * .2) this.fx.push({ t: 'shake', v: Math.min(1, v / s.maxLife) });
     const thorn = (s.thorns || 0) * (1 + this.body.lvl * .05) + s.maxLife * (s.thornsLife || 0) / 100; if (thorn) for (const o of this.near(m.x, m.y, 1.6).slice(0, 3)) this.hit(o, { dmg: { phys: thorn, fire: 0, cold: 0, storm: 0 }, total: thorn, crit: 0, critMult: 1, el: 'phys', ailment: 0, bare: true });
     if (m.life <= 0 && s.undying && this.time >= (this.undyT || 0)) { this.undyT = this.time + 60; m.life = s.maxLife * .34; m.safe = 1.2; this.say('Not yet'); this.fx.push({ t: 'ring', x: m.x, y: m.y, r: 3, el: 'cold', heavy: true }, { t: 'sfx', k: 'nova' }); }
