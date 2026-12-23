@@ -1,0 +1,36 @@
+// What now? Looks at a character and says what is worth doing next: things ready to be used, the story, whoever has it in
+// for you, and then whatever is open and has never been tried. The first line is always the best one.
+import { ZONES, HIGH, RUNES } from './data.js';
+import { nextQuest, nextHigh, passivePoints } from './character.js';
+import { giftReady } from './almanac.js'; import { HEIR_AFTER, heirloom } from './heirloom.js'; import { STEED_AFTER, TRUST, ate, scraps } from './steed.js'; import { WATCH_AFTER } from './watch.js'; import { WHALE_AFTER } from './whale.js'; import { HIRE_AFTER } from './mate.js'; import { jarsHeld } from './bottles.js'; import { SITES, stepsDone, costOf } from './harbour.js'; import { runeSlots, runeFits } from './stats.js'; import { callingPoints } from './callings.js';
+const it = (id, title, text, act, main = false) => ({ id, title, text, act, main });
+export const looseRune = ch => { for (const sid of ch.bar) { if (!sid) continue; const own = ch.sockets[sid] || []; for (let i = 0; i < runeSlots(ch.lvl); i++) if (!own[i]) { const r = Object.keys(ch.runes).find(r => RUNES[r] && runeFits(r, sid) && !own.includes(r)); if (r) return { sid, r }; } } return null; };
+export function whatNow(ch, { day = null, better = 0, keep = new Set() } = {}) {
+  const l = [], n = ch.quests.length, q = nextQuest(ch), h = nextHigh(ch), pts = passivePoints(ch), call = callingPoints(ch), rune = looseRune(ch), heir = heirloom(ch);
+  // ready to use
+  if (giftReady(ch, day)) l.push(it('gift', 'There is a parcel for you', 'On the pier, with your name on it. One a day until 2 January.', null));
+  if (pts > 0) l.push(it('points', `${pts} point${pts > 1 ? 's' : ''} to spend`, 'Each one makes you stronger for good. The game can pick for you.', ['show', 'tree'], pts > 2));
+  if (call > 0) l.push(it('calling', ch.calling ? 'A new gift from your calling' : 'Choose a calling', 'Two paths for your class. Each changes how you fight.', ['show', 'calling'], true));
+  if (better) l.push(it('gear', 'Better gear in your bag', `${better} thing${better > 1 ? 's' : ''} you carry beat${better > 1 ? '' : 's'} what you wear.`, ['show', 'gear'], true));
+  if (rune) l.push(it('rune', 'A rune with nowhere to be', `${RUNES[rune.r].name} fits a skill you use, and there is room for it.`, ['show', 'skills']));
+  if (ch.bag.length >= 34) l.push(it('bag', 'Your bag is nearly full', 'Odile buys what you do not need.', ['show', 'gear', 'trader']));
+  // the way on
+  if (q) { const z = ZONES[q.zone], low = z.lvl - ch.lvl; l.push(it('story', q.title, low > 2 ? `${q.text} It is ${low} levels above you, so try something else on this page first.` : q.text, ch.open.includes(q.zone) ? ['go', q.zone] : null, low <= 2)); }
+  else if (h) l.push(it('high', `High Water: ${h.title}`, `${ZONES[HIGH[h.n - 1].zone].name}, with the sea back in it. Two bosses, and a point for holding it.`, ['go', 'high' + h.n], true));
+  else if (ch.deep) l.push(it('deep', 'Go deeper', `The Soundings never end. You are at tier ${ch.deep}.`, ['show', 'map'], true));
+  if (ch.grudge) l.push(it('grudge', `${ch.grudge.name} remembers you`, `It waits in ${ZONES[ch.grudge.z]?.name || 'the dark'} with what it took.`, ch.open.includes(ch.grudge.z) ? ['go', ch.grudge.z] : null));
+  const jar = jarsHeld(ch); if (jar.length) l.push(it('jar', 'You have a bottle to open', 'A tiny sea with one odd rule. A couple of minutes, and a boss at the end.', ['show', 'map']));
+  // open, and never tried
+  const fresh = [];
+  if (n >= 1 && !ch.shells) fresh.push(it('shells', 'Play a game of shells', 'There is a table on the pier. Marn is the easy one.', ['show', 'shells']));
+  if (n >= HEIR_AFTER && !heir && ch.gear.weapon) fresh.push(it('heir', 'Keep a weapon for good', 'Tap your weapon, then Keep it for good. It grows with you and remembers bosses.', ['show', 'gear']));
+  if (n >= STEED_AFTER && ate(ch) < TRUST) { const f = scraps(ch, keep).length; fresh.push(it('crab', ch.crab ? 'The crab is still hungry' : 'There is a very large crab on the pier', f ? `It eats plain gear, and you have ${f} piece${f > 1 ? 's' : ''}. Feed it ten and you may ride it.` : 'It eats plain gear. Feed it ten pieces and you may ride it.', ['show', 'steed'])); }
+  if (n >= HIRE_AFTER && !ch.mate.hired.length) fresh.push(it('mate', 'You could hire some help', 'Ruda knows people who will come along and fight.', ['show', 'crew']));
+  if (n >= 2 && ch.salt >= costOf(ch, SITES[0]) && !stepsDone(ch)) fresh.push(it('town', 'Rebuild something', 'You have the salt for it. Marn has the drawings, and each building helps you.', ['show', 'build']));
+  if (n >= WATCH_AFTER && !ch.watch) fresh.push(it('watch', 'Keep the far lamp lit', 'The Long Watch: hold a lighthouse against waves, and pick some help between them.', ['show', 'map']));
+  if (n >= WHALE_AFTER && !ch.whales) fresh.push(it('whale', 'Hunt the whale', 'The Lament. The first hunt always finds a unique.', ['show', 'map']));
+  if (ch.quests.includes('q12') && !Object.keys(ch.fish || {}).length) fresh.push(it('fish', 'The sea is back, so is the fishing', 'At the end of the pier.', ['show', 'fish']));
+  if (n >= 6 && !ch.race) fresh.push(it('race', 'Race the tide', 'The Tide Table: the same run for everybody, new each week, with medals.', ['show', 'tide']));
+  l.push(...fresh.slice(0, 3)); const jobs = ch.jobs?.find(j => j.got >= j.n); if (jobs) l.unshift(it('job', 'A bounty is ready to collect', 'The board on the pier pays.', ['show', 'board'], true));
+  const first = l.findIndex(x => x.main); if (first > 0) l.unshift(l.splice(first, 1)[0]); return l.slice(0, 7);
+}

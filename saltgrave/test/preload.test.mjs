@@ -1,0 +1,2 @@
+import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs'; import { wanted, listed } from '../tools/preload.mjs';
+test('the page asks for every file it needs at once (run node tools/preload.mjs after adding one)', () => { const w = wanted(); assert.ok(w.length > 60 && w.includes('js/core/world.js')); assert.deepEqual(listed(readFileSync(new URL('../public/index.html', import.meta.url), 'utf8')), w); });

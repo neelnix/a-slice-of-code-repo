@@ -129,3 +129,10 @@ Work through this from the top. Tick items when they are done, tested and pushed
 - [x] An heirloom: one weapon that is yours for good, grows as you do, and remembers what it did.
 - [x] A table game on the pier, against the harbour folk or your friends.
 - [x] More surprises on the way: a lamp that still turns, an otter with three pots, and falling stars.
+
+## Settling in
+- [x] Opens faster on a phone: every file asked for at once, and a loading line from the first half second.
+- [x] What now? One page that says what is ready, what comes next and what you have not tried.
+- [ ] A descent: start fresh with nothing, choose one of three powers after every room, and see how deep you get in a quarter of an hour. Alone or with friends.
+- [ ] Every page looked at again on a phone, now that there is so much more on them.
+- [ ] Monsters that behave like themselves: sleepers, patrols, ambushes, ones that run for help.
