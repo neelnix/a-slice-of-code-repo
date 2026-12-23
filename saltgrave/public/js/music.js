@@ -8,6 +8,7 @@ export const TUNES = {
   tide:    { key: 62, mode: 'major', beat: .23, bar: 6, chords: [0, 5, 3, 4], lead: 'reed', arp: [0, 2, 4, 7, 4, 2], a: '0 - 2 4 - 4 5 - 4 2 - - 3 - 5 7 - 5 4 - - - 4 5', b: '7 - 6 5 - 4 5 - 4 2 - 0 3 - 2 1 - 2 0 - - 0 - -' },
   galley:  { key: 62, mode: 'major', beat: .24, bar: 6, chords: [0, 3, 0, 4], lead: 'pluck', arp: [0, 4, 2, 4, 7, 4], a: '4 - 4 5 - 4 5 - 7 5 - 3 4 - 2 0 - 2 4 - - - 2 3', b: '7 - 7 8 - 7 5 - 7 10 - 9 7 - 5 4 - 2 4 - - - . .' },
   arcade:  { key: 65, mode: 'major', beat: .19, bar: 6, chords: [0, 4, 5, 4], lead: 'pluck', arp: [0, 7, 4, 7, 4, 7], a: '4 - 5 4 - 2 0 - 2 4 - - 5 - 6 7 - 5 4 - - - . 4', b: '7 - 8 9 - 7 8 - 6 7 - 5 4 - 5 6 - 4 7 - - - . .' },
+  slot:    { key: 65, mode: 'harmonic', beat: .17, bar: 6, chords: [0, 4, 5, 4], lead: 'pluck', arp: [0, 7, 4, 7, 4, 7], a: '4 - 5 4 - 2 0 - 2 4 - - 5 - 6 7 - 5 4 - - - . 4', b: '7 - 8 9 - 7 8 - 6 7 - 5 4 - 5 6 - 4 7 - - - . .' },
   flats:   { key: 57, mode: 'dorian', beat: .3, bar: 8, chords: [0, 0, 3, 6], lead: 'pluck', arp: [0, 4, 7, 4, 2, 4, 7, 4], a: '4 - - 2 3 - - - 4 - 7 - 6 - - - 5 - - 3 4 - - - 1 - - - - . . .', b: '7 - - 8 9 - - - 8 - 7 - 4 - - - 5 - 4 - 3 - 2 - 0 - - - - . . .' },
   wreck:   { key: 55, mode: 'minor', beat: .31, bar: 6, chords: [0, 6, 5, 4], lead: 'reed', arp: [0, 4, 7, 9, 7, 4], a: '7 - 6 4 - - 6 - 5 3 - - 5 - 4 2 - 0 1 - - - . .', b: '0 - 2 4 - 7 6 - 4 6 - - 5 - 7 5 - 4 4 - - - . .' },
   chapel:  { key: 50, mode: 'minor', beat: .42, bar: 8, chords: [0, 3, 5, 4], lead: 'choir', arp: [0, 4, 7, 9, 11, 9, 7, 4], a: '7 - - - 8 - 9 - 10 - - - 9 - - - 9 - 8 - 7 - 5 - 8 - - - - - . .', b: '11 - - - 10 - 9 - 10 - - - 7 - - - 9 - - - 8 - 7 - 6 - - - - - . .' },
@@ -31,7 +32,7 @@ export const TUNES = {
   sands:   { key: 59, mode: 'lydian', beat: .37, bar: 8, chords: [0, 1, 0, 1], lead: 'pluck', arp: [0, 4, 9, 7, 4, 7, 9, 4], a: '4 - - - 6 - 4 - 5 - - - - - . . 4 - - - 2 - 0 - 1 - - - - - . .', b: '9 - - - 7 - 6 - 8 - - - 5 - . . 7 - 6 - 4 - 2 - 1 - - - - - . .' },
 };
 // Some tunes are thinner than others. Written by: node tools/listen.mjs tune
-export const LEVEL = { quay: 0.93, tide: 0.9, galley: 1.08, arcade: 0.95, flats: 1.08, wreck: 1.07, chapel: 0.99, crypt: 1.51, foundry: 1.26, throne: 0.98, shelf: 1.2, glass: 1.09, brink: 1.59, drain: 1.43, works: 1.35, above: 0.78, raft: 1.08, post: 1.06, farquay: 1.78, reeds: 1.07, orchard: 1.17, spring: 1.13, pier: 0.92, hotel: 1.41, sands: 1.37 };
+export const LEVEL = { quay: 0.94, tide: 0.91, galley: 1.08, arcade: 0.94, slot: 0.94, flats: 1.09, wreck: 1.07, chapel: 1, crypt: 1.51, foundry: 1.27, throne: 0.98, shelf: 1.2, glass: 1.09, brink: 1.57, drain: 1.44, works: 1.35, above: 0.78, raft: 1.09, post: 1.05, farquay: 1.78, reeds: 1.06, orchard: 1.17, spring: 1.12, pier: 0.91, hotel: 1.43, sands: 1.36 };
 export const parse = s => { const t = s.trim().split(/\s+/), out = []; for (let i = 0; i < t.length; i++) { if (t[i] === '.' || t[i] === '-') { out.push(null); continue; } let n = 1; while (t[i + n] === '-') n++; out.push({ step: +t[i], n }); } return out; };
 export const hz = (tune, step) => { const m = MODE[tune.mode], o = Math.floor(step / 7); return 440 * 2 ** ((tune.key + o * 12 + m[step - o * 7] - 69) / 12); };
 

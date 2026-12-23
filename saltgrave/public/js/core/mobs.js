@@ -6,7 +6,8 @@ import { usePowers } from './powers.js';
 import { fetchHelp, noticeAt, stroll } from './habits.js';
 import { opening, recall, remind } from './rematch.js';
 import { crewThink } from './crew.js';
-import { OWN, MOVES, COOL, PASSING } from './resort.js';
+import { OWN, MOVES as RESORT_MOVES, COOL, PASSING } from './resort.js';
+import { CLAW_COOL, CLAW_MOVES } from './slot.js';
 import { HURRY, WITHIN } from './within.js';
 
 export const RANK_LIFE = [1, 1.9, 4.5, 1], RANK_DMG = [1, 1.2, 1.4, 1];
@@ -22,6 +23,7 @@ export function makeMob(spec, eff) {
 }
 const R = v => Math.round(v * 100) / 100;
 
+const MOVES = { ...RESORT_MOVES, ...CLAW_MOVES };
 export class MobBrain {
   constructor(world) { this.w = world; this.fields = new Map(); this.time = 0; }
   // Distance field around a player, so monsters walk around walls.
@@ -147,10 +149,10 @@ export class MobBrain {
       m.t = h.go(m, { p, ang, mad, rng, z, A: (x, y, r, ms, k, e = el) => w.attack(['a', R(x), R(y), r, ms, D(k), m.lvl, e]), B: (x, y, a, len, wide, ms, k) => w.attack(['b', R(x), R(y), R(a), R(len), wide, ms, D(k), m.lvl, el]), P: (x, y, a, n, spread, v, k) => w.attack(['p', R(x), R(y), R(a), n, spread, v, D(k), m.lvl, el]), W: (x, y, r, ms, k) => w.attack(['w', R(x), R(y), r, ms, D(k), m.lvl, el]), after: (s, f) => s > 0 ? w.after(s, () => { if (alive()) f(); }) : f() }); return;
     }
     if (ready.length) {
-      const k = ready[rng() * ready.length | 0]; m.cds[k] = { slam: 5, charge: 6, rain: 8, nova: 8, fan: 5, kegs: 8, cross: 9, summon: 17, spiral: 10, walls: 11, flood: 15, pull: 13, hands: 11, stars: 7, arms: 9, sort: 11, snuff: 13, leap: 8, comb: 9, antlers: 8, ...COOL }[k]; m.left = Math.cos(ang) - Math.sin(ang) < 0;
+      const k = ready[rng() * ready.length | 0]; m.cds[k] = { slam: 5, charge: 6, rain: 8, nova: 8, fan: 5, kegs: 8, cross: 9, summon: 17, spiral: 10, walls: 11, flood: 15, pull: 13, hands: 11, stars: 7, arms: 9, sort: 11, snuff: 13, leap: 8, comb: 9, antlers: 8, ...COOL, ...CLAW_COOL }[k]; m.left = Math.cos(ang) - Math.sin(ang) < 0;
       m.st = 2; m.t = def.wind; m.act = null;
       const A = (x, y, r, ms, k2, e = el) => w.attack(['a', R(x), R(y), r, ms, D(k2), m.lvl, e]);
-      if (MOVES[k]) m.t = MOVES[k](m, { p, ang, mad, rng, z, A, B: (x, y, a, len, wide, ms, q) => w.attack(['b', R(x), R(y), R(a), R(len), wide, ms, D(q), m.lvl, el]), after: (s, f) => w.after(s, () => { if (!m.dead && w.owner && m.awake) f(); }) });
+      if (MOVES[k]) m.t = MOVES[k](m, { p, ang, mad, rng, z, A, B: (x, y, a, len, wide, ms, q) => w.attack(['b', R(x), R(y), R(a), R(len), wide, ms, D(q), m.lvl, el]), W: (x, y, r, ms, q) => w.attack(['w', R(x), R(y), r, ms, D(q), m.lvl, el]), jump: q => w.attack(['j', m.id, R(q.x), R(q.y)]), after: (s, f) => w.after(s, () => { if (!m.dead && w.owner && m.awake) f(); }) });
       else if (k === 'slam') { A(m.x, m.y, 3.3, 950, 1.7); m.t = .95; }
       else if (k === 'charge') this.charge(m, ang, Math.min(11, d + 3), .75, D(1.5), 'phys', rate);
       else if (k === 'rain') for (const t of w.targets()) for (let i = 0; i < (mad ? 9 : 6); i++) A(t.x + (i ? (rng() - .5) * 7 : 0), t.y + (i ? (rng() - .5) * 7 : 0), 1.5, 850 + i * 170, 1.1);

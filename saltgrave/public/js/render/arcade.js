@@ -1,5 +1,6 @@
 // What stands in the Penny Arcade, and its little booth on the pier. The machines you play are drawn in ui/arcade.js.
 import { MONSTERS } from '../core/data.js';
+import { BACK, COINR, FRONT, ROUND, X0, X1, clawAt } from '../core/slot.js';
 import { sprite, lookOf } from './sprites.js';
 const INK = '#10252b';
 export const pen = c => {
@@ -41,3 +42,24 @@ export function booth(c, X, Y, t) {
   for (let i = 0; i < 4; i++) { const a = i * 8; p.poly(i % 2 ? '#fff6e0' : '#c8455a', [[-36 + a * 1.12, -54 + a * .56], [-36 + (a + 8) * 1.12, -54 + (a + 8) * .56], [-36 + (a + 8) * 1.12, -44 + (a + 8) * .56], [-36 + a * 1.12, -44 + a * .56]], 1.2); p.poly(i % 2 ? '#c8455a' : '#fff6e0', [[36 - a * 1.12, -54 + a * .56], [36 - (a + 8) * 1.12, -54 + (a + 8) * .56], [36 - (a + 8) * 1.12, -44 + (a + 8) * .56], [36 - a * 1.12, -44 + a * .56]], 1.2); } p.poly('#d9607a', [[0, -76], [37, -55], [0, -36], [-37, -55]]);
   p.oval('#e6b464', 0, -90, 13, 13); p.oval('#d79a4a', 0, -90, 9.4, 9.4, 1.4); p.text('1d', 0, -89.4, 11, '#5a3414'); bulbs(p, [[-28, -46], [-19, -41], [-10, -37], [10, -37], [19, -41], [28, -46]], t); c.restore();
 }
+
+// ---------- down the side ----------
+const at = (x, y) => [(x - y) * 32, (x + y) * 16];
+// The big shelf, which comes and goes, with the light catching the coins it has on it.
+export function shelfUnder(c, v, t) {
+  const p = pen(c), e = v.edge, up = 15, P = (x, y, u = 0) => { const [X, Y] = at(x, y); return [X, Y - u]; }, soon = v.phase !== 'won' && v.clock % ROUND > 6.9 && v.clock % ROUND < 9.6;
+  p.poly('#122a20', [P(X0, FRONT), P(X1, FRONT), P(X1, FRONT, -34), P(X0, FRONT, -34)], 0); p.line('#e8b84a', 6, [P(X0, FRONT), P(X1, FRONT)]);
+  if (soon) { c.globalAlpha = .16 + .1 * Math.sin(t * 9); p.poly('#ff6a55', [P(X0, e), P(X1, e), P(X1, 21), P(X0, 21)], 0); c.globalAlpha = 1; p.line('#ff8a70', 3, [P(X0, 21), P(X1, 21)]); }
+  if (e < BACK + .06) return; p.poly('#7d929c', [P(X0, e, up), P(X1, e, up), P(X1, e), P(X0, e)]); p.poly('#a9bdc6', [P(X0, BACK, up), P(X1, BACK, up), P(X1, e, up), P(X0, e, up)]); for (let i = 1; i < 11; i++) p.line('#93a8b2', 1.4, [P(X0 + i * 2, BACK, up), P(X0 + i * 2, e, up)]);
+  for (let i = 0; i < 26; i++) { const y = e - 1.2 - i * 37 % 90 / 10; if (y < BACK + 1) continue; const [X, Y] = P(X0 + 1.3 + i * 53 % 194 / 10, y, up); p.oval('#9c642c', X, Y + 2.6, 24, 12, 1.4); p.oval('#d9964a', X, Y, 24, 12, 1.4); c.strokeStyle = '#f2c07a'; c.lineWidth = 1.6; c.beginPath(); c.ellipse(X, Y, 17, 8.2, 0, 3.4, 5.6); c.stroke(); }
+}
+// Pennies on their way down.
+export function dropping(c, w, calm) {
+  const p = pen(c); for (const m of w.marks) { if (m.k !== 'circle' || !m.foe || Math.abs(m.r - COINR) > .001) continue; const k = m.t / m.dur, [X, Y] = at(m.x, m.y), h = 460 * (1 - k * k); if (h > 420) continue; const a = calm ? .6 : Math.abs(Math.cos(k * 9 + m.x)) * .7 + .12; p.oval('#9c642c', X, Y - h + 5, 62, 62 * a * .6 + 6, 2.4); p.oval('#d9964a', X, Y - h, 62, 62 * a * .6 + 6, 2.4); c.strokeStyle = '#f2c07a'; c.lineWidth = 3; c.beginPath(); c.ellipse(X, Y - h, 46, 46 * a * .6 + 4, 0, 3.4, 5.6); c.stroke(); }
+}
+// Drawn instead of the usual body. body(x, y, frame, up) puts the claw there.
+export function theClaw(c, w, m, t, calm, body) {
+  const q = clawAt(w, m), [X, Y] = at(q.x, q.y), h = q.h + (calm || q.h < 6 ? 0 : Math.sin(t * 2.2) * 4), top = Y - h - 160; const g = c.createLinearGradient(0, top - 460, 0, top); g.addColorStop(0, '#c9d4d800'); g.addColorStop(.6, '#c9d4d8'); c.strokeStyle = '#10252b'; c.globalAlpha = .7; c.lineWidth = 8; c.beginPath(); c.moveTo(X, top - 300); c.lineTo(X, top + 4); c.stroke(); c.globalAlpha = 1; c.strokeStyle = g; c.lineWidth = 4.5; c.beginPath(); c.moveTo(X, top - 460); c.lineTo(X, top + 4); c.stroke(); body(q.x, q.y, q.shut ? 12 : 0, h);
+}
+// Stitches and a label, so that nobody takes them for the real thing.
+export function stitched(c, m, big) { const [X, Y] = at(m.x, m.y), h = 46 * big; c.save(); c.translate(X, Y); c.setLineDash([3, 3]); c.strokeStyle = '#fffc'; c.lineWidth = 1.7; c.beginPath(); c.moveTo(0, -h * .72); c.quadraticCurveTo(h * .06, -h * .4, 0, -h * .14); c.stroke(); c.setLineDash([]); c.fillStyle = '#fbf6ea'; c.strokeStyle = INK; c.lineWidth = 1.2; c.beginPath(); c.roundRect(h * .2, -h * .24, 8, 6, 1); c.fill(); c.stroke(); c.restore(); }

@@ -42,7 +42,7 @@ export const FEATS = [
   ['sail', 'Able Seaman', 'Bring the Whole Lot home', ch => ch.sails || 0, 1], ['sail2', 'the Captain', 'Bring the Whole Lot home ten times', ch => ch.sails || 0, 10],
   ['last', 'of the Second Chance', 'Beat all six of the crew in one evening', ch => ch.last || 0, 1],
   ['whale', 'Who Sang Back', 'Hunt Old Lament', ch => ch.whales || 0, 1], ['whale2', 'the Whaler', 'Hunt Old Lament ten times', ch => ch.whales || 0, 10], ['gold', 'the Punctual', 'Earn three golds on the Tide Table', ch => ch.medals[2], 3], ['duel', 'the Quarrelsome', 'Win ten duels', ch => ch.duels, 10],
-  ['strong', 'Strong as a Whale', 'Ring the bell in the Penny Arcade ten times', ch => ch.arcade?.rung || 0, 10], ['cuddly', 'the Cuddly', 'Win twelve different toys from the Claw', ch => ch.arcade?.toys.length || 0, 12],
+  ['strong', 'Strong as a Whale', 'Ring the bell in the Penny Arcade ten times', ch => ch.arcade?.rung || 0, 10], ['notoy', 'Nobody\'s Toy', 'Go down the side of the Falls and beat the Claw', ch => ch.arcade?.deep || 0, 1], ['cuddly', 'the Cuddly', 'Win twelve different toys from the Claw', ch => ch.arcade?.toys.length || 0, 12],
 ].map(([id, title, text, have, need]) => ({ id, title, text, have, need }));
 const byId = new Map(FEATS.map(f => [f.id, f]));
 export const isDone = (ch, id) => !!ch.feats?.includes(id);

@@ -265,6 +265,8 @@ export const UNIQUES = [
   { id: 'lament1', only: true, name: 'The Old Iron', base: 'launcher', lvl: 20, stats: { physInc: 95, addPhys: 16, pierce: 2, bossDmg: 18 }, text: 'It carried this for ninety years, and never once complained.' },
   { id: 'lament2', only: true, name: 'Ambergris', base: 'amulet', lvl: 20, stats: { rarity: 30, life: 60, resAll: 14, manaRegen: 40 }, text: 'Smells of church, tar, and something larger.' },
   { id: 'lament3', only: true, name: 'Baleen Coat', base: 'bodyE', lvl: 20, stats: { evasionInc: 80, life: 70, resCold: 30, move: 8 }, text: 'Lets the small things through.' },
+  { id: 'slot1', only: true, name: 'The Penny That Came Back', base: 'amulet', lvl: 8, stats: { rarity: 45, all: 14, xpInc: 8 }, text: 'You have dropped it four times now.' },
+  { id: 'slot2', only: true, name: 'Butterfingers', base: 'glovesA', lvl: 8, stats: { atkSpeed: 14, castSpeed: 14, critMult: 25 }, text: 'It had you. It definitely had you.' },
   { id: 'last1', only: true, name: 'The List', base: 'amulet', lvl: 12, stats: { all: 18, rarity: 30, physInc: 25 }, text: 'Every line crossed out but the last. It says: ask them to stay.' },
   { id: 'last2', only: true, name: 'Two Lunches', base: 'belt', lvl: 12, stats: { life: 80, regenPct: 1.2, armourInc: 25 }, text: 'One is yours.' },
   { id: 'last3', only: true, name: 'New Boots', base: 'bootsE', lvl: 12, stats: { move: 24, evasionInc: 60, atkSpeed: 6, castSpeed: 6 }, text: 'Isla says they are not loose. Isla says that a lot.' },
@@ -414,6 +416,7 @@ for (const [k, v] of Object.entries({
   whaleBack: { name: 'Barnacled back', part: true, hp: 7, dmg: 1, spd: 0, r: 1.75, range: 0, wind: 0, rest: 0, res: { phys: .2 }, body: 'whale', col: ['#d8cfb4', '#8d8468', '#fff6dc'] },
   graspArm: { name: 'Arm', part: true, arm: true, still: true, hp: 4, dmg: 1, spd: 0, r: 1, range: 0, wind: 0, rest: 0, res: { cold: .2 }, body: 'whale', col: ['#a8485a', '#7d3044', '#f0c9b8'] },
   whaleTail: { name: 'Tail', part: true, hp: 6, dmg: 1, spd: 0, r: 1.35, range: 0, wind: 0, rest: 0, res: { cold: .2 }, body: 'whale', col: ['#4f7486', '#2b4757', '#c9d3c6'] },
+  theclaw: { name: 'The Claw', boss: true, secret: true, hp: 100, dmg: 2.3, spd: 3, r: 1, range: 2.3, wind: .65, rest: .6, res: { phys: .15, storm: -.15 }, body: 'bigclaw', big: 2.3, col: ['#ffd65a', '#c8455a', '#e9f0f2'], moves: ['seize', 'prongs', 'rain', 'summon', 'walls'], adds: 'crab' },
 })) Object.defineProperty(MONSTERS, k, { value: v });
 export const RARE_MODS = {
   swift: { name: 'Swift', spd: 1.4 }, stalwart: { name: 'Stalwart', hp: 1.6 }, savage: { name: 'Savage', dmg: 1.35 },

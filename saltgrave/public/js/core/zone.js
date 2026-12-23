@@ -22,6 +22,7 @@ import { placeSlate } from './chalk.js';
 import { makeUnder, placeHatch, underDef } from './under.js';
 import { watchDef, SPOT } from './watch.js';
 import { lastDef, makeLast } from './last.js';
+import { makeSlot, slotDef } from './slot.js';
 import { makeDeck, sailDef } from './voyage.js';
 import { BERTH, HULL_AFTER } from './hull.js';
 import { whaleDef, placeWhale, MID as WMID } from './whale.js';
@@ -38,7 +39,7 @@ export function zoneDef(id) {
   }
   if (id.startsWith('under.')) return underDef(id, zoneDef); if (id.startsWith('race')) return raceDef(id); if (id.startsWith('jar.')) return jarDef(id); if (id.startsWith('fall.')) return fallDef(id);
   const wh = /^whale([1-9]\d?)$/.exec(id); if (wh) return whaleDef(+wh[1]);
-  const la = /^last([1-9]\d?)$/.exec(id); if (la) return lastDef(+la[1]);
+  const la = /^last([1-9]\d?)$/.exec(id); if (la) return lastDef(+la[1]); const so = /^slot([1-9]\d?)$/.exec(id); if (so) return slotDef(+so[1]);
   const sl = /^sail([1-9]\d?)$/.exec(id); if (sl) return sailDef(+sl[1]);
   const n = /^watch([1-9]\d?)$/.exec(id); if (n) return watchDef(+n[1]);
   const m = /^deep(\d{1,3})(?:\.([a-z]*))?(?:\.([a-z]*))?(?:\.([A-Z]{0,12}))?$/.exec(id); if (!m) return null; // deep<tier>.<wagers>.<boss>.<marks on the chart>
@@ -227,7 +228,7 @@ const PROPS = {
 export function makeZone(id, seed, { tide = false, ch = {} } = {}) {
   const def = zoneDef(id); if (!def) return null;
   if (def.sail) return makeDeck(new Zone(id, def.size, def.size), def, seed, FLOOR, POOL);
-  if (def.last) return makeLast(new Zone(id, def.size, def.size), def, seed, FLOOR, WALL, POOL);
+  if (def.slot) return makeSlot(new Zone(id, def.size, def.size), def, seed, FLOOR, WALL, POOL); if (def.last) return makeLast(new Zone(id, def.size, def.size), def, seed, FLOOR, WALL, POOL);
   if (def.under) return makeUnder(new Zone(id, def.size, def.size), def, seed, FLOOR, WALL, VOID, POOL); if (def.galley) return makeGalley(new Zone(id, 30, 30), ch, FLOOR, WALL, POOL); if (def.arcade) return makeArcade(new Zone(id, 30, 30), ch, FLOOR, WALL, POOL); if (def.loft) return makeLoft(new Zone(id, 30, 30), ch, FLOOR, WALL, POOL);
   if (def.town) { const z = makeTown(id, def, tide, ch.quests?.includes('q15'), ch.quests?.includes('q18'), ch.quests?.includes('q21')); z.lights.push(...townLights(ch)); if ((ch.quests?.length || 0) >= HULL_AFTER) { z.npcs.push({ k: 'slip', name: 'The Whole Lot', ...BERTH }); z.props = z.props.filter(p => !(p.k === 'boat' && p.y < 3)); } if (ch.quests && isOpen(ch)) z.npcs.push({ k: 'stairs', name: 'The Penny Arcade', to: 'arcade', ...DOOR }); const s = steedNpc(ch); if (s) { z.npcs.push(s); z.set(s.x, s.y, POOL); } return z; }
   let z, spots, rng, dist, tries = 0;

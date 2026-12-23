@@ -180,3 +180,5 @@ Work through this from the top. Tick items when they are done, tested and pushed
 
 ## On the pier
 - [x] The Penny Arcade: a hall off the harbour with four machines to really play (penny falls, claw, strength bell, crab tap). Pennies are only found, never bought; tickets buy hats friends can see, and rockets; the claw is stocked with whoever you have beaten. Nothing in it makes anybody stronger. `core/arcade.js`, `ui/arcade.js`, `render/arcade.js`.
+- [x] Down the Side: ask Winkle often enough and there is a way into the Penny Falls. Three lots of soft toys, a shelf that shoves everybody along, pennies the size of tables, then the Claw, which fishes for you. A hat that is not for sale, two uniques, a feat. `core/slot.js`, `tools/slot.mjs` for bots.
+- [x] Three tests that failed once in a hundred runs, looked into. Two real faults behind them: a slate beside a lamp hid the lamp's button, and a hired hand round a corner ignored whoever was fighting you. Both fixed; the rest was the tests' own bad luck.

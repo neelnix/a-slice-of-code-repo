@@ -234,7 +234,7 @@ export const npcLook = n => n.cls ? playerLook(n.cls, n.look, n.code) : ({ body:
 // key must identify the look; frame 0-7 walk, 8-13 attack
 export function sprite(key, look, frame, back, tint, big = 1) {
   const k = `${key}|${frame}|${back ? 1 : 0}|${tint || ''}`; let s = cache.get(k); if (s) return s;
-  const atk = frame >= 8, W = Math.ceil((atk && look.weapon || look.body === 'punch' ? 124 : ['figure', 'crane', 'octo', 'rat', 'frog', 'heron', 'stag', 'goat', 'hedge', 'scarecrow', 'snowman', 'monkey', 'sexton', 'turnkey', 'stoker', 'chandelier', 'carousel', 'teapot', 'trunk', 'sheet', 'punch', 'manager', 'august', 'castle', 'deckchair'].includes(look.body) ? 104 : 76) * big), H = Math.ceil((look.body === 'stag' ? 108 : ['manager', 'august', 'punch'].includes(look.body) ? 104 : 86) * big), cv = document.createElement('canvas'); cv.width = W * RES; cv.height = H * RES; const c = cv.getContext('2d'); c.scale(RES, RES); c.translate(W / 2, H - 9 * big); c.scale(big, big); c.save();
+  const atk = frame >= 8, W = Math.ceil((atk && look.weapon || look.body === 'punch' ? 124 : ['bigclaw', 'figure', 'crane', 'octo', 'rat', 'frog', 'heron', 'stag', 'goat', 'hedge', 'scarecrow', 'snowman', 'monkey', 'sexton', 'turnkey', 'stoker', 'chandelier', 'carousel', 'teapot', 'trunk', 'sheet', 'punch', 'manager', 'august', 'castle', 'deckchair'].includes(look.body) ? 104 : 76) * big), H = Math.ceil((look.body === 'stag' ? 108 : ['manager', 'august', 'punch'].includes(look.body) ? 104 : 86) * big), cv = document.createElement('canvas'); cv.width = W * RES; cv.height = H * RES; const c = cv.getContext('2d'); c.scale(RES, RES); c.translate(W / 2, H - 9 * big); c.scale(big, big); c.save();
   BODY[look.body](c, look, atk ? 0 : frame / 8, atk ? (frame - 7) / 6 : 0, back); c.restore();
   if (tint) { c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-atop'; c.fillStyle = { hit: 'rgba(255,255,255,.75)', cold: 'rgba(110,190,240,.42)', fire: 'rgba(255,120,50,.32)', rare: 'rgba(255,214,90,.2)', champ: 'rgba(120,160,255,.22)', shade: 'rgba(12,20,34,.86)' }[tint]; c.fillRect(0, 0, cv.width, cv.height); }
   if (cache.size > 900) cache.delete(cache.keys().next().value);
@@ -265,6 +265,7 @@ Object.assign(SETS, {
 Object.assign(SETS, UPSETS, RSETS);
 SETS.galley = { amb: [30, 22, 20, .42], floor: ['#8a6a4a', '#7e6043', '#93724f'], line: '#573f2a', style: 'plank', top: '#7d4a34', l: '#4a2b20', r: '#633a2a', h: 74, pool: ['#8a6a4a', '#7e6043'], void: '#171012' };
 SETS.arcade = { amb: [40, 18, 40, .36], floor: ['#6a3f63', '#5f3859', '#75466d'], line: '#e8b84a', bloom: '#e8b84a', style: 'carpet', top: '#3a2440', l: '#2f4a6a', r: '#3f6288', h: 74, pool: ['#6a3f63', '#5f3859'], void: '#140c1a' };
+SETS.slot = { amb: [18, 30, 22, .46], floor: ['#2f6b52', '#2b634b', '#347459'], line: '#9fd6b4', style: 'pennies', top: '#e8b84a', l: '#5a2030', r: '#8a3346', h: 62, pool: ['#2f6b52', '#2b634b'], void: '#0b1512' };
 SETS.loft = { amb: [16, 22, 36, .5], floor: ['#7c5b3d', '#72523a', '#856244'], line: '#4d3625', style: 'plank', top: '#3d5560', l: '#2b3f49', r: '#35505b', h: 74, pool: ['#7c5b3d', '#72523a'], void: '#0d1b22' };
 SETS.quaydry = { ...SETS.quay, pool: ['#8e8571', '#75705f'], dry: true }; // the harbour before the water comes back
 

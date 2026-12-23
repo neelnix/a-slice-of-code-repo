@@ -3,7 +3,7 @@ import { floorHooks, flyingHook, netFlight, strungLines } from './hooks.js';
 import { asleep, hidden } from '../core/habits.js';
 import { mound } from './mound.js';
 import { food, hatch, mugs, stove } from './galley.js';
-import { booth, counter, machine } from './arcade.js';
+import { booth, counter, dropping, machine, shelfUnder, stitched, theClaw } from './arcade.js';
 import { drawHole } from './hole.js';
 import { drawFish } from '../ui/fishing.js';
 import { lighthouse, sprite, lookOf, playerLook, npcLook, SETS, drawFloorTile, wallSprite, prop, EL, RES } from './sprites.js';
@@ -100,7 +100,7 @@ export class Renderer {
     // floor
     if (w.voyage) drawSea(this, c, w, dt, vis); const n = w.voyage ? 0 : Math.ceil(z.w / CH); for (let cy = 0; cy < n; cy++) for (let cx = 0; cx < n; cx++) { const X = (cx - cy) * CH * 32, Y = (cx + cy) * CH * 16; if (X + CH * 32 < L || X - CH * 32 > R || Y + CH * 32 < T || Y > B) continue; const s = this.chunk(z, cx, cy); if (!s.none) c.drawImage(s.cv, s.x, s.y, s.w, s.h); }
     for (const d of this.decals) { d.t += dt; c.globalAlpha = Math.max(0, .24 * (1 - d.t / 14)); c.fillStyle = '#0a1015'; this.oval(c, d.x, d.y, d.r); c.fill(); } this.decals = this.decals.filter(d => d.t < 14); c.globalAlpha = 1;
-    if (z.def.high) this.flood(c, w.tide, L, R, T, B); if (z.def.town && !z.def.loft && !z.def.galley && !z.def.arcade) this.harbour(c, z, dt, vis); this.tiny = w.under?.k === 'model'; if (w.under) underGround(c, iso, w, vis, this.t, this.calm); this.marks(c, w); const list = []; if (w.under) underStand(list, w, vis);
+    if (z.def.high) this.flood(c, w.tide, L, R, T, B); if (z.def.town && !z.def.loft && !z.def.galley && !z.def.arcade) this.harbour(c, z, dt, vis); this.tiny = w.under?.k === 'model'; if (w.under) underGround(c, iso, w, vis, this.t, this.calm); if (w.last?.slot) shelfUnder(c, w.last, this.calm ? 0 : this.t); this.marks(c, w); const list = []; if (w.under) underStand(list, w, vis);
     // walls in view: walk the visible diamond only
     const x0 = Math.max(0, Math.floor((L / 32 + T / 16) / 2) - 1), x1 = Math.min(z.w - 1, Math.ceil((R / 32 + B / 16) / 2) + 3), y0 = Math.max(0, Math.floor((T / 16 - R / 32) / 2) - 1), y1 = Math.min(z.h - 1, Math.ceil((B / 16 - L / 32) / 2) + 3);
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (z.t[x + y * z.w] === WALL && vis(x, y)) list.push({ s: x + y + 1, k: 0, x, y });
@@ -142,6 +142,7 @@ export class Renderer {
       else if (e.k === 8) { const bob = Math.sin(this.t * 4 + o.x) * 1.5, end = o.t < 2 ? .35 + .3 * Math.abs(Math.sin(o.t * 6)) : .8; c.globalAlpha = end; this.body(c, 'drowned', DROWNED, o.x, o.y, o.swing > 0 ? 8 + Math.min(5, Math.floor((.35 - o.swing) / .35 * 6)) : o.moving ? Math.floor(o.walk * 4) % 8 : 0, false, o.left, .92, null, 2 + bob); c.globalAlpha = 1; }
       else this.shot(c, o);
     }
+    if (w.last?.slot) dropping(c, w, this.calm);
     this.rain(c, w); this.light(c, w, z, S, sc); this.glowPass(c, w, dt); weather(this, c, w); if (this.skyT > 0) { this.skyT -= dt; if (!this.calm) { c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = `rgba(214,232,255,${Math.max(0, this.skyT).toFixed(3)})`; c.fillRect(0, 0, c.canvas.width, c.canvas.height); c.restore(); } } if (z.def.jar) { c.save(); c.setTransform(this.d, 0, 0, this.d, 0, 0); insideGlass(c, this.W, this.H, z.def.jar, w.held); c.restore(); } if (w.view) { c.save(); c.setTransform(this.d, 0, 0, this.d, 0, 0); viewWords(c, w.view, this.W, this.H, FONT); c.restore(); } else this.labels(c, w, dt);
   }
   // The water or the lack of it: pier legs, and either ripples, moonlight and jumping fish, or crabs on dry mud.
@@ -193,6 +194,7 @@ export class Renderer {
     if (m.def.part || m.def.whale || m.def.sail) return; if (hidden(m)) return mound(c, ...iso(m.x, m.y), m, this.calm ? 0 : this.t, SETS[w.zone.def.set]);
     const l = look(m), big = (m.def.big || 1) * (m.rar === 2 ? 1.22 : 1) * (m.grow || 1), fly = m.def.fly || m.type === 'gull'; let f = m.st === 1 ? Math.floor(m.walk * 1.5 * 4) % 8 : fly || m.def.body === 'eel' ? Math.floor(this.t * 7 + m.id) % 8 : 0; if (m.swing) f = 8 + Math.min(5, Math.floor(m.swing.t / m.swing.dur * 5)); else if (m.st === 2) f = 9 + Math.floor(this.t * 6) % 3;
     const tint = m.flash > 0 ? 'hit' : m.chill > 0 ? 'cold' : m.ign > 0 ? 'fire' : m.def.crew ? null : m.rar === 2 ? 'rare' : m.rar === 1 ? 'champ' : null; if (m.rar === 2 || m.def.boss) { const [X, Y] = iso(m.x, m.y); c.globalAlpha = .55; c.strokeStyle = m.def.boss ? '#ff6a55' : '#ffd65a'; c.lineWidth = 2; c.beginPath(); c.ellipse(X, Y, 18 * big, 9 * big, 0, 0, 7); c.stroke(); c.globalAlpha = 1; }
+    if (m.def.body === 'bigclaw') return theClaw(c, w, m, this.t, this.calm, (x, y, fr, up) => this.body(c, m.type, l, x, y, fr, false, false, big, tint, up));
     if (m.mods.includes('shielding') && m.awake) { const [X, Y] = iso(m.x, m.y); c.save(); c.strokeStyle = '#9fd8ff'; c.globalAlpha = .5; c.lineWidth = 2; c.setLineDash([9, 7]); c.lineDashOffset = this.calm ? 0 : -this.t * 14; c.beginPath(); c.ellipse(X, Y, SHIELD * 45.2, SHIELD * 22.6, 0, 0, 7); c.stroke(); c.restore(); }
     if (m.tag && m.awake) { const [X, Y] = iso(m.x, m.y), k = this.calm ? .5 : .5 + .5 * Math.sin(this.t * 4); c.save(); c.strokeStyle = '#ff6a55'; c.globalAlpha = .45 + k * .4; c.lineWidth = 2.5; for (let i = 0; i < m.fed; i++) { c.beginPath(); c.ellipse(X, Y, 25 + i * 5, 12.5 + i * 2.5, 0, 0, 7); c.stroke(); } c.restore(); }
     if (m.mods.includes('gilded') && !this.calm && Math.random() < .08) this.parts.push({ x: m.x + Math.random() - .5, y: m.y + Math.random() - .5, z: 20 + Math.random() * 30, vx: 0, vy: 0, vz: 14, t: .6, l: .6, col: '#ffe27a', size: 2.4 });
@@ -200,6 +202,7 @@ export class Renderer {
     const high = m.def.hang ? hang(c, m, iso, w.time, this.calm) : 0; if (high) { c.save(); c.translate(0, -high); } this.body(c, m.type + (m.rar === 2 ? 'R' : '') + (m.grow > 1 ? '+' : m.grow < 1 ? '-' : ''), l, m.x, m.y, f, false, m.left, big, tint); if (high) c.restore(); if (m.hot > w.time) embers(c, iso(m.x, m.y), this.t, m.id, this.calm); if (flat) c.restore(); if (m.run) { const [X, Y] = iso(m.x, m.y); this.text(c, '!', X, Y - 62 * big, 22, '#ff8a70'); } if ((w.zone.def.jar === 'lullaby' || m.habit === 'nap') && !m.awake) { const [X, Y] = iso(m.x, m.y), q = this.calm ? .4 : (this.t * .5 + m.id * .37) % 1; c.globalAlpha = Math.sin(q * Math.PI); this.text(c, 'z', X + 9 * big + q * 9, Y - (flat ? 16 : 34) * big - q * 22, 14 + q * 9, '#e6eeff'); c.globalAlpha = 1; }
     if (w.guards?.length && m.awake && shieldedBy(w, m)) { const [X, Y] = iso(m.x, m.y); c.globalAlpha = .75; c.strokeStyle = '#9fd8ff'; c.fillStyle = '#9fd8ff22'; c.lineWidth = 2; c.beginPath(); c.ellipse(X, Y - 22 * big, 19 * big, 28 * big, 0, 0, 7); c.fill(); c.stroke(); c.globalAlpha = 1; }
     if (w.sealed(m)) { const [X, Y] = iso(m.x, m.y), k = w.race.fill, r = 46 * big, p = this.calm ? 0 : Math.sin(this.t * 2) * 2; c.save(); c.translate(X, Y - 26 * big); c.fillStyle = `rgba(140,214,214,${.3 - k * .16})`; c.strokeStyle = '#c9ece8'; c.lineWidth = 2.5; c.beginPath(); c.ellipse(0, 0, r + p, r * 1.08 + p, 0, 0, 7); c.fill(); c.stroke(); c.lineWidth = 1.5; const n = Math.floor(k * 9); for (let i = 0; i < n; i++) { const a = i * 2.4 + .4; c.beginPath(); c.moveTo(Math.cos(a) * r, Math.sin(a) * r * 1.08); c.lineTo(Math.cos(a + .25) * r * .66, Math.sin(a + .25) * r * .7); c.lineTo(Math.cos(a - .1) * r * .4, Math.sin(a - .1) * r * .42); c.stroke(); } c.restore(); }
+    if (w.last?.slot) stitched(c, m, big);
     if (m.crk > 1 && w.time - m.crkT < 4.5) this.cracks(c, m, big, w.time - m.crkT);
     if (m.hp < 1 && !m.def.boss) { const [X, Y] = iso(m.x, m.y), y = Y - 60 * big, wd = m.rar === 2 ? 42 : 28; c.fillStyle = '#0c1418cc'; c.fillRect(X - wd / 2 - 1, y - 1, wd + 2, 5); c.fillStyle = m.rar === 2 ? '#ffd65a' : m.rar ? '#86b6ff' : '#e5533f'; c.fillRect(X - wd / 2, y, wd * m.hp, 3); }
   }
