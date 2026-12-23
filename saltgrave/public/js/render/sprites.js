@@ -230,7 +230,7 @@ export function sprite(key, look, frame, back, tint, big = 1) {
   const k = `${key}|${frame}|${back ? 1 : 0}|${tint || ''}`; let s = cache.get(k); if (s) return s;
   const atk = frame >= 8, W = Math.ceil((atk && look.weapon ? 124 : ['figure', 'crane', 'octo', 'rat', 'frog', 'heron', 'stag', 'goat', 'hedge', 'scarecrow', 'snowman'].includes(look.body) ? 104 : 76) * big), H = Math.ceil((look.body === 'stag' ? 108 : 86) * big), cv = document.createElement('canvas'); cv.width = W * RES; cv.height = H * RES; const c = cv.getContext('2d'); c.scale(RES, RES); c.translate(W / 2, H - 9 * big); c.scale(big, big); c.save();
   BODY[look.body](c, look, atk ? 0 : frame / 8, atk ? (frame - 7) / 6 : 0, back); c.restore();
-  if (tint) { c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-atop'; c.fillStyle = { hit: 'rgba(255,255,255,.75)', cold: 'rgba(110,190,240,.42)', fire: 'rgba(255,120,50,.32)', rare: 'rgba(255,214,90,.2)', champ: 'rgba(120,160,255,.22)' }[tint]; c.fillRect(0, 0, cv.width, cv.height); }
+  if (tint) { c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-atop'; c.fillStyle = { hit: 'rgba(255,255,255,.75)', cold: 'rgba(110,190,240,.42)', fire: 'rgba(255,120,50,.32)', rare: 'rgba(255,214,90,.2)', champ: 'rgba(120,160,255,.22)', shade: 'rgba(12,20,34,.86)' }[tint]; c.fillRect(0, 0, cv.width, cv.height); }
   if (cache.size > 900) cache.delete(cache.keys().next().value);
   s = { cv, w: W, h: H, ox: W / 2, oy: H - 9 * big }; cache.set(k, s); return s;
 }

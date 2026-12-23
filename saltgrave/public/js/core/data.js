@@ -209,6 +209,7 @@ export const UNIQUES = [
   { id: 'tide', name: 'What the Water Wanted', base: 'bodyE', lvl: 29, stats: { fifth: 1, moreDmg: 10, life: 110, move: 8 }, text: 'Only to come home.' },
   { id: 'wickless', name: 'The Wickless Lamp', base: 'lamp', lvl: 9, stats: { lamps: 1, fireInc: 35, castSpeed: 10 }, text: 'It has been out for years. It is still warm.' },
   { id: 'moth', name: 'Mothcaller', base: 'lamp', lvl: 23, stats: { lampMore: 35, addFire: 18, spread: 1, crit: 35 }, text: 'They come from so far away. They are so happy.' },
+  { id: 'sparekey', only: true, name: 'The Spare Key', base: 'belt', lvl: 20, stats: { all: 24, rarity: 22, cdr: 14, move: 8 }, text: 'Fits every door that was never locked.' },
   { id: 'ninelives', only: true, cat: true, name: 'Nine Lives, Eight Used', base: 'amulet', lvl: 20, stats: { undying: 1, move: 8, evasionInc: 30, resAll: 14 }, text: 'Twelve cats agreed on this. That has never happened before.' },
   { id: 'angelus', name: 'The Cracked Angelus', base: 'handbell', lvl: 8, stats: { pealMore: 35, areaSize: 14, physInc: 25 }, text: 'It has one good note left and saves it.' },
   { id: 'midnight', name: 'Quarter to Midnight', base: 'handbell', lvl: 24, stats: { quick: 1, physInc: 45, crit: 30, castSpeed: -6 }, text: 'It was made to wake people. It has forgotten how to stop.' },

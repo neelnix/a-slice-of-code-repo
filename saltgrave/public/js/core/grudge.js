@@ -7,7 +7,7 @@ import { zoneDef } from './zone.js';
 import { dist, randomSeed } from './rng.js';
 const pick = l => l[Math.random() * l.length | 0], FED = ['', ', twice fed', ', three times fed', ', fat on you'], TOP = 4;
 export const grudgeName = g => g.name + FED[Math.min(TOP, g.n) - 1];
-const fits = def => !!def && !def.town && !def.watch && !def.whale && !def.ring && !def.race && !def.fall && !def.jar && def.gen !== 'arena';
+const fits = def => !!def && !def.town && !def.watch && !def.whale && !def.ring && !def.race && !def.fall && !def.jar && !def.under && def.gen !== 'arena';
 export function safeGrudge(g) {
   if (!g || typeof g !== 'object' || !MONSTERS[g.type] || MONSTERS[g.type].boss || typeof g.z !== 'string' || !fits(zoneDef(g.z))) return undefined; const int = (v, a, b) => Math.max(a, Math.min(b, Math.round(+v) || a));
   return { type: g.type, name: String(g.name || 'Gravemaw').replace(/[^\p{L} '-]/gu, '').slice(0, 18) || 'Gravemaw', n: int(g.n, 1, TOP), z: g.z, lvl: int(g.lvl, 1, 200), xp: int(g.xp, 0, 1e9), mods: (Array.isArray(g.mods) ? g.mods : []).filter(k => RARE_MODS[k]).slice(0, 4) };

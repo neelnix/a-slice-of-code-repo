@@ -15,6 +15,7 @@ import { fallDef, carveFall } from './fall.js';
 import { placeScenes } from './scenes.js';
 import { siteAt, townLights } from './harbour.js';
 import { placeSmash } from './smash.js';
+import { makeUnder, placeHatch, underDef } from './under.js';
 import { watchDef, SPOT } from './watch.js';
 import { whaleDef, placeWhale, MID as WMID } from './whale.js';
 
@@ -28,7 +29,7 @@ export function zoneDef(id) {
     for (const k of q.mods) { const d = DEEP_MODS[k]; for (const x of ['hp', 'dmg', 'spd', 'packs', 'rares']) if (d[x]) eff[x] *= d[x]; if (d.dark) eff.dark = true; if (d.cursed) eff.cursed = true; } eff.bossHp = (q.mods.includes('grim') ? 1.25 : 1) * (1.06 - n * .035);
     return { ...src, base: q.zone, high: n, name: `${src.name}, High Water`, lvl, top: lvl + 1, mobs: q.mobs, with: q.with, mods: q.mods, eff, next: null, prev: 'quay', blurb: q.mods.map(k => DEEP_MODS[k].name).join('. ') + '.' };
   }
-  if (id.startsWith('race')) return raceDef(id); if (id.startsWith('jar.')) return jarDef(id); if (id.startsWith('fall.')) return fallDef(id);
+  if (id.startsWith('under.')) return underDef(id, zoneDef); if (id.startsWith('race')) return raceDef(id); if (id.startsWith('jar.')) return jarDef(id); if (id.startsWith('fall.')) return fallDef(id);
   const wh = /^whale([1-9]\d?)$/.exec(id); if (wh) return whaleDef(+wh[1]);
   const n = /^watch([1-9]\d?)$/.exec(id); if (n) return watchDef(+n[1]);
   const m = /^deep(\d{1,3})(?:\.([a-z]*))?(?:\.([a-z]*))?(?:\.([A-Z]{0,12}))?$/.exec(id); if (!m) return null; // deep<tier>.<wagers>.<boss>.<marks on the chart>
@@ -215,7 +216,7 @@ const PROPS = {
 };
 export function makeZone(id, seed, { tide = false, ch = {} } = {}) {
   const def = zoneDef(id); if (!def) return null;
-  if (def.galley) return makeGalley(new Zone(id, 30, 30), ch, FLOOR, WALL, POOL); if (def.loft) return makeLoft(new Zone(id, 30, 30), ch, FLOOR, WALL, POOL);
+  if (def.under) return makeUnder(new Zone(id, def.size, def.size), def, seed, FLOOR, WALL, VOID, POOL); if (def.galley) return makeGalley(new Zone(id, 30, 30), ch, FLOOR, WALL, POOL); if (def.loft) return makeLoft(new Zone(id, 30, 30), ch, FLOOR, WALL, POOL);
   if (def.town) { const z = makeTown(id, def, tide, ch.quests?.includes('q15'), ch.quests?.includes('q18')); z.lights.push(...townLights(ch)); const s = steedNpc(ch); if (s) { z.npcs.push(s); z.set(s.x, s.y, POOL); } return z; }
   let z, spots, rng, dist, tries = 0;
   do { // reject the odd cramped roll
@@ -267,7 +268,7 @@ export function makeZone(id, seed, { tide = false, ch = {} } = {}) {
     for (let i = 0, k = rng.shuffle(Object.keys(SHRINES)); i < (def.chart?.includes('G') ? 200 : 60) && z.shrines.length < (def.chart?.includes('G') ? 5 : 3); i++) { const c = rng.pick(spots2), x = c % z.w, y = (c / z.w) | 0; if (far(x, y, z.spawn, 10) && far(x, y, z.bossAt, 8) && roomy(x, y) && [...z.shrines, ...z.chests].every(o => far(x, y, o, 9))) { z.shrines.push({ id: z.shrines.length, k: k[z.shrines.length], x: x + .5, y: y + .5 }); z.set(x, y, POOL); } }
     if (def.lvl > 2 && rng.chance(.35)) for (let i = 0; i < 40; i++) { const c = rng.pick(spots2), x = c % z.w + .5, y = ((c / z.w) | 0) + .5; if (z.open(x, y) && far(x, y, z.spawn, 15) && far(x, y, z.bossAt, 10)) { z.treasure = { x, y }; break; } }
   }
-  spawnMobs(z, def, rng, spots2, far); giveHabits(z, def, seed); placeFinds(z, def, seed, spots2); placeScenes(z, def, seed, spots2); placeSmash(z, def, seed, spots2);
+  spawnMobs(z, def, rng, spots2, far); giveHabits(z, def, seed); placeFinds(z, def, seed, spots2); placeScenes(z, def, seed, spots2); placeSmash(z, def, seed, spots2); placeHatch(z, def, seed, spots2);
   return z;
 }
 // A room on the way down: no chests, no shrines, only whoever lives there.

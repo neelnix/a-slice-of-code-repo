@@ -146,3 +146,4 @@ Work through this from the top. Tick items when they are done, tested and pushed
 ## Your own hands
 - [x] Watched the bot play on film (phone and desktop) and tidied what it showed: loot names in a pile no longer cover each other, salt adds up in one message, "Evaded" is said once a second, and burning creatures no longer stay white.
 - [x] Practice: a skill you use splits two ways after enough kills, 70 ways in all, and is second nature after many more. Measured with `node tools/ways.mjs`.
+- [x] Under the floor: hatches in every place, eight small rooms with one rule each (a logic puzzle, steam jets, rotten boards, your own shadow, sleepers, a model village, a dance floor, five lamps), a logbook page and a key for all eight.
