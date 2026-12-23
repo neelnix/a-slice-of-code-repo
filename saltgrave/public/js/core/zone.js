@@ -9,6 +9,7 @@ import { raceDef } from './race.js';
 import { steedNpc } from './steed.js';
 import { jarDef, carveBottle } from './bottles.js';
 import { placeFinds } from './finds.js';
+import { giveHabits } from './habits.js';
 import { fallDef, carveFall } from './fall.js';
 import { placeScenes } from './scenes.js';
 import { siteAt, townLights } from './harbour.js';
@@ -265,7 +266,7 @@ export function makeZone(id, seed, { tide = false, ch = {} } = {}) {
     for (let i = 0, k = rng.shuffle(Object.keys(SHRINES)); i < (def.chart?.includes('G') ? 200 : 60) && z.shrines.length < (def.chart?.includes('G') ? 5 : 3); i++) { const c = rng.pick(spots2), x = c % z.w, y = (c / z.w) | 0; if (far(x, y, z.spawn, 10) && far(x, y, z.bossAt, 8) && roomy(x, y) && [...z.shrines, ...z.chests].every(o => far(x, y, o, 9))) { z.shrines.push({ id: z.shrines.length, k: k[z.shrines.length], x: x + .5, y: y + .5 }); z.set(x, y, POOL); } }
     if (def.lvl > 2 && rng.chance(.35)) for (let i = 0; i < 40; i++) { const c = rng.pick(spots2), x = c % z.w + .5, y = ((c / z.w) | 0) + .5; if (z.open(x, y) && far(x, y, z.spawn, 15) && far(x, y, z.bossAt, 10)) { z.treasure = { x, y }; break; } }
   }
-  spawnMobs(z, def, rng, spots2, far); placeFinds(z, def, seed, spots2); placeScenes(z, def, seed, spots2); placeSmash(z, def, seed, spots2);
+  spawnMobs(z, def, rng, spots2, far); giveHabits(z, def, seed); placeFinds(z, def, seed, spots2); placeScenes(z, def, seed, spots2); placeSmash(z, def, seed, spots2);
   return z;
 }
 // A room on the way down: no chests, no shrines, only whoever lives there.
@@ -296,7 +297,7 @@ function spawnMobs(z, def, rng, tiles, far) {
       const a = rng.range(0, 6.28), d = rng.range(.4, 1.9);
       const lead = kind === 2 && k === 0;
       push(rng.chance(.85) || lead ? type : rng.pick(def.mobs), x + Math.cos(a) * d, y + Math.sin(a) * d, lead ? 2 : kind === 1 && k < 3 ? 1 : 0,
-        lead ? { mods: rng.shuffle(powersFor(def.lvl)).slice(0, howMany(def.lvl)), nm: rng.pick(RARE_NAMES[0]) + rng.pick(RARE_NAMES[1]) } : null);
+        lead ? { pk: i, mods: rng.shuffle(powersFor(def.lvl)).slice(0, howMany(def.lvl)), nm: rng.pick(RARE_NAMES[0]) + rng.pick(RARE_NAMES[1]) } : { pk: i });
     }
   }
   // Two things that only a mark on the chart puts here: keepers for the big chest, and somebody else's captain.

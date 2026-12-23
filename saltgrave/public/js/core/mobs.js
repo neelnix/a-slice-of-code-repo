@@ -3,6 +3,7 @@ import { MONSTERS, RARE_MODS, mobLife, mobDmg } from './data.js';
 import { dist, angDiff } from './rng.js';
 import { HIGH_MOVES } from './highmoves.js';
 import { usePowers } from './powers.js';
+import { fetchHelp, noticeAt, stroll } from './habits.js';
 
 export const RANK_LIFE = [1, 1.9, 4.5, 1], RANK_DMG = [1, 1.2, 1.4, 1];
 export function makeMob(spec, eff) {
@@ -12,7 +13,7 @@ export function makeMob(spec, eff) {
     id: spec.id, type: spec.type, def, lvl: spec.lvl, rar: spec.rar, mods: spec.mods || [], nm: spec.nm, x: spec.x, y: spec.y, hx: spec.x, hy: spec.y, tx: spec.x, ty: spec.y,
     base: mobLife(spec.lvl) * def.hp * RANK_LIFE[spec.rar] * f('hp') * (eff?.hp || 1) * (def.boss && eff?.bossHp || 1) * (spec.rival ? 3 : 1), rival: !!spec.rival, dmg: mobDmg(spec.lvl) * def.dmg * RANK_DMG[spec.rar] * f('dmg') * (eff?.dmg || 1),
     spd: def.spd * f('spd') * (eff?.spd || 1), rate: f('rate'), regen: mods.reduce((v, m) => v + (m.regen || 0), 0), burst: mods.some(m => m.burst),
-    grow: def.boss ? Math.min(1.3, eff?.scale || 1) : eff?.scale || 1, r: def.r * (spec.rar === 2 ? 1.25 : 1) * Math.min(1.3, Math.max(.75, eff?.scale || 1)), hp: 1, dead: false, awake: false, st: 0, t: 0, left: false, chill: 0, ign: 0, ignD: 0, shock: 0, flash: 0, cds: {}, walk: spec.id * .37, add: !!spec.add,
+    grow: def.boss ? Math.min(1.3, eff?.scale || 1) : eff?.scale || 1, r: def.r * (spec.rar === 2 ? 1.25 : 1) * Math.min(1.3, Math.max(.75, eff?.scale || 1)), hp: 1, dead: false, awake: false, st: 0, t: 0, left: false, chill: 0, ign: 0, ignD: 0, shock: 0, flash: 0, cds: {}, walk: spec.id * .37, add: !!spec.add, pk: spec.pk, habit: spec.habit, beat: spec.beat, fetch: spec.fetch,
   };
 }
 const R = v => Math.round(v * 100) / 100;
@@ -45,7 +46,7 @@ export class MobBrain {
       if (!best || bd > 24 && !lamp) { m.awake = false; m.st = 0; continue; }
       const d = dist(m.x, m.y, best.x, best.y);
       if (!m.awake) {
-        if (d < (m.def.boss ? 9 : z.def.jar === 'lullaby' ? 1.3 : 8.5) && z.sight(m.x, m.y, best.x, best.y)) this.wake(m); else continue;
+        if (d < (m.def.boss ? 9 : z.def.jar === 'lullaby' ? 1.3 : noticeAt(m)) && z.sight(m.x, m.y, best.x, best.y)) this.wake(m); else { if (m.beat) stroll(this, m, dt); continue; }
       }
       let td = d; for (const o of decoys) { const q = dist(m.x, m.y, o.x, o.y); if (q * (o.id === m.tgt ? 1 : 1.25) * (o.lamp ? m.def.boss ? 1.8 : m.id % 2 ? .3 : 1.2 : o.pull || 1) < td) { td = q; best = o; } }
       m.tgt = best.id; live.push(m); if (m.rar === 2 && m.mods.length) usePowers(this, m, best, td, dt); this.think(m, best, best.lamp ? Math.max(.1, dist(m.x, m.y, best.x, best.y) - .7) : td, dt);
@@ -74,8 +75,8 @@ export class MobBrain {
       else for (let i = 0; i < 4; i++) w.attack(['a', R(p.x + rnd(8)), R(p.y + rnd(8)), 1.3, 1200 + i * 200, dmg, lvl, 'storm']); }
   }
   wake(m) {
-    m.awake = true; m.ret = 0; m.st = 1; m.t = 0;
-    if (this.w.zone.def.jar !== 'lullaby') for (const o of this.w.mobs.values()) if (!o.dead && !o.awake && !o.def.boss && dist(o.x, o.y, m.x, m.y) < 4) { o.awake = true; o.st = 1; }
+    m.awake = true; m.ret = 0; m.st = 1; m.t = 0; if (m.habit === 'lurk' || m.habit === 'nap') { m.st = 3; m.t = m.habit === 'nap' ? .7 : .45; }
+    if (this.w.zone.def.jar !== 'lullaby') for (const o of this.w.mobs.values()) if (!o.dead && !o.awake && !o.def.boss && (dist(o.x, o.y, m.x, m.y) < 4 || o.pk !== undefined && o.pk === m.pk)) { o.awake = true; o.st = 1; if (o.habit === 'lurk' || o.habit === 'nap') { o.st = 3; o.t = .4 + (o.id % 5) * .12; } }
     if (m.def.boss) { m.cds = Object.fromEntries(m.def.moves.map((k, i) => [k, 1.5 + i * 2])); const def = this.w.zone.def; if (HIGH_MOVES[m.type] && !m.add && (def.high || def.deep >= 10)) m.cds.high = 4; }
   }
   walk(m, p, d, dt, away) {
@@ -97,6 +98,7 @@ export class MobBrain {
     if (m.st === 3) { m.t -= dt * rate; if (m.t > 0) { if (def.ai === 'ranged' && d < 3.5) this.walk(m, p, d, dt, true); return; } m.st = 1; }
     if (def.boss) return this.boss(m, p, d, dt, rate);
     if (def.ai === 'flee') return this.flee(m, dt);
+    if (m.fetch && fetchHelp(this, m, dt)) return;
     m.hop = (m.hop || 0) - dt; if (def.ai === 'mender' && this.mend(m, p, d, dt)) return;
     const see = z.sight(m.x, m.y, p.x, p.y), reach = def.range + (def.ai === 'melee' ? m.r * .5 : 0) - (def.ai === 'mender' ? def.range - 1.3 : 0);
     if (def.ai === 'blinker' && d > 1.7) { // steps through the air to stand behind you

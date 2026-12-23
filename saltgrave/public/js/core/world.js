@@ -15,6 +15,7 @@ import { Duel } from './duel.js';
 import { giftReady, openGift } from './almanac.js';
 import { visitorOf } from './visitors.js';
 import { Whale } from './whale.js';
+import { SOUNDLY, asleep } from './habits.js';
 import { Fall, settleRun } from './fall.js';
 import { REACT, R_KEYS, react } from './react.js';
 import { stepStreak, streakKill } from './streak.js';
@@ -42,7 +43,7 @@ import { clamp, dist, angDiff, randomSeed, Rng } from './rng.js';
 const R = v => Math.round(v * 100) / 100, num = v => typeof v === 'number' && isFinite(v) ? v : 0;
 const NET = 1 / 15;
 const utf8 = typeof TextEncoder !== 'undefined' ? new TextEncoder() : null;
-export const PROTOCOL = 29; // goes up whenever zones or messages change, so mixed versions do not meet
+export const PROTOCOL = 30; // goes up whenever zones or messages change, so mixed versions do not meet
 
 const z0 = w => w.zone.def.jar;
 export class World {
@@ -261,7 +262,7 @@ export class World {
     const st = this.st, crit = !n.bare && (Math.random() * 100 < n.crit || this.sure && !st.noCrit); if (crit) { v *= n.critMult; this.sure = false; }
     if (!n.bare) { let k = 1; if (st.bossDmg && (m.def.boss || m.rar === 2)) k *= 1 + st.bossDmg / 100; if (st.firstBlood && m.hp > .9) k *= 1 + st.firstBlood / 100; if (st.farDmg && dist(m.x, m.y, this.me.x, this.me.y) > 5.5) k *= 1 + st.farDmg / 100; if (st.frostbite && m.chill > 0) k *= 1 + st.frostbite / 100; if (st.scorched && m.ign > 0) k *= 1 + st.scorched / 100; v *= k; }
     if (this.guards?.length && shieldedBy(this, m)) { v *= SHIELDED; if (this.ch.tips && !this.ch.tips.shield) { this.ch.tips.shield = 1; this.say('Shielded. Kill the one in the middle of the ring first'); } } if (m.shock > 0) v *= 1.2; if (n.cull && m.hp < .34) v *= 1 + n.cull / 100;
-    if (z0(this) === 'lullaby' && !m.awake) v *= 3; if (this.whale) v *= this.whale.soften(m); if (this.st.lowDmg && this.me.life < this.st.maxLife / 2) v *= 1 + this.st.lowDmg / 100;
+    if (z0(this) === 'lullaby' && !m.awake) v *= 3; else if (asleep(m)) { v *= SOUNDLY; if (this.ch.tips && !this.ch.tips.nap) { this.ch.tips.nap = 1; this.say('Fast asleep. The first blow counts double', 'good'); } } if (this.whale) v *= this.whale.soften(m); if (this.st.lowDmg && this.me.life < this.st.maxLife / 2) v *= 1 + this.st.lowDmg / 100;
     v *= mult * (.88 + Math.random() * .24); if (st.finish && !m.def.boss && m.hp - v / this.mobMax(m) < st.finish / 100) v = Math.max(v, m.hp * this.mobMax(m) * 1.01);
     if (crit && st.critBlast && Math.random() * 100 < st.critBlast) { const x = m.x, y = m.y, d = v * .6; this.after(.06, () => this.blast(x, y, 1.9, d, 'fire', m)); }
     if (m.duel) { const kx = knock || pull ? m.x - fx : 0, ky = knock || pull ? m.y - fy : 0, l = Math.hypot(kx, ky) || 1, d = knock ? knock * 1.6 : -Math.min(pull, Math.max(0, l - 1)); return this.duel.strike(m, v, kx / l * d, ky / l * d, crit, n.el); }
@@ -439,7 +440,7 @@ export class World {
     for (const g of this.ground) g.t += dt; if (this.ground.some(g => g.taken || g.t > 240)) this.ground = this.ground.filter(g => !g.taken && g.t <= 240);
     for (const p of this.peers.values()) { if (p.zone !== z.id) continue; if (p.dash) this.dash(p, dt); else { const ox = p.x, oy = p.y, k = Math.min(1, dt * 11); if (dist(p.x, p.y, p.tx, p.ty) > 5) { p.x = p.tx; p.y = p.ty; } else { p.x += (p.tx - p.x) * k; p.y += (p.ty - p.y) * k; } const v = dist(ox, oy, p.x, p.y); p.moving = v > dt * .5; p.walk += v; } if (p.act) { p.act.t -= dt; if (p.act.t <= 0) p.act = null; } }
     if (this.streak) stepStreak(this, dt); this.race?.step(dt); this.duel?.step(dt); if (z.scenes?.length) stepScenes(this, dt); if (this.owner && !z.def.town && !this.duel) { this.brain.step(dt); this.callFriend(); const e = this.event; if (e && this.time - e.t > 1.2 && ![...this.mobs.values()].some(m => m.add && !m.dead)) { if (e.wave < 3) { this.send(['cu', e.id, e.wave + 1]); this.curse(e.id, e.wave + 1); } else { this.send(['cd', e.id]); this.lifted(e.id); } } }
-    for (const o of this.mobs.values()) { if (o.dead) continue; o.flash -= dt; if (o.swing) { o.swing.t += dt; if (o.swing.t > o.swing.dur + .15) o.swing = null; } if (!this.owner) { const ox = o.x, k = Math.min(1, dt * 11); if (dist(o.x, o.y, o.tx, o.ty) > 4) { o.x = o.tx; o.y = o.ty; } o.x += (o.tx - o.x) * k; o.y += (o.ty - o.y) * k; } if (o.st === 1) o.walk += dt * o.spd; }
+    for (const o of this.mobs.values()) { if (o.dead) continue; if (o.habit === 'lurk' && o.awake && !o.rose) { o.rose = true; if (dist(o.x, o.y, m.x, m.y) < 14) this.fx.push({ t: 'rise', x: o.x, y: o.y }); } o.flash -= dt; if (o.swing) { o.swing.t += dt; if (o.swing.t > o.swing.dur + .15) o.swing = null; } if (!this.owner) { const ox = o.x, k = Math.min(1, dt * 11); if (dist(o.x, o.y, o.tx, o.ty) > 4) { o.x = o.tx; o.y = o.ty; } o.x += (o.tx - o.x) * k; o.y += (o.ty - o.y) * k; } if (o.st === 1) o.walk += dt * o.spd; }
     for (let i = 0; i < this.timers.length; i++) { const t = this.timers[i]; if (t.at <= this.time) { this.timers.splice(i--, 1); t.fn(); if (this.zone !== z) return; } }
     for (const k of this.marks) { k.t += dt; if (k.k === 'whirl' && !m.dead && !m.dash && m.safe <= 0) { const q = dist(k.x, k.y, m.x, m.y); if (q < k.r && q > .3) z.move(m, (k.x - m.x) / q * 2.1 * dt, (k.y - m.y) / q * 2.1 * dt); } } this.marks = this.marks.filter(k => k.t < k.dur); for (const f of this.fields) { f.t += dt; if (f.src) { f.x = f.src.x; f.y = f.src.y; } } this.fields = this.fields.filter(f => f.t < f.dur);
     if (s.moonpull && !m.dead && (this.moonT = (this.moonT || 0) - dt) <= 0) { const near = this.near(m.x, m.y, 7).filter(o => o.awake); this.moonT = near.length ? 4 : .3; if (near.length) { this.fx.push({ t: 'ring', x: m.x, y: m.y, r: 7, el: 'cold', slow: true }); const n = { dmg: { phys: 0, fire: 0, cold: 5 + this.body.lvl, storm: 0 }, total: 5 + this.body.lvl, crit: 0, critMult: 1, el: 'cold', ailment: 0, bare: true }; for (const o of near) this.hit(o, n, { pull: 5, chill: true, fx: m.x, fy: m.y }); } }
@@ -543,7 +544,7 @@ export class World {
     else if (k === 'r' && m[1] === this.id && this.me.dead && !this.ch.fallen) { const s = this.me; s.dead = false; s.life = this.st.maxLife * .5; s.mana = this.st.maxMana * .5; s.safe = 2; this.say(`${p.name} got you back up`, 'good'); this.fx.push({ t: 'alive' }); }
   }
   snapshot(d) {
-    for (const s of unpackMobs(d.s)) { const m = this.mobs.get(s.id); if (!m || m.dead) continue; m.tx = s.x; m.ty = s.y; const pend = this.claims.get(m.id); m.hp = Math.max(.001, s.hp - (pend ? pend.d / this.mobMax(m) : 0)); m.st = s.flags & 3; m.chill = s.flags & 4 ? .3 : 0; m.ign = s.flags & 8 ? .3 : 0; m.shock = s.flags & 16 ? .3 : 0; m.left = !!(s.flags & 32); m.awake = true; }
+    for (const s of unpackMobs(d.s)) { const m = this.mobs.get(s.id); if (!m || m.dead) continue; m.tx = s.x; m.ty = s.y; const pend = this.claims.get(m.id); m.hp = Math.max(.001, s.hp - (pend ? pend.d / this.mobMax(m) : 0)); m.st = s.flags & 3; m.chill = s.flags & 4 ? .3 : 0; m.ign = s.flags & 8 ? .3 : 0; m.shock = s.flags & 16 ? .3 : 0; m.left = !!(s.flags & 32); m.awake = !(s.flags & 64); m.run = s.flags & 128 ? m.run || {} : null; }
     if (d.k && d.k !== this.lastK) { this.lastK = d.k; for (const id of unpackBits(d.k)) { const m = this.mobs.get(id); if (m && !m.dead) { if (this.synced) this.onKill(m, undefined); else { m.dead = true; m.gone = true; } } } if (this.mobs.get(0)?.dead) this.bossDead = true; }
     this.synced = true;
     if (Array.isArray(d.ad)) for (const a of d.ad) if (Array.isArray(a)) this.addMob(['s', ...a]);
@@ -568,8 +569,8 @@ export class World {
     const d = { v: PROTOCOL, n: ch.name, c: ch.cls, l: this.body.lvl, z: z.id, zs: z.seed, zt: this.zt, x: R(me.x), y: R(me.y), f: R(me.face), h: R(me.life / st.maxLife), de: me.dead ? ch.fallen ? 2 : 1 : 0, rt: this.race && !this.race.over ? R(this.race.t) : 0, i: this.ticks, ow: this.owner && !z.def.town ? 1 : 0, wp: lookCode(ch), hid: this.hidden ? 1 : 0, ki: ch.kills, ct: ch.pet ?? -1, rd: me.ride ? 1 + (ch.crab.shell || 0) : 0, tt: ch.title || '', mn: this.minions.length ? this.minions.flatMap(o => [R(o.x), R(o.y)]) : null, ak, s: null, k: null, ad: null, ev: null };
     if (this.duel) { d.dh = [this.duel.hpN, Math.round(this.duel.hp * 1000) / 1000]; if (d.ow) d.du = this.duel.state; } else if (d.ow) {
       const all = this.inZone().concat(me), list = [], add = [];
-      for (const m of this.mobs.values()) if (!m.dead && (m.awake || m.hp < 1 || m.tag)) { const dd = Math.min(...all.map(p => dist(p.x, p.y, m.x, m.y))); if (dd < 22) list.push({ m, d: dd - (m.def.boss ? 50 : 0) }); if (m.add) add.push([m.id, m.type, R(m.x), R(m.y), m.lvl, m.rar, ...(m.tag ? [m.tag] : [])]); }
-      list.sort((a, b) => a.d - b.d); d.s = packMobs(list.slice(0, 90).map(({ m }) => ({ id: m.id, x: m.x, y: m.y, hp: m.hp, flags: m.st & 3 | (m.chill > 0 ? 4 : 0) | (m.ign > 0 ? 8 : 0) | (m.shock > 0 ? 16 : 0) | (m.left ? 32 : 0) })));
+      for (const m of this.mobs.values()) if (!m.dead && (m.awake || m.beat || m.hp < 1 || m.tag)) { const dd = Math.min(...all.map(p => dist(p.x, p.y, m.x, m.y))); if (dd < 22) list.push({ m, d: dd - (m.def.boss ? 50 : m.awake ? 0 : -9) }); if (m.add) add.push([m.id, m.type, R(m.x), R(m.y), m.lvl, m.rar, ...(m.tag ? [m.tag] : [])]); }
+      list.sort((a, b) => a.d - b.d); d.s = packMobs(list.slice(0, 90).map(({ m }) => ({ id: m.id, x: m.x, y: m.y, hp: m.hp, flags: m.st & 3 | (m.chill > 0 ? 4 : 0) | (m.ign > 0 ? 8 : 0) | (m.shock > 0 ? 16 : 0) | (m.left ? 32 : 0) | (m.awake ? 0 : 64) | (m.run ? 128 : 0) })));
       d.k = packBits([...this.mobs.values()].filter(m => m.dead && !m.add).map(m => m.id)); if (add.length) d.ad = add.length > 10 ? Array.from({ length: 10 }, (_, i) => add[(this.ticks * 10 + i) % add.length]) : add; if (this.watch) d.wt = this.watch.state; if (this.whale) d.wh = this.whale.state; { const sc = sceneState(this); if (sc.length) d.sc = sc; } if (this.event) d.ev = [this.event.id, this.event.wave];
     }
     const size = o => utf8 ? utf8.encode(JSON.stringify(o)).length : JSON.stringify(o).length;
