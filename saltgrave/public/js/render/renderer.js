@@ -7,7 +7,7 @@ import { drawWhale, whaleShadow, whaleOrder } from './whale.js';
 import { GREAT, greatGround, greatAbove, surfAt } from './great.js';
 import { FLOOR, WALL, POOL } from '../core/zone.js';
 import { CATS, stoneAt } from '../core/finds.js';
-import { itemName, gearCode } from '../core/items.js';
+import { itemName, lookCode } from '../core/items.js';
 import { Pace } from './pace.js';
 
 const CH = 10, FONT = '"Alegreya Sans", "Trebuchet MS", sans-serif';
@@ -159,9 +159,9 @@ export class Renderer {
     if (w.sealed(m)) { const [X, Y] = iso(m.x, m.y), k = w.race.fill, r = 46 * big, p = this.calm ? 0 : Math.sin(this.t * 2) * 2; c.save(); c.translate(X, Y - 26 * big); c.fillStyle = `rgba(140,214,214,${.3 - k * .16})`; c.strokeStyle = '#c9ece8'; c.lineWidth = 2.5; c.beginPath(); c.ellipse(0, 0, r + p, r * 1.08 + p, 0, 0, 7); c.fill(); c.stroke(); c.lineWidth = 1.5; const n = Math.floor(k * 9); for (let i = 0; i < n; i++) { const a = i * 2.4 + .4; c.beginPath(); c.moveTo(Math.cos(a) * r, Math.sin(a) * r * 1.08); c.lineTo(Math.cos(a + .25) * r * .66, Math.sin(a + .25) * r * .7); c.lineTo(Math.cos(a - .1) * r * .4, Math.sin(a - .1) * r * .42); c.stroke(); } c.restore(); }
     if (m.hp < 1 && !m.def.boss) { const [X, Y] = iso(m.x, m.y), y = Y - 60 * big, wd = m.rar === 2 ? 42 : 28; c.fillStyle = '#0c1418cc'; c.fillRect(X - wd / 2 - 1, y - 1, wd + 2, 5); c.fillStyle = m.rar === 2 ? '#ffd65a' : m.rar ? '#86b6ff' : '#e5533f'; c.fillRect(X - wd / 2, y, wd * m.hp, 3); }
   }
-  code(g) { const k = this.gk ||= {}; let same = !!this.gc; for (const s of ['weapon', 'body', 'helm', 'gloves', 'boots', 'belt', 'amulet']) if (k[s] !== g[s]) { k[s] = g[s]; same = false; } return same ? this.gc : this.gc = gearCode(g); }
+  code(ch) { const g = ch.gear, k = this.gk ||= {}; let same = !!this.gc && this.gd === ch.dye; this.gd = ch.dye; for (const s of ['weapon', 'body', 'helm', 'gloves', 'boots', 'belt', 'amulet']) if (k[s] !== g[s]) { k[s] = g[s]; same = false; } return same ? this.gc : this.gc = lookCode(ch); }
   player(c, p, self, w) {
-    const cls = self ? w.ch.cls : p.cls, base = self ? this.code(w.ch.gear) : p.wep, d = p.dash; if (d?.hide) return; const l = playerLook(cls, CLASSES[cls].look, base), fx = Math.cos(p.face) - Math.sin(p.face), fy = Math.cos(p.face) + Math.sin(p.face), a = p.act; let f = p.moving ? Math.floor(p.walk * 4) % 8 : 0;
+    const cls = self ? w.ch.cls : p.cls, base = self ? this.code(w.ch) : p.wep, d = p.dash; if (d?.hide) return; const l = playerLook(cls, CLASSES[cls].look, base), fx = Math.cos(p.face) - Math.sin(p.face), fy = Math.cos(p.face) + Math.sin(p.face), a = p.act; let f = p.moving ? Math.floor(p.walk * 4) % 8 : 0;
     if (a && !a.recall) f = 8 + Math.min(5, Math.floor((1 - Math.max(0, a.t) / a.dur) * 6)); const up = d?.leap ? Math.sin(Math.min(1, d.t / d.dur) * Math.PI) * 54 : 0; if (p.dead) { c.globalAlpha = .8; this.body(c, cls + base, l, p.x, p.y, 0, false, fx < 0, 1, null, 0, .95); c.globalAlpha = 1; return; }
     if (self) { const [X, Y] = iso(p.x, p.y); c.strokeStyle = 'rgba(174,243,238,.55)'; c.lineWidth = 1.6; c.beginPath(); c.ellipse(X, Y, 15, 7.5, 0, 0, 7); c.stroke(); this.beats(c, w, X, Y); if (a?.recall) { const k = 1 - a.t / a.dur; c.strokeStyle = '#aef3ee'; c.lineWidth = 3; c.beginPath(); c.ellipse(X, Y, 24, 12, 0, 0, k * 6.28); c.stroke(); } }
     const D = w.duel, hp = D ? self ? D.hp : D.life(p) ?? 0 : 1, out = D && D.phase !== 'wait' && hp <= 0; if (D && !out && D.phase !== 'wait') { const [X, Y] = iso(p.x, p.y), y = Y - 62 - up; c.fillStyle = '#0c1418cc'; c.fillRect(X - 26, y, 52, 7); c.fillStyle = self ? '#6fcf9a' : '#ff6a55'; c.fillRect(X - 24.5, y + 1.5, 49 * hp, 4); }

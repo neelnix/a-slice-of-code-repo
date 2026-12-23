@@ -1,3 +1,4 @@
+import { dyeCode } from './dyes.js';
 import { Rng, clamp, randomSeed } from './rng.js';
 import { AFFIXES, BASES, UNIQUES, STATS, CURRENCY, RUNES, weaponDmg, SETS } from './data.js';
 
@@ -163,3 +164,4 @@ export function rollLoot({ lvl, rank, rarity = 0, bossLoot, seed = randomSeed(),
 const tierOf = it => { const b = baseOf(it), i = b.names.indexOf(baseName(it)); return Math.max(0, i); }, kindOf = it => it ? it.base.slice(-1) + tierOf(it) : '';
 export const gearCode = g => [g.weapon?.base || '', g.weapon?.rar || 0, g.body?.base || '', g.body ? tierOf(g.body) : 0, g.helm?.base || '', g.helm ? tierOf(g.helm) : 0, kindOf(g.gloves), kindOf(g.boots), g.belt ? tierOf(g.belt) : '', g.amulet ? 1 : '', g.weapon ? tierOf(g.weapon) : '',
   ['weapon', 'helm', 'body', 'gloves', 'boots', 'belt', 'amulet'].map(k => g[k]?.u).filter(Boolean).join('-')].join('.');
+export const lookCode = ch => gearCode(ch.gear) + dyeCode(ch);

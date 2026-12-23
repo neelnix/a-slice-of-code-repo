@@ -96,4 +96,9 @@ Work through this from the top. Tick items when they are done, tested and pushed
 ## Together
 - [x] Afflictions react: fire on something chilled, cold on something shocked and so on, stronger when two players do it between them.
 - [x] The Whale: a hunt for something too big for the screen, fought in parts, best with friends.
-- [ ] Dyes, so two Breakers in one party need not look the same.
+- [x] Dyes, so two Breakers in one party need not look the same.
+
+## A reason to come back
+- [ ] The harbour changes with the days: visitors, small events and a festival week, all worked out from the date.
+- [ ] Clumsy players past the start: a newcomer check for levels 10 to 25, with fixes for whatever drowns them.
+- [ ] Bots stop for set pieces, so their balance is measured too.

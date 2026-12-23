@@ -1,3 +1,4 @@
+import { readDye } from '../core/dyes.js';
 import { HEADS, METAL, flourish, wornLook } from './worn.js';
 import { CATS } from '../core/finds.js';
 import { SHRINES } from '../core/data.js';
@@ -212,8 +213,8 @@ const HEAD = { breaker: 'beard', harpooner: 'tricorn', tidecaller: 'hood', lampl
 const GLOW = [null, '#86b6ff', '#ffd65a', '#ff8a4c'];
 // code comes from gearCode() in items.js, or is just a weapon name
 export function playerLook(cls, look, code) {
-  const [wep, rar, body, bt, helm, ht] = String(code || '').split('.'), u = wornLook(code), q = u.body || {}, h = u.hat || {}, coat = q.coat || (body === 'bodyE' ? hexShade(look.coat, -.18) : look.coat);
-  return { body: 'human', col: [coat, q.coat ? hexShade(coat, -.5) : shade(coat, -.5), q.trim || look.trim], skin: look.skin, head: h.head || (helm === 'helmA' ? 'helm' : helm === 'helmW' ? 'hood' : HEAD[cls]), metal: h.metal || (helm === 'helmA' ? METAL[ht] || METAL[1] : null), gem: h.gem || (helm === 'helmW' ? METAL[ht] || METAL[1] : null), hat: h.hat, hatX: h.x, hood: h.hood, dome: h.dome, brass: h.brass, eyes: h.eyes,
+  const f = String(code || '').split('.'), [wep, rar, body, bt, helm, ht] = f, [dc, dt] = readDye(f[12]), u = wornLook(code), q = u.body || {}, h = u.hat || {}, coat = dc || q.coat || (body === 'bodyE' ? hexShade(look.coat, -.18) : look.coat);
+  return { body: 'human', col: [coat, dc || q.coat ? hexShade(coat, -.5) : shade(coat, -.5), dt || q.trim || look.trim], skin: look.skin, head: h.head || (helm === 'helmA' ? 'helm' : helm === 'helmW' ? 'hood' : HEAD[cls]), metal: h.metal || (helm === 'helmA' ? METAL[ht] || METAL[1] : null), gem: h.gem || (helm === 'helmW' ? METAL[ht] || METAL[1] : null), hat: h.hat, hatX: h.x, hood: h.hood, dome: h.dome, brass: h.brass, eyes: h.eyes,
     weapon: /^[a-z]+$/.test(wep) ? wep : null, shine: u.held?.g || GLOW[rar] || null, held: u.held, wt: u.wt, gloves: u.gloves, boots: u.boots, bootX: u.bootX, belt: u.belt, buckle: u.buckle, neck: u.neck, chest: q.x || null,
     plate: q.plate || (body === 'bodyA' ? METAL[bt] || METAL[1] : null), strap: q.strap || (body === 'bodyE' ? METAL[bt] || METAL[0] : null), skirt: body === 'bodyW', armor: q.plate || (body === 'bodyA' ? METAL[bt] || METAL[1] : cls === 'breaker' && !body ? '#7f8d94' : null) };
 }

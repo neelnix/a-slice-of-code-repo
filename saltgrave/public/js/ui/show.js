@@ -2,7 +2,7 @@
 import { PICTURES } from '../render/pictures.js';
 import { sprite, playerLook } from '../render/sprites.js';
 import { CLASSES } from '../core/data.js';
-import { gearCode } from '../core/items.js';
+import { lookCode } from '../core/items.js';
 import { END, END2, HIGHEND } from '../core/story.js';
 import { sfx } from '../audio.js';
 
@@ -34,5 +34,5 @@ export class Show {
     PICTURES[this.on.of[this.i][0]](c, t, this); c.setTransform(1, 0, 0, 1, 0, 0); if (age < .5) { c.globalAlpha = 1 - age * 2; c.fillStyle = '#081c21'; c.fillRect(0, 0, W, H); c.globalAlpha = 1; }
   }
   // Whoever is playing, as they look today.
-  person(c, x, y, h) { const ch = this.g.world?.ch; if (!ch) return; const code = gearCode(ch.gear), s = sprite(ch.cls + code, playerLook(ch.cls, CLASSES[ch.cls].look, code), 0, false, null, 1), k = h / 62; c.drawImage(s.cv, x - s.ox * k, y - s.oy * k, s.w * k, s.h * k); }
+  person(c, x, y, h) { const ch = this.g.world?.ch; if (!ch) return; const code = lookCode(ch), s = sprite(ch.cls + code, playerLook(ch.cls, CLASSES[ch.cls].look, code), 0, false, null, 1), k = h / 62; c.drawImage(s.cv, x - s.ox * k, y - s.oy * k, s.w * k, s.h * k); }
 }

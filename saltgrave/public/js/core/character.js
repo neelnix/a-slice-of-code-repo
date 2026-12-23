@@ -1,3 +1,4 @@
+import { safeDye } from './dyes.js';
 import { CLASSES, SKILLS, QUESTS, HIGH, ZONES, ZONE_ORDER, MAX_LEVEL, RUNES, SLOTS, xpNeed } from './data.js';
 import { safeFish, safeLetters } from './fish.js';
 import { safeRace, safeMedals } from './race.js';
@@ -41,7 +42,7 @@ export function loadCharacter(raw) {
   ZONE_ORDER.forEach((z, i) => { const q = QUESTS.find(q => q.zone === z), n = ZONE_ORDER[i + 1]; if (q && n && ch.quests.includes(q.id) && !ch.open.includes(n)) ch.open.push(n); });
   ch.one = raw.one === true || undefined; ch.fallen = ch.one && raw.fallen && typeof raw.fallen === 'object' ? { at: +raw.fallen.at || 0, z: String(raw.fallen.z || '').slice(0, 40) } : undefined;
   ch.runes = Object.fromEntries(Object.entries(ch.runes || {}).filter(([k]) => RUNES[k]));
-  return ch;
+  { const d = safeDye(ch, raw.dye); if (d) ch.dye = d; else delete ch.dye; } return ch;
 }
 export const startOf = ch => startNode(CLASSES[ch.cls].start);
 export const passivePoints = ch => ch.lvl - 1 + ch.extra - ch.tree.length;
