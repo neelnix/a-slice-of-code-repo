@@ -167,7 +167,7 @@ Work through this from the top. Tick items when they are done, tested and pushed
 - [x] Choose the weather at the harbour: Fair, Rough or Storm. It is yours alone, so friends can mix. Worse weather hurts more, sends lightning after you (which hits monsters too), and pays better. Each boss beaten in a storm leaves a sure unique once. `node tools/sky.mjs <0|1|2>` plays the story in it: 2 to 16 drownings in rough weather, 2 to 43 in a storm.
 
 ## Next
-- [ ] Something for a party to build or win together over several days, kept in the shared space like the chalk marks.
+- [x] Something to build together over several days: the Whole Lot, a ship on the north pier that everybody adds loads to, and a voyage on her once she is done (three stretches, leaks, guns, boarders, the Undertow). `core/hull.js`, `core/voyage.js`, `render/ship.js`, `tools/sail.mjs`.
 - [ ] A seventh look at the last three places: in a storm most drownings are there. Is it the boss, the packs, or the ground?
 - [ ] More for the rival crew: what they do when you bring a friend, and a last meeting once all six are won over.
 - [ ] Play the first act again with every class at phone size and time how long until something new happens.

@@ -30,7 +30,7 @@ export const LINES = {
   beekeeper: ['They made honey of it.', 'The bees talk about you.', 'I set out a second hat.'],
   longwinter: ['You kept well, in the frost.', 'Snow falls back where it fell.', 'It is nearly spring. Hurry.'],
 };
-export const remembers = def => !!def && !def.town && !def.watch && !def.whale && !def.ring && !def.race && !def.fall && !def.jar;
+export const remembers = def => !!def && !def.town && !def.watch && !def.whale && !def.sail && !def.ring && !def.race && !def.fall && !def.jar;
 const int = (v, a, b) => Math.max(a, Math.min(b, Math.round(+v) || a));
 export function safeFoes(v) {
   if (!v || typeof v !== 'object') return undefined; const o = {};

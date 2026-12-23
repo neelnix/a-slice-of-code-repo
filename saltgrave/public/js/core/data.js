@@ -260,6 +260,10 @@ export const UNIQUES = [
   { id: 'lament1', only: true, name: 'The Old Iron', base: 'launcher', lvl: 20, stats: { physInc: 95, addPhys: 16, pierce: 2, bossDmg: 18 }, text: 'It carried this for ninety years, and never once complained.' },
   { id: 'lament2', only: true, name: 'Ambergris', base: 'amulet', lvl: 20, stats: { rarity: 30, life: 60, resAll: 14, manaRegen: 40 }, text: 'Smells of church, tar, and something larger.' },
   { id: 'lament3', only: true, name: 'Baleen Coat', base: 'bodyE', lvl: 20, stats: { evasionInc: 80, life: 70, resCold: 30, move: 8 }, text: 'Lets the small things through.' },
+  { id: 'under1', only: true, name: 'First Mate', base: 'cleaver', lvl: 24, stats: { physInc: 90, atkSpeed: 14, bossDmg: 22, leech: 2 }, text: 'Kept the watch. Kept the bottle. Kept its edge.' },
+  { id: 'under2', only: true, name: 'All Hands', base: 'glovesA', lvl: 24, stats: { armourInc: 70, life: 55, atkSpeed: 8, castSpeed: 8 }, text: 'Everybody who built her left a thumbprint in the leather.' },
+  { id: 'under3', only: true, name: 'The Bung', base: 'amulet', lvl: 24, stats: { life: 90, regenPct: 1, resCold: 25, armourInc: 20 }, text: 'Small, round, and the only reason you are not wet.' },
+  { id: 'under4', only: true, name: 'Eight Regrets', base: 'staff', lvl: 24, stats: { spellInc: 65, addCold: 16, areaSize: 15, manaRegen: 35 }, text: 'It had eight arms and dropped every one of them.' },
   { id: 'lament4', only: true, name: 'Low Note', base: 'handbell', lvl: 20, stats: { spellInc: 60, addCold: 14, areaSize: 18, castSpeed: 8 }, text: 'You feel it in the floor before you hear it.' },
   { id: 'tidemark', only: true, high: true, name: 'Tidemark', base: 'cleaver', lvl: 38, stats: { physInc: 110, addCold: 48, atkSpeed: 14, frostbite: 1 }, text: 'Nothing below the line is yours.' },
   { id: 'ebb', only: true, high: true, name: 'Ebb and Flow', base: 'wand', lvl: 38, stats: { spellInc: 60, castSpeed: 18, manaRegen: 90, chain: 1 }, text: 'It gives some of it back.' },
@@ -371,6 +375,7 @@ export const MONSTERS = {
   beekeeper:{ name: 'The Beekeeper', late: 2, boss: true, hp: 66, dmg: 1.45, spd: 2.2, r: .85, range: 2.3, wind: .5, rest: .5, el: 'fire', res: { fire: .4, storm: .2 }, body: 'human', weapon: 'staff', big: 2.3, col: ['#f0e6c8', '#8a7a55', '#e8a62e'], moves: ['comb', 'spiral', 'summon', 'fan', 'cross', 'rain'], adds: 'wasp', loot: 'skep' },
   longwinter:{ name: 'The Long Winter', late: 2, boss: true, hp: 72, dmg: 1.5, spd: 2.5, r: 1, range: 2.5, wind: .55, rest: .5, el: 'cold', res: { cold: .5, phys: .15 }, body: 'stag', big: 2.7, col: ['#dbe8f3', '#8aa3bd', '#a9e6fa'], moves: ['antlers', 'charge', 'flood', 'summon', 'walls', 'stars'], adds: 'hare', loot: 'thaw' },
   whale:    { name: 'Old Lament', late: true, boss: true, whale: true, hp: 74, dmg: 3, spd: 0, r: 1.6, range: 0, wind: .5, rest: .5, el: 'cold', res: { cold: .3 }, body: 'whale', big: 3, col: ['#4f7486', '#2b4757', '#c9d3c6'], moves: [], hoard: ['lament1', 'lament2', 'lament3', 'lament4'] },
+  grasp:    { name: 'The Undertow', late: true, boss: true, sail: true, still: true, hp: 40, dmg: 2, spd: 0, r: 2.4, range: 0, wind: .5, rest: .5, el: 'cold', res: { cold: .3, fire: -.1 }, body: 'whale', big: 3, col: ['#a8485a', '#7d3044', '#f0c9b8'], moves: [], hoard: ['under1', 'under2', 'under3', 'under4'] },
   // not a fighter: it runs, and it is worth chasing
   snail:    { name: 'Runaway snail', ai: 'flee', hp: .75, dmg: 0, spd: 3.5, r: .42, range: 0, wind: 0, rest: 0, treasure: true, body: 'snail', big: 1.1, col: ['#f0c24a', '#9a6a1c', '#fbe9b8'] },
 };
@@ -378,6 +383,7 @@ export const MONSTERS = {
 for (const [k, v] of Object.entries({
   whaleFin: { name: 'Fin', part: true, hp: 5.5, dmg: 1, spd: 0, r: 1.05, range: 0, wind: 0, rest: 0, res: { cold: .2 }, body: 'whale', col: ['#4f7486', '#2b4757', '#c9d3c6'] },
   whaleBack: { name: 'Barnacled back', part: true, hp: 7, dmg: 1, spd: 0, r: 1.75, range: 0, wind: 0, rest: 0, res: { phys: .2 }, body: 'whale', col: ['#d8cfb4', '#8d8468', '#fff6dc'] },
+  graspArm: { name: 'Arm', part: true, arm: true, still: true, hp: 4, dmg: 1, spd: 0, r: 1, range: 0, wind: 0, rest: 0, res: { cold: .2 }, body: 'whale', col: ['#a8485a', '#7d3044', '#f0c9b8'] },
   whaleTail: { name: 'Tail', part: true, hp: 6, dmg: 1, spd: 0, r: 1.35, range: 0, wind: 0, rest: 0, res: { cold: .2 }, body: 'whale', col: ['#4f7486', '#2b4757', '#c9d3c6'] },
 })) Object.defineProperty(MONSTERS, k, { value: v });
 export const RARE_MODS = {

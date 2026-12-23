@@ -1,0 +1,9 @@
+// Bots take the Whole Lot out: node tools/sail.mjs [class] [runs] [places played first] [weather]. Says how the hull fared and where voyages end.
+import { Bot, playthrough } from './bot.mjs';
+import { LEGS } from '../public/js/core/voyage.js';
+const only = process.argv[2], runs = +process.argv[3] || 2, zones = ['flats', 'wreck', 'chapel', 'crypt', 'foundry', 'throne', 'shelf', 'glass', 'brink', 'drain', 'works', 'above', 'raft', 'post', 'farquay', 'reeds', 'orchard', 'spring'].slice(0, +process.argv[4] || 12);
+for (const cls of only && only !== 'all' ? [only] : ['breaker', 'harpooner', 'tidecaller', 'lamplighter', 'bellringer', 'longliner']) for (let i = 0; i < runs; i++) {
+  const keep = {}; playthrough(cls, { zones, keep }); const b = keep.bot, w = b.w; b.tune(); if (+process.argv[5]) b.ch.sky = { n: +process.argv[5], b: [] }; w.enter('sail' + Math.max(24, b.ch.lvl)); const v = w.voyage, d0 = b.ch.deaths, hull = [], went = []; let t = 0, leg = 0, leaks = 0, low = 1, up = false; const acts = []; const sail = v.sail.bind(v); v.sail = k => { went.push(k); sail(k); }; const sp = v.sprung.bind(v); v.sprung = p => { leaks++; sp(p); };
+  while (t < 900 && v.phase !== 'home' && v.phase !== 'lost') { b.step(.05); t += .05; if (v.phase === 'grasp') { low = v.head?.hp ?? low; if (v.up !== up) { up = v.up; acts.push(`${up ? 'up' : 'down'} ${Math.round(t)}s hull ${v.hp.toFixed(2)} head ${low.toFixed(2)}`); } } if (v.leg !== leg) { leg = v.leg; hull.push(`${v.hp.toFixed(2)}@${Math.round(t)}`); } }
+  console.log(cls.padEnd(12), 'level', b.ch.lvl, v.phase === 'home' ? 'HOME' : v.phase === 'lost' ? `sank (${v.lostAt >= LEGS ? 'arms' : 'stretch ' + (v.lostAt + 1)})` : 'STILL OUT', Math.round(t) + 's', 'hull', v.hp.toFixed(2), 'by stretch', hull.join(' '), 'deaths', b.ch.deaths - d0, 'leaks', leaks, 'rounds of arms', v.n, 'head', low.toFixed(2), went.join(' '), '\n    ' + acts.join(' | '));
+}

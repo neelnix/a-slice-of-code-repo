@@ -19,7 +19,7 @@ export const ROOM_IDS = Object.keys(ROOMS), PEARLS = 5, COINS = 12, STEPS = 8, L
 const HOLDS = ZONE_ORDER.filter(z => ZONES[z] && !ZONES[z].town && ZONES[z].gen !== 'arena' && ZONES[z].lvl >= 3);
 export const roomUnder = zone => { const i = HOLDS.indexOf(zone); return i < 0 ? null : ROOM_IDS[i % ROOM_IDS.length]; };
 export const placesOver = k => HOLDS.filter(z => roomUnder(z) === k);
-const plain = def => !!def && !def.town && !def.race && !def.jar && !def.watch && !def.whale && !def.ring && !def.fall && !def.deep && !def.under && def.gen !== 'arena';
+const plain = def => !!def && !def.town && !def.race && !def.jar && !def.watch && !def.whale && !def.sail && !def.ring && !def.fall && !def.deep && !def.under && def.gen !== 'arena';
 export function underDef(id, zoneDef) {
   const m = /^under\.([a-z]+)\.([1-9]\d?)\.([a-z]+(?:\+\d{1,2})?|high\d{1,2})$/.exec(id); if (!m || !Object.hasOwn(ROOMS, m[1])) return null; const up = zoneDef(m[3]); if (!plain(up)) return null; const src = ZONES[up.base || m[3]], k = m[1], r = ROOMS[k];
   const eff = { hp: 1, dmg: 1, spd: 1, packs: 1, rares: 1, bonus: 25, dark: k === 'dark', ...(k === 'model' ? { hp: .17, dmg: .45, scale: .45, xp: .35 } : {}) };

@@ -26,7 +26,7 @@ for (const k of CREW_IDS) { const c = CREW[k]; if (!MONSTERS[typeOf(k)]) Object.
 export const GUESTS = Object.fromEntries(CREW_IDS.map(k => [k, { name: CREW[k].name.replace(/^Dame /, '').split(' ')[0], look: [CREW[k].cls, CREW[k].look, CREW[k].code], ...CREW[k].mate }]));
 export const safeCrew = v => { const o = {}; for (const k of CREW_IDS) { const n = Math.min(999, Math.floor(+v?.[k]) || 0); if (n > 0) o[k] = n; } return Object.keys(o).length ? o : undefined; };
 export const winsOver = (ch, k) => ch.crew?.[k] || 0, isFriend = (ch, k) => winsOver(ch, k) >= WON, beatenAll = ch => CREW_IDS.reduce((n, k) => n + Math.min(WON, winsOver(ch, k)), 0);
-const plain = d => !d.town && !d.watch && !d.whale && !d.ring && !d.race && !d.fall && !d.jar && !d.under && d.gen !== 'arena', pick = l => l[Math.random() * l.length | 0];
+const plain = d => !d.town && !d.watch && !d.whale && !d.sail && !d.ring && !d.race && !d.fall && !d.jar && !d.under && d.gen !== 'arena', pick = l => l[Math.random() * l.length | 0];
 
 // Whoever runs the monsters decides, once for every time somebody walks in.
 export function stepCrew(w) {

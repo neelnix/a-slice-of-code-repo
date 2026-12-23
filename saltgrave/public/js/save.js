@@ -2,6 +2,7 @@
 import { loadCharacter } from './core/character.js';
 import { myLines, safeLine, weekNow } from './core/race.js';
 import { gladFor, safeChalk } from './core/chalk.js';
+import { addLoads, countLoads, mostOf, safeHand, safeLoads, totalOf } from './core/hull.js';
 const KEY = 'saltgrave.v1'; let db = null, uid = null, timer = {}; export const store = { chars: [], stash: [], at: 0, set: { sound: true, vol: .5, music: .6, picture: 'auto', big: false, strong: false, calm: false, board: false } }; export let cloud = 'local';
 const read = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
 const write = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch { /* private mode: the cloud copy still works */ } };
@@ -45,3 +46,17 @@ export const putChalk = (z, m) => chalkUp(v => { if (m) v.l[z] = m; else delete 
 export const thankChalk = (id, z) => chalkUp(v => { const s = `${id}:${z}`; if (id === uid || v.g.includes(s)) return false; v.g.push(s); v.g = v.g.slice(-120); });
 // How many people have been glad of a mark since this was last asked on this device.
 export function newThanks() { if (chalk.state !== 'on') return 0; const n = gladFor(chalk.rows, uid), was = store.set.glad ?? 0; if (n !== was) { store.set.glad = n; write(); } return Math.max(0, n - was); }
+// ---------- the ship everybody builds: one line per person, which only ever grows ----------
+export const hull = { rows: [], state: '', total: safeLoads(), denied: false }; let hullAt = 0, giving = Promise.resolve();
+// What is on this device counts even when nothing can be reached.
+const tally = () => { const mine = safeLoads(store.set.hull), i = hull.rows.findIndex(r => r.id === uid); let all = totalOf(hull.rows.filter((_, j) => j !== i)); all = addLoads(all, i < 0 ? mine : mostOf(hull.rows[i].g, mine)); hull.total = all; hull.me = uid; return hull; };
+export async function readHull(force) {
+  if (!db) { hull.state = 'off'; return tally(); } if (!force && hull.state === 'on' && Date.now() - hullAt < 45000) return tally(); hullAt = Date.now();
+  try { const snap = await db.collection('hull').get(); hull.rows = snap.docs.slice(0, 200).map(d => { const h = safeHand(d.data()); return h && { id: d.id, ...h }; }).filter(Boolean); const me = hull.rows.find(r => r.id === uid); if (me) { store.set.hull = mostOf(me.g, store.set.hull); write(); } hull.state = snap.metadata?.fromCache ? 'old' : 'on'; } catch (e) { console.warn('the ship cannot be read', e); hull.state = 'fail'; }
+  return tally();
+}
+// Loads are booked on this device first, so they are never lost, and then on everybody's.
+export function giveLoads(g, who) {
+  store.set.hull = addLoads(store.set.hull, safeLoads(g)); write(); tally(); if (!db) return Promise.resolve(false);
+  return giving = giving.then(async () => { try { const at = db.doc('hull/' + uid), snap = await at.get(); if (snap.metadata?.fromCache) return false; const old = snap.exists ? safeHand(snap.data()) : null, sum = mostOf(old?.g, store.set.hull); if (!countLoads(sum)) return true; await at.set({ n: who.name, c: who.cls, g: sum }); hull.denied = false; await readHull(true); return true; } catch (e) { console.warn('could not reach the ship', e); hull.denied = true; return false; } });
+}

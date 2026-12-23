@@ -1,5 +1,5 @@
 // Taps things at random and looks for errors: node tools/monkey.mjs <seconds> <seed> [save.json]. Needs the relay on PORT 8145.
-// With PAIR=2 (or 3) that many of them play in one party and keep finding each other. CLS picks a class, SEEN=1 lists what was tapped.
+// With PAIR=2 (or 3) that many of them play in one party and keep finding each other. CLS picks a class, ZONE a place to start in, SEEN=1 lists what was tapped.
 import { createRequire } from 'node:module'; import fs from 'node:fs';
 const { chromium } = createRequire(import.meta.url)('playwright'), secs = +process.argv[2] || 60, file = process.argv[4]; let seed = +process.argv[3] || 1; const R = () => (seed = seed * 16807 % 2147483647) / 2147483647;
 const b = await chromium.launch(), pair = +process.env.PAIR || 1, errs = new Map(), seen = new Map(); let n = 0;
@@ -9,6 +9,7 @@ const bad = m => { if (!errs.has(m)) errs.set(m, log.slice(-6).join(' > ')); }; 
 await p.goto('http://localhost:8145/'); await p.waitForSelector('#charname'); if (process.env.CLS) await p.click('[data-cls=' + process.env.CLS + ']'); await p.fill('#charname', 'Monkey' + who); await p.click('#make .btn.main'); await p.waitForFunction(() => window.saltgrave.world);
 if (file) await p.evaluate(ch => { const w = saltgrave.world; for (const k in w.ch) if (!['id', 'name'].includes(k)) delete w.ch[k]; Object.assign(w.ch, ch, { name: 'Monkey' + saltgrave.world.ch.name.slice(6), id: w.ch.id }); w.refresh(); saltgrave.buildBar(); w.enter('quay'); }, JSON.parse(fs.readFileSync(file, 'utf8')));
 await p.evaluate(() => { const w = saltgrave.world, c = w.ch; c.salt += 5e5; for (const k of Object.keys(c.cur)) c.cur[k] += 20; });
+if (process.env.ZONE) await p.evaluate(z => { const w = saltgrave.world; if (w.ch.quests.length < 12) w.ch.quests = Array.from({ length: 12 }, (_, i) => 'q' + (i + 1)); w.ch.hold = { oak: 30, iron: 30, cloth: 20 }; saltgrave.ui.close(); setTimeout(() => saltgrave.world.enter(z), 1500 + Math.random() * 500); }, process.env.ZONE);
 if (pair > 1) await p.evaluate(() => saltgrave.joinParty('apes'));
 const end = Date.now() + secs * 1000;
 while (Date.now() < end) {
