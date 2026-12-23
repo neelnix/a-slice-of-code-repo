@@ -9,6 +9,7 @@ import { DISHES, shared } from './galley.js';
 import { mastered } from './hands.js';
 import { ROOM_IDS } from './under.js';
 import { SIGHT_IDS } from './sights.js';
+import { CREW_IDS, beatenAll, isFriend } from './crew.js';
 import { FISH, LETTERS } from './fish.js';
 const t = (ch, k) => ch.tally?.[k] || 0, q = (ch, id) => ch.quests.includes(id) ? 1 : 0;
 // [id, what you are called, what it took, how far you are, how far it is]
@@ -23,6 +24,7 @@ export const FEATS = [
   ['cook1', 'the Cook', 'Find six dishes at the pot', ch => ch.menu?.length || 0, 6], ['cook2', 'Who Feeds Everybody', 'Find every dish there is', ch => ch.menu?.length || 0, DISHES.length], ['host', 'the Good Host', 'Share ten meals with friends', ch => shared(ch), 10],
   ['under1', 'Downstairs', 'Finish a room under the floor', ch => Object.keys(ch.under || {}).length, 1], ['under8', 'the Cellarman', 'Finish all eight rooms under the floor', ch => Object.keys(ch.under || {}).length, ROOM_IDS.length], ['underp', 'Spotless', 'Finish five rooms without a mistake', ch => Object.values(ch.under || {}).filter(q => q.p).length, 5],
   ['sight1', 'the Sightseer', 'Take in six views', ch => ch.sights?.length || 0, 6], ['sight2', 'Who Saw It All', 'Take in the view from every sight', ch => ch.sights?.length || 0, SIGHT_IDS.length],
+  ['crew1', 'the Rival', 'Beat somebody from the Second Chance', ch => Math.min(1, beatenAll(ch)), 1], ['crew2', 'Captain of Both', 'Win over the whole crew of the Second Chance', ch => CREW_IDS.filter(k => isFriend(ch, k)).length, CREW_IDS.length],
   ['hand1', 'the Practised', 'Take a way for three skills', ch => Object.values(ch.hand || {}).filter(h => h.v).length, 3], ['hand2', 'Second Nature', 'Make four skills second nature', ch => Object.keys(ch.hand || {}).filter(k => mastered(ch, k)).length, 4],
   ['foe1', 'the Familiar', 'Beat the same boss three times', ch => wins(ch), 1], ['foe2', 'Old Friend', 'Beat eight bosses three times each', ch => wins(ch), 8],
   ['build1', 'the Builder', 'Finish a building at the harbour', ch => SITES.filter(k => stepOf(ch, k) > 2).length, 1], ['build2', 'the Harbourmaster', 'Finish all six buildings', ch => SITES.filter(k => stepOf(ch, k) > 2).length, 6],

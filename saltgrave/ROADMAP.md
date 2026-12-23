@@ -156,3 +156,6 @@ Work through this from the top. Tick items when they are done, tested and pushed
 ## Big things
 - [x] Eighteen sights, one enormous thing in every place, always beside the way through. Take in the view and the camera pulls out, the whole map fills in, and a picture postcard goes in the Logbook. Two feats.
 - [x] Random tapping in parties of two and three (`PAIR=2 node tools/monkey.mjs 60 5 save.json`).
+
+## The Second Chance
+- [x] A rival crew of six, one for each class, who fight with player-style skills, dodge, drink a flask and talk back. They turn up by the sights, first alone and then in pairs. Beat somebody three times and they become a friend who walks along with you when asked. Page in the Logbook, two feats, `node tools/crew.mjs` to measure them.

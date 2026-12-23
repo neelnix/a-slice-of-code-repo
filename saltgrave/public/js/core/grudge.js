@@ -15,7 +15,7 @@ export function safeGrudge(g) {
 // Called as you go down. Returns the line for the screen, if somebody has earned one.
 export function takeGrudge(w) {
   const ch = w.ch, def = w.zone.def, boss = w.mobs.get(0); if (ch.one || !fits(def) || boss?.def.boss && !boss.dead && boss.awake && dist(boss.x, boss.y, w.me.x, w.me.y) < 13) return '';
-  const near = m => m && !m.dead && !m.def.boss && !m.def.part && !m.def.treasure && !m.duel, bit = w.bit && w.time - w.bit.t < 2.5 ? w.mobs.get(w.bit.id) : null; let m = near(bit) ? bit : null, bd = 14;
+  const near = m => m && !m.dead && !m.def.crew && !m.def.boss && !m.def.part && !m.def.treasure && !m.duel, bit = w.bit && w.time - w.bit.t < 2.5 ? w.mobs.get(w.bit.id) : null; let m = near(bit) ? bit : null, bd = 14;
   if (!m) for (const o of w.mobs.values()) if (near(o) && o.awake) { const d = dist(o.x, o.y, w.me.x, w.me.y); if (d < bd) { bd = d; m = o; } } if (!m) return '';
   const g = ch.grudge, lost = ch.lost || 0, id = w.zone.id;
   if (g && (m.id === w.foe || m.type === g.type && g.z === id)) { if (g.n < TOP) { g.n++; const more = powersFor(g.lvl).filter(k => !g.mods.includes(k) && k !== 'splitting'); if (more.length && g.mods.length < 3) g.mods.push(pick(more)); } g.xp += lost; if (m.id === w.foe) m.base *= 1.15; return `${grudgeName(g)}. It is enjoying this.`; }

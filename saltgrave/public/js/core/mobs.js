@@ -5,6 +5,7 @@ import { HIGH_MOVES } from './highmoves.js';
 import { usePowers } from './powers.js';
 import { fetchHelp, noticeAt, stroll } from './habits.js';
 import { opening, recall, remind } from './rematch.js';
+import { crewThink } from './crew.js';
 
 export const RANK_LIFE = [1, 1.9, 4.5, 1], RANK_DMG = [1, 1.2, 1.4, 1];
 export function makeMob(spec, eff) {
@@ -98,6 +99,7 @@ export class MobBrain {
     if (m.st === 2) { m.t -= dt * rate; if (m.t <= 0) { const act = m.act; m.act = null; m.st = 3; m.t = def.rest; act?.(); } return; }
     if (m.st === 3) { m.t -= dt * rate; if (m.t > 0) { if (def.ai === 'ranged' && d < 3.5) this.walk(m, p, d, dt, true); return; } m.st = 1; }
     if (def.boss) { if (m.know) { remind(w, m); if (opening(this, m, p, d, dt)) return; } return this.boss(m, p, d, dt, rate); }
+    if (def.crew) return crewThink(this, m, p, d, dt, rate);
     if (def.ai === 'flee') return this.flee(m, dt);
     if (m.fetch && fetchHelp(this, m, dt)) return;
     m.hop = (m.hop || 0) - dt; if (def.ai === 'mender' && this.mend(m, p, d, dt)) return;

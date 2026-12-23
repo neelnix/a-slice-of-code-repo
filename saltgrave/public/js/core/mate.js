@@ -1,6 +1,7 @@
 // A hired hand: someone from town who walks beside you when you play alone. Friends count as company,
 // so the hand waits at the quay while anyone else is in the zone and nothing about them needs sending.
 import { ELEMENTS } from './data.js';
+import { GUESTS } from './crew.js';
 export const MATES = {
   bran: { name: 'Bran', job: 'Deckhand', cost: 600, look: ['breaker', { coat: '#4a6b57', trim: '#e2c48a', skin: '#a86f4c' }, 'maul.1.bodyA.1'], life: 1.6, share: .22, every: 1.1, reach: 1.1, pull: .72, blurb: 'Stands in front. Things tend to go for him first, and he does not seem to mind.', does: 'Draws monsters away from you. Hits everything next to him.',
     say: { hired: ['Right. Which way is the trouble?'], enter: ['I had a cousin who came out here. He came back. Said not to.', 'Stay behind me. No, the other behind.', 'Smells like low tide and bad decisions.'], boss: ['That one is bigger than you said.', 'I will take the front. You take all the other sides.'], won: ['Is it dead? Hit it again. For manners.', 'Good. My feet hurt.'], rare: ['Ha! That one had a name.'], down: ['Just resting. On my face.', 'Oof. Carry on, carry on.'], up: ['Up again. Nobody saw that.'], low: ['You are leaking. Drink something red.'], idle: ['Do you ever think about soup?', 'My mother wanted me to be a cooper. Barrels do not bite.', 'If we find a boat, I am having the boat.'] } },
@@ -16,7 +17,7 @@ export function hire(ch, k) { if (!MATES[k] || ch.mate.hired.includes(k) || ch.q
 
 const dist = (a, b, c, d) => Math.hypot(a - c, b - d), l0 = Math.hypot, one = a => a[Math.random() * a.length | 0];
 export class Mate {
-  constructor(w, k) { this.w = w; this.k = k; this.def = MATES[k]; this.id = 'mate'; this.pull = this.def.pull || 1.15; this.x = w.me.x; this.y = w.me.y; this.life = 1; this.down = 0; this.cd = 1; this.healT = 3; this.swing = 0; this.walk = 0; this.moving = this.left = false; this.stuck = 0; this.said = w.time - 14; this.idle = w.time + 40; this.beside(); }
+  constructor(w, k) { this.w = w; this.k = k; this.def = MATES[k] || GUESTS[k]; this.id = 'mate'; this.pull = this.def.pull || 1.15; this.x = w.me.x; this.y = w.me.y; this.life = 1; this.down = 0; this.cd = 1; this.healT = 3; this.swing = 0; this.walk = 0; this.moving = this.left = false; this.stuck = 0; this.said = w.time - 14; this.idle = w.time + 40; this.beside(); }
   get max() { return (70 + this.w.ch.lvl * 24) * this.def.life; }
   get up() { return !this.down; }
   beside() { Object.assign(this, this.w.zone.nearestFree(this.w.me.x + Math.random() * 1.6 - .8, this.w.me.y + Math.random() * 1.6 - .8)); this.stuck = 0; }
