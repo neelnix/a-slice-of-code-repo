@@ -10,7 +10,7 @@ export const STATS = {
   addPhys: 'Adds # physical damage', addFire: 'Adds # fire damage', addCold: 'Adds # cold damage', addStorm: 'Adds # storm damage',
   dmgInc: '#% increased damage', physInc: '#% increased physical damage', fireInc: '#% increased fire damage',
   coldInc: '#% increased cold damage', stormInc: '#% increased storm damage', eleInc: '#% increased elemental damage',
-  meleeInc: '#% increased melee damage', projInc: '#% increased projectile damage', spellInc: '#% increased spell damage',
+  cracks: 'Each blow on the same enemy adds #% to the next, up to eight times', meleeInc: '#% increased melee damage', projInc: '#% increased projectile damage', spellInc: '#% increased spell damage',
   areaInc: '#% increased area damage', areaSize: '#% increased area of effect',
   atkSpeed: '#% increased attack speed', castSpeed: '#% increased cast speed', speed: '#% increased action speed',
   crit: '#% increased critical chance', critMult: '+#% to critical damage',
@@ -36,7 +36,7 @@ export const STATS = {
 
 // ---------- classes ----------
 export const CLASSES = {
-  breaker: { name: 'Breaker', fam: 'melee', blurb: 'Hits hard up close and shrugs off the reply.', str: 26, dex: 14, int: 10, start: 0, innate: { dr: 25, lifeRegen: 5, lifeInc: 14, leech: 1.2, armourInc: 25, thick: 6, bossDmg: 15 }, trait: 'Takes 25% less damage, and less still in a crowd', weapon: 'cleaver', skills: ['swing', 'slam', 'leap'], look: { coat: '#8f2f33', trim: '#d9c7a1', skin: '#d6a07c' } },
+  breaker: { name: 'Breaker', fam: 'melee', blurb: 'Hits hard up close and shrugs off the reply.', str: 26, dex: 14, int: 10, start: 0, innate: { dr: 25, lifeRegen: 5, lifeInc: 14, leech: 1.2, armourInc: 25, thick: 6, bossDmg: 15, cracks: 5 }, trait: 'Takes 25% less damage. Every blow cracks what it hits, and cracked things break faster', weapon: 'cleaver', skills: ['swing', 'slam', 'leap'], look: { coat: '#8f2f33', trim: '#d9c7a1', skin: '#d6a07c' } },
   harpooner: { name: 'Harpooner', fam: 'ranged', blurb: 'Fast on the salt, deadly at range.', str: 14, dex: 26, int: 10, start: 1, innate: { move: 6, crit: 20, lifeInc: 12, lifeRegen: 3, dr: 10 }, trait: 'Moves faster, crits more often', weapon: 'launcher', skills: ['harpoon', 'broadside', 'slip'], look: { coat: '#2f6b63', trim: '#e3d5a8', skin: '#a56d4a' } },
   tidecaller: { name: 'Tidecaller', fam: 'caster', blurb: 'Pulls cold water and storm out of dry air.', str: 10, dex: 14, int: 26, start: 2, innate: { ward: 15, manaRegen: 30 }, trait: 'Starts with a ward and quick mana', weapon: 'staff', skills: ['brine', 'arc', 'blink'], likes: ['brine', 'arc', 'ghostfire', 'maelstrom', 'drowned', 'tide', 'saltward'], look: { coat: '#3d4f8f', trim: '#cfe6ea', skin: '#e2b696' } },
   lamplighter: { name: 'Lamplighter', fam: 'caster', blurb: 'Sets lanterns that do the shooting. Burns what gets past them.', str: 14, dex: 16, int: 20, start: 3, innate: { fireInc: 10, resFire: 15, lifeInc: 5 }, trait: 'Starts mid-tree, free to go anywhere', weapon: 'lamp', skills: ['flare', 'lantern', 'slip'], likes: ['flare', 'lantern', 'wildfire', 'sun', 'beacon'], look: { coat: '#a8762b', trim: '#f3e3b8', skin: '#8d5a3a' } },

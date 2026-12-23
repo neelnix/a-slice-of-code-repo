@@ -46,6 +46,12 @@ const NET = 1 / 15;
 const utf8 = typeof TextEncoder !== 'undefined' ? new TextEncoder() : null;
 export const PROTOCOL = 31; // goes up whenever zones or messages change, so mixed versions do not meet
 
+// The Breaker's own: what you keep hitting comes apart. Yours alone, and it closes up if you leave it.
+export const CRACKS = 8;
+function crack(w, m, each) {
+  if (w.time - (m.crkT ?? -9) > 4.5) m.crk = 0; const n = m.crk || 0; m.crkT = w.time; if (n < CRACKS && w.time - (m.crkA ?? -9) > .12) { m.crk = n + 1; m.crkA = w.time; if (m.crk === CRACKS && (m.def.boss || m.rar === 2)) { w.fx.push({ t: 'word', x: m.x, y: m.y, v: 'Cracked!', el: 'phys', both: false }, { t: 'sfx', k: 'boom', x: m.x, y: m.y }); if (w.ch.tips && !w.ch.tips.crack) { w.ch.tips.crack = 1; w.say('Keep hitting the same one: it is cracked, and takes 40% more from you', 'good'); } } }
+  return 1 + n * each / 100;
+}
 const z0 = w => w.zone.def.jar;
 export class World {
   constructor(ch, room) {
@@ -264,6 +270,7 @@ export class World {
     if (!n.bare) { let k = 1; if (st.bossDmg && (m.def.boss || m.rar === 2)) k *= 1 + st.bossDmg / 100; if (st.firstBlood && m.hp > .9) k *= 1 + st.firstBlood / 100; if (st.farDmg && dist(m.x, m.y, this.me.x, this.me.y) > 5.5) k *= 1 + st.farDmg / 100; if (st.frostbite && m.chill > 0) k *= 1 + st.frostbite / 100; if (st.scorched && m.ign > 0) k *= 1 + st.scorched / 100; v *= k; }
     if (this.guards?.length && shieldedBy(this, m)) { v *= SHIELDED; if (this.ch.tips && !this.ch.tips.shield) { this.ch.tips.shield = 1; this.say('Shielded. Kill the one in the middle of the ring first'); } } if (m.shock > 0) v *= 1.2; if (n.cull && m.hp < .34) v *= 1 + n.cull / 100;
     if (z0(this) === 'lullaby' && !m.awake) v *= 3; else if (asleep(m)) { v *= SOUNDLY; if (this.ch.tips && !this.ch.tips.nap) { this.ch.tips.nap = 1; this.say('Fast asleep. The first blow counts double', 'good'); } } if (this.whale) v *= this.whale.soften(m); if (this.st.lowDmg && this.me.life < this.st.maxLife / 2) v *= 1 + this.st.lowDmg / 100;
+    if (st.cracks && !m.duel && !n.bare && n.sk?.tags.includes('melee')) v *= crack(this, m, st.cracks);
     v *= mult * (.88 + Math.random() * .24); if (st.finish && !m.def.boss && m.hp - v / this.mobMax(m) < st.finish / 100) v = Math.max(v, m.hp * this.mobMax(m) * 1.01);
     if (crit && st.critBlast && Math.random() * 100 < st.critBlast) { const x = m.x, y = m.y, d = v * .6; this.after(.06, () => this.blast(x, y, 1.9, d, 'fire', m)); }
     if (m.duel) { const kx = knock || pull ? m.x - fx : 0, ky = knock || pull ? m.y - fy : 0, l = Math.hypot(kx, ky) || 1, d = knock ? knock * 1.6 : -Math.min(pull, Math.max(0, l - 1)); return this.duel.strike(m, v, kx / l * d, ky / l * d, crit, n.el); }

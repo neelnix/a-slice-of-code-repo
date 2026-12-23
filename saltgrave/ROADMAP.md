@@ -140,5 +140,5 @@ Work through this from the top. Tick items when they are done, tested and pushed
 ## Next tides
 - [x] Bosses that remember your last fight: a line for you, a different opening, hardened to what beat them and soft elsewhere, a new move for old friends, and better drops each time.
 - [ ] A guild hall for a party: a shared room that fills with what you have done together.
-- [ ] The Breaker's late places take a third longer than the other classes': find out why and fix it.
+- [x] The Breaker was slow in the late places. Now each blow cracks what it hits, up to eight cracks, and late bosses fall as fast as for anybody else.
 - [ ] Listen to every sound as numbers: loudness, length and clashes, since nobody here can hear them.
