@@ -20,7 +20,7 @@ import { clamp, dist, angDiff, randomSeed, Rng } from './rng.js';
 const R = v => Math.round(v * 100) / 100, num = v => typeof v === 'number' && isFinite(v) ? v : 0;
 const NET = 1 / 15;
 const utf8 = typeof TextEncoder !== 'undefined' ? new TextEncoder() : null;
-export const PROTOCOL = 10; // goes up whenever zones or messages change, so mixed versions do not meet
+export const PROTOCOL = 11; // goes up whenever zones or messages change, so mixed versions do not meet
 
 export class World {
   constructor(ch, room) {
@@ -125,18 +125,32 @@ export class World {
     return true;
   }
   fire(act) {
-    const m = this.me, n = this.num(act.sid); act.done = true; if (this.st.fifth && !n.sk.tags.includes('travel') && (this.nth = (this.nth || 0) + 1) % 5 === 0) this.after(.12, () => { this.fx.push({ t: 'ring', x: m.x, y: m.y, r: 3.4, el: 'cold', heavy: true }, { t: 'sfx', k: 'nova' }); if (n.total) for (const o of this.near(m.x, m.y, 3.4)) this.hit(o, n, { knock: .6, fx: m.x, fy: m.y }); }); const seed = Math.random() * 1e6 | 0;
+    const m = this.me; let n = this.num(act.sid); act.done = true; if (n.sk.tags.includes('bell')) n = this.ring(n); if (this.st.fifth && !n.sk.tags.includes('travel') && (this.nth = (this.nth || 0) + 1) % 5 === 0) this.after(.12, () => { this.fx.push({ t: 'ring', x: m.x, y: m.y, r: 3.4, el: 'cold', heavy: true }, { t: 'sfx', k: 'nova' }); if (n.total) for (const o of this.near(m.x, m.y, 3.4)) this.hit(o, n, { knock: .6, fx: m.x, fy: m.y }); }); const seed = Math.random() * 1e6 | 0;
     const go = () => { this.exec(this.me, act.sid, act.ax, act.ay, n, true, seed); this.send(['c', act.sid, R(m.x), R(m.y), R(act.ax), R(act.ay), n.n, R(n.area), ELEMENTS.indexOf(n.el), n.chains, seed, n.pierce]); };
     if (this.st.repeat && n.sk.tags.includes('spell') && !n.sk.tags.includes('minion') && Math.random() * 100 < this.st.repeat) this.after(.2, () => { if (!this.me.dead) go(); });
     go(); if (n.echo) this.after(Math.min(.28, n.time * .6), () => { if (!this.me.dead) go(); });
   }
+  // Bells keep time: every fourth ring is a peal, wider and much louder.
+  get pealAt() { return Math.max(2, 4 - (this.st.quick || 0)); }
+  ring(n) {
+    this.beat = (this.beat || 0) + 1; if (this.beat < this.pealAt) return { ...n, beat: this.beat }; this.beat = 0; const k = 1.7 * (1 + (this.st.pealMore || 0) / 100);
+    return { ...n, peal: true, area: n.area * 1.4, total: n.total * k, dmg: Object.fromEntries(ELEMENTS.map(e => [e, n.dmg[e] * k])) };
+  }
+  // The bells you hung answer the one in your hand.
+  answer(src, n, own) {
+    for (const q of this.lamps) if (q.bell && q.src === src) this.after(.16 + dist(q.x, q.y, src.x, src.y) * .012, () => {
+      if (q.t > q.dur) return; const r = q.r * (n.peal ? 1.3 : 1); q.rung = this.time; this.fx.push({ t: 'ring', x: q.x, y: q.y, r, el: q.el, slow: true, brass: true }, { t: 'sfx', k: 'answer', x: q.x, y: q.y });
+      if (own) for (const m of this.near(q.x, q.y, r)) this.hit(m, q.n, { mult: n.peal ? 1.5 : 1, fx: q.x, fy: q.y });
+    });
+  }
   // One skill going off. own = my hits count; otherwise this is a replay of someone else's cast.
   exec(src, sid, ax, ay, n, own, seed) {
     const sk = SKILLS[sid], x = src.x, y = src.y, a = Math.atan2(ay - y, ax - x), r = (sk.r || 0) * n.area, el = n.el, rng = new Rng(seed), z = this.zone;
-    this.fx.push({ t: 'sfx', k: sk.exec, el, x, y });
+    const bell = sk.tags.includes('bell'); this.fx.push({ t: 'sfx', k: bell && sk.exec !== 'bell' ? n.peal ? 'peal' : 'toll' + (n.beat || 1) : sk.exec, el, x, y });
+    if (bell && sk.exec !== 'bell') this.answer(src, n, own); if (n.peal) { this.fx.push({ t: 'ring', x, y, r: Math.max(r, 2.4) * 1.06, el, slow: true, brass: true, heavy: true }); if (own && this.st.pealHeal && sk.exec !== 'bell' && this.near(x, y, r).length) this.me.life = Math.min(this.st.maxLife, this.me.life + this.st.maxLife * this.st.pealHeal / 100); }
     const blast = (bx, by, br, opt) => { if (own) for (const m of this.near(bx, by, br)) this.hit(m, n, { ...opt, fx: bx, fy: by }); };
     switch (sk.exec) {
-      case 'arc': this.fx.push({ t: 'slash', x, y, a, r, arc: sk.arc, el }); if (own) for (const m of this.near(x, y, r)) if (angDiff(Math.atan2(m.y - y, m.x - x), a) < sk.arc || dist(m.x, m.y, x, y) < .8) this.hit(m, n, { fx: x, fy: y }); break;
+      case 'arc': if (bell) for (const q of [.45, .72, 1]) this.after(q * .16 - .07, () => this.fx.push({ t: 'slash', x, y, a, r: r * q, arc: sk.arc, el, brass: true })); else this.fx.push({ t: 'slash', x, y, a, r, arc: sk.arc, el }); if (own) for (const m of this.near(x, y, r)) if (angDiff(Math.atan2(m.y - y, m.x - x), a) < sk.arc || dist(m.x, m.y, x, y) < .8) this.hit(m, n, { knock: sk.knock, fx: x, fy: y }); break;
       case 'slam': { const d = Math.min(sk.reach, dist(x, y, ax, ay)), bx = x + Math.cos(a) * d, by = y + Math.sin(a) * d; this.fx.push({ t: 'ring', x: bx, y: by, r, el, heavy: true }); blast(bx, by, r, { knock: sk.knock }); break; }
       case 'spin': for (let i = 0; i < sk.ticks; i++) this.after(i * (n.time || .7) / sk.ticks, () => { this.fx.push({ t: 'slash', x: src.x, y: src.y, a: i * 1.6, r, arc: 3.1, el }); blast(src.x, src.y, r); }); break;
       case 'leap': case 'dash': case 'blink': this.travel(src, sk, a, dist(x, y, ax, ay), own, () => { if (sk.exec === 'leap') { this.fx.push({ t: 'ring', x: src.x, y: src.y, r, el, heavy: true }); blast(src.x, src.y, r, { knock: .5 }); } }); break;
@@ -152,13 +166,16 @@ export class World {
           if (!best || (!i && angDiff(Math.atan2(best.y - y, best.x - x), a) > .9)) break; seen.add(best.id); pts.push([best.x, best.y]); cx = best.x; cy = best.y; if (own) this.hit(best, n, { mult: 1 - i * .07 });
         }
         if (pts.length < 2) pts.push([x + Math.cos(a) * 3.5, y + Math.sin(a) * 3.5]); this.fx.push({ t: 'bolt', pts, el }); break; }
-      case 'nova': this.fx.push({ t: 'ring', x, y, r, el, slow: true }); if (own) for (const m of this.near(x, y, r)) this.after(dist(m.x, m.y, x, y) / r * .3, () => { if (!m.dead) this.hit(m, n, { fx: x, fy: y }); }); break;
+      case 'hours': for (let i = 0; i < sk.ticks; i++) this.after(i * .34, () => { if (src.dead) return; const q = r * (.5 + .25 * i), X = src.x, Y = src.y; this.fx.push({ t: 'ring', x: X, y: Y, r: q, el, slow: true, brass: true }); if (i) this.fx.push({ t: 'sfx', k: 'answer', x: X, y: Y }); if (own) for (const m of this.near(X, Y, q)) this.hit(m, n, { fx: X, fy: Y }); }); break;
+      case 'bell': { const m = own ? 1 + (this.st.bellMore || 0) / 100 : 1, at = z.nearestFree(ax, ay), mine = this.lamps.filter(o => o.src === src && o.bell); if (mine.length >= sk.max + (own ? this.st.bells || 0 : 3)) mine[0].t = 1e9;
+        this.lamps.push({ sid, x: at.x, y: at.y, t: 0, cd: 0, dur: sk.dur, r, sk, src, own, el, bell: true, rung: this.time, n: own ? { ...n, total: n.total * m, dmg: Object.fromEntries(ELEMENTS.map(e => [e, n.dmg[e] * m])) } : n }); this.fx.push({ t: 'ring', x: at.x, y: at.y, r, el, slow: true, brass: true }); blast(at.x, at.y, r); break; }
+      case 'nova': this.fx.push({ t: 'ring', x, y, r, el, slow: true, brass: bell }); if (own) for (const m of this.near(x, y, r)) this.after(dist(m.x, m.y, x, y) / r * .3, () => { if (!m.dead) this.hit(m, n, { fx: x, fy: y }); }); break;
       case 'summon': this.fx.push({ t: 'ring', x: ax, y: ay, r: 1.8, el }); const count = sk.count + (this.st.minions || 0); if (own) for (let i = 0; i < count; i++) { const q = z.nearestFree(ax + Math.cos(i * 2.1 + a) * .9, ay + Math.sin(i * 2.1 + a) * .9); this.sailor(q, n, count, i); } break;
       case 'drag': { const len = sk.range * n.area, w = sk.width * n.area; this.fx.push({ t: 'streak', x, y, a, len, w: w * .5, el }); if (own) for (const m of this.near(x, y, len)) { const dx = m.x - x, dy = m.y - y, f = dx * Math.cos(a) + dy * Math.sin(a), s = Math.abs(-dx * Math.sin(a) + dy * Math.cos(a)); if (f > 0 && s < w / 2 + m.r && z.sight(x, y, m.x, m.y)) this.hit(m, n, { pull: 6, fx: x, fy: y }); } break; }
       case 'trap': { const mine = this.traps.filter(q => q.src === src); if (mine.length >= sk.max) this.traps.splice(this.traps.indexOf(mine[0]), 1); this.traps.push({ x: ax, y: ay, r, t: 0, dur: sk.dur, n, own, el, src }); break; }
       case 'lamp': { // a lantern stands still and shoots; a little sun drifts and burns
         const sun = !!sk.every, m = own && this.st.lampMore ? 1 + this.st.lampMore / 100 : 1, q = { sid, x: sun ? x : ax, y: sun ? y : ay, t: 0, cd: .25, dur: sk.dur, r, sk, src, own, el, sun, vx: sun ? Math.cos(a) * sk.speed : 0, vy: sun ? Math.sin(a) * sk.speed : 0, n: m === 1 ? n : { ...n, total: n.total * m, dmg: Object.fromEntries(ELEMENTS.map(e => [e, n.dmg[e] * m])) }, every: sun ? sk.every : sk.every2 / (1 + (own ? this.st.lampHaste || 0 : 0) / 100) };
-        if (!sun) { Object.assign(q, z.nearestFree(ax, ay)); const mine = this.lamps.filter(o => o.src === src && !o.sun); if (mine.length >= sk.max + (own ? this.st.lamps || 0 : 3)) mine[0].t = 1e9; } this.lamps.push(q); this.fx.push({ t: 'ring', x: q.x, y: q.y, r: 1.2, el }); break; }
+        if (!sun) { Object.assign(q, z.nearestFree(ax, ay)); const mine = this.lamps.filter(o => o.src === src && !o.sun && !o.bell); if (mine.length >= sk.max + (own ? this.st.lamps || 0 : 3)) mine[0].t = 1e9; } this.lamps.push(q); this.fx.push({ t: 'ring', x: q.x, y: q.y, r: 1.2, el }); break; }
       case 'wall': { const px = -Math.sin(a), py = Math.cos(a), spots = [-2, -1, 0, 1, 2].map(i => [ax + px * i * r * 1.25, ay + py * i * r * 1.25]).filter(([u, v]) => z.sight(ax, ay, u, v)); for (const [u, v] of spots) this.fields.push({ k: 'fire', x: u, y: v, r, t: 0, dur: sk.dur, el });
         if (own) for (let i = 0; i * sk.every < sk.dur; i++) this.after(.15 + i * sk.every, () => { const seen = new Set(); for (const [u, v] of spots) for (const m of this.near(u, v, r)) if (!seen.has(m)) { seen.add(m); this.hit(m, n); } }); break; }
       case 'buff': this.fx.push({ t: 'ring', x, y, r: 3, el: 'heal' }); if (own || dist(x, y, this.me.x, this.me.y) < sk.r) this.buff(sk.buff); break;
@@ -240,7 +257,7 @@ export class World {
     const m = this.me, s = this.st; if (m.dead || m.safe > 0) return;
     if (canEvade && Math.random() < evadeChance(s, mlvl)) { this.fx.push({ t: 'num', x: m.x, y: m.y, v: 'Evaded', me: true }); if (s.riposte) this.sure = true; return; }
     // The first few levels are gentler while you learn.
-    let v = mitigate(amount * (.9 + Math.random() * .2), el, s); if (this.ch.lvl < 8) v *= .44 + this.ch.lvl * .07; if (s.nearLamp && this.lamps.some(q => q.own && dist(q.x, q.y, m.x, m.y) < 3)) v *= 1 - s.nearLamp / 100; if (s.rooted && m.still > .35) v *= 1 - s.rooted / 100; if (s.sacrifice && this.minions.length) { const o = this.minions[Math.random() * this.minions.length | 0]; o.t -= v * s.sacrifice / 100 / s.maxLife * 40; v *= 1 - s.sacrifice / 100; }
+    let v = mitigate(amount * (.9 + Math.random() * .2), el, s); if (this.ch.lvl < 8) v *= .44 + this.ch.lvl * .07; if (s.nearBell && this.lamps.some(q => q.bell && q.own && dist(q.x, q.y, m.x, m.y) < 3.2)) v *= 1 - s.nearBell / 100; if (s.nearLamp && this.lamps.some(q => q.own && !q.bell && dist(q.x, q.y, m.x, m.y) < 3)) v *= 1 - s.nearLamp / 100; if (s.rooted && m.still > .35) v *= 1 - s.rooted / 100; if (s.sacrifice && this.minions.length) { const o = this.minions[Math.random() * this.minions.length | 0]; o.t -= v * s.sacrifice / 100 / s.maxLife * 40; v *= 1 - s.sacrifice / 100; }
     // A whole pack landing in the same instant should hurt, not erase you: each further heavy blow within .35 s counts for less.
     if (v > s.maxLife * .12) { if (this.time - (m.blowT ?? -9) > .35) { m.blows = 0; m.blowT = this.time; } v *= [1, .5, .3][m.blows++] ?? .2; } m.wardT = 3; m.hurt = .25;
     const w = Math.min(m.ward, v); m.ward -= w; m.life -= v - w; this.fx.push({ t: 'num', x: m.x, y: m.y, v: Math.round(v), me: true, el }, { t: 'sfx', k: 'hurt' });
@@ -362,7 +379,7 @@ export class World {
   }
   stepLamps(dt) {
     const z = this.zone; for (const q of this.lamps) {
-      q.t += dt; q.cd -= dt; if (q.sun) { const nx = q.x + q.vx * dt, ny = q.y + q.vy * dt; if ([WALL, VOID].includes(z.at(nx, ny))) q.vx = q.vy = 0; else { q.x = nx; q.y = ny; } } if (q.cd > 0 || q.t > q.dur) continue;
+      q.t += dt; q.cd -= dt; if (q.sun) { const nx = q.x + q.vx * dt, ny = q.y + q.vy * dt; if ([WALL, VOID].includes(z.at(nx, ny))) q.vx = q.vy = 0; else { q.x = nx; q.y = ny; } } if (q.bell || q.cd > 0 || q.t > q.dur) continue;
       if (q.sun) { q.cd = q.every; if (q.own) for (const m of this.near(q.x, q.y, q.r)) this.hit(m, q.n); continue; }
       let best = null, bd = q.sk.reach; for (const m of this.mobs.values()) if (!m.dead && m.awake) { const d = dist(m.x, m.y, q.x, q.y); if (d < bd && z.sight(q.x, q.y, m.x, m.y)) { bd = d; best = m; } } if (!best) { q.cd = .1; continue; } q.cd = q.every;
       const a = Math.atan2(best.y - q.y, best.x - q.x); for (let i = 0; i < q.n.n; i++) { const b = a + (i - (q.n.n - 1) / 2) * .16; this.shots.push({ x: q.x, y: q.y, vx: Math.cos(b) * q.sk.speed, vy: Math.sin(b) * q.sk.speed, life: q.sk.life, r: q.sk.size, pierce: q.n.pierce, el: q.el, kind: 'bolt', own: q.own, n: q.n, hitSet: new Set() }); }

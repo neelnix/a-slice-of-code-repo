@@ -1,0 +1,7 @@
+// Do three players in one zone end up agreeing on who is dead? node tools/agree.mjs [runs] [first seed]
+import { MemoryHub } from '../public/js/net/transports.js'; import { Bot } from './bot.mjs';
+let S = 1; Math.random = () => { S = (S + 0x6D2B79F5) | 0; let t = Math.imul(S ^ S >>> 15, 1 | S); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const runs = +process.argv[2] || 100, from = +process.argv[3] || 1, alive = w => [...w.mobs.values()].filter(m => !m.dead && !m.add).length, gap = b => { const n = b.map(q => alive(q.w)); return Math.max(...n) - Math.min(...n); }; let now = 0, late = 0;
+for (let i = 0; i < runs; i++) { S = from + i; const hub = new MemoryHub({ loss: .2 }), b = ['breaker', 'harpooner', 'tidecaller'].map((c, k) => new Bot(c, hub.join('a'), { name: 'P' + k })), run = s => { for (let t = 0; t < s; t += .05) for (const q of b) q.step(.05); }; run(1); b[0].w.enter('flats'); run(.5); b[1].w.enter('flats'); b[2].w.enter('flats'); run(60);
+  const g = gap(b); if (g > 2) now++; let t = 0; for (; t < 6 && gap(b); t += .05) for (const q of b) { q.w.me.mx = q.w.me.my = 0; q.w.tick(.05); } if (g > 2 || gap(b)) console.log('seed', from + i, 'gap', g, gap(b) ? `STILL ${gap(b)} after 6 s` : `gone after ${t.toFixed(2)} s`, b.map(q => alive(q.w)).join()); if (gap(b)) late++; }
+console.log(`${runs} runs: ${now} apart at the bell, ${late} never settled`); if (late) process.exitCode = 1;

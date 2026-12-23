@@ -62,7 +62,7 @@ export class Pad {
   next(e, list, d) {
     const a = e.getBoundingClientRect(), side = d === 'l' || d === 'r', s = d === 'r' || d === 'd' ? 1 : -1; let best = e, bs = 1e9;
     for (const q of list) { if (q === e) continue; const b = q.getBoundingClientRect(), along = (side ? b.x + b.width / 2 - a.x - a.width / 2 : b.y + b.height / 2 - a.y - a.height / 2) * s; if (along < 6) continue;
-      const gap = side ? Math.max(0, b.top - a.bottom, a.top - b.bottom) : Math.max(0, b.left - a.right, a.left - b.right), off = Math.abs(side ? b.y + b.height / 2 - a.y - a.height / 2 : b.x + b.width / 2 - a.x - a.width / 2), v = along + gap * (side ? 8 : 2) + off * .3; if (side && gap > 30) continue; if (v < bs) { bs = v; best = q; } }
+      const gap = side ? Math.max(0, b.top - a.bottom, a.top - b.bottom) : Math.max(0, b.left - a.right, a.left - b.right), off = Math.abs(side ? b.y + b.height / 2 - a.y - a.height / 2 : b.x + b.width / 2 - a.x - a.width / 2), v = along + gap * (side ? 8 : 2) + (side && gap ? 160 : 0) + off * .3; if (side && gap > 30) continue; if (v < bs) { bs = v; best = q; } }
     return best;
   }
   // The passive tree is a drawing: step from node to node, A takes, X gives back, Y opens the calling.

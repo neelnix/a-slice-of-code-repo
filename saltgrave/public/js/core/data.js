@@ -26,7 +26,7 @@ export const STATS = {
   bloodMagic: 'Skills cost life instead of mana', noCrit: 'You cannot deal critical strikes', noEvade: 'You cannot evade',
   burst: 'Enemies you kill burst for #% of their life as cold damage', dashKeg: 'Travel skills leave a lit powder keg behind', minions: '+# drowned sailors when you call them',
   returning: 'Projectiles that run out of range fly back to you', fifth: 'Every fifth skill you use sends out a shockwave',
-  moonpull: 'Every 4 seconds in a fight, nearby enemies are pulled to you and chilled', regenPct: '#% of life regenerated per second', lamps: '+# lantern', lampMore: 'Lanterns and little suns deal #% more damage', lampHaste: 'Lanterns shoot #% faster', nearLamp: '#% less damage taken near one of your lanterns', spread: 'Burning enemies set fire to others when they die',
+  moonpull: 'Every 4 seconds in a fight, nearby enemies are pulled to you and chilled', regenPct: '#% of life regenerated per second', lamps: '+# lantern', lampMore: 'Lanterns and little suns deal #% more damage', lampHaste: 'Lanterns shoot #% faster', nearLamp: '#% less damage taken near one of your lanterns', bells: '+# hanging bell', bellMore: 'Hanging bells deal #% more damage', nearBell: '#% less damage taken near one of your hanging bells', quick: 'Your bell peals one ring sooner', pealMore: 'Peals deal #% more damage', pealHeal: 'A peal that hits something restores #% of your life', spread: 'Burning enemies set fire to others when they die',
   asFire: 'Gain #% of damage as extra fire', rooted: '#% less damage taken while standing still', thornsLife: 'Enemies that hit you take #% of your maximum life as damage', undying: 'Once a minute, a killing blow leaves you at a third of your life instead',
   lifeToDmg: 'Gain 1% increased damage per # maximum life', rage: 'Each kill makes you #% faster for 5 seconds, up to 10 times', finish: 'Your hits finish off enemies below #% life, except bosses', bossDmg: '#% more damage to rare enemies and bosses',
   powder: 'Enemies you kill explode for #% of their life as fire damage', critBlast: 'Critical strikes have a #% chance to set off a blast', scorched: '#% more damage to burning enemies', firstBlood: '#% more damage to enemies above nine tenths of their life',
@@ -40,6 +40,7 @@ export const CLASSES = {
   harpooner: { name: 'Harpooner', fam: 'ranged', blurb: 'Fast on the salt, deadly at range.', str: 14, dex: 26, int: 10, start: 1, innate: { move: 6, crit: 20, lifeInc: 12, lifeRegen: 3, dr: 10 }, trait: 'Moves faster, crits more often', weapon: 'launcher', skills: ['harpoon', 'broadside', 'slip'], look: { coat: '#2f6b63', trim: '#e3d5a8', skin: '#a56d4a' } },
   tidecaller: { name: 'Tidecaller', fam: 'caster', blurb: 'Pulls cold water and storm out of dry air.', str: 10, dex: 14, int: 26, start: 2, innate: { ward: 15, manaRegen: 30 }, trait: 'Starts with a ward and quick mana', weapon: 'staff', skills: ['brine', 'arc', 'blink'], likes: ['brine', 'arc', 'ghostfire', 'maelstrom', 'drowned', 'tide', 'saltward'], look: { coat: '#3d4f8f', trim: '#cfe6ea', skin: '#e2b696' } },
   lamplighter: { name: 'Lamplighter', fam: 'caster', blurb: 'Sets lanterns that do the shooting. Burns what gets past them.', str: 14, dex: 16, int: 20, start: 3, innate: { fireInc: 10, resFire: 15, lifeInc: 5 }, trait: 'Starts mid-tree, free to go anywhere', weapon: 'lamp', skills: ['flare', 'lantern', 'slip'], likes: ['flare', 'lantern', 'wildfire', 'sun', 'beacon'], look: { coat: '#a8762b', trim: '#f3e3b8', skin: '#8d5a3a' } },
+  bellringer: { name: 'Bellringer', fam: 'caster', blurb: 'Fights at arm\'s length with sound. Every fourth ring is the big one.', str: 20, dex: 10, int: 20, start: 4, body: 'bodyA', innate: { dr: 15, lifeInc: 12, lifeRegen: 4, armourInc: 20 }, trait: 'Every fourth ring hits far harder', weapon: 'handbell', skills: ['toll', 'knell', 'slip'], likes: ['toll', 'knell', 'hang', 'hours', 'vespers'], look: { coat: '#5d4a7a', trim: '#e6bf6a', skin: '#c98f68' } },
 };
 
 // ---------- skills ----------
@@ -70,6 +71,11 @@ export const SKILLS = {
   beacon:    { name: 'Beacon', lvl: 10, tags: ['buff'], exec: 'buff', el: 'fire', mana: 22, cd: 16, time: .5, r: 9, buff: { id: 'beacon', dur: 8, stats: { regenPct: 3.5, crit: 40, eleInc: 25 } }, desc: 'You and nearby allies heal steadily and burn brighter for 8 seconds.' },
   sun:       { name: 'Little sun', lvl: 12, tags: ['spell', 'area', 'lamp'], exec: 'lamp', el: 'fire', base: 11, grow: 1.2, mana: 22, cd: 3, time: .7, range: 9, r: 2.1, dur: 4.2, every: .3, speed: 2.1, desc: 'Let go of a small sun. It drifts forward and burns everything it passes.' },
   tide:      { name: 'King tide', lvl: 12, tags: ['spell', 'proj', 'area'], exec: 'proj', el: 'cold', base: 20, grow: 1.7, mana: 17, cd: 1.2, time: .7, speed: 8.5, n: 1, pierce: 99, life: 1, size: 1.15, knock: .7, sprite: 'wave', desc: 'A wall of water rolls forward, hitting everything and shoving it back.' },
+  toll:      { name: 'Toll', lvl: 1, tags: ['spell', 'area', 'bell'], exec: 'nova', el: 'phys', base: 10.5, grow: 1, mana: 0, cd: 0, time: .54, r: 2.6, desc: 'Ring your bell. Everything close to you is struck by it.' },
+  knell:     { name: 'Knell', lvl: 2, tags: ['spell', 'area', 'bell'], exec: 'arc', el: 'phys', base: 19, grow: 1.75, mana: 8, cd: 0, time: .66, r: 4.6, arc: .5, knock: .6, desc: 'Point the bell and let it shout. A long cone that shoves enemies back.' },
+  hang:      { name: 'Hang a bell', lvl: 6, tags: ['spell', 'area', 'bell'], exec: 'bell', el: 'phys', base: 8.5, grow: .95, mana: 14, cd: 1, time: .5, range: 6, r: 2.7, dur: 14, max: 2, count: 2, every2: .7, desc: 'Hang a bell on a post for 14 seconds, up to two at once. It rings once when hung, and rings back whenever you ring.' },
+  vespers:   { name: 'Vespers', lvl: 10, tags: ['buff'], exec: 'buff', el: 'phys', mana: 22, cd: 16, time: .5, r: 9, buff: { id: 'vespers', dur: 8, stats: { dr: 14, speed: 14, areaSize: 20 } }, desc: 'You and nearby allies move to one beat: faster, wider and harder to hurt for 8 seconds.' },
+  hours:     { name: 'Strike the hour', lvl: 12, tags: ['spell', 'area', 'bell'], exec: 'hours', el: 'phys', base: 17.5, grow: 1.7, mana: 18, cd: 2.4, time: .7, r: 4.4, ticks: 3, desc: 'Three rings roll out of you, each wider than the last. You can walk while they do.' },
 };
 
 // ---------- runes: attach to a skill and change how it behaves ----------
@@ -105,6 +111,7 @@ export const BASES = [
   { id: 'staff', slot: 'weapon', fam: 'caster', names: ['Driftwood staff', 'Coral staff', 'Lantern staff', 'Fathom staff'], dmg: .55, rate: 1, imp: { spellInc: 18 } },
   { id: 'wand', slot: 'weapon', fam: 'caster', names: ['Bone wand', 'Eel wand', 'Stormglass wand', 'Drowned sceptre'], dmg: .5, rate: 1.1, imp: { castSpeed: 10 } },
   { id: 'lamp', slot: 'weapon', fam: 'caster', names: ['Tin lantern', 'Ship\'s lantern', 'Signal lamp', 'Drowned lighthouse'], dmg: .5, rate: 1, imp: { fireInc: 14 }, impGrow: .4 },
+  { id: 'handbell', slot: 'weapon', fam: 'caster', names: ['Ship\'s bell', 'Buoy bell', 'Chapel bell', 'Drowned carillon'], dmg: .5, rate: 1, imp: { physInc: 14 }, impGrow: .4 },
   { id: 'helmA', slot: 'helm', def: 'armour', k: .8, names: ['Iron cap', 'Diver\'s helm', 'Barnacled greathelm', 'Bathysphere helm'] },
   { id: 'helmW', slot: 'helm', def: 'ward', k: .8, names: ['Salt hood', 'Oracle hood', 'Pearl circlet', 'Fathom crown'] },
   { id: 'bodyA', slot: 'body', def: 'armour', k: 2, names: ['Leather jerkin', 'Scale coat', 'Hull plate', 'Leviathan plate'] },
@@ -185,6 +192,8 @@ export const UNIQUES = [
   { id: 'tide', name: 'What the Water Wanted', base: 'bodyE', lvl: 29, stats: { fifth: 1, moreDmg: 10, life: 110, move: 8 }, text: 'Only to come home.' },
   { id: 'wickless', name: 'The Wickless Lamp', base: 'lamp', lvl: 9, stats: { lamps: 1, fireInc: 35, castSpeed: 10 }, text: 'It has been out for years. It is still warm.' },
   { id: 'moth', name: 'Mothcaller', base: 'lamp', lvl: 23, stats: { lampMore: 35, addFire: 18, spread: 1, crit: 35 }, text: 'They come from so far away. They are so happy.' },
+  { id: 'angelus', name: 'The Cracked Angelus', base: 'handbell', lvl: 8, stats: { pealMore: 35, areaSize: 14, physInc: 25 }, text: 'It has one good note left and saves it.' },
+  { id: 'midnight', name: 'Quarter to Midnight', base: 'handbell', lvl: 24, stats: { quick: 1, physInc: 45, crit: 30, castSpeed: -6 }, text: 'It was made to wake people. It has forgotten how to stop.' },
   // sets: each piece is good alone, better in company
   { id: 'watch1', set: 'watch', name: 'Morrow\'s Spyglass Hat', base: 'helmA', lvl: 14, stats: { crit: 45, evasionInc: 35, life: 30 }, text: 'He saw them coming. He always saw them coming.' },
   { id: 'watch2', set: 'watch', name: 'Morrow\'s Trigger Hand', base: 'glovesE', lvl: 14, stats: { atkSpeed: 12, addPhys: 8, critMult: 20 }, text: 'The other glove is still on the wheel.' },

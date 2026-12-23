@@ -17,6 +17,10 @@ export const CALLINGS = {
     ['Another light', { lamps: 1 }], ['Trimmed wicks', { lampHaste: 32 }], ['Bright glass', { lampMore: 34 }], ['In the beam', { nearLamp: 24 }], ['Long watch', { regenPct: 1.2, lifeInc: 8, resAll: 10 }]] },
   firebug: { cls: 'lamplighter', name: 'Firebug', icon: 'wildfire', blurb: 'You only meant to light the one.', perks: [
     ['It spreads', { spread: 1, ailment: 40 }], ['Stoked', { scorched: 28 }], ['Accelerant', { fireInc: 35, areaSize: 18 }], ['Flash point', { critBlast: 28, crit: 30 }], ['Heat haze', { move: 8, castSpeed: 14, dr: 5 }]] },
+  carillon: { cls: 'bellringer', name: 'Carillonneur', icon: 'hang', blurb: 'One bell is a warning. Three is a conversation.', perks: [
+    ['Third voice', { bells: 1 }], ['Good bronze', { bellMore: 40 }], ['Under the bells', { nearBell: 22 }], ['Overtones', { repeat: 20 }], ['Long rope', { castSpeed: 10, lifeInc: 8, resAll: 8 }]] },
+  sexton: { cls: 'bellringer', name: 'Sexton', icon: 'hours', blurb: 'Somebody has to count them out.', perks: [
+    ['Waltz time', { quick: 1 }], ['Heavy clapper', { pealMore: 45 }], ['Passing bell', { pealHeal: 5 }], ['Last rites', { finish: 12, bossDmg: 10 }], ['Thick walls', { dr: 7, armourInc: 30 }]] },
 };
 export const callingPoints = ch => CALL_LEVELS.filter(l => ch.lvl >= l).length - (ch.calling?.perks.length || 0);
 export const callingCost = ch => ch.lvl * 40;

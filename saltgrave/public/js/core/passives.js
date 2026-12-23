@@ -58,6 +58,9 @@ export function buildTree() {
   }
   // The lamplighter starts in the middle. Added last, so every older node keeps its number.
   const mid = { id: nodes.length, r: 0, ang: 0, x: 0, y: 0, sector: 3, kind: 'start', cls: 3, stats: {}, name: 'Lamplighter', links: [] }; nodes.push(mid); for (const i of [1, 4, 7]) link(mid, rings[1][i]);
+  // So does the bellringer, on the way from the Breaker's side to the Tidecaller's.
+  const a = Math.PI / 6, bell = { id: nodes.length, r: 0, ang: a, x: Math.cos(a) * 198, y: Math.sin(a) * 198, sector: 4, kind: 'start', cls: 4, stats: {}, name: 'Bellringer', links: [] }; nodes.push(bell);
+  const by = [...rings[1], ...rings[2]].sort((p, q) => Math.hypot(p.x - bell.x, p.y - bell.y) - Math.hypot(q.x - bell.x, q.y - bell.y)); for (const n of by.slice(0, 3)) link(bell, n);
   return nodes;
 }
 export const TREE = buildTree();

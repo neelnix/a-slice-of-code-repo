@@ -1,7 +1,7 @@
 import { Rng, clamp, randomSeed } from './rng.js';
 import { AFFIXES, BASES, UNIQUES, STATS, CURRENCY, RUNES, weaponDmg, SETS } from './data.js';
 
-const FIXED = ['proj', 'chain', 'pierce', 'wardToDmg', 'dashKeg', 'minions', 'returning', 'fifth', 'lamps', 'spread', 'moonpull', 'undying', 'rage']; // never scaled by a unique's quality
+const FIXED = ['proj', 'chain', 'pierce', 'wardToDmg', 'dashKeg', 'minions', 'returning', 'fifth', 'lamps', 'bells', 'quick', 'spread', 'moonpull', 'undying', 'rage']; // never scaled by a unique's quality
 const baseById = Object.fromEntries(BASES.map(b => [b.id, b]));
 export const uniqueById = Object.fromEntries(UNIQUES.map(u => [u.id, u]));
 export const baseOf = it => baseById[it.base];

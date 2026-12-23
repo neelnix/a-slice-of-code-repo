@@ -20,7 +20,7 @@ export function newCharacter(name, cls, one = false) {
   if (one) ch.one = true;
   if (cls === 'tidecaller') ch.bar[4] = 'blink';
   ch.gear.weapon = makeItem({ lvl: 1, base: c.weapon, seed: 7 });
-  ch.gear.body = makeItem({ lvl: 1, base: ['bodyA', 'bodyE', 'bodyW'][c.start] || 'bodyW', seed: 8 });
+  ch.gear.body = makeItem({ lvl: 1, base: c.body || ['bodyA', 'bodyE', 'bodyW'][c.start] || 'bodyW', seed: 8 });
   return ch;
 }
 export const cleanName = n => String(n || '').replace(/[^\p{L}\p{N} '_-]/gu, '').trim().slice(0, 16) || 'Nameless';
