@@ -104,8 +104,8 @@ Work through this from the top. Tick items when they are done, tested and pushed
 - [x] Bots stop for set pieces, so their balance is measured too.
 
 ## Next
-- [ ] A place in the Lamp Room for the whale.
-- [ ] Two more kinds of set piece, so the first three do not wear out.
+- [x] A place in the Lamp Room for the whale.
+- [x] Two more kinds of set piece, so the first three do not wear out.
 - [ ] Spring tide in the Tide Table is paced unlike the other two. Measure it and bring it into line.
 - [ ] The Bellringer's last boss fight runs long. Find out why.
 - [ ] Visitors at the harbour who come and go with the kind of day.

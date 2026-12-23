@@ -36,4 +36,14 @@ export function whaleShadow(r, c, w) {
 }
 // Everyone beside it is sorted by which side of the spine they stand on, not by where its middle is.
 export function whaleOrder(list, w) { const s = w.x + w.y; for (const e of list) { const o = e.o; if (!o || !Number.isFinite(o.x) || e.k === 0) continue; const dx = o.x - w.x, dy = o.y - w.y; if (Math.hypot(dx, dy) > LEN + 5) continue; const f = Math.max(-LEN, Math.min(LEN, dx * C(w.a) + dy * S(w.a))), [ax, ay] = w.at(f), d = o.x + o.y - ax - ay; e.s = s + (d >= 0 ? .001 : -.001) + d * .01; } list.push({ s, k: 13, o: w }); }
-export function whalePicture(c, W, H) { c.save(); c.translate(W * .5, H * .68); const k = W / 560; c.scale(k, k); paint(c, { x: 0, y: 0, a: -.5, on: [true, true, true, true], hurt: [], z: 0, t: 0, still: true }); c.restore(); }
+export function whalePicture(c, W, H) { c.save(); c.translate(W * .535, H * .66); const k = W / 610; c.scale(k, k); paint(c, { x: 0, y: 0, a: -.5, on: [true, true, true, true], hurt: [], z: 0, t: 0, still: true }); c.restore(); }
+
+// Its place in the lamp room: a model on two trestles, or just the trestles.
+let model; const INK2 = '#0b1b22';
+export function cradle(c, X, Y, n) {
+  const post = x => { for (const [w, col] of [[11, INK2], [7, '#7a5234']]) { c.lineCap = 'round'; c.lineJoin = 'round'; c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.moveTo(X + x - 13, Y + 3); c.lineTo(X + x, Y - 30); c.lineTo(X + x + 13, Y + 3); c.moveTo(X + x - 15, Y - 38); c.quadraticCurveTo(X + x, Y - 22, X + x + 15, Y - 38); c.stroke(); } };
+  c.save(); c.globalAlpha = .3; c.fillStyle = INK2; c.beginPath(); c.ellipse(X, Y + 4, 88, 17, 0, 0, 7); c.fill(); c.globalAlpha = 1; post(-42); post(42);
+  for (const [w, col] of [[9, INK2], [5, '#6e4f34']]) { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.moveTo(X - 42, Y - 12); c.lineTo(X + 42, Y - 12); c.stroke(); }
+  if (n) { if (!model) { model = document.createElement('canvas'); model.width = 520; model.height = 380; whalePicture(model.getContext('2d'), 520, 380); } c.drawImage(model, X - 118, Y - 146, 236, 172); }
+  c.restore();
+}

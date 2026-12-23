@@ -11,7 +11,7 @@ import { Duel } from './duel.js';
 import { giftReady, openGift } from './almanac.js';
 import { Whale } from './whale.js';
 import { REACT, R_KEYS, react } from './react.js';
-import { sceneNear, useScene, begin, done, pipSays, stepScenes, sceneState, followScenes } from './scenes.js';
+import { haul, takeUp, snapped, shaken, smelled, sceneNear, useScene, begin, done, pipSays, stepScenes, sceneState, followScenes } from './scenes.js';
 import { shieldedBy, SHIELDED, grieve, split } from './powers.js';
 const WAYS = ['seek', 'fork', 'mirror', 'glow', 'leash', 'wake', 'long']; // rune effects that friends can see too
 import { Race } from './race.js';
@@ -30,7 +30,7 @@ import { clamp, dist, angDiff, randomSeed, Rng } from './rng.js';
 const R = v => Math.round(v * 100) / 100, num = v => typeof v === 'number' && isFinite(v) ? v : 0;
 const NET = 1 / 15;
 const utf8 = typeof TextEncoder !== 'undefined' ? new TextEncoder() : null;
-export const PROTOCOL = 22; // goes up whenever zones or messages change, so mixed versions do not meet
+export const PROTOCOL = 23; // goes up whenever zones or messages change, so mixed versions do not meet
 
 export class World {
   constructor(ch, room) {
@@ -92,7 +92,7 @@ export class World {
   nearby() {
     const { me, zone } = this; if (me.dead) return null;
     for (const p of this.inZone()) if (p.dead && !p.lost && dist(me.x, me.y, p.x, p.y) < 1.8) return { k: 'revive', p, label: `Revive ${p.name}` };
-    for (const n of zone.npcs) if (dist(me.x, me.y, n.x, n.y) < 2) return { k: n.k, n, label: n.name };
+    for (const n of zone.npcs) if (dist(me.x, me.y, n.x, n.y) < (n.k === 'cradle' ? 2.5 : 2)) return { k: n.k, n, label: n.name };
     for (const c of zone.chests) if (!c.open && dist(me.x, me.y, c.x, c.y) < 1.7 && this.event?.id !== c.id) { const left = c.id === 0 && zone.vault ? zone.vault.filter(i => !this.mobs.get(i)?.dead).length : 0; return left ? { k: 'locked', c, label: `Locked. ${left} keeper${left > 1 ? 's' : ''} left` } : { k: 'chest', c, label: c.cursed ? 'Break the curse' : 'Open chest' }; }
     if (this.watch?.phase === 'rest' && dist(me.x, me.y, this.watch.x, this.watch.y) < 3.2) return { k: 'lamp', label: this.watch.choice ? 'Choose some help' : 'Light the next wave' };
     for (const c of zone.shrines) if (!c.used && dist(me.x, me.y, c.x, c.y) < 1.8) return { k: 'shrine', c, label: SHRINES[c.k].name };
@@ -107,7 +107,7 @@ export class World {
     this.drop(list, at.x, at.y); this.say(n === 7 ? 'The seventh parcel. This one is heavy' : `Parcel ${n} of Lantern Week${n < 7 ? '. The seventh is the good one' : ''}`, 'good'); this.fx.push({ t: 'sfx', k: 'quest' }, { t: 'ring', x: at.x, y: at.y, r: 2, el: 'fire' }, { t: 'save' });
   }
   interact(n = this.nearby()) {
-    if (!n) return null; if (n.k === 'scene') { useScene(this, n.s, n.wet); return null; }
+    if (!n) return null; if (n.k === 'scene') { useScene(this, n.s, n.wet, n.take); return null; }
     if (n.k === 'gift') { this.unwrap(n.n); return null; }
     if (n.k === 'shrine' || n.k === 'chest' && !n.c.cursed) this.job(n.k);
     if (n.k === 'chest' && n.c.cursed) { if (this.event) this.say('One curse at a time', 'bad'); else { this.send(['cu', n.c.id, 1]); this.curse(n.c.id, 1); } }
@@ -320,7 +320,7 @@ export class World {
     let v = mitigate(amount * (.9 + Math.random() * .2), el, s); if (this.ch.lvl < 8) v *= .44 + this.ch.lvl * .07; v *= 1 - this.learned * .1; if (s.thick) v *= 1 - Math.min(5, this.near(m.x, m.y, 2.6).reduce((n, o) => n + (o.def.boss ? 3 : 1), 0)) * s.thick / 100; if (s.nearBell && this.lamps.some(q => q.bell && q.own && dist(q.x, q.y, m.x, m.y) < 3.2)) v *= 1 - s.nearBell / 100; if (s.nearLamp && this.lamps.some(q => q.own && !q.bell && dist(q.x, q.y, m.x, m.y) < 3)) v *= 1 - s.nearLamp / 100; if (s.rooted && m.still > .35) v *= 1 - s.rooted / 100; if (s.sacrifice && this.minions.length) { const o = this.minions[Math.random() * this.minions.length | 0]; o.t -= v * s.sacrifice / 100 / s.maxLife * 40; v *= 1 - s.sacrifice / 100; }
     // A whole pack landing in the same instant should hurt, not erase you: each further heavy blow within .35 s counts for less.
     if (v > s.maxLife * .12) { if (this.time - (m.blowT ?? -9) > .35) { m.blows = 0; m.blowT = this.time; } v *= [1, .5, .3][m.blows++] ?? .2; } m.wardT = 3; m.hurt = .25;
-    const w = Math.min(m.ward, v); m.ward -= w; m.life -= v - w; this.fx.push({ t: 'num', x: m.x, y: m.y, v: Math.round(v), me: true, el }, { t: 'sfx', k: 'hurt' });
+    const w = Math.min(m.ward, v); m.ward -= w; m.life -= v - w; if (v > s.maxLife * .02) shaken(this); this.fx.push({ t: 'num', x: m.x, y: m.y, v: Math.round(v), me: true, el }, { t: 'sfx', k: 'hurt' });
     if (v > s.maxLife * .2) this.fx.push({ t: 'shake', v: Math.min(1, v / s.maxLife) });
     const thorn = (s.thorns || 0) * (1 + this.ch.lvl * .05) + s.maxLife * (s.thornsLife || 0) / 100; if (thorn) for (const o of this.near(m.x, m.y, 1.6).slice(0, 3)) this.hit(o, { dmg: { phys: thorn, fire: 0, cold: 0, storm: 0 }, total: thorn, crit: 0, critMult: 1, el: 'phys', ailment: 0, bare: true });
     if (m.life <= 0 && s.undying && this.time >= (this.undyT || 0)) { this.undyT = this.time + 60; m.life = s.maxLife * .34; m.safe = 1.2; this.say('Not yet'); this.fx.push({ t: 'ring', x: m.x, y: m.y, r: 3, el: 'cold', heavy: true }, { t: 'sfx', k: 'nova' }); }
@@ -506,7 +506,8 @@ export class World {
     else if (k === 'dh') { if (m[1] === this.id) this.duel?.struck(p, num(m[2]), num(m[3]), num(m[4]), m[5]); }
     else if (k === 'do') { if (this.duel && m[1] === this.id) this.say(`You knocked out ${p.name}`, 'good'); }
     else if (k === 'rx') { if (p.ow && R_KEYS[m[1]]) this.showReact(R_KEYS[m[1]], num(m[2]), num(m[3]), !!m[4], m[5], m[6], (Array.isArray(m[7]) ? m[7] : []).slice(0, 3).map(q => [num(q?.[0]), num(q?.[1])])); }
-    else if (k === 'sc') begin(this, this.zone.scenes?.[m[1]]); else if (k === 'sd') { if (p.ow) done(this, this.zone.scenes?.[m[1]]); } else if (k === 'sy') pipSays(this, this.zone.scenes?.[m[1]], num(m[2])); else if (k === 'sq') { const s = this.zone.scenes?.[m[1]]; if (s && s.phase === 1) s.phase = s.p = 0; }
+    else if (k === 'sw') { const s = this.zone.scenes?.[m[1]]; if (m[2]) takeUp(this, s); else haul(this, s); } else if (k === 'sz') { if (p.ow) snapped(this, this.zone.scenes?.[m[1]]); } else if (k === 'se') smelled(this, this.zone.scenes?.[m[1]], num(m[2]), num(m[3]));
+    else if (k === 'sc') begin(this, this.zone.scenes?.[m[1]]); else if (k === 'sd') { if (p.ow) done(this, this.zone.scenes?.[m[1]], num(m[2])); } else if (k === 'sy') pipSays(this, this.zone.scenes?.[m[1]], num(m[2])); else if (k === 'sq') { const s = this.zone.scenes?.[m[1]]; if (s && s.phase === 1) s.phase = s.p = 0; }
     else if (k === 'cu') { if (!this.event || p.ow) this.curse(m[1], clamp(num(m[2]), 1, 3)); }
     else if (k === 'wn') { if (this.owner && this.watch?.phase === 'rest' && num(m[1]) === this.watch.wave) this.watch.t = 0; }
     else if (k === 'wm') { if (this.owner) this.watch?.mend(num(m[1])); }
