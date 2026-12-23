@@ -189,4 +189,4 @@ Work through this from the top. Tick items when they are done, tested and pushed
 - [x] Letters: Oona Threadgold, a long way inland, has had a small sea in her back field for eleven years and writes to ask whose it is. Nine letters, one a day, drawings in the margin; what you answer is in what she writes next. Three things of her brother's to find in the first three places. At the end she comes, with him, and with a sheep. `core/pen.js`, `ui/pen.js`, `render/pen.js`.
 
 ## Next
-- [ ] Two or three more things to find in each of the first three places on a second visit, so that going back is worth it.
+- [x] Two or three more things to find in each of the first three places on a second visit, so that going back is worth it.

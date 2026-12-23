@@ -6,6 +6,7 @@ import { food, hatch, mugs, stove } from './galley.js';
 import { SEATS, instrument, rising, standBack, standCrabs, standFloor, struck } from './band.js';
 import { PARTS, STAND } from '../core/band.js';
 import { bottle, keepsake, tuesday } from './pen.js';
+import { drawLoose, looseParts } from './loose.js';
 import { wantKeep } from '../core/pen.js';
 import { booth, counter, dropping, machine, pen, shelfUnder, stitched, theClaw } from './arcade.js';
 import { drawHole } from './hole.js';
@@ -112,6 +113,7 @@ export class Renderer {
     if (z.vista) { const [X, Y] = iso(z.vista.x, z.vista.y); if (X > L - 130 && X < R + 130 && Y > T && Y < B + 330) list.push({ s: z.vista.x + z.vista.y + 1, k: 22, o: z.vista }); }
     if (z.festive) for (const o of STRINGS) list.push({ s: Math.max(o.x + o.y, o.x2 + o.y2) - .5, k: 14, o });
     for (const f of [...w.fields, ...w.marks]) if (GREAT.has(f.k)) list.push({ s: f.k === 'greatbell' ? f.x + f.y + 90 : f.k === 'surf' ? surfAt(f) : f.x + f.y + (f.k === 'ship' ? 3 : 1), k: 12, o: f });
+    if (w.loose?.length) for (const q of looseParts(w)) if (vis(q.o.x, q.o.y)) list.push({ s: q.s, k: 27, o: q.o });
     for (const s of z.scenes || []) { const put = (k, v, x, y, d = x + y) => vis(x, y) && list.push({ s: d, k: 1, o: { k, x, y, v } });
       if (SOLO.has(s.k)) { if (vis(s.x, s.y) && !(s.k === 'stars' && s.phase)) list.push({ s: s.x + s.y, k: 17, o: s }); if (s.list) for (const q of s.list) if (!q.end) list.push({ s: q.x + q.y + .1, k: 18, o: q }); } else if (s.k === 'bell') put('stormbell', s.phase === 1 && !this.calm && w.time - (s.rungT ?? -9) < 1.6 ? 1 + (Math.floor(w.time * 5) & 1) : 0, s.x, s.y);
       else if (s.k === 'walk') { put(s.phase === 2 ? 'lamp' : 'deadlamp', 0, s.gx, s.gy); if (vis(s.x, s.y)) list.push({ s: s.x + s.y, k: 11, o: s }); }
@@ -137,6 +139,7 @@ export class Renderer {
       else if (e.k === 14) festoon(this, c, o); else if (e.k === 15) drawHouse(this, c, o, ms < e.s && Math.abs((o.x - o.y) - (me.x - me.y)) < 3 && e.s - ms < 9);
       else if (e.k === 22) drawSight(c, o.k, ...iso(o.x, o.y), this.t, this.calm, !w.view && ms < o.x + o.y && ms > o.x + o.y - 18 && Math.abs((o.x - o.y) - (me.x - me.y)) < 4.4);
       else if (e.k === 21) drawUnder(this, c, iso, o, this.t, this.calm, w); else if (e.k === 17) soloStand(c, iso, o, this.t, this.calm); else if (e.k === 18) drawStar(c, iso, o, this.t, this.calm); else if (e.k === 19) drawHole(c, ...iso(o.x, o.y), o.kind, this.t, this.calm); else if (e.k === 16) this.steed(c, o.x, o.y, o.shell, this.calm ? 0 : Math.max(0, Math.sin(this.t * .8)) ** 8 * .9 * 8, false);
+      else if (e.k === 27) drawLoose(c, iso, o, w, this.t, this.calm);
       else if (e.k === 26) (o.what === 'keep' ? keepsake(c, ...iso(o.x, o.y), o.i, this.t, this.calm) : o.what === 'post' ? bottle(c, ...iso(o.x, o.y), this.t, this.calm) : tuesday(c, ...iso(o.x, o.y), this.t, this.calm));
       else if (e.k === 24) standBack(c, this.calm ? 0 : this.t, !!w.band); else if (e.k === 25) standCrabs(c, w, w.time - w.band.t0, this.calm);
       else if (e.k === 13) drawWhale(this, c, o); else if (e.k === 23) { if (o.what === 'build') drawBuild(c, w.hullStep || 0, this.calm ? 0 : this.t, z.tide); else drawShip(this, c, o, w); }
@@ -315,6 +318,7 @@ export class Renderer {
     // Names of things on the ground, nudged up until none covers another.
     const names = []; for (const g of w.ground) { if (g.t < .35 || g.k === 'salt') continue; const it = g.item; if (it && (it.rar < 1 || it.rar < w.ch.filter)) continue; const [X, Y] = iso(g.x, g.y); names.push({ X, Y: Y - 17, s: it ? itemName(it) : g.k === 'jar' ? BOTTLES[g.id].name : g.k === 'cur' ? CURRENCY[g.id].name : 'Rune', col: it ? RAR[it.rar] : g.k === 'jar' ? TINT[g.id] : g.k === 'rune' ? '#9ff0b8' : '#c9ece8', top: it ? it.rar : g.k === 'rune' || g.k === 'jar' ? 2 : 0 }); }
     names.sort((a, b) => b.Y - a.Y || b.top - a.top); const size = u(12), high = size * 1.15, put = []; c.font = `600 ${size}px ${FONT}`; for (const n of names.slice(0, this.lite ? 14 : 40)) { const half = c.measureText(n.s).width / 2 + 3; for (let i = 0; i < 40; i++) { const o = put.find(o => Math.abs(o.X - n.X) < o.half + half && Math.abs(o.Y - n.Y) < high - .01); if (!o) break; n.Y = o.Y - high; } n.half = half; put.push(n); this.text(c, n.s, n.X, n.Y, size, n.col, 600); }
+    for (const l of w.loose || []) if (l.said && w.time - l.saidT < 1.9) this.speech(c, { x: l.x + (l.k === 'parrot' ? -.5 : .5), y: l.y + (l.k === 'parrot' ? -.5 : .5) }, l.said, u(14), w.time - l.saidT);
     for (const s of w.zone.scenes || []) { if (s.said && w.time - s.saidT < 3.6) this.speech(c, { x: s.x + .55, y: s.y + .55 }, s.said, u(13), w.time - s.saidT); else if (s.k === 'winch' && s.phase === 1 && s.p >= 1 && Math.hypot(s.x - w.me.x, s.y - w.me.y) < 8) { const [X, Y] = iso(s.x, s.y), [U, V] = iso(s.bx, s.by); this.text(c, 'Haul again', X, Y - 52, u(13), '#ffb09f'); this.text(c, 'Take it', U, V - 26 - s.n * 5, u(13), '#ffe2a3'); } else if (s.k === 'ember' && s.phase === 1 && !w.me.dead) this.ember(c, s, w); else if (s.k === 'walk' && s.phase < 2 && Math.hypot(s.x - w.me.x, s.y - w.me.y) < 7) { const [X, Y] = iso(s.x, s.y); this.text(c, 'Pip', X, Y - 52, u(13), '#ffe2a3'); }
       if (s.k === 'sluice' && s.phase === 1) { const [X, Y] = iso(w.me.x, w.me.y); this.text(c, String(Math.ceil(s.t)), X, Y - 78, u(24), s.t < 5 ? '#ff8a6a' : '#aef3ee'); } }
     if (w.pet?.call && w.time - w.pet.call < 1.8) this.speech(c, { x: w.pet.x + .9, y: w.pet.y + .9 }, 'mrrp?', u(13), w.time - w.pet.call);
