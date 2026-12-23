@@ -85,6 +85,6 @@ Work through this from the top. Tick items when they are done, tested and pushed
 ## Deeper water
 - [x] Pack leaders with powers that change the fight: shielding, splitting, trailing cold, flickering, grieving, crackling, dragging, gilded. Each can be seen before it hurts.
 - [x] Runes that change what a skill does, not only its numbers.
-- [ ] Set pieces on the way through a place: something to defend, chase, ring or outrun, two or three to a map.
+- [x] Set pieces on the way through a place: something to defend, chase, ring or outrun, two or three to a map.
 - [ ] An opening scene and a picture between the acts.
-- [ ] Balance: Bellringer dies most (about 7 times), Breaker's last boss fights run past four minutes.
+- [x] Balance: Bellringer dies most (about 7 times), Breaker's last boss fights run past four minutes.
