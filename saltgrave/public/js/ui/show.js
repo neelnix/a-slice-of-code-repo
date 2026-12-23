@@ -1,0 +1,38 @@
+// Plays the story pictures one after another. Tap for the next one; Skip leaves.
+import { PICTURES } from '../render/pictures.js';
+import { sprite, playerLook } from '../render/sprites.js';
+import { CLASSES } from '../core/data.js';
+import { gearCode } from '../core/items.js';
+import { END, END2, HIGHEND } from '../core/story.js';
+import { sfx } from '../audio.js';
+
+// after: the quest that opens it in the list of old ones.
+export const STORIES = {
+  intro: { name: 'How it began', of: [['harbour', 'Eleven nights ago there was a sea here.'], ['leaving', 'It did not go out. It got up, and it left, and it took the fish and the fleet along.'], ['dropped', 'What it could not carry, it dropped. Some of that has started walking.'], ['step', 'Somebody has to go down there and ask it why.']] },
+  act1: { name: 'The empty throne', after: 'q6', of: [['after6', 'Mother Fathom is dead. It was her house, and the sea has heard about it.'], ['coming', 'So it is coming home. Something is swimming ahead of it, as fast as it can.']] },
+  act2: { name: 'What the sea did next', after: 'q9', of: [['brink', 'The sea stops at your feet and thinks it over for a very long time.'], ['plug', 'Then it goes out again. Not away, this time. Down. Somebody has pulled the plug.']] },
+  end: { name: 'Give her back the night', after: 'q12', of: [['moonrise', END[0]], ['fishfall', END[1]], ['tidein', END[2]]] },
+  end2: { name: 'The light on the other side', after: 'q15', of: [['farlight', END2[0]], ['turned', END2[1]], ['corrie', END2[2]]] },
+  highend: { name: 'As high as it goes', high: true, of: [['highmark', HIGHEND[0]], ['pencil', HIGHEND[1] + ' ' + HIGHEND[2]]] },
+};
+export const seenStories = (ch, high) => Object.keys(STORIES).filter(k => STORIES[k].high ? high : !STORIES[k].after || ch.quests.includes(STORIES[k].after));
+
+export class Show {
+  constructor(g) {
+    this.g = g; this.el = document.querySelector('#show'); this.cv = this.el.querySelector('canvas'); this.text = this.el.querySelector('p'); this.dots = this.el.querySelector('i'); this.on = null;
+    this.el.addEventListener('click', e => { e.stopPropagation(); if (e.target.closest('.skip')) this.end(); else this.next(); });
+    addEventListener('keydown', e => { if (!this.on) return; e.stopImmediatePropagation(); e.preventDefault(); if (e.repeat) return; if (e.code === 'Escape') this.end(); else if (['Space', 'Enter', 'KeyE', 'ArrowRight'].includes(e.code)) this.next(); }, true);
+  }
+  play(k, then) { const s = STORIES[k]; if (!s) return then?.(); this.on = s; this.then = then; this.i = -1; this.el.hidden = false; this.g.input.release?.('all'); this.next(); this.el.querySelector('.next').focus({ preventScroll: true }); this.tick(); }
+  next() { if (!this.on) return; if (this.i >= 0 && performance.now() - this.at < 350) return; if (++this.i >= this.on.of.length) return this.end(); this.at = performance.now(); sfx('click'); this.text.textContent = this.on.of[this.i][1]; this.text.style.animation = 'none'; void this.text.offsetWidth; this.text.style.animation = ''; this.dots.innerHTML = this.on.of.map((_, i) => `<b class="${i === this.i ? 'on' : ''}"></b>`).join(''); this.el.querySelector('.next').textContent = this.i === this.on.of.length - 1 ? 'Go on' : 'Next'; }
+  end() { if (!this.on) return; const f = this.then; this.on = this.then = null; this.el.hidden = true; f?.(); }
+  tick() {
+    if (!this.on) return; requestAnimationFrame(() => this.tick()); const now = performance.now(), calm = this.g.r.calm; if (this.g.r.lite && now - (this.drawn || 0) < 45) return; this.drawn = now;
+    const w = this.g.world; if (w) w.me.safe = Math.max(w.me.safe, .5); // nobody gets hurt while reading
+    const cv = this.cv, k = Math.min(2, devicePixelRatio || 1) * (this.g.r.lite ? .6 : 1), W = Math.round(innerWidth * k), H = Math.round(innerHeight * k); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+    const c = cv.getContext('2d'), age = (now - this.at) / 1000, t = calm ? 6 : age, z = calm ? 1 : 1 + Math.min(.05, age * .004), u = H / 100 * z; c.setTransform(u, 0, 0, u, W / 2, -H * (z - 1) * .4); c.globalAlpha = 1;
+    PICTURES[this.on.of[this.i][0]](c, t, this); c.setTransform(1, 0, 0, 1, 0, 0); if (age < .5) { c.globalAlpha = 1 - age * 2; c.fillStyle = '#081c21'; c.fillRect(0, 0, W, H); c.globalAlpha = 1; }
+  }
+  // Whoever is playing, as they look today.
+  person(c, x, y, h) { const ch = this.g.world?.ch; if (!ch) return; const code = gearCode(ch.gear), s = sprite(ch.cls + code, playerLook(ch.cls, CLASSES[ch.cls].look, code), 0, false, null, 1), k = h / 62; c.drawImage(s.cv, x - s.ox * k, y - s.oy * k, s.w * k, s.h * k); }
+}

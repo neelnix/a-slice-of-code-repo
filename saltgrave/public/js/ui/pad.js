@@ -16,6 +16,7 @@ export class Pad {
     const p = this.read(); if (!p) { if (this.on) this.set(false); return; }
     const down = p.buttons.map(b => b.pressed || b.value > .4), hit = i => down[i] && !this.was[i], g = this.in.g; this.move = stick(p.axes[0], p.axes[1]); this.look = stick(p.axes[2], p.axes[3]);
     if (down.some((d, i) => d && !this.was[i]) || this.move.l > .3 || this.look.l > .3) this.set(true);
+    if (g.show?.on) { if (this.on && hit(A)) g.show.next(); if (this.on && hit(B)) g.show.end(); this.was = down; return; }
     if (this.on && !g.ui.typing) { const box = this.box(); if (box) this.menu(box, hit, down, dt); else if (g.world) this.play(hit, down, p); }
     this.was = down;
   }

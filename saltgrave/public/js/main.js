@@ -22,12 +22,13 @@ import { FOLK } from './core/story.js';
 import { BOONS } from './core/watch.js';
 import { toCode, fromCode, meets } from './core/code.js';
 import { usable } from './core/stats.js';
+import { Show } from './ui/show.js';
 
 const $ = s => document.querySelector(s);
 const STUFF = { human: 'man', robe: 'ghost', crab: 'shell', bird: 'shell', wisp: 'ghost', blob: 'wet', eel: 'wet', jelly: 'ghost', imp: 'man', urchin: 'shell', snail: 'shell', angler: 'wet', crystal: 'glass', wave: 'wet', serpent: 'wet', gear: 'glass', boiler: 'shell', ray: 'wet', star: 'glass', moon: 'ghost', rat: 'man', figure: 'shell', bottle: 'glass', parcel: 'shell', moth: 'ghost', lantern: 'glass', octo: 'wet', crane: 'ghost' };
 class Game {
   constructor() {
-    this.canvas = $('#game'); this.r = new Renderer(this.canvas); this.input = new Input(this); this.ui = new GameUI(this); this.world = null; this.shop = []; this.party = ''; this.last = performance.now(); this.hudT = 0; this.saveT = 0; this.pickCls = 'breaker';
+    this.canvas = $('#game'); this.r = new Renderer(this.canvas); this.input = new Input(this); this.ui = new GameUI(this); this.show = new Show(this); this.world = null; this.shop = []; this.party = ''; this.last = performance.now(); this.hudT = 0; this.saveT = 0; this.pickCls = 'breaker';
     addEventListener('resize', () => { this.mmW = 0; this.r.resize(); if (this.ui.open === 'tree' || this.ui.open === 'map') this.ui.render(); });
     document.addEventListener('visibilitychange', () => { const w = this.world; if (!w) return; w.hidden = document.hidden; if (document.hidden) { w.elect(); w.publish(); this.persist(); } this.last = performance.now(); }); addEventListener('pagehide', () => this.persist());
     $('#boons').onclick = e => { const b = e.target.closest('[data-boon]'); if (b) this.world?.watch?.pick(b.dataset.boon); }; for (const b of document.querySelectorAll('[data-ic]')) b.innerHTML = IC[b.dataset.ic] + b.innerHTML; loadLocal(); setVolume(store.set.sound, store.set.vol); setMusic(store.set.music); this.look(); this.title(); loadCloud().then(ok => { if (!ok || this.world) return; const n = $('#charname')?.value; if (store.chars.length && !n) this.making = undefined; this.title(); if (n && $('#charname')) $('#charname').value = n; });
@@ -58,7 +59,7 @@ class Game {
     $('#take').onsubmit = async e => { e.preventDefault(); const text = $('#code').value, r = await fromCode(text); if (this.carry !== k) return; const say = said => { this.carry = { in: true, text, said }; this.title(); }; if (r.error) return say(r.error); const m = meets(store.chars, r.ch); if (m.gone) return say(`${m.gone.name} had one life, and it is over.`); if (m.own && !k.found) { this.carry = { in: true, text, found: r.ch, own: m.own }; return this.title(); } save(r.ch); this.carry = null; this.making = false; sfx('quest'); this.title(); };
   }
   epitaph(c) { const m = Math.floor(c.played / 60); return `${c.name}, level ${c.lvl} ${CLASSES[c.cls].name}. Fell in ${c.fallen.z.replace(/^The /, 'the ')} after ${m > 119 ? `${Math.floor(m / 60)} hours` : `${m} minute${m === 1 ? '' : 's'}`} and ${c.kills.toLocaleString('en')} kills.`; }
-  play(ch) { if (!ch || ch.fallen) return; $('#title').hidden = true; $('#hud').hidden = false; $('#feed').innerHTML = ''; this.start(ch, soloRoom()); this.persist(); }
+  play(ch) { if (!ch || ch.fallen) return; $('#title').hidden = true; $('#hud').hidden = false; $('#feed').innerHTML = ''; this.start(ch, soloRoom()); this.persist(); if (!ch.played && !ch.tips.intro && !store.chars.some(c => c !== ch && c.tips?.intro)) this.show.play('intro'); ch.tips.intro = 1; }
   start(ch, room) { this.world?.room.leave(); this.world = new World(ch, room); this.r.zone = null; this.restock(); this.buildBar(); this.hud(true); $('#dead').hidden = true; }
   quit() { this.world.returnGifts(); this.persist(); this.world.room.leave(); bossMusic(null); this.world = null; this.party = ''; this.making = undefined; this.title(); }
   persist() { if (this.world) save(this.world.ch); }
@@ -120,9 +121,10 @@ class Game {
         case 'level': sfx('level'); this.toast(`Level ${f.lvl}: a new passive point`, 'good'); { const k = Object.keys(SKILLS).filter(s => SKILLS[s].lvl === f.lvl && ownSkill(w.ch.cls, s) && usable(s, w.st)); if (k.length) { this.toast(`New skill: ${k.map(s => SKILLS[s].name).join(', ')}`, 'good'); if (k.map(s => autoSlot(w.ch, w.st, s)).some(i => i >= 0)) { w.refresh(); this.buildBar(); } } if ([4, 12, 22].includes(f.lvl)) this.toast('A rune slot opened on every skill', 'good'); } break;
         case 'watchover': this.over = f; setTimeout(() => this.world?.watch && this.ui.show('watchover'), 1400); break;
         case 'raceover': this.result = f; sfx(f.medal ? 'unique' : 'level'); this.persist(); postBoard().then(() => this.ui.open === 'raceover' && this.ui.render()); setTimeout(() => this.world?.race?.over && !this.ui.open && !this.world.me.dead && this.ui.show('raceover'), 900); break;
-        case 'highend': sfx('unique'); this.ui.show('highend'); break;
-        case 'end2': sfx('unique'); this.ui.show('end2'); break;
-        case 'end': sfx('unique'); this.ui.show('end'); break;
+        case 'highend': sfx('unique'); this.ui.close(); this.show.play('highend', () => this.ui.show('highend')); break;
+        case 'end2': sfx('unique'); this.ui.close(); this.show.play('end2', () => this.ui.show('end2')); break;
+        case 'end': sfx('unique'); this.ui.close(); this.show.play('end', () => this.ui.show('end')); break;
+        case 'story': this.ui.close(); this.show.play(f.k); break;
         case 'quest': sfx('unique'); this.toast(`${f.q.title}: +${f.q.points} passive point${f.q.points > 1 ? 's' : ''}${f.q.rune ? `, rune ${RUNES[f.q.rune].name}` : ''}`, 'good'); break;
         case 'dead': sfx('dead'); if (this.ui.open) this.ui.close(); $('#dead').hidden = false; $('#dead h2').textContent = w.ch.fallen ? 'That was the one' : 'You drowned on dry land'; $('#dead-up').hidden = !!w.ch.fallen; $('#call-help').hidden = ![...w.peers.values()].some(p => p.fresh); $('#call-help').textContent = 'Call for help'; this.ui.hush(); $('#dead-end').hidden = !w.ch.fallen; $('#dead p').textContent = w.ch.fallen ? this.epitaph(w.ch) : w.ch.lost && w.ch.lvl > 9 ? `You lost ${fmt(w.ch.lost)} experience.` : 'The salt keeps what it takes. Not today.'; break; case 'alive': $('#dead').hidden = true; break; case 'join': this.toast(`${f.name} joined the party`, 'good'); break; case 'left': this.toast(`${f.name} left`); break; case 'chat': this.toast(`${f.who}: ${f.text}`, 'chat'); break; case 'save': this.persist(); break; case 'party': if (['gear', 'look', 'trade'].includes(this.ui.open)) this.ui.render(); break;
       } }
