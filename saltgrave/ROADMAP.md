@@ -182,3 +182,10 @@ Work through this from the top. Tick items when they are done, tested and pushed
 - [x] The Penny Arcade: a hall off the harbour with four machines to really play (penny falls, claw, strength bell, crab tap). Pennies are only found, never bought; tickets buy hats friends can see, and rockets; the claw is stocked with whoever you have beaten. Nothing in it makes anybody stronger. `core/arcade.js`, `ui/arcade.js`, `render/arcade.js`.
 - [x] Down the Side: ask Winkle often enough and there is a way into the Penny Falls. Three lots of soft toys, a shelf that shoves everybody along, pennies the size of tables, then the Claw, which fishes for you. A hat that is not for sale, two uniques, a feat. `core/slot.js`, `tools/slot.mjs` for bots.
 - [x] Three tests that failed once in a hundred runs, looked into. Two real faults behind them: a slate beside a lamp hid the lamp's button, and a hired hand round a corner ignored whoever was fighting you. Both fixed; the rest was the tests' own bad luck.
+- [x] The whole story again with bots of every class: the Bellringer drowned about six times a run where the rest drowned nought to two, mostly in long duels. Tougher beside a bell they hung and harder on bosses: about three now. The Last of August is down from as much as four minutes to about two.
+
+## Next
+- [ ] The rival crew in the last three places are half of what still drowns a Bellringer there: look at how they pair up with rares.
+- [ ] A quieter thing to do with friends in the harbour: a small stage where a party can play a tune together, one instrument each.
+- [ ] Letters: somebody in a bottle writes back, over several days.
+- [ ] Two or three more things to find in each of the first three places on a second visit, so that going back is worth it.
