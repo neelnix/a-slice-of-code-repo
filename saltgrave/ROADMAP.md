@@ -193,3 +193,4 @@ Work through this from the top. Tick items when they are done, tested and pushed
 - [x] The Tidecaller drowned most of the six in bot stories (about five times each). Their ward now bursts when it breaks: about two, the same as the Lamplighter.
 - [x] Lantern Week: the salt comes down like snow. Throw it at everybody, roll a salt-man and dress it, see your friends' ones, and count the bell in at midnight on the 31st.
 - [x] The Harpooner had no trick of their own. Now harpoons stay in what they hit, and a dodge rips them all out; a full six hits harder and gives the dodge back. Bots drown as often as before.
+- [x] The Cellars: everybody has one under the pier. Lay it out with traps, creatures and false jars, get to the jar yourself, then open it, and other people try it whenever they like, with your ghost ahead of them. Eight of the harbour's to start with.

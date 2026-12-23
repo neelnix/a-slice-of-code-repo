@@ -2,6 +2,7 @@
 import { loadCharacter } from './core/character.js';
 import { myLines, safeLine, weekNow } from './core/race.js';
 import { gladFor, safeChalk } from './core/chalk.js';
+import { keyOf, overview, safeRow } from './core/cellar.js';
 import { addLoads, countLoads, mostOf, safeHand, safeLoads, totalOf } from './core/hull.js';
 const KEY = 'saltgrave.v1'; let db = null, uid = null, timer = {}; export const store = { chars: [], stash: [], at: 0, set: { sound: true, vol: .5, music: .6, picture: 'auto', big: false, strong: false, calm: false, board: false } }; export let cloud = 'local';
 const read = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
@@ -60,3 +61,17 @@ export function giveLoads(g, who) {
   store.set.hull = addLoads(store.set.hull, safeLoads(g)); write(); tally(); if (!db) return Promise.resolve(false);
   return giving = giving.then(async () => { try { const at = db.doc('hull/' + uid), snap = await at.get(); if (snap.metadata?.fromCache) return false; const old = snap.exists ? safeHand(snap.data()) : null, sum = mostOf(old?.g, store.set.hull); if (!countLoads(sum)) return true; await at.set({ n: who.name, c: who.cls, g: sum }); hull.denied = false; await readHull(true); return true; } catch (e) { console.warn('could not reach the ship', e); hull.denied = true; return false; } });
 }
+// ---------- cellars: one paper per person, with the one they have open and whose they have been in ----------
+export const cellars = { rows: [], state: '', me: null, denied: false, at: 0 }; let celAt = 0, celW = Promise.resolve();
+export async function readCellars(force) {
+  if (!db) { cellars.state = 'off'; return cellars; } if (!force && cellars.state === 'on' && Date.now() - celAt < 4000) return cellars; celAt = Date.now();
+  try { const snap = await db.collection('cellars').get(), rows = snap.docs.slice(0, 200).map(d => ({ id: d.id, ...safeRow(d.data()) })), was = JSON.stringify(cellars.rows); cellars.rows = rows; cellars.me = uid; cellars.state = snap.metadata?.fromCache ? 'old' : 'on'; if (JSON.stringify(rows) !== was) cellars.at++; } catch (e) { console.warn('the cellars cannot be read', e); cellars.state = 'fail'; }
+  return cellars;
+}
+function cellarUp(change) { return celW = celW.then(async () => { if (!db) return false; try { const at = db.doc('cellars/' + uid), snap = await at.get(); if (snap.metadata?.fromCache) return false; const { d, ...v } = safeRow(snap.exists ? snap.data() : null); change(v); await at.set(v); cellars.denied = false; await readCellars(true); return true; } catch (e) { console.warn('could not write in the cellars', e); cellars.denied = true; return false; } }); }
+export const openCellar = o => cellarUp(v => Object.assign(v, o, { at: Date.now() }));
+export const closeCellar = () => cellarUp(v => { for (const k of ['c', 't', 'g', 'at']) delete v[k]; });
+// How it went in somebody's cellar: one more try, and the time if you got out.
+export const noteRun = (id, code, t, who) => cellarUp(v => { const h = keyOf(code), e = v.r[id]?.[2] === h ? v.r[id] : [0, 0, h]; if (t) e[1] = e[1] ? Math.min(e[1], t) : t; else e[0]++; if (t && !e[0]) e[0] = 1; v.r[id] = e; v.n ||= who; const l = Object.keys(v.r); if (l.length > 80) delete v.r[l.find(k => k !== id)]; });
+// Tries at yours since this was last asked on this device, and how many of those people got out.
+export function newVisits() { const m = cellars.state === 'on' && overview(cellars.rows, cellars.me).mine; if (!m) return null; const h = keyOf(m.c), was = store.set.toll?.h === h ? store.set.toll : { n: 0, o: 0 }, r = { n: Math.max(0, m.tries - was.n), o: Math.max(0, m.outs - was.o) }; if (r.n || r.o || store.set.toll?.h !== h) { store.set.toll = { h, n: m.tries, o: m.outs }; write(); } return r.n || r.o ? r : null; }

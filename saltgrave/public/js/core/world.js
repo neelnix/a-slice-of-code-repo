@@ -28,6 +28,7 @@ import { gainLoads } from './hull.js';
 import { SOUNDLY, asleep } from './habits.js';
 import { practise, skillOf } from './hands.js';
 import { Under, climbOut, shutHatch } from './under.js';
+import { Cellar, TRAP } from './cellar.js';
 import { forage, gainFood, heardMeal, mealStats, mug, stepMeal } from './galley.js';
 import { heard, noteHit, noteLoss, noteWin, wary } from './rematch.js';
 import { Fall, settleRun } from './fall.js';
@@ -61,7 +62,7 @@ import { clamp, dist, angDiff, randomSeed, Rng } from './rng.js';
 const R = v => Math.round(v * 100) / 100, num = v => typeof v === 'number' && isFinite(v) ? v : 0;
 const NET = 1 / 15;
 const utf8 = typeof TextEncoder !== 'undefined' ? new TextEncoder() : null;
-export const PROTOCOL = 46; // goes up whenever zones or messages change, so mixed versions do not meet
+export const PROTOCOL = 47; // goes up whenever zones or messages change, so mixed versions do not meet
 
 // The Breaker's own: what you keep hitting comes apart. Yours alone, and it closes up if you leave it.
 export const CRACKS = 8;
@@ -133,7 +134,7 @@ export class World {
   load(id, seed) {
     this.zone = makeZone(id, seed, { tide: this.ch.quests.includes('q12'), ch: this.ch }); this.zone.seed = this.zone.def.town ? 0 : seed; this.mobs = new Map(); this.nextAdd = 1000;
     for (const s of this.zone.mobs) this.mobs.set(s.id, makeMob(s, this.zone.def.eff)); this.guards = [...this.mobs.values()].filter(m => m.mods.includes('shielding'));
-    this.streak = null; this.foe = this.foeT = this.bit = this.style = this.recalled = this.saidT = null; this.served = null; this.bubbles.delete('boss'); this.foeAsked = this.crewAsked = false; this.guest = null; for (const k of this.bubbles.keys()) if (k.startsWith('crew')) this.bubbles.delete(k); this.friend = false; this.mate = null; this.pet = null; this.watch = this.zone.def.watch ? new Watch(this) : null; this.whale = this.zone.def.whale ? new Whale(this) : null; this.voyage = this.zone.def.sail ? new Voyage(this) : null; this.last = null; if (this.zone.def.last) this.last = this.zone.def.slot ? new Slot(this) : new Last(this); this.race = this.zone.def.race ? new Race(this) : null; this.duel = this.zone.def.ring ? new Duel(this) : null; this.under = this.zone.def.under ? new Under(this) : null; shutHatch(this); if (this.boons?.length) { this.boons = []; this.refresh(); } this.boons = []; this.shots = []; this.marks = []; this.fields = []; this.lamps = []; this.hooks = []; this.traps = []; this.pings = []; this.ground = []; this.timers = []; this.claims.clear(); this.brain.fields.clear(); this.bossDead = false; this.event = null; this.synced = false; this.lastK = null;
+    this.streak = null; this.foe = this.foeT = this.bit = this.style = this.recalled = this.saidT = null; this.served = null; this.bubbles.delete('boss'); this.foeAsked = this.crewAsked = false; this.guest = null; for (const k of this.bubbles.keys()) if (k.startsWith('crew')) this.bubbles.delete(k); this.friend = false; this.mate = null; this.pet = null; this.watch = this.zone.def.watch ? new Watch(this) : null; this.whale = this.zone.def.whale ? new Whale(this) : null; this.voyage = this.zone.def.sail ? new Voyage(this) : null; this.last = null; if (this.zone.def.last) this.last = this.zone.def.slot ? new Slot(this) : new Last(this); this.race = this.zone.def.race ? new Race(this) : null; this.duel = this.zone.def.ring ? new Duel(this) : null; this.under = this.zone.def.cellar ? new Cellar(this) : this.zone.def.under ? new Under(this) : null; shutHatch(this); if (this.boons?.length) { this.boons = []; this.refresh(); } this.boons = []; this.shots = []; this.marks = []; this.fields = []; this.lamps = []; this.hooks = []; this.traps = []; this.pings = []; this.ground = []; this.timers = []; this.claims.clear(); this.brain.fields.clear(); this.bossDead = false; this.event = null; this.synced = false; this.lastK = null;
     this.held = 1; this.me.slide = null; this.snow = null; this.dress(); this.refresh(); if (this.zone.id === 'quay') { this.zone.finds = homeCats(this.ch); const ch = this.ch; if (!ch.town && ch.salt >= COSTS[0] && !ch.tips.build) { ch.tips.build = 1; this.after(3, () => this.say('Marn at the harbour can build things with that salt', 'good')); } } else if ((this.zone.def.base || id) === this.ch.map && this.zone.finds?.some(f => f.k === 'dig')) this.after(1.5, () => this.say('Your torn map has a cross here. Look at the map', 'good'));
     this.out.dropWhere(m => !/^(t|g!?|i[?!]|tr[-+$]?)$/.test(m[0])); this.seen = new Uint8Array(this.zone.w * this.zone.h);
   }
@@ -182,7 +183,7 @@ export class World {
   catGift() { this.drop([{ k: 'item', item: makeItem({ lvl: Math.max(2, this.ch.lvl), rar: 3 }) }], this.me.x + .6, this.me.y + .6); }
   interact(n = this.nearby()) {
     if (n?.k === 'hole') { this.fall?.drop(n.n); return null; }
-    if (!n) return null; if (n.k === 'ladder') { climbOut(this); return null; } if (n.k === 'under') { this.under?.use(n); return null; } if (n.k === 'scene') { useScene(this, n.s, n.wet, n.take); return null; } if (n.k === 'loose') { useLoose(this, n); return null; } if (n.k === 'snow') { this.snow?.use(n); return null; }
+    if (!n) return null; if (n.k === 'ladder') { const c = this.zone.def.cellar && this.under; climbOut(this); if (c) { Object.assign(this.me, this.zone.nearestFree(TRAP.x + .4, TRAP.y + 1.3)); if (c.of?.mine) this.fx.push({ t: 'cellarup' }); } return null; } if (n.k === 'under') { this.under?.use(n); return null; } if (n.k === 'scene') { useScene(this, n.s, n.wet, n.take); return null; } if (n.k === 'loose') { useLoose(this, n); return null; } if (n.k === 'snow') { this.snow?.use(n); return null; }
     if (n.k === 'gun') { this.voyage?.fire(n.i); return null; } if (n.k === 'gift') { this.unwrap(n.n); return null; } if (n.k === 'sight') { lookOut(this); return null; } if (n.k === 'crewmate') { joinUp(this, n.n); return null; }
     if (n.k === 'shrine' || n.k === 'chest' && !n.c.cursed) this.job(n.k);
     if (n.k === 'chest' && n.c.cursed) { if (this.event) this.say('One curse at a time', 'bad'); else { this.send(['cu', n.c.id, 1]); this.curse(n.c.id, 1); } }
@@ -422,7 +423,7 @@ export class World {
   // Drown to the same boss again and again and you learn how it hits: a tenth less harm each time, four at most, until it is dead.
   get teacher() { const d = this.zone.def, b = this.mobs.get(0); return !d.fall && !d.deep && !d.race && !d.ring && !d.watch && !d.town && !this.ch.one && b?.def.boss && b.awake && !b.dead ? b : null; }
   get learned() { const b = this.grit && this.teacher; return b && this.grit.k === b.type ? this.grit.n : 0; }
-  die() { if (this.fall) return this.fall.fell(); const m = this.me, ch = this.ch; noteLoss(this); if (this.teacher) this.grit = { k: this.teacher.type, n: Math.min(4, this.learned + 1) }; m.life = 0; m.dead = true; m.act = m.dash = null; m.buffs = []; this.minions = []; ch.deaths++; if (ch.one) { ch.fallen = { at: Date.now(), z: this.zone.def.name }; ch.lost = 0; } else if (ch.lvl > 9) { ch.lost = Math.round(ch.xp * .08); ch.xp -= ch.lost; } else ch.lost = 0; this.grudgeText = takeGrudge(this); this.refresh(); this.fx.push({ t: 'dead' }, { t: 'save' }); }
+  die() { if (this.fall) return this.fall.fell(); if (this.under?.fell) return this.under.fell(); const m = this.me, ch = this.ch; noteLoss(this); if (this.teacher) this.grit = { k: this.teacher.type, n: Math.min(4, this.learned + 1) }; m.life = 0; m.dead = true; m.act = m.dash = null; m.buffs = []; this.minions = []; ch.deaths++; if (ch.one) { ch.fallen = { at: Date.now(), z: this.zone.def.name }; ch.lost = 0; } else if (ch.lvl > 9) { ch.lost = Math.round(ch.xp * .08); ch.xp -= ch.lost; } else ch.lost = 0; this.grudgeText = takeGrudge(this); this.refresh(); this.fx.push({ t: 'dead' }, { t: 'save' }); }
   respawn(town) { const m = this.me; if (!m.dead || this.ch.fallen) return; if (town && this.fall) return this.fall.end(); m.dead = false; m.life = this.st.maxLife; m.mana = this.st.maxMana; m.ward = this.st.maxWard; m.flask = [3, 3]; m.safe = 3; if (town) this.enter('quay'); else { m.x = this.zone.spawn.x; m.y = this.zone.spawn.y; if (this.watch?.phase === 'fight') { if (this.owner) this.watch.dim(.15); else this.send(['wd']); } } this.fx.push({ t: 'alive' }); }
 
   // ---------- monster attacks: everyone draws them, each player checks only themselves ----------

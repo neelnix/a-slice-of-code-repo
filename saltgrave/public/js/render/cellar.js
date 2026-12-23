@@ -1,0 +1,48 @@
+// The Cellars, drawn: on the floor, standing up, and flat on paper for whoever is laying one out.
+import { AIM, CH, CW, DOOR, GONE, HOLD, SPIT, TURNS, X0, Y0, spikeAt } from '../core/cellar.js';
+const INK = '#10252b', FACE = { v: 1, '<': 2, A: 3, '>': 0 };
+const quad = (c, iso, x, y, w, h, g = 0) => { c.beginPath(); c.moveTo(...iso(x + g, y + g)); c.lineTo(...iso(x + w - g, y + g)); c.lineTo(...iso(x + w - g, y + h - g)); c.lineTo(...iso(x + g, y + h - g)); c.closePath(); };
+const oval = (c, X, Y, a, b, col) => { c.fillStyle = col; c.beginPath(); c.ellipse(X, Y, a, b, 0, 0, 7); c.fill(); };
+export function cellarGround(c, iso, w, vis, t, still) {
+  const u = w.under; c.save(); c.lineJoin = c.lineCap = 'round';
+  for (let i = 0; i < u.g.length; i++) {
+    const s = u.g[i], x = X0 + i % CW * 2, y = Y0 + (i / CW | 0) * 2; if (!vis(x + 1, y + 1)) continue;
+    if (i === DOOR) { quad(c, iso, x + .3, y + .3, 1.4, 1.4); c.fillStyle = '#8a5a3c'; c.fill(); c.strokeStyle = '#e8c98a'; c.lineWidth = 3; c.stroke(); }
+    else if (s === '^') { const k = spikeAt(i, u.t); quad(c, iso, x, y, 2, 2, .1); c.fillStyle = k === 2 ? '#4a2020' : k === 1 ? '#4d3a22' : '#26343a'; c.fill(); c.strokeStyle = k ? '#ffb36a' : '#5a6f76'; c.lineWidth = k === 1 ? 3 : 1.8; c.stroke(); for (let j = 0; j < 9; j++) { const [X, Y] = iso(x + .4 + j % 3 * .6, y + .4 + (j / 3 | 0) * .6); oval(c, X, Y, 4.5, 2.4, '#0a1216'); if (k === 1) oval(c, X, Y - 1, 2.4, 1.6, '#ffd98a'); } }
+    else if (s === 'b') { const b = u.boards.get(i), left = b && !b.gone ? (b.t - u.t) / HOLD : 1; quad(c, iso, x, y, 2, 2); c.fillStyle = '#05090c'; c.fill(); if (b?.gone) { const back = 1 - (b.t - u.t) / GONE; if (back > .75) { quad(c, iso, x, y, 2, 2, .08); c.globalAlpha = (back - .75) * 2; c.fillStyle = '#b08a5a'; c.fill(); c.globalAlpha = 1; } continue; } c.save(); if (left < 1 && !still) c.translate(Math.sin(t * 46 + i) * 2, 2); quad(c, iso, x, y, 2, 2, .06); c.fillStyle = left < 1 ? '#a0683c' : '#c9a876'; c.fill(); c.strokeStyle = '#2b1c12'; c.lineWidth = 1.8; c.stroke(); c.strokeStyle = '#8d7147'; for (const k of [.5, 1, 1.5]) { c.beginPath(); c.moveTo(...iso(x + .1, y + k)); c.lineTo(...iso(x + 1.9, y + k)); c.stroke(); } c.strokeStyle = '#2b1c12'; c.lineWidth = left < 1 ? 3.4 : 1.8; c.beginPath(); c.moveTo(...iso(x + .3, y + .5)); c.lineTo(...iso(x + .9, y + .95)); c.lineTo(...iso(x + .75, y + 1.4)); c.lineTo(...iso(x + 1.6, y + 1.7)); c.stroke(); c.restore(); }
+  } c.restore();
+}
+export function cellarStand(list, w, vis, t) {
+  const u = w.under, put = (what, x, y, more, d = 0) => vis(x, y) && list.push({ s: x + y + d, k: 29, o: { what, x, y, ...more } }); for (let i = 0; i < u.g.length; i++) { const s = u.g[i], x = X0 + i % CW * 2 + 1, y = Y0 + (i / CW | 0) * 2 + 1; if (s === 'J') put('jar', x, y, { open: u.phase === 'over', shut: u.keys.size < u.need }); else if (s === 'F' && !u.bit.has(i)) put('jar', x, y, { not: i, shut: u.keys.size < u.need }); else if (s === 'k' && !u.keys.has(i)) put('key', x, y); else if (s === '^' && spikeAt(i, u.t) === 2) for (let j = 0; j < 3; j++) put('spikes', x, y - .6 + j * .6, { j }); }
+  for (const q of u.spit) put('spitter', q.at.x + q.a[0] * .55, q.at.y + q.a[1] * .55, { a: q.a, hot: ((u.t + q.off) % SPIT) / SPIT }, .9); const g = u.ghost(); if (g && !g.over) { const e = u.shown ||= { x: g.x, y: g.y, face: 0, walk: 0 }; if (g.moving) { e.face = Math.atan2(g.dy, g.dx); e.walk += Math.hypot(g.x - e.x, g.y - e.y); } e.x = g.x; e.y = g.y; e.moving = g.moving; put('ghost', e.x, e.y, { e }); }
+}
+export function jar(c, X, Y, o = {}) { // glass, two thirds salt, a cork. o.wink: 0 shut to 1 open eyes
+  oval(c, X, Y, 17, 7, '#0006'); c.lineWidth = 2.4; c.strokeStyle = INK; const body = () => { c.beginPath(); c.moveTo(X - 9, Y - 38); c.quadraticCurveTo(X - 17, Y - 32, X - 15, Y - 6); c.quadraticCurveTo(X, Y + 4, X + 15, Y - 6); c.quadraticCurveTo(X + 17, Y - 32, X + 9, Y - 38); c.closePath(); };
+  body(); c.fillStyle = '#7fb4b8'; c.fill(); c.save(); body(); c.clip(); c.fillStyle = '#f6efe2'; c.beginPath(); c.moveTo(X - 20, Y - 23); c.quadraticCurveTo(X - 4, Y - 29, X + 20, Y - 21); c.lineTo(X + 20, Y + 6); c.lineTo(X - 20, Y + 6); c.fill(); c.fillStyle = '#fff7'; c.fillRect(X - 11, Y - 36, 4, 30); c.restore(); body(); c.stroke();
+  if (!o.open) { c.fillStyle = '#b98a55'; c.beginPath(); c.roundRect(X - 8, Y - 47, 16, 10, 3); c.fill(); c.stroke(); } if (o.shut) { c.fillStyle = '#e0b050'; c.beginPath(); c.roundRect(X - 6, Y - 24, 12, 10, 2); c.fill(); c.stroke(); c.beginPath(); c.arc(X, Y - 25, 4.5, Math.PI, 0); c.stroke(); }
+  if (o.wink > 0) for (const s of [-5, 5]) { oval(c, X + s, Y - 28, 3.4, 3.8 * o.wink, '#fff'); c.lineWidth = 1.2; c.stroke(); oval(c, X + s, Y - 27.6, 1.5, 1.9 * o.wink, INK); }
+}
+export function key(c, X, Y, k = 1) { c.save(); c.translate(X, Y); c.scale(k, k); for (const [col, l] of [[INK, 7.5], ['#ffd65a', 3.8]]) { c.strokeStyle = col; c.lineWidth = l; c.lineCap = 'round'; c.beginPath(); c.arc(-9, 0, 5.5, 0, 7); c.moveTo(-3, 0); c.lineTo(13, 0); c.moveTo(12, 0); c.lineTo(12, 6); c.moveTo(6, 0); c.lineTo(6, 5); c.stroke(); } c.restore(); }
+export function drawCellar(R, c, iso, o, t, still, w) {
+  const [X, Y] = iso(o.x, o.y); c.save(); c.lineJoin = c.lineCap = 'round'; c.strokeStyle = INK;
+  if (o.what === 'jar') { const b = o.not === undefined ? 0 : (t + o.not * .7) % 3.4, wink = b > 3 ? Math.sin((b - 3) / .4 * Math.PI) : 0; if (!o.shut) { const g = c.createRadialGradient(X, Y - 20, 4, X, Y - 20, 46); g.addColorStop(0, '#ffe9a870'); g.addColorStop(1, '#ffe9a800'); c.fillStyle = g; c.fillRect(X - 46, Y - 66, 92, 92); } jar(c, X, Y, { open: o.open, shut: o.shut, wink: Math.max(0, wink) }); }
+  else if (o.what === 'key') { oval(c, X, Y, 14, 5, '#0006'); key(c, X, Y - 20 + (still ? 0 : Math.sin(t * 3 + o.x) * 3), 1.1); }
+  else if (o.what === 'spikes') for (let j = 0; j < 3; j++) { const [A, B] = iso(o.x - .6 + j * .6, o.y); c.fillStyle = '#dfe7e6'; c.lineWidth = 1.8; c.beginPath(); c.moveTo(A - 4.5, B); c.lineTo(A, B - 25); c.lineTo(A + 4.5, B); c.closePath(); c.fill(); c.stroke(); c.fillStyle = '#8fa5a8'; c.beginPath(); c.moveTo(A, B); c.lineTo(A, B - 25); c.lineTo(A + 4.5, B); c.fill(); }
+  else if (o.what === 'spitter') { const [a, b] = o.a, hot = Math.max(0, (o.hot - .72) / .28), dx = (a - b) * 11, dy = (a + b) * 5.5, y = Y - 25; c.lineWidth = 2.4; oval(c, X, y, 15, 15, '#7d8a84'); c.stroke(); c.fillStyle = '#5c6a66'; for (const s of [-1, 1]) { c.beginPath(); c.moveTo(X + s * 7, y - 12); c.lineTo(X + s * 14, y - 21); c.lineTo(X + s * 14, y - 7); c.closePath(); c.fill(); c.stroke(); } const back = a + b < 0; if (!back) { for (const s of [-6, 6]) oval(c, X + s + dx * .25, y - 4, 2.6, 2.6, hot > 0 ? '#ff8a4a' : '#ffe9a8'); oval(c, X + dx * .55, y + 6 + dy * .3, 4.5 + hot * 2.5, 3.5 + hot * 3, INK); if (hot > 0) oval(c, X + dx * .55, y + 6 + dy * .3, 2.5 * hot, 2.5 * hot, '#ff8a4a'); } }
+  else if (o.what === 'ghost') { c.globalAlpha = .5; R.shade(c, o.e, w); }
+  c.restore();
+}
+// The plan: one square a cell, seen from above, the door at the bottom.
+export function plan(c, d, S, marks = {}) {
+  const put = (i, s) => {
+    const x = i % CW * S, y = (i / CW | 0) * S, X = x + S / 2, Y = y + S / 2, k = S / 48; c.save(); c.lineJoin = c.lineCap = 'round'; c.fillStyle = s === '#' || TURNS.includes(s) ? '#2a4750' : s === '~' ? '#1f7f92' : (i + (i / CW | 0)) % 2 ? '#c7b896' : '#d2c4a4'; c.fillRect(x, y, S + .5, S + .5);
+    if (s === '#') { c.strokeStyle = '#17323a'; c.lineWidth = 1.5 * k; c.strokeRect(x + 1, y + 1, S - 2, S - 2); c.beginPath(); c.moveTo(x, Y); c.lineTo(x + S, Y); c.moveTo(X, y); c.lineTo(X, Y); c.stroke(); } if (s === '~') { c.strokeStyle = '#8fe0e6'; c.lineWidth = 2.4 * k; for (const o of [-8, 8]) { c.beginPath(); c.moveTo(X - 14 * k, Y + o * k); c.quadraticCurveTo(X - 7 * k, Y + (o - 6) * k, X, Y + o * k); c.quadraticCurveTo(X + 7 * k, Y + (o + 6) * k, X + 14 * k, Y + o * k); c.stroke(); } }
+    c.translate(X, Y); c.scale(k, k); c.strokeStyle = INK; c.lineWidth = 2;
+    if (i === DOOR) { c.fillStyle = '#8a5a3c'; c.fillRect(-15, -15, 30, 30); c.strokeRect(-15, -15, 30, 30); c.fillStyle = '#f6e6c0'; c.beginPath(); c.moveTo(0, -10); c.lineTo(9, 3); c.lineTo(3, 3); c.lineTo(3, 11); c.lineTo(-3, 11); c.lineTo(-3, 3); c.lineTo(-9, 3); c.fill(); }
+    else if (s === '^') for (const [a, b] of [[-11, 2], [11, 2], [0, 14], [0, -6]]) { c.fillStyle = '#eef3f2'; c.beginPath(); c.moveTo(a - 6, b); c.lineTo(a, b - 13); c.lineTo(a + 6, b); c.closePath(); c.fill(); c.stroke(); }
+    else if (s === 'b') { c.fillStyle = '#8d6238'; c.fillRect(-20, -20, 40, 40); c.strokeRect(-20, -20, 40, 40); c.beginPath(); for (const a of [-7, 7]) { c.moveTo(-20, a); c.lineTo(20, a); } c.moveTo(-12, -18); c.lineTo(2, -3); c.lineTo(-3, 6); c.lineTo(12, 18); c.stroke(); }
+    else if (TURNS.includes(s)) { c.rotate(FACE[s] * Math.PI / 2); oval(c, -4, 0, 13, 13, '#93a19b'); c.stroke(); c.fillStyle = '#ff9a5a'; c.beginPath(); c.moveTo(8, -8); c.lineTo(21, 0); c.lineTo(8, 8); c.closePath(); c.fill(); c.stroke(); }
+    else if ('123R'.includes(s)) { oval(c, 0, 0, 17, 17, s === 'R' ? '#cda435' : '#a8432f'); c.stroke(); c.fillStyle = '#fff6dc'; c.font = "800 22px 'Alegreya Sans', sans-serif"; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(s === 'R' ? '1!' : s, 0, 1); }
+    else if (s === 'k') key(c, 0, 0, 1.15); else if (s === 'J' || s === 'F') { c.scale(.82, .82); jar(c, 0, 23, { wink: s === 'F' ? 1 : 0 }); } c.restore();
+  }; for (let i = 0; i < CW * CH; i++) put(i, d.g[i]); if (marks.at !== undefined) { c.strokeStyle = '#ff7a5c'; c.lineWidth = S / 14; c.strokeRect(marks.at % CW * S + 2, (marks.at / CW | 0) * S + 2, S - 4, S - 4); }
+}
