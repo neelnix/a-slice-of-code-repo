@@ -4,6 +4,7 @@ import { ownSkill, ONE_LIFE, newCharacter, passivePoints, nextQuest, nextHigh, c
 import { CLASSES, SKILLS, xpNeed, RUNES, SHRINES, ZONES, MONSTERS } from './core/data.js';
 import { charted } from './core/chart.js';
 import { stoneAt } from './core/finds.js';
+import { dayOf } from './core/almanac.js';
 import { makeItem, lookCode } from './core/items.js';
 import { zoneDef, FLOOR, WALL, POOL } from './core/zone.js';
 import { soloRoom, tabRoom, socketRoom, claudeRoom } from './net/transports.js';
@@ -60,10 +61,10 @@ class Game {
   }
   epitaph(c) { const m = Math.floor(c.played / 60); return `${c.name}, level ${c.lvl} ${CLASSES[c.cls].name}. Fell in ${c.fallen.z.replace(/^The /, 'the ')} after ${m > 119 ? `${Math.floor(m / 60)} hours` : `${m} minute${m === 1 ? '' : 's'}`} and ${c.kills.toLocaleString('en')} kills.`; }
   play(ch) { if (!ch || ch.fallen) return; $('#title').hidden = true; $('#hud').hidden = false; $('#feed').innerHTML = ''; this.start(ch, soloRoom()); this.persist(); if (!ch.played && !ch.tips.intro && !store.chars.some(c => c !== ch && c.tips?.intro)) this.show.play('intro'); ch.tips.intro = 1; }
-  start(ch, room) { this.world?.room.leave(); this.world = new World(ch, room); this.r.zone = null; this.restock(); this.buildBar(); this.hud(true); $('#dead').hidden = true; }
+  start(ch, room) { this.world?.room.leave(); this.world = new World(ch, room); this.world.setDay(dayOf()); this.r.zone = null; this.restock(); this.buildBar(); this.hud(true); $('#dead').hidden = true; }
   quit() { this.world.returnGifts(); this.persist(); this.world.room.leave(); bossMusic(null); this.world = null; this.party = ''; this.making = undefined; this.title(); }
   persist() { if (this.world) save(this.world.ch); }
-  restock() { const l = this.world.ch.lvl; this.shop = Array.from({ length: 8 }, (_, i) => makeItem({ lvl: Math.max(1, l), rar: i < 5 ? 1 : 2, slot: ['weapon', 'helm', 'body', 'boots', 'ring', 'weapon', 'amulet', 'belt'][i] })); }
+  restock() { const l = this.world.ch.lvl, m = !!this.world.today?.market; this.shop = Array.from({ length: m ? 12 : 8 }, (_, i) => makeItem({ lvl: Math.max(1, l), rar: i < (m ? 4 : 5) ? 1 : 2, slot: ['weapon', 'helm', 'body', 'boots', 'ring', 'weapon', 'amulet', 'belt', 'gloves', 'weapon', 'ring', 'body'][i] })); }
   async joinParty(name) {
     const ch = this.world.ch; this.world.returnGifts(); if (!name) { this.party = ''; this.start(ch, soloRoom()); return null; } const id = 'p-' + name.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 30); if (id === 'p-') return 'Use at least one letter or number.';
     let room; try { if (window.claude?.use) room = await claudeRoom(id); else { try { room = await socketRoom(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/relay`, id); } catch { room = tabRoom(id); } } } catch (e) { return e.message; }
@@ -117,7 +118,7 @@ class Game {
     const w = this.world, me = w.me; for (const f of w.fx.splice(0)) { this.r.handle(f, w); const far = f.x !== undefined ? Math.hypot(f.x - me.x, f.y - me.y) : 0;
       switch (f.t) {
         case 'sfx': if (far < 14) sfx(f.k); break; case 'num': if (!f.me) { sfx(f.crit ? 'crit' : 'hit', .06); if (f.crit) this.freeze(.035); } break; case 'die': if (far < 14) { const m = f.m; sfx(m.def.boss ? 'die-boss' : 'die-' + STUFF[m.def.body], .05); if (m.def.boss) this.freeze(.9, .25); else if (m.rar === 2) this.freeze(.09); } break; case 'go': if (far < 11) sfx('go-' + (f.m.def.boss ? 'boss' : STUFF[f.m.def.body]), .16); break; case 'boom': if (far < 14) sfx('boom'); break; case 'msg': this.toast(f.text, f.tone); break; case 'got': this.toast(f.text, 'got', `color:${f.rar !== undefined ? RAR[f.rar] : f.rune ? '#9ff0b8' : f.cur ? '#c9ece8' : '#efe9dc'}`); break;
-        case 'zone': { const b = $('#banner'); b.innerHTML = `<b>${esc(f.name)}</b><span>${esc(f.blurb || '')}</span>`; b.classList.remove('go'); void b.offsetWidth; b.classList.add('go'); this.titleTill = performance.now() + 2900; setMood(zoneDef(f.id).loft ? 'quay' : zoneDef(f.id).set, !!w.zone.tide); if (zoneDef(f.id).town) this.restock(); this.persist(); break; }
+        case 'zone': { const b = $('#banner'); b.innerHTML = `<b>${esc(f.name)}</b><span>${esc(f.blurb || '')}</span>`; b.classList.remove('go'); void b.offsetWidth; b.classList.add('go'); this.titleTill = performance.now() + 2900; setMood(zoneDef(f.id).loft ? 'quay' : zoneDef(f.id).set, !!w.zone.tide); if (zoneDef(f.id).town) { const d = dayOf(); if (d.date !== w.today?.date) w.setDay(d); this.restock(); if (!zoneDef(f.id).loft && this.toldDay !== d.date) { this.toldDay = d.date; setTimeout(() => this.world === w && this.toast(`${d.name}. ${d.text}`, 'good'), 3200); } } this.persist(); break; }
         case 'level': sfx('level'); this.toast(`Level ${f.lvl}: a new passive point`, 'good'); { const k = Object.keys(SKILLS).filter(s => SKILLS[s].lvl === f.lvl && ownSkill(w.ch.cls, s) && usable(s, w.st)); if (k.length) { this.toast(`New skill: ${k.map(s => SKILLS[s].name).join(', ')}`, 'good'); if (SKILLS[k[0]].great) { this.buildBar(); this.toast('It has a gold button of its own', 'good'); sfx('unique'); } if (k.map(s => autoSlot(w.ch, w.st, s)).some(i => i >= 0)) { w.refresh(); this.buildBar(); } } if ([4, 12, 22].includes(f.lvl)) this.toast('A rune slot opened on every skill', 'good'); } break;
         case 'watchover': this.over = f; setTimeout(() => this.world?.watch && this.ui.show('watchover'), 1400); break;
         case 'raceover': this.result = f; sfx(f.medal ? 'unique' : 'level'); this.persist(); postBoard().then(() => this.ui.open === 'raceover' && this.ui.render()); setTimeout(() => this.world?.race?.over && !this.ui.open && !this.world.me.dead && this.ui.show('raceover'), 900); break;

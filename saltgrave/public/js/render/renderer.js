@@ -3,6 +3,7 @@ import { lighthouse, sprite, lookOf, playerLook, npcLook, SETS, drawFloorTile, w
 import { CLASSES, SKILLS, CURRENCY, SHRINES, MONSTERS, RARE_MODS } from '../core/data.js';
 import { shieldedBy, SHIELD } from '../core/powers.js';
 import { HOLD } from '../core/scenes.js';
+import { festoon, fireworks, glowStrings, STRINGS } from './festival.js';
 import { drawWhale, whaleShadow, whaleOrder } from './whale.js';
 import { GREAT, greatGround, greatAbove, surfAt } from './great.js';
 import { FLOOR, WALL, POOL } from '../core/zone.js';
@@ -78,6 +79,7 @@ export class Renderer {
     const x0 = Math.max(0, Math.floor((L / 32 + T / 16) / 2) - 1), x1 = Math.min(z.w - 1, Math.ceil((R / 32 + B / 16) / 2) + 3), y0 = Math.max(0, Math.floor((T / 16 - R / 32) / 2) - 1), y1 = Math.min(z.h - 1, Math.ceil((B / 16 - L / 32) / 2) + 3);
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (z.t[x + y * z.w] === WALL && vis(x, y)) list.push({ s: x + y + 1, k: 0, x, y });
     for (const p of z.props) if (vis(p.x, p.y)) list.push({ s: p.x + p.y, k: 1, o: p }); for (const h of z.chests) if (vis(h.x, h.y)) list.push({ s: h.x + h.y, k: 1, o: { k: 'chest', x: h.x, y: h.y, v: (h.open ? 1 : 0) + (h.big ? 2 : 0) + (h.cursed ? 4 : 0) } }); for (const h of z.shrines) if (vis(h.x, h.y)) list.push({ s: h.x + h.y, k: 1, o: { k: 'shrine', x: h.x, y: h.y, v: (h.used ? 1 : 0) + Object.keys(SHRINES).indexOf(h.k) * 2 } });
+    if (z.festive) for (const o of STRINGS) list.push({ s: Math.max(o.x + o.y, o.x2 + o.y2) - .5, k: 14, o });
     for (const f of [...w.fields, ...w.marks]) if (GREAT.has(f.k)) list.push({ s: f.k === 'greatbell' ? f.x + f.y + 90 : f.k === 'surf' ? surfAt(f) : f.x + f.y + (f.k === 'ship' ? 3 : 1), k: 12, o: f });
     for (const s of z.scenes || []) { const put = (k, v, x, y, d = x + y) => vis(x, y) && list.push({ s: d, k: 1, o: { k, x, y, v } });
       if (s.k === 'bell') put('stormbell', s.phase === 1 && !this.calm && w.time - (s.rungT ?? -9) < 1.6 ? 1 + (Math.floor(w.time * 5) & 1) : 0, s.x, s.y);
@@ -96,6 +98,7 @@ export class Renderer {
       if (e.k === 0) { const s = wallSprite(set, (e.x * 7 + e.y * 13) % 6), X = (e.x - e.y) * 32, Y = (e.x + e.y) * 16, over = e.s > ms && e.s < ms + 5.5 && Math.abs((e.x - e.y) - (me.x - me.y)) < 2.4; if (over) c.globalAlpha = .34; c.drawImage(s.cv, X - s.ox, Y - s.H - 1, s.w, s.h); if (over) c.globalAlpha = 1; }
       else if (e.k === 1) { if (o.k === 'fish') { this.rod(c, o); continue; } if (o.k === 'lighthouse') { this.beacon(c, o, e.s > ms && e.s < ms + 9 && Math.abs((o.x - o.y) - (me.x - me.y)) < 2.6); continue; } const s = prop(o.k, o.v || 0), [X, y0] = iso(o.x, o.y), Y = y0 + (z.tide && (o.k === 'boat' || o.k === 'mast') && !this.calm ? Math.sin(this.t * 1.3 + o.x * 2) * 2.4 : 0), tall = ['mast', 'pillar'].includes(o.k) && e.s > ms && e.s < ms + 5 && Math.abs((o.x - o.y) - (me.x - me.y)) < 1.6; if (tall) c.globalAlpha = .4; c.drawImage(s.cv, X - s.ox, Y - s.oy, s.w, s.h); c.globalAlpha = 1; }
       else if (e.k === 2) this.body(c, 'npc' + o.k + (o.who ?? ''), npcLook(o), o.x, o.y, 0, false, o.k === 'trader' || o.who === 0, o.who === 2 ? .72 : 1);
+      else if (e.k === 14) festoon(this, c, o);
       else if (e.k === 13) drawWhale(this, c, o);
       else if (e.k === 12) greatAbove(this, c, o);
       else if (e.k === 11) this.body(c, 'npcpip', npcLook({ look: PIP }), o.x, o.y, o.moving ? Math.floor((o.walk || 0) * 4) % 8 : 0, false, !!o.left, .8);
@@ -218,7 +221,7 @@ export class Renderer {
     c.setTransform(1, 0, 0, 1, 0, 0); c.imageSmoothingEnabled = true; c.drawImage(this.lm, 0, 0, this.cv.width, this.cv.height); c.setTransform(sc, 0, 0, sc, this.cv.width / 2 - this.cam.x * sc, this.cv.height / 2 - this.cam.y * sc);
   }
   glowPass(c, w, dt) {
-    c.globalCompositeOperation = 'lighter'; const g = (x, y, r, col, a, up = 16) => { const [X, Y] = iso(x, y); c.globalAlpha = a; c.drawImage(this.halo(col), X - r, Y - up - r, r * 2, r * 2); }; for (const s of w.shots) g(s.x, s.y, s.foe ? 20 : 24, EL[s.el], .5, 20); for (const h of w.zone.shrines) if (!h.used && Math.abs(h.x - w.me.x) + Math.abs(h.y - w.me.y) < 26) g(h.x, h.y, 46, SHRINES[h.k].col, .42 + Math.sin(this.t * 3 + h.x) * .1, 40); for (const h of w.zone.chests) if (h.cursed && !h.open && Math.abs(h.x - w.me.x) + Math.abs(h.y - w.me.y) < 26) g(h.x, h.y, w.event?.id === h.id ? 80 : 40, '#c07bff', .4 + Math.sin(this.t * 5) * .15, 12); for (const l of w.zone.lights) if (Math.abs(l.x - w.me.x) + Math.abs(l.y - w.me.y) < 26) g(l.x, l.y, 40, l.k === 'glow' ? '#7dffc0' : l.k === 'pearl' ? '#c9d4ff' : l.k === 'shard' ? '#ff9be0' : '#ffb35c', .3 + Math.sin(this.t * 6 + l.x * 3) * .05, l.k === 'lamp' ? 38 : 8); for (const m of w.mobs.values()) if (!m.dead && m.type === 'wisp') g(m.x, m.y, 28, m.def.col[0], .35, 24); c.globalAlpha = 1;
+    c.globalCompositeOperation = 'lighter'; const g = (x, y, r, col, a, up = 16) => { const [X, Y] = iso(x, y); c.globalAlpha = a; c.drawImage(this.halo(col), X - r, Y - up - r, r * 2, r * 2); }; if (w.zone.festive) { glowStrings(g); fireworks(this, c, w, dt); } for (const s of w.shots) g(s.x, s.y, s.foe ? 20 : 24, EL[s.el], .5, 20); for (const h of w.zone.shrines) if (!h.used && Math.abs(h.x - w.me.x) + Math.abs(h.y - w.me.y) < 26) g(h.x, h.y, 46, SHRINES[h.k].col, .42 + Math.sin(this.t * 3 + h.x) * .1, 40); for (const h of w.zone.chests) if (h.cursed && !h.open && Math.abs(h.x - w.me.x) + Math.abs(h.y - w.me.y) < 26) g(h.x, h.y, w.event?.id === h.id ? 80 : 40, '#c07bff', .4 + Math.sin(this.t * 5) * .15, 12); for (const l of w.zone.lights) if (Math.abs(l.x - w.me.x) + Math.abs(l.y - w.me.y) < 26) g(l.x, l.y, 40, l.k === 'glow' ? '#7dffc0' : l.k === 'pearl' ? '#c9d4ff' : l.k === 'shard' ? '#ff9be0' : '#ffb35c', .3 + Math.sin(this.t * 6 + l.x * 3) * .05, l.k === 'lamp' ? 38 : 8); for (const m of w.mobs.values()) if (!m.dead && m.type === 'wisp') g(m.x, m.y, 28, m.def.col[0], .35, 24); c.globalAlpha = 1;
     for (const r of this.rings) { r.tt += dt; const k = Math.min(1, r.tt / r.l), f = 1 - k; if (r.k === 'barb') continue; c.strokeStyle = r.col || '#fff'; c.globalAlpha = f;
       if (r.k === 'ring') { c.lineWidth = r.heavy ? 7 * f + 2 : 5; this.oval(c, r.x, r.y, r.r * (.25 + .75 * k)); c.stroke(); c.globalAlpha = f * .25; c.fillStyle = r.col; c.fill(); }
       else if (r.k === 'boom') { c.fillStyle = r.col; c.globalAlpha = f * .6; this.oval(c, r.x, r.y, r.r * (.5 + .5 * k)); c.fill(); g(r.x, r.y, r.r * 46 * (.6 + k * .5), r.col, f * .8, 10); c.lineWidth = 3; c.stroke(); }

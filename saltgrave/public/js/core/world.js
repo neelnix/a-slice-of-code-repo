@@ -8,6 +8,7 @@ import { SKILLS, CLASSES, ELEMENTS, MONSTERS, QUESTS, HIGH, UNIQUES, mobXp, CURR
 import { makeZone, zoneDef, WALL, VOID } from './zone.js';
 import { computeStats, skillNumbers, usable, mitigate, evadeChance } from './stats.js';
 import { Duel } from './duel.js';
+import { giftReady, openGift } from './almanac.js';
 import { Whale } from './whale.js';
 import { REACT, R_KEYS, react } from './react.js';
 import { sceneNear, useScene, begin, done, pipSays, stepScenes, sceneState, followScenes } from './scenes.js';
@@ -41,7 +42,11 @@ export class World {
     this.mobs = new Map(); this.enter('quay');
   }
   get id() { return this.room.me; }
-  refresh() { this.st = computeStats(this.ch, this.boons?.length ? this.me.buffs.concat(this.boons) : this.me.buffs); this.nums = {}; const m = this.me; m.life = Math.min(m.life, this.st.maxLife); m.mana = Math.min(m.mana, this.st.maxMana); m.ward = Math.min(m.ward, this.st.maxWard); }
+  // The kind of day it is. Set by the game, never by tests or bots, and not counted where players are measured against each other.
+  setDay(day) { this.today = day; this.refresh(); this.dress(); }
+  dress() { if (this.zone?.id !== 'quay' || !this.today?.festival) return; const z = this.zone; z.festive = true; z.npcs = z.npcs.filter(n => n.k !== 'gift'); if (giftReady(this.ch, this.today)) z.npcs.push({ k: 'gift', name: 'A parcel with your name on it', x: 12.6, y: 15.4 }); }
+  get extras() { return [...this.me.buffs, ...(this.boons || []), ...(this.today?.stats && !this.zone?.def.race && !this.zone?.def.ring ? [this.today] : [])]; }
+  refresh() { this.st = computeStats(this.ch, this.extras); this.nums = {}; const m = this.me; m.life = Math.min(m.life, this.st.maxLife); m.mana = Math.min(m.mana, this.st.maxMana); m.ward = Math.min(m.ward, this.st.maxWard); }
   num(sid) { return this.nums[sid] ||= skillNumbers(sid, this.ch, this.st); }
   say(text, tone = '') { this.fx.push({ t: 'msg', text, tone }); }
   after(delay, fn) { this.timers.push({ at: this.time + delay, fn }); }
@@ -67,7 +72,7 @@ export class World {
     this.zone = makeZone(id, seed, { tide: this.ch.quests.includes('q12'), ch: this.ch }); this.zone.seed = this.zone.def.town ? 0 : seed; this.mobs = new Map(); this.nextAdd = 1000;
     for (const s of this.zone.mobs) this.mobs.set(s.id, makeMob(s, this.zone.def.eff)); this.guards = [...this.mobs.values()].filter(m => m.mods.includes('shielding'));
     this.friend = false; this.mate = null; this.watch = this.zone.def.watch ? new Watch(this) : null; this.whale = this.zone.def.whale ? new Whale(this) : null; this.race = this.zone.def.race ? new Race(this) : null; this.duel = this.zone.def.ring ? new Duel(this) : null; if (this.boons?.length) { this.boons = []; this.refresh(); } this.boons = []; this.shots = []; this.marks = []; this.fields = []; this.lamps = []; this.traps = []; this.pings = []; this.ground = []; this.timers = []; this.claims.clear(); this.brain.fields.clear(); this.bossDead = false; this.event = null; this.synced = false; this.lastK = null;
-    if (this.zone.id === 'quay') this.zone.finds = homeCats(this.ch); else if ((this.zone.def.base || id) === this.ch.map && this.zone.finds?.some(f => f.k === 'dig')) this.after(1.5, () => this.say('Your torn map has a cross here. Look at the map', 'good'));
+    this.dress(); if (this.today) this.refresh(); if (this.zone.id === 'quay') this.zone.finds = homeCats(this.ch); else if ((this.zone.def.base || id) === this.ch.map && this.zone.finds?.some(f => f.k === 'dig')) this.after(1.5, () => this.say('Your torn map has a cross here. Look at the map', 'good'));
     this.out.dropWhere(m => !/^(t|g!?|i[?!]|tr[-+$]?)$/.test(m[0])); this.seen = new Uint8Array(this.zone.w * this.zone.h);
   }
   targets() {
@@ -96,8 +101,14 @@ export class World {
     if (this.asked) return { k: 'trade', label: `Trade with ${this.asked.name}` };
     return null;
   }
+  unwrap(at) {
+    const ch = this.ch, n = openGift(ch, this.today); if (!n) return; this.zone.npcs = this.zone.npcs.filter(q => q !== at); const lvl = Math.max(2, ch.lvl), list = [{ k: 'salt', n: 40 + lvl * 25 }, { k: 'cur', id: ['turning', 'making', 'chaos'][n % 3], n: 3 }];
+    if (n === 7) list.push({ k: 'item', item: makeItem({ lvl, rar: 3 }) }); else if (n % 3 === 2) { const left = Object.keys(RUNES).filter(r => !ch.runes[r]), all = left.length ? left : Object.keys(RUNES); list.push({ k: 'rune', id: all[Math.random() * all.length | 0] }); } else list.push({ k: 'item', item: makeItem({ lvl, rar: 2 }) });
+    this.drop(list, at.x, at.y); this.say(n === 7 ? 'The seventh parcel. This one is heavy' : `Parcel ${n} of Lantern Week${n < 7 ? '. The seventh is the good one' : ''}`, 'good'); this.fx.push({ t: 'sfx', k: 'quest' }, { t: 'ring', x: at.x, y: at.y, r: 2, el: 'fire' }, { t: 'save' });
+  }
   interact(n = this.nearby()) {
     if (!n) return null; if (n.k === 'scene') { useScene(this, n.s, n.wet); return null; }
+    if (n.k === 'gift') { this.unwrap(n.n); return null; }
     if (n.k === 'shrine' || n.k === 'chest' && !n.c.cursed) this.job(n.k);
     if (n.k === 'chest' && n.c.cursed) { if (this.event) this.say('One curse at a time', 'bad'); else { this.send(['cu', n.c.id, 1]); this.curse(n.c.id, 1); } }
     else if (n.k === 'shrine') { const s = SHRINES[n.c.k], m = this.me; n.c.used = true; this.say(`${s.name}: ${s.text.toLowerCase()}`, 'good'); this.fx.push({ t: 'sfx', k: 'shrine' }, { t: 'ring', x: n.c.x, y: n.c.y, r: 2.4, el: 'heal' }); if (s.stats) this.buff({ id: 'shrine-' + n.c.k, stats: s.stats, dur: s.dur * (charted(this, 'long') ? 2 : 1) }); else { m.life = this.st.maxLife; m.mana = this.st.maxMana; m.ward = this.st.maxWard; m.flask = [3, 3]; } }
@@ -297,7 +308,7 @@ export class World {
     const ch = this.ch;
     if (g.k === 'item') { if (!forced && g.item.rar < ch.filter) return false; if (ch.bag.length >= BAG) { if (this.time - (this.fullT || -9) > 4) { this.fullT = this.time; this.say('Your bag is full', 'bad'); } return false; } ch.bag.push(g.item); if (findUnique(ch, g.item)) this.say(`New unique: ${uniqueById[g.item.u].name}`, 'good'); this.fx.push({ t: 'got', text: itemName(g.item), rar: g.item.rar }); }
     else if (g.k === 'cur') { ch.cur[g.id] = (ch.cur[g.id] || 0) + g.n; this.fx.push({ t: 'got', text: CURRENCY[g.id].name, cur: true }); }
-    else if (g.k === 'salt') { ch.salt += g.n; this.fx.push({ t: 'got', text: `${g.n} salt`, salt: true }); }
+    else if (g.k === 'salt') { if (this.today?.salt && !g.dayd) { g.n *= this.today.salt; g.dayd = true; } ch.salt += g.n; this.fx.push({ t: 'got', text: `${g.n} salt`, salt: true }); }
     else if (g.k === 'rune') { ch.runes[g.id] = Math.min(10, (ch.runes[g.id] || 0) + 1); this.fx.push({ t: 'got', text: `Rune: ${RUNES[g.id].name}${ch.runes[g.id] > 1 ? ` rank ${ch.runes[g.id]}` : ''}`, rune: true }); this.refresh(); }
     this.fx.push({ t: 'sfx', k: 'pick' }); g.taken = true; return true;
   }
