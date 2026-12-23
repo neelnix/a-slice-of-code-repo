@@ -3,6 +3,7 @@
 import { LOFT, STAIRS, makeLoft } from './loft.js';
 import { Rng, hash } from './rng.js';
 import { ZONES, MONSTERS, RARE_MODS, RARE_NAMES, DEEP_MODS, HIGH, SHRINES } from './data.js';
+import { raceDef } from './race.js';
 import { placeFinds } from './finds.js';
 import { watchDef, SPOT } from './watch.js';
 
@@ -16,6 +17,7 @@ export function zoneDef(id) {
     for (const k of q.mods) { const d = DEEP_MODS[k]; for (const x of ['hp', 'dmg', 'spd', 'packs', 'rares']) if (d[x]) eff[x] *= d[x]; if (d.dark) eff.dark = true; if (d.cursed) eff.cursed = true; } eff.bossHp = (q.mods.includes('grim') ? 1.25 : 1) * (1.06 - n * .035);
     return { ...src, base: q.zone, high: n, name: `${src.name}, High Water`, lvl, top: lvl + 1, mobs: q.mobs, with: q.with, mods: q.mods, eff, next: null, prev: 'quay', blurb: q.mods.map(k => DEEP_MODS[k].name).join('. ') + '.' };
   }
+  if (id.startsWith('race')) return raceDef(id);
   const n = /^watch([1-9]\d?)$/.exec(id); if (n) return watchDef(+n[1]);
   const m = /^deep(\d{1,3})(?:\.([a-z]*))?(?:\.([a-z]*))?(?:\.([A-Z]{0,12}))?$/.exec(id); if (!m) return null; // deep<tier>.<wagers>.<boss>.<marks on the chart>
   const tier = +m[1], rng = new Rng('deep' + tier);

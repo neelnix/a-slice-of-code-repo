@@ -1,6 +1,7 @@
 // Characters live in this browser, and also in the page's own private storage when it is available.
 import { loadCharacter } from './core/character.js';
-const KEY = 'saltgrave.v1'; let db = null, uid = null, timer = {}; export const store = { chars: [], stash: [], at: 0, set: { sound: true, vol: .5, music: .6, picture: 'auto', big: false, strong: false, calm: false } }; export let cloud = 'local';
+import { myLines, safeLine, weekNow } from './core/race.js';
+const KEY = 'saltgrave.v1'; let db = null, uid = null, timer = {}; export const store = { chars: [], stash: [], at: 0, set: { sound: true, vol: .5, music: .6, picture: 'auto', big: false, strong: false, calm: false, board: false } }; export let cloud = 'local';
 const read = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
 const write = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch { /* private mode: the cloud copy still works */ } };
 export function loadLocal() { const r = read(); store.chars = (r.chars || []).map(loadCharacter).filter(Boolean); store.stash = r.stash || []; store.at = r.at || 0; Object.assign(store.set, r.set); }
@@ -14,3 +15,17 @@ export function save(ch, up = true) { ch.at = Date.now(); const i = store.chars.
 export function saveStash() { store.at = Date.now(); write(); push('stash', { kind: 'stash', json: JSON.stringify(store.stash), at: store.at }); }
 export function remove(ch) { store.chars = store.chars.filter(c => c.id !== ch.id); write(); push(ch.id, { json: JSON.stringify({ id: ch.id }), gone: true, at: Date.now() }); }
 export const saveSettings = write;
+// ---------- the Tide Table's board: one line per person, seen by whoever can open this game, and only if they say so ----------
+export const board = { week: 0, rows: null, state: '' }; let boardAt = 0;
+const boardPath = w => `tides/w${w}/lines`;
+export async function readBoard(force) {
+  const w = weekNow(); if (!db) { board.state = 'off'; return board; } if (!force && board.week === w && Date.now() - boardAt < 20000) return board; boardAt = Date.now(); if (board.week !== w) board.rows = null;
+  try { const snap = await db.collection(boardPath(w)).get(), rows = [[], [], []]; for (const doc of snap.docs.slice(0, 200)) { const v = doc.data(); for (let i = 0; i < 3; i++) { const l = safeLine(v?.['d' + (i + 1)]); if (l) rows[i].push({ ...l, me: doc.id === uid }); } } for (const r of rows) r.sort((a, b) => a.t - b.t); Object.assign(board, { week: w, rows, state: 'on' }); } catch (e) { console.warn('board unavailable', e); board.state = 'fail'; }
+  return board;
+}
+let sent = ''; // what the board holds of ours, so nothing is written twice
+export async function postBoard() {
+  if (!db || !store.set.board) return false; const w = weekNow(), l = myLines(store.chars.filter(c => c.race), w); if (!l.some(Boolean)) return true; const v = { d1: l[0], d2: l[1], d3: l[2] }, key = w + JSON.stringify(l.map(x => x && [x.n, x.t])); if (key === sent) return true;
+  try { await db.doc(`${boardPath(w)}/${uid}`).set(v); sent = key; board.denied = false; await readBoard(true); return true; } catch (e) { console.warn('could not write to the board', e); board.denied = true; return false; }
+}
+export async function leaveBoard() { sent = ''; if (!db) return; try { await db.doc(`${boardPath(weekNow())}/${uid}`).delete(); await readBoard(true); } catch (e) { console.warn('could not leave the board', e); } }

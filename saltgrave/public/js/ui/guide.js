@@ -41,5 +41,6 @@ export function goal(w) {
   const ping = w.pings.at(-1); if (ping) return { x: ping.x, y: ping.y, k: 'ping', label: ping.name };
   for (const p of w.inZone()) if (p.dead && p.fresh && !p.lost) return { x: p.x, y: p.y, k: 'down', label: `${p.name} is down` };
   const z = w.zone; if (z.exit && (z.def.town ? w.ch.open.length <= 2 && !w.ch.quests.length : w.exitOpen())) return { x: z.exit.x, y: z.exit.y, k: 'exit' };
+  if (w.race?.open && !w.race.over) { const b = w.mobs.get(0); return { x: b.x, y: b.y, k: 'exit', label: b.def.name }; }
   return null;
 }

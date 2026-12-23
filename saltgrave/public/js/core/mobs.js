@@ -32,7 +32,7 @@ export class MobBrain {
     if (z.def.hazard && players.length) this.hazard(z, players, dt);
     const live = [], decoys = players.length ? w.decoys() : [];
     for (const m of w.mobs.values()) {
-      if (m.dead) continue; m.dmg = (m.dmg0 ||= m.dmg) * crowd;
+      if (m.dead || w.sealed(m)) continue; m.dmg = (m.dmg0 ||= m.dmg) * crowd;
       if (m.ign > 0) { m.ign -= dt; w.applyHit(m, m.ignD * dt, 0, m.ignBy); if (m.dead) continue; }
       m.chill -= dt; m.shock -= dt;
       m.quiet = (m.quiet || 0) + dt; if (m.regen && m.hp < 1 && m.awake && m.quiet > 2.5) m.hp = Math.min(1, m.hp + m.regen * dt);

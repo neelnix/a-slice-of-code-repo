@@ -77,7 +77,7 @@ Work through this from the top. Tick items when they are done, tested and pushed
 ## Off the path
 - [x] Things to come across: twelve harbour cats (one hidden in each place, they move in at the quay), stones that sing a tune to repeat, torn maps with a cross, and Nib the pedlar. core/finds.js, test/finds.test.mjs.
 - [x] The chart table: one mark for each Sounding tier opened (14 at most, 20 places), in four lines: Hoards, Hunts, Strangers, Deeps. Marks that change the place travel in its id. core/chart.js, test/chart.test.mjs.
-- [ ] The Tide Table: one Sounding a week that is the same for everybody, timed, with a board that friends who share the game can see.
+- [x] The Tide Table: three timed runs a week, the same for everybody (seeded by week), a seal on the boss, medals, and an opt-in shared board. core/race.js, board code in save.js, tools/race.mjs, test/race.test.mjs.
 - [ ] Duels at the harbour for party members, with no loss for the loser.
 - [ ] Worn things show: belts, gloves, boots and uniques change how you look.
 - [ ] A fourth act.
