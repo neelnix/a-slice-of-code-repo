@@ -1,6 +1,7 @@
 // Characters live in this browser, and also in the page's own private storage when it is available.
 import { loadCharacter } from './core/character.js';
 import { myLines, safeLine, weekNow } from './core/race.js';
+import { gladFor, safeChalk } from './core/chalk.js';
 const KEY = 'saltgrave.v1'; let db = null, uid = null, timer = {}; export const store = { chars: [], stash: [], at: 0, set: { sound: true, vol: .5, music: .6, picture: 'auto', big: false, strong: false, calm: false, board: false } }; export let cloud = 'local';
 const read = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
 const write = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch { /* private mode: the cloud copy still works */ } };
@@ -29,3 +30,18 @@ export async function postBoard() {
   try { await db.doc(`${boardPath(w)}/${uid}`).set(v); sent = key; board.denied = false; await readBoard(true); return true; } catch (e) { console.warn('could not write to the board', e); board.denied = true; return false; }
 }
 export async function leaveBoard() { sent = ''; if (!db) return; try { await db.doc(`${boardPath(weekNow())}/${uid}`).delete(); await readBoard(true); } catch (e) { console.warn('could not leave the board', e); } }
+// ---------- chalk marks: one paper per person, in set words, seen by whoever can open this game ----------
+export const chalk = { rows: [], state: '', me: null, denied: false }; let chalkAt = 0, writing = Promise.resolve();
+export async function readChalk(force) {
+  if (!db) { chalk.state = 'off'; return chalk; } if (!force && chalk.state === 'on' && Date.now() - chalkAt < 45000) return chalk; chalkAt = Date.now();
+  try { const snap = await db.collection('chalk').get(); chalk.rows = snap.docs.slice(0, 200).map(d => ({ id: d.id, ...safeChalk(d.data()) })); chalk.me = uid; chalk.state = snap.metadata?.fromCache ? 'old' : 'on'; } catch (e) { console.warn('chalk marks unavailable', e); chalk.state = 'fail'; }
+  return chalk;
+}
+// One write at a time, always on top of what is really there.
+function chalkUp(change) {
+  return writing = writing.then(async () => { if (!db) return false; try { const snap = await db.doc('chalk/' + uid).get(); if (snap.metadata?.fromCache) return false; const v = safeChalk(snap.exists ? snap.data() : null); if (change(v) === false) return true; await db.doc('chalk/' + uid).set(v); chalk.denied = false; await readChalk(true); return true; } catch (e) { console.warn('could not write on the slate', e); chalk.denied = true; return false; } });
+}
+export const putChalk = (z, m) => chalkUp(v => { if (m) v.l[z] = m; else delete v.l[z]; });
+export const thankChalk = (id, z) => chalkUp(v => { const s = `${id}:${z}`; if (id === uid || v.g.includes(s)) return false; v.g.push(s); v.g = v.g.slice(-120); });
+// How many people have been glad of a mark since this was last asked on this device.
+export function newThanks() { if (chalk.state !== 'on') return 0; const n = gladFor(chalk.rows, uid), was = store.set.glad ?? 0; if (n !== was) { store.set.glad = n; write(); } return Math.max(0, n - was); }

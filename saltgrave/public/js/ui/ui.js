@@ -30,6 +30,7 @@ import { FEATS, isDone } from '../core/feats.js';
 import { HABITS, bring, habitOf } from '../core/stray.js';
 import { CATS, pedlarDeals, buyDeal } from '../core/finds.js';
 import { SIGHTS, SIGHT_IDS } from '../core/sights.js';
+import { OPEN, THINGS, folkMark, marksAt, wordsOf } from '../core/chalk.js';
 import { CREW, CREW_IDS, WON, winsOver, isFriend } from '../core/crew.js';
 import { postcard } from '../render/sights.js';
 import { findUnique, equip, unequip, sell, setSkill, socket, passivePoints, takeNode, refundNode, refundCost, startOf, nextQuest, nextHigh, highOpen, BAG, STASH } from '../core/character.js';
@@ -47,7 +48,7 @@ import { STORIES, seenStories } from './show.js';
 import { makeZone, zoneDef } from '../core/zone.js';
 import { itemIcon, SLOT_ICON, skillIcon, UI as IC } from './icons.js';
 import { DEPTHS, MEDALS, clock, myLines, pars, raceId, raceRow, weekLeft, weekNow } from '../core/race.js';
-import { store, save, saveStash, saveSettings, cloud, readBoard, postBoard, leaveBoard, board } from '../save.js';
+import { store, save, saveStash, saveSettings, cloud, readBoard, postBoard, leaveBoard, board, chalk, readChalk, putChalk, thankChalk } from '../save.js';
 import { sfx, setVolume, setMusic } from '../audio.js';
 import { betterIds, wearBest } from './guide.js';
 import { suggestNode } from '../core/advise.js';
@@ -296,6 +297,15 @@ export class GameUI {
       <h3>Dishes <span>${menu.length} of ${DISHES.length}</span></h3><ul class="dishes">${[...DISHES].sort((a, b) => menu.includes(b.id) - menu.includes(a.id)).map(d => { const on = menu.includes(d.id), can = on && canCook(ch, d.of); return `<li class="${on ? 'on' : ''}">${on ? `<canvas data-bowl="${d.of.join(' ')}" width="140" height="120"></canvas>` : ''}<div><b>${on ? esc(d.name) : '?'}</b><small>${on ? line(d) : esc(d.hint)}</small>${on ? `<small class="dim">${d.of.map(k => esc(FOODS[k].name)).join(', ')}</small>` : ''}</div>${on ? `<button class="btn small" data-do="fillpot" data-k="${d.id}" ${can ? '' : 'disabled'}>${can ? 'Put in' : 'Missing some'}</button>` : ''}</li>`; }).join('')}</ul>`];
   }
   after_pot() { for (const cv of this.body.querySelectorAll('canvas[data-food]')) food(cv.getContext('2d'), cv.dataset.food, 48, 50, 3); for (const cv of this.body.querySelectorAll('canvas[data-bowl]')) bowl(cv.getContext('2d'), cv.dataset.bowl.split(' '), 70, 76, 3); }
+  v_slate() {
+    const z = this.w.zone.def.set, name = SIGHTS[z]?.[0] || 'the way through', l = marksAt(chalk.rows, z, chalk.me), mine = l.find(m => m.me), f = folkMark(z), q = this.words ||= { o: Math.random() * OPEN.length | 0, t: Math.random() * THINGS.length | 0 }, on = chalk.state === 'on', opt = (id, list, at) => `<select id="${id}" aria-label="${id === 'ch-o' ? 'How it starts' : 'What it is about'}">${list.map((s, i) => `<option value="${i}" ${i === at ? 'selected' : ''}>${s.replace('{}', '…')}</option>`).join('')}</select>`;
+    const row = m => `<li><div><b class="chalk">${esc(wordsOf(m))}</b><small>${m.me ? 'You' : esc(m.n)}, ${CLASSES[m.c].name}${m.glad ? `. ${m.glad} ${m.glad > 1 ? 'people were' : 'person was'} glad of it` : ''}</small></div>${m.me ? '<button class="btn" data-do="chalkoff">Rub out</button>' : m.done ? '<span class="dim">Thanked</span>' : `<button class="btn" data-do="chalkthank" data-id="${esc(m.id)}">Thank</button>`}</li>`;
+    return [`The slate at ${name}`, `<ul class="feats slate">${l.map(row).join('')}${f ? `<li><div><b class="chalk">${esc(f[1])}</b><small>${esc(f[0])}</small></div></li>` : ''}</ul>${on ? `<h3>${mine ? 'Change yours' : 'Leave a mark'}</h3><div class="write">${opt('ch-o', OPEN, q.o)}${opt('ch-t', THINGS, q.t)}<p class="chalk big" id="ch-say" aria-live="polite">${esc(wordsOf(q))}</p><div class="row"><button class="btn main" data-do="chalkup">Chalk it up</button><button class="btn" data-do="chalkmix">Mix the words</button></div><p class="dim">It is signed ${esc(this.ch.name)}. Anybody who can open this game can read it. You get salt when somebody thanks you.</p>${chalk.denied ? '<p>You can read the slate but not write on it. Whoever shared the game with you can allow it.</p>' : ''}</div>` : `<p class="dim">${chalk.state === 'off' ? 'Marks from other players show up in the game\'s own page, signed in.' : chalk.state ? 'The other marks will not load just now. Try again in a minute.' : 'Looking for other marks.'}</p>`}`];
+  }
+  after_slate() {
+    for (const [id, k] of [['ch-o', 'o'], ['ch-t', 't']]) $('#' + id)?.addEventListener('change', e => { this.words[k] = +e.target.value; $('#ch-say').textContent = wordsOf(this.words); });
+    const was = chalk.state + JSON.stringify(chalk.rows); readChalk().then(() => { if (this.open === 'slate' && chalk.state + JSON.stringify(chalk.rows) !== was) this.render(); });
+  }
   v_mugs() {
     const l = [...(this.ch.mugs || [])].sort((a, b) => b.b + b.m + b.u - a.b - a.m - a.u), n = (v, one, many) => v ? `${v} ${v === 1 ? one : many}` : '';
     return ['Mugs on the wall', `<canvas id="mugwall" width="600" height="260" role="img" aria-label="${l.length} mugs on hooks"></canvas><p>${l.length ? 'Everyone you have fought, eaten or been picked up with has a mug here.' : 'Beat a boss, share a meal or pick somebody up, and their mug goes on a hook. Twelve hooks.'}</p>${l.length ? `<ul class="feats">${l.map(m => `<li><div><b>${esc(m.n)}</b><small>${esc(CLASSES[m.c].name)}. ${[n(m.b, 'boss together', 'bosses together'), n(m.m, 'meal shared', 'meals shared'), n(m.u, 'time picked up', 'times picked up')].filter(Boolean).join(', ')}</small></div></li>`).join('')}</ul>` : ''}`];
@@ -384,6 +394,8 @@ export class GameUI {
     if (k === 'advise') { const g = suggestNode(ch); if (g && takeNode(ch, g.step)) { this.node = g.step; sfx('level'); } return this.changed(); }
     if (k === 'wearbest') { const n = wearBest(ch); if (n) { ch.tips.wore = 1; sfx('equip'); w.say(`Put on ${n} better thing${n > 1 ? 's' : ''}`, 'good'); } this.pick = null; return this.changed(); }
     if (k === 'sort') { const o = SLOTS.map(x => x.replace(/\d/, '')); ch.bag.sort((a, b) => b.rar - a.rar || o.indexOf(slotOf(a)) - o.indexOf(slotOf(b)) || b.lvl - a.lvl); return this.render(); }
+    if (k === 'chalkmix') { this.words = { o: Math.random() * OPEN.length | 0, t: Math.random() * THINGS.length | 0 }; return this.render(); }
+    if (k === 'chalkup' || k === 'chalkoff' || k === 'chalkthank') { if (this.chalking) return; this.chalking = true; const z = w.zone.def.set; (k === 'chalkthank' ? thankChalk(d.id, z) : putChalk(z, k === 'chalkoff' ? null : { ...this.words, n: ch.name, c: ch.cls, at: Date.now() })).then(ok => { this.chalking = false; if (!ok && !chalk.denied) w.say('The chalk will not take just now', 'bad'); else if (ok && k === 'chalkup') w.say('Chalked up for whoever comes next', 'good'); if (this.open === 'slate') this.render(); }); return; }
     if (k === 'tide') return this.show('tide'); if (k === 'board') { store.set.board = !store.set.board; saveSettings(); this.render(); (store.set.board ? postBoard() : leaveBoard()).then(() => this.open === 'tide' && this.render()); return; }
     if (k === 'chart') return this.show('chart'); if (k === 'tomap') return this.show('map'); if (k === 'mark') { if (mark(ch, d.k)) sfx('level'); return this.changed(); } if (k === 'rub') { ch.chart = []; sfx('click'); return this.changed(); }
     if (k === 'story') { this.close(); return g.show.play(d.k); } if (k === 'deallook') { this.deal = this.deal === +d.i ? null : +d.i; return this.render(); } if (k === 'deal') { const r = buyDeal(w, g.pedlar, +d.i); if (r === 'full') w.say('Your bag is full', 'bad'); if (r === 'ok') { sfx('equip'); this.deal = null; } return this.changed(); }

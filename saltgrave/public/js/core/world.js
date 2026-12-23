@@ -50,7 +50,7 @@ import { clamp, dist, angDiff, randomSeed, Rng } from './rng.js';
 const R = v => Math.round(v * 100) / 100, num = v => typeof v === 'number' && isFinite(v) ? v : 0;
 const NET = 1 / 15;
 const utf8 = typeof TextEncoder !== 'undefined' ? new TextEncoder() : null;
-export const PROTOCOL = 38; // goes up whenever zones or messages change, so mixed versions do not meet
+export const PROTOCOL = 39; // goes up whenever zones or messages change, so mixed versions do not meet
 
 // The Breaker's own: what you keep hitting comes apart. Yours alone, and it closes up if you leave it.
 export const CRACKS = 8;
@@ -124,7 +124,7 @@ export class World {
     const { me, zone } = this; if (me.dead) return null;
     for (const p of this.inZone()) if (p.dead && !p.lost && dist(me.x, me.y, p.x, p.y) < 1.8) return { k: 'revive', p, label: `Revive ${p.name}` };
     if (this.served) { if (this.time - this.served.t > 90) this.served = null; else return { k: 'served', label: `Eat what ${this.served.name} made` }; }
-    let by = null, bd = 9; for (const n of zone.npcs) { const d = dist(me.x, me.y, n.x, n.y) - (n.k === 'cradle' ? .5 : 0); if (d < 2 && d < bd) { bd = d; by = n; } } if (by) return { k: by.k, n: by, label: by.name };
+    let by = null, bd = 9; for (const n of zone.npcs) { const d = dist(me.x, me.y, n.x, n.y) - (n.k === 'cradle' ? .5 : n.k === 'slate' ? -.7 : 0); if (d < 2 && d < bd) { bd = d; by = n; } } if (by) return { k: by.k, n: by, label: by.name };
     for (const c of zone.chests) if (!c.open && dist(me.x, me.y, c.x, c.y) < 1.7 && this.event?.id !== c.id) { const left = c.id === 0 && zone.vault ? zone.vault.filter(i => !this.mobs.get(i)?.dead).length : 0; return left ? { k: 'locked', c, label: `Locked. ${left} keeper${left > 1 ? 's' : ''} left` } : { k: 'chest', c, label: c.cursed ? 'Break the curse' : 'Open chest' }; }
     if (this.watch?.phase === 'rest' && dist(me.x, me.y, this.watch.x, this.watch.y) < 3.2) return { k: 'lamp', label: this.watch.choice ? 'Choose some help' : 'Light the next wave' };
     for (const c of zone.shrines) if (!c.used && dist(me.x, me.y, c.x, c.y) < 1.8) return { k: 'shrine', c, label: SHRINES[c.k].name };

@@ -143,6 +143,11 @@ function moving(c, k, t) {
   if (k === 'orchard') { const a = Math.sin(t * 1.1) * .16; c.save(); c.translate(-104, -170); c.rotate(a); l('#c9a06a', 2.6, [[-13, 0], [-13, 130]], 1.2); l('#c9a06a', 2.6, [[13, 0], [13, 130]], 1.2); r('#8a5a34', -21, 128, 42, 9, 3, 2.6); c.restore(); }
 }
 export function drawSight(c, k, X, Y, t, still, fade) { const s = sightArt(k); if (!s) return; c.save(); c.globalAlpha = fade ? .3 : 1; c.translate(X, Y); c.lineJoin = c.lineCap = 'round'; if (k === 'farquay') { c.drawImage(s, -OX, -OY, W, H); moving(c, k, still ? 0 : t); } else { c.drawImage(s, -OX, -OY, W, H); moving(c, k, still ? 0 : t); } c.restore(); }
+// Two legs, a board, and as many lines of chalk as people who have been by.
+export function drawSlate(c, X, Y, n) {
+  c.save(); c.translate(X, Y); c.lineJoin = c.lineCap = 'round'; const { p, l, r, sh } = pen(c); sh(20, 7); l('#7a5636', 4, [[-14, 2], [-9, -44]], 2); l('#7a5636', 4, [[15, 1], [9, -45]], 2); p('#8a6440', [[-19, -42], [18, -46], [20, -13], [-18, -9]], 3); p('#22373c', [[-15.5, -38.5], [14.5, -42], [16, -16], [-14.5, -12.5]], 1.6);
+  for (let i = 0; i < Math.min(5, n + 1); i++) { const y = -35 + i * 4.8, w = [21, 14, 24, 17, 10][i]; l(i % 3 === 1 ? '#f3c9b0' : '#efe9dc', 1.5, [[-11, y], [-11 + w * .3, y - 1.6], [-11 + w * .5, y - .4], [-11 + w, y - 2.6]]); } r('#efe9dc', -3, -9, 7, 2.6, 1, 1.2); c.restore();
+}
 // A postcard for the Logbook.
 export function postcard(cv, k, sky, ground) {
   const c = cv.getContext('2d'), w = cv.width, h = cv.height, s = h / 380; const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, sky[0]); g.addColorStop(1, sky[1]); c.fillStyle = g; c.fillRect(0, 0, w, h); c.fillStyle = ground[0]; c.beginPath(); c.ellipse(w / 2, h * 1.02, w * .72, h * .26, 0, 0, 7); c.fill(); c.fillStyle = ground[1]; c.beginPath(); c.ellipse(w / 2, h * 1.06, w * .6, h * .22, 0, 0, 7); c.fill(); c.save(); c.scale(s, s); drawSight(c, k, w / 2 / s, 334, 2.4, true, false); c.restore();
