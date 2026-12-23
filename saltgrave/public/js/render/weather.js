@@ -22,7 +22,7 @@ const W = {
 };
 const DAY = { salt: W.flats, still: [], warm: [{ as: 'glow', n: 14, v: [5, -9], sway: 16, col: '#ffe2a3', a: .5, r: 1.7 }], gulls: [{ as: 'gull', n: 4, v: [64, 13], sway: 26, col: '#0b1318', a: .3, r: 9 }], low: [], clear: [{ as: 'gull', n: 2, v: [44, 9], sway: 26, col: '#0b1318', a: .22, r: 8 }], bells: W.chapel, market: [], lantern: [{ as: 'dot', n: 26, v: [-9, 23], sway: 15, col: '#ffffff', a: .6, r: 1.9 }] };
 const frac = v => v - Math.floor(v), H = i => frac(Math.sin(i * 127.1 + 11.7) * 43758.5453);
-export const airOf = (def, today) => def.loft ? [] : def.town ? DAY[today?.k] || [] : W[def.set] || [];
+export const airOf = (def, today) => def.loft || def.galley ? [] : def.town ? DAY[today?.k] || [] : W[def.set] || [];
 export function weather(r, c, w) {
   if (r.calm) return; const list = airOf(w.zone.def, w.today); if (!list.length) return;
   const d = r.d * r.s, VW = r.cv.width / d, VH = r.cv.height / d, t = r.t, more = Math.min(2.6, VW * VH / 140000) * (r.lite ? .4 : 1), pad = 70, BW = VW + pad * 2, BH = VH + pad * 2;

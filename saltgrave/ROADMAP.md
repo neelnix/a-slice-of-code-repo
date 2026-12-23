@@ -139,6 +139,6 @@ Work through this from the top. Tick items when they are done, tested and pushed
 
 ## Next tides
 - [x] Bosses that remember your last fight: a line for you, a different opening, hardened to what beat them and soft elsewhere, a new move for old friends, and better drops each time.
-- [ ] A guild hall for a party: a shared room that fills with what you have done together.
+- [x] A shared room for a party: the galley on the pier. Creatures leave food, any three things go in the pot, eighteen dishes to find, meals shared with whoever is in the room, and a mug on the wall for everyone you have fought, eaten or been picked up beside.
 - [x] The Breaker was slow in the late places. Now each blow cracks what it hits, up to eight cracks, and late bosses fall as fast as for anybody else.
 - [ ] Listen to every sound as numbers: loudness, length and clashes, since nobody here can hear them.

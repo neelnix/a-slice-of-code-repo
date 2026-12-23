@@ -16,6 +16,7 @@ import { giftReady, openGift } from './almanac.js';
 import { visitorOf } from './visitors.js';
 import { Whale } from './whale.js';
 import { SOUNDLY, asleep } from './habits.js';
+import { forage, gainFood, heardMeal, mealStats, mug, stepMeal } from './galley.js';
 import { heard, noteHit, noteLoss, noteWin, wary } from './rematch.js';
 import { Fall, settleRun } from './fall.js';
 import { REACT, R_KEYS, react } from './react.js';
@@ -44,7 +45,7 @@ import { clamp, dist, angDiff, randomSeed, Rng } from './rng.js';
 const R = v => Math.round(v * 100) / 100, num = v => typeof v === 'number' && isFinite(v) ? v : 0;
 const NET = 1 / 15;
 const utf8 = typeof TextEncoder !== 'undefined' ? new TextEncoder() : null;
-export const PROTOCOL = 31; // goes up whenever zones or messages change, so mixed versions do not meet
+export const PROTOCOL = 32; // goes up whenever zones or messages change, so mixed versions do not meet
 
 // The Breaker's own: what you keep hitting comes apart. Yours alone, and it closes up if you leave it.
 export const CRACKS = 8;
@@ -68,7 +69,7 @@ export class World {
   dress() { if (this.zone?.id !== 'quay' || !this.today) return; const z = this.zone, v = visitorOf(this.today); z.npcs = z.npcs.filter(n => n.k !== 'visitor'); if (v) z.npcs.push(v); z.festive = false; if (!this.today.festival) { z.npcs = z.npcs.filter(n => n.k !== 'gift'); return; } z.festive = true; z.npcs = z.npcs.filter(n => n.k !== 'gift'); if (giftReady(this.ch, this.today)) z.npcs.push({ k: 'gift', name: 'A parcel with your name on it', x: 12.6, y: 15.4 }); }
   // Down the Plumb Line you are somebody else: same class, nothing else brought along.
   get body() { return this.fall?.body || this.ch; }
-  get extras() { return [...this.me.buffs, ...(this.fall ? this.fall.stats : []), ...(this.boons || []), ...jarStats(this), ...(this.today?.stats && !this.fall && !this.zone?.def.race && !this.zone?.def.ring ? [this.today] : [])]; }
+  get extras() { return [...this.me.buffs, ...(this.fall ? this.fall.stats : []), ...(this.boons || []), ...jarStats(this), ...mealStats(this), ...(this.today?.stats && !this.fall && !this.zone?.def.race && !this.zone?.def.ring ? [this.today] : [])]; }
   refresh() { this.st = computeStats(this.body, this.extras); this.nums = {}; const m = this.me; m.life = Math.min(m.life, this.st.maxLife); m.mana = Math.min(m.mana, this.st.maxMana); m.ward = Math.min(m.ward, this.st.maxWard); }
   num(sid) { return this.nums[sid] ||= skillNumbers(sid, this.body, this.st); }
   say(text, tone = '') { this.fx.push({ t: 'msg', text, tone }); }
@@ -87,7 +88,7 @@ export class World {
     if (back) { for (const i of li.dead) { const q = this.mobs.get(i); if (q) { q.dead = true; q.gone = true; } } for (const c of this.zone.chests) if (li.chests.includes(c.id)) c.open = true; for (const c of this.zone.shrines) if (li.shrines.includes(c.id)) c.used = true; if (this.race) { this.race.t = li.rt + this.time - li.at; this.race.over = li.ro; if (this.mobs.get(0).dead) this.bossDead = this.race.over = true; } }
     m.dash = m.act = null; m.safe = 2.5; m.path = null; for (const o of this.minions) Object.assign(o, this.zone.nearestFree(m.x + Math.random() - .5, m.y + Math.random() - .5));
     this.owner = !friend; this.enteredAt = this.time; this.zt = Date.now();
-    if (!this.ch.open.includes(id) && !zoneDef(id).deep && !zoneDef(id).base && !zoneDef(id).watch && !zoneDef(id).whale && !zoneDef(id).race && !zoneDef(id).jar && !zoneDef(id).ring && !zoneDef(id).loft && !deep) this.ch.open.push(id);
+    if (!this.ch.open.includes(id) && !zoneDef(id).deep && !zoneDef(id).base && !zoneDef(id).watch && !zoneDef(id).whale && !zoneDef(id).race && !zoneDef(id).jar && !zoneDef(id).ring && !zoneDef(id).loft && !zoneDef(id).galley && !deep) this.ch.open.push(id);
     this.fx.push({ t: 'zone', id, name: this.zone.def.name, blurb: this.zone.def.blurb });
     if (this.zone.def.town) { m.life = this.st.maxLife; m.mana = this.st.maxMana; m.flask = [3, 3]; }
     if (deep) this.fall.arrive(); this.netT = 0;
@@ -95,7 +96,7 @@ export class World {
   load(id, seed) {
     this.zone = makeZone(id, seed, { tide: this.ch.quests.includes('q12'), ch: this.ch }); this.zone.seed = this.zone.def.town ? 0 : seed; this.mobs = new Map(); this.nextAdd = 1000;
     for (const s of this.zone.mobs) this.mobs.set(s.id, makeMob(s, this.zone.def.eff)); this.guards = [...this.mobs.values()].filter(m => m.mods.includes('shielding'));
-    this.streak = null; this.foe = this.foeT = this.bit = this.style = this.recalled = this.saidT = null; this.bubbles.delete('boss'); this.foeAsked = false; this.friend = false; this.mate = null; this.pet = null; this.watch = this.zone.def.watch ? new Watch(this) : null; this.whale = this.zone.def.whale ? new Whale(this) : null; this.race = this.zone.def.race ? new Race(this) : null; this.duel = this.zone.def.ring ? new Duel(this) : null; if (this.boons?.length) { this.boons = []; this.refresh(); } this.boons = []; this.shots = []; this.marks = []; this.fields = []; this.lamps = []; this.traps = []; this.pings = []; this.ground = []; this.timers = []; this.claims.clear(); this.brain.fields.clear(); this.bossDead = false; this.event = null; this.synced = false; this.lastK = null;
+    this.streak = null; this.foe = this.foeT = this.bit = this.style = this.recalled = this.saidT = null; this.served = null; this.bubbles.delete('boss'); this.foeAsked = false; this.friend = false; this.mate = null; this.pet = null; this.watch = this.zone.def.watch ? new Watch(this) : null; this.whale = this.zone.def.whale ? new Whale(this) : null; this.race = this.zone.def.race ? new Race(this) : null; this.duel = this.zone.def.ring ? new Duel(this) : null; if (this.boons?.length) { this.boons = []; this.refresh(); } this.boons = []; this.shots = []; this.marks = []; this.fields = []; this.lamps = []; this.traps = []; this.pings = []; this.ground = []; this.timers = []; this.claims.clear(); this.brain.fields.clear(); this.bossDead = false; this.event = null; this.synced = false; this.lastK = null;
     this.held = 1; this.me.slide = null; this.dress(); this.refresh(); if (this.zone.id === 'quay') { this.zone.finds = homeCats(this.ch); const ch = this.ch; if (!ch.town && ch.salt >= COSTS[0] && !ch.tips.build) { ch.tips.build = 1; this.after(3, () => this.say('Marn at the harbour can build things with that salt', 'good')); } } else if ((this.zone.def.base || id) === this.ch.map && this.zone.finds?.some(f => f.k === 'dig')) this.after(1.5, () => this.say('Your torn map has a cross here. Look at the map', 'good'));
     this.out.dropWhere(m => !/^(t|g!?|i[?!]|tr[-+$]?)$/.test(m[0])); this.seen = new Uint8Array(this.zone.w * this.zone.h);
   }
@@ -116,6 +117,7 @@ export class World {
   nearby() {
     const { me, zone } = this; if (me.dead) return null;
     for (const p of this.inZone()) if (p.dead && !p.lost && dist(me.x, me.y, p.x, p.y) < 1.8) return { k: 'revive', p, label: `Revive ${p.name}` };
+    if (this.served) { if (this.time - this.served.t > 90) this.served = null; else return { k: 'served', label: `Eat what ${this.served.name} made` }; }
     let by = null, bd = 9; for (const n of zone.npcs) { const d = dist(me.x, me.y, n.x, n.y) - (n.k === 'cradle' ? .5 : 0); if (d < 2 && d < bd) { bd = d; by = n; } } if (by) return { k: by.k, n: by, label: by.name };
     for (const c of zone.chests) if (!c.open && dist(me.x, me.y, c.x, c.y) < 1.7 && this.event?.id !== c.id) { const left = c.id === 0 && zone.vault ? zone.vault.filter(i => !this.mobs.get(i)?.dead).length : 0; return left ? { k: 'locked', c, label: `Locked. ${left} keeper${left > 1 ? 's' : ''} left` } : { k: 'chest', c, label: c.cursed ? 'Break the curse' : 'Open chest' }; }
     if (this.watch?.phase === 'rest' && dist(me.x, me.y, this.watch.x, this.watch.y) < 3.2) return { k: 'lamp', label: this.watch.choice ? 'Choose some help' : 'Light the next wave' };
@@ -146,7 +148,7 @@ export class World {
     else if (n.k === 'find') useFind(this, n);
     else if (n.k === 'lamp' && !this.watch.choice) { if (this.owner) this.watch.t = 0; else this.send(['wn', this.watch.wave]); }
     else if (n.k === 'exit') this.enter(this.zone.def.deep || this.zone.def.jar || this.zone.def.base || this.zone.def.watch || this.zone.def.whale ? 'quay' : this.zone.def.next);
-    else if (n.k === 'revive') { this.send(['r', n.p.id]); this.fx.push({ t: 'ring', x: n.p.x, y: n.p.y, r: 2, el: 'heal' }); }
+    else if (n.k === 'revive') { mug(this.ch, n.p, 'u'); this.send(['r', n.p.id]); this.fx.push({ t: 'ring', x: n.p.x, y: n.p.y, r: 2, el: 'heal' }); }
     return n;
   }
   // A cursed chest: three waves, run by the zone owner, then everyone here gets their own share.
@@ -310,7 +312,7 @@ export class World {
     if (!self.dead) witness(this, m, by === this.id); if (m.def.part) this.whale?.broke(m); if (!self.dead && !m.def.part) { const had = ch.book[m.type] || 0; ch.book[m.type] = had + 1; if (starsOf(m.type, had + 1) > starsOf(m.type, had)) { this.say(had ? `Logbook: ${m.def.name}, ${had + 1} beaten` : `New in the logbook: ${m.def.name}`, 'good'); this.refresh(); } }
     if (m.add && m.rar === 3 && this.zone.def.chart?.includes('T') && by !== null) this.drop(rollLoot({ lvl: m.lvl, rank: 3, rarity: st.rarity, bossLoot: m.def.loot, bonus: this.zone.def.eff?.bonus }), m.x, m.y);
     if (this.fall) { if (!m.add) this.fall.killed(m); return; }
-    if (m.tag) { this.xp(mobXp(m.lvl) * 8, m.lvl); settle(this, m); return; } if (m.add) { if (this.watch) { this.xp(mobXp(m.lvl) * .45, m.lvl); if (m.rar === 2 || Math.random() < .05) this.drop(rollLoot({ lvl: m.lvl, rank: m.rar === 2 ? 1 : 0, rarity: st.rarity }), m.x, m.y); } return; } this.job('slay', m.type); if (!self.dead && (m.rar === 2 || m.def.boss)) { maybeMap(this, m); maybeJar(this, m); } if (m.rar === 2) this.job('lead'); if (m.def.boss) this.job('boss');
+    if (m.tag) { this.xp(mobXp(m.lvl) * 8, m.lvl); settle(this, m); return; } if (m.add) { if (this.watch) { this.xp(mobXp(m.lvl) * .45, m.lvl); if (m.rar === 2 || Math.random() < .05) this.drop(rollLoot({ lvl: m.lvl, rank: m.rar === 2 ? 1 : 0, rarity: st.rarity }), m.x, m.y); } return; } this.job('slay', m.type); if (!self.dead && (m.rar === 2 || m.def.boss)) { maybeMap(this, m); maybeJar(this, m); } forage(this, m); if (m.rar === 2) this.job('lead'); if (m.def.boss) this.job('boss');
     if (ch.tips && !ch.tips.gift && ch.kills >= 5) { ch.tips.gift = 1; this.drop([{ k: 'item', item: makeItem({ lvl: 2, rar: 1, base: CLASSES[ch.cls].weapon }) }], m.x, m.y); } // a sure first upgrade
     this.xp(mobXp(m.lvl) * [1, 1.8, 5, 24][m.rar] * (this.zone.def.eff?.xp || 1), m.lvl); if (m.def.treasure) for (const rank of [2, 2, 2]) this.drop(rollLoot({ lvl: m.lvl, rank, rarity: st.rarity, bonus: 80 }), m.x, m.y);
     if (m.mods.includes('gilded')) { this.drop(rollLoot({ lvl: m.lvl, rank: 2, rarity: st.rarity + 60, bonus: 60 }), m.x, m.y); this.drop([{ k: 'salt', n: Math.round(20 + m.lvl * 14) }], m.x, m.y); this.fx.push({ t: 'sfx', k: 'unique' }); }
@@ -320,7 +322,7 @@ export class World {
     if (m.def.hoard && (!m.def.whale || ch.whales === 1 || Math.random() < .4)) this.drop([{ k: 'item', item: makeItem({ lvl: m.lvl, unique: m.def.hoard[Math.random() * m.def.hoard.length | 0], seed: randomSeed() }) }], m.x, m.y);
     if (z0(this) === 'payday' && m.rar < 3) this.drop([{ k: 'salt', n: Math.round((4 + m.lvl * 2.4) * [1, 2, 9][m.rar]) }], m.x, m.y); else this.drop(rollLoot({ lvl: m.lvl, rank: m.rar, rarity: st.rarity, bossLoot: m.rar === 3 ? m.def.loot : null, bonus: this.zone.def.eff?.bonus }), m.x, m.y); if (this.zone.def.jar && m.def.boss && !self.dead) emptied(this, m);
     if (m.def.boss) {
-      noteWin(this, m); if (this.zone.def.deep) { const prize = winDaily(ch, this.zone.id, m.lvl); if (prize) { this.drop([{ k: 'item', item: prize }], m.x, m.y); this.say('Today\'s Sounding is done', 'good'); } if (ch.deep <= this.zone.def.deep) { ch.deep = this.zone.def.deep + (charted(this, 'skip') && ch.deep === this.zone.def.deep ? 2 : 1); this.say(`Sounding ${ch.deep} is open`, 'good'); } if (this.zone.def.deep > 4 && Math.random() < (.3 + this.zone.def.deep * .015) * (charted(this, 'tooth') ? 2 : 1)) { ch.teeth = (ch.teeth || 0) + 1; this.say(`You found a black tooth. You have ${ch.teeth}.`, 'good'); this.fx.push({ t: 'sfx', k: 'unique' }); } }
+      noteWin(this, m); if (!self.dead) for (const p of this.inZone()) if (p.fresh) mug(ch, p, 'b'); if (this.zone.def.deep) { const prize = winDaily(ch, this.zone.id, m.lvl); if (prize) { this.drop([{ k: 'item', item: prize }], m.x, m.y); this.say('Today\'s Sounding is done', 'good'); } if (ch.deep <= this.zone.def.deep) { ch.deep = this.zone.def.deep + (charted(this, 'skip') && ch.deep === this.zone.def.deep ? 2 : 1); this.say(`Sounding ${ch.deep} is open`, 'good'); } if (this.zone.def.deep > 4 && Math.random() < (.3 + this.zone.def.deep * .015) * (charted(this, 'tooth') ? 2 : 1)) { ch.teeth = (ch.teeth || 0) + 1; this.say(`You found a black tooth. You have ${ch.teeth}.`, 'good'); this.fx.push({ t: 'sfx', k: 'unique' }); } }
       else if (this.zone.def.high) {
         const n = this.zone.def.high, q = finishHigh(ch, n); if (q || Math.random() < .2) { const all = UNIQUES.filter(u => u.high), left = all.filter(u => !ch.found.includes(u.id)), u = (left.length ? left : all)[Math.random() * (left.length || all.length) | 0]; this.drop([{ k: 'item', item: makeItem({ lvl: m.lvl, unique: u.id, seed: randomSeed() }) }], m.x, m.y); }
         if (q) { this.fx.push({ t: 'quest', q }); this.refresh(); if (n === HIGH.length) this.after(4, () => this.fx.push({ t: 'highend' })); }
@@ -340,6 +342,7 @@ export class World {
     if (g.k === 'item') { if (!forced && g.item.rar < ch.filter) return false; if (ch.bag.length >= BAG) { if (this.time - (this.fullT || -9) > 4) { this.fullT = this.time; this.say('Your bag is full', 'bad'); } return false; } ch.bag.push(g.item); if (findUnique(ch, g.item)) this.say(`New unique: ${uniqueById[g.item.u].name}`, 'good'); this.fx.push({ t: 'got', text: itemName(g.item), rar: g.item.rar }); }
     else if (g.k === 'cur') { ch.cur[g.id] = (ch.cur[g.id] || 0) + g.n; this.fx.push({ t: 'got', text: CURRENCY[g.id].name, cur: true }); }
     else if (g.k === 'salt') { if (this.today?.salt && !g.dayd) { g.n *= this.today.salt; g.dayd = true; } ch.salt += g.n; this.fx.push({ t: 'got', text: `${g.n} salt`, salt: true }); }
+    else if (g.k === 'food') gainFood(this, g.id);
     else if (g.k === 'jar') { gainJar(ch, g.id); this.fx.push({ t: 'got', text: `A bottle: ${BOTTLES[g.id].name}`, rune: true }); if (!ch.tips.jar) { ch.tips.jar = 1; this.say('There is a sea in this bottle. Uncork it from the Map, at the harbour', 'good'); } }
     else if (g.k === 'rune') { ch.runes[g.id] = Math.min(10, (ch.runes[g.id] || 0) + 1); this.fx.push({ t: 'got', text: `Rune: ${RUNES[g.id].name}${ch.runes[g.id] > 1 ? ` rank ${ch.runes[g.id]}` : ''}`, rune: true }); this.refresh(); }
     this.fx.push({ t: 'sfx', k: 'pick' }); g.taken = true; return true;
@@ -444,7 +447,7 @@ export class World {
       if (!m.dash && z.def.jar === 'ice') skid(this, dt); else if (!m.dash) { let l = Math.hypot(m.mx, m.my); if (l > .12) { l = Math.max(1, l); const v = s.moveT * rideSpeed(this) * (m.act && !m.act.free ? .45 : 1) * dt; m.side = z.slip(m, m.mx / l * v, m.my / l * v, m.side); m.moving = true; m.walk += v; if (!m.act || m.act.free) m.face = Math.atan2(m.my, m.mx); } }
       for (const g of this.ground) if (!g.taken && g.t > .45 && dist(g.x, g.y, m.x, m.y) < (g.k === 'item' ? 1 : 2.1)) this.pickup(g);
     }
-    stepRide(this, dt); m.still = m.moving || m.dash ? 0 : (m.still || 0) + dt; this.dash(m, dt);
+    stepMeal(this, dt); stepRide(this, dt); m.still = m.moving || m.dash ? 0 : (m.still || 0) + dt; this.dash(m, dt);
     for (const g of this.ground) g.t += dt; if (this.ground.some(g => g.taken || g.t > 240)) this.ground = this.ground.filter(g => !g.taken && g.t <= 240);
     for (const p of this.peers.values()) { if (p.zone !== z.id) continue; if (p.dash) this.dash(p, dt); else { const ox = p.x, oy = p.y, k = Math.min(1, dt * 11); if (dist(p.x, p.y, p.tx, p.ty) > 5) { p.x = p.tx; p.y = p.ty; } else { p.x += (p.tx - p.x) * k; p.y += (p.ty - p.y) * k; } const v = dist(ox, oy, p.x, p.y); p.moving = v > dt * .5; p.walk += v; } if (p.act) { p.act.t -= dt; if (p.act.t <= 0) p.act = null; } }
     if (this.streak) stepStreak(this, dt); this.race?.step(dt); this.duel?.step(dt); if (z.scenes?.length) stepScenes(this, dt); if (this.owner && !z.def.town && !this.duel) { this.brain.step(dt); this.callFriend(); const e = this.event; if (e && this.time - e.t > 1.2 && ![...this.mobs.values()].some(m => m.add && !m.dead)) { if (e.wave < 3) { this.send(['cu', e.id, e.wave + 1]); this.curse(e.id, e.wave + 1); } else { this.send(['cd', e.id]); this.lifted(e.id); } } }
@@ -538,6 +541,7 @@ export class World {
     else if (k === 'h' && this.owner) for (let i = 1; i + 4 < m.length + 0; i += 5) { const o = this.mobs.get(m[i]); if (o) this.applyHit(o, Math.max(0, num(m[i + 1])), m[i + 2] | 0, p.id, num(m[i + 3]), num(m[i + 4])); }
     else if (k === 'k') { const o = this.mobs.get(m[1]); if (o) this.onKill(o, m[2]); }
     else if (k === 's') this.addMob(m);
+    else if (k === 'ml') heardMeal(this, p, m[1]);
     else if (k === 'rm') { if (p.ow) heard(this, m); }
     else if (k === 'dh') { if (m[1] === this.id) this.duel?.struck(p, num(m[2]), num(m[3]), num(m[4]), m[5]); }
     else if (k === 'do') { if (this.duel && m[1] === this.id) this.say(`You knocked out ${p.name}`, 'good'); }
@@ -550,7 +554,7 @@ export class World {
     else if (k === 'wd') { if (this.owner && this.watch) this.watch.dim(.15); }
     else if (k === 'cd') { if (p.ow) this.lifted(m[1]); }
     else if (k === 'x') { const o = this.mobs.get(m[1]); if (o && p.ow) this.escape(o); }
-    else if (k === 'r' && m[1] === this.id && this.me.dead && !this.ch.fallen) { const s = this.me; s.dead = false; s.life = this.st.maxLife * .5; s.mana = this.st.maxMana * .5; s.safe = 2; this.say(`${p.name} got you back up`, 'good'); this.fx.push({ t: 'alive' }); }
+    else if (k === 'r' && m[1] === this.id && this.me.dead && !this.ch.fallen) { const s = this.me; s.dead = false; s.life = this.st.maxLife * .5; s.mana = this.st.maxMana * .5; s.safe = 2; mug(this.ch, p, 'u'); this.say(`${p.name} got you back up`, 'good'); this.fx.push({ t: 'alive' }); }
   }
   snapshot(d) {
     for (const s of unpackMobs(d.s)) { const m = this.mobs.get(s.id); if (!m || m.dead) continue; m.tx = s.x; m.ty = s.y; const pend = this.claims.get(m.id); m.hp = Math.max(.001, s.hp - (pend ? pend.d / this.mobMax(m) : 0)); m.st = s.flags & 3; m.chill = s.flags & 4 ? .3 : 0; m.ign = s.flags & 8 ? .3 : 0; m.shock = s.flags & 16 ? .3 : 0; m.left = !!(s.flags & 32); m.awake = !(s.flags & 64); m.run = s.flags & 128 ? m.run || {} : null; }

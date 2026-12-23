@@ -1,6 +1,7 @@
 // Zone generation. Same id + seed gives the same map and the same monsters on every machine,
 // so players only need to share a seed, not a map.
 import { LOFT, STAIRS, makeLoft } from './loft.js';
+import { GALLEY, HATCH, makeGalley } from './galley.js';
 import { Rng, hash } from './rng.js';
 import { ZONES, MONSTERS, RARE_NAMES, DEEP_MODS, HIGH, SHRINES } from './data.js';
 import { powersFor, howMany } from './powers.js';
@@ -19,7 +20,7 @@ import { whaleDef, placeWhale, MID as WMID } from './whale.js';
 
 export const VOID = 0, FLOOR = 1, WALL = 2, POOL = 3;
 export function zoneDef(id) {
-  if (id === 'loft') return LOFT; if (id === 'ring') return RING;
+  if (id === 'loft') return LOFT; if (id === 'galley') return GALLEY; if (id === 'ring') return RING;
   if (ZONES[id]) return ZONES[id];
   const r = /^([a-z]+)\+(\d{1,2})$/.exec(id), was = r && ZONES[r[1]]; if (r) return !was || was.town || r[1] === 'maw' ? null : { ...was, base: r[1], lvl: Math.max(was.lvl, +r[2]), top: Math.max(was.lvl, +r[2]) + 1, next: null, prev: 'quay', blurb: `${was.blurb} Level ${Math.max(was.lvl, +r[2])} now.` }; // <zone>+<level>, for bounties
   const h = /^high(\d{1,2})$/.exec(id); if (h) { // the second story: high1 to high12
@@ -214,7 +215,7 @@ const PROPS = {
 };
 export function makeZone(id, seed, { tide = false, ch = {} } = {}) {
   const def = zoneDef(id); if (!def) return null;
-  if (def.loft) return makeLoft(new Zone(id, 30, 30), ch, FLOOR, WALL, POOL);
+  if (def.galley) return makeGalley(new Zone(id, 30, 30), ch, FLOOR, WALL, POOL); if (def.loft) return makeLoft(new Zone(id, 30, 30), ch, FLOOR, WALL, POOL);
   if (def.town) { const z = makeTown(id, def, tide, ch.quests?.includes('q15'), ch.quests?.includes('q18')); z.lights.push(...townLights(ch)); const s = steedNpc(ch); if (s) { z.npcs.push(s); z.set(s.x, s.y, POOL); } return z; }
   let z, spots, rng, dist, tries = 0;
   do { // reject the odd cramped roll
@@ -320,7 +321,7 @@ function makeTown(id, def, tide, home, stream) {
     { k: 'keeper', name: 'Wick, lamp keeper', x: 18.5, y: 19.5, look: { coat: '#33475f', trim: '#ffe2a3', skin: '#8a5a3c' } },
     { k: 'builder', name: 'Marn, who builds things', x: 13, y: 9.3, look: { coat: '#d9954a', trim: '#33475f', skin: '#c98e66' } },
     { k: 'board', name: 'Bounty board', x: 8.5, y: 17.5 }, { k: 'shells', name: 'Shells, a table game', x: 21.1, y: 16.8 },
-    { k: 'way', name: 'Wayfinder', x: 15, y: 12.5 }, { k: 'stairs', name: 'Stairs to the lamp room', to: 'loft', ...STAIRS },
+    { k: 'way', name: 'Wayfinder', x: 15, y: 12.5 }, { k: 'stairs', name: 'Stairs to the lamp room', to: 'loft', ...STAIRS }, { k: 'stairs', name: 'The galley', to: 'galley', ...HATCH },
     { k: 'crew', name: 'Ruda, hands for hire', x: 16.8, y: 9.2, look: { coat: '#8a7440', trim: '#f3ead2', skin: '#9c6644' } },
   ];
   z.props = [{ k: 'crate', x: 8.5, y: 9.5, v: 0 }, { k: 'crate', x: 8.5, y: 11.5, v: 2 }, { k: 'crate', x: 21.5, y: 20.5, v: 1 }, { k: 'boat', x: 14.5, y: 1.5, v: 0 }, { k: 'boat', x: 27.5, y: 20.5, v: 1 }, { k: 'mast', x: 5.5, y: 7.5, v: 1 }];
