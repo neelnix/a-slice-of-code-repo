@@ -8,6 +8,7 @@ import { MID, RING, carveRing } from './duel.js';
 import { raceDef } from './race.js';
 import { placeFinds } from './finds.js';
 import { placeScenes } from './scenes.js';
+import { siteAt, townLights } from './harbour.js';
 import { placeSmash } from './smash.js';
 import { watchDef, SPOT } from './watch.js';
 import { whaleDef, placeWhale, MID as WMID } from './whale.js';
@@ -189,7 +190,7 @@ const PROPS = {
 export function makeZone(id, seed, { tide = false, ch = {} } = {}) {
   const def = zoneDef(id); if (!def) return null;
   if (def.loft) return makeLoft(new Zone(id, 30, 30), ch, FLOOR, WALL, POOL);
-  if (def.town) return makeTown(id, def, tide, ch.quests?.includes('q15'));
+  if (def.town) { const z = makeTown(id, def, tide, ch.quests?.includes('q15')); z.lights.push(...townLights(ch)); return z; }
   let z, spots, rng, dist, tries = 0;
   do { // reject the odd cramped roll
     rng = new Rng(hash(id + ':' + seed + ':' + tries++));
@@ -282,6 +283,7 @@ function makeTown(id, def, tide, home) {
     { k: 'bench', name: 'Tinker\'s bench', x: 19.5, y: 10 },
     { k: 'stash', name: 'Your locker', x: 12, y: 19.5 },
     { k: 'keeper', name: 'Wick, lamp keeper', x: 18.5, y: 19.5, look: { coat: '#33475f', trim: '#ffe2a3', skin: '#8a5a3c' } },
+    { k: 'builder', name: 'Marn, who builds things', x: 13, y: 9.3, look: { coat: '#d9954a', trim: '#33475f', skin: '#c98e66' } },
     { k: 'board', name: 'Bounty board', x: 8.5, y: 17.5 },
     { k: 'way', name: 'Wayfinder', x: 15, y: 12.5 }, { k: 'stairs', name: 'Stairs to the lamp room', to: 'loft', ...STAIRS },
     { k: 'crew', name: 'Ruda, hands for hire', x: 16.8, y: 9.2, look: { coat: '#8a7440', trim: '#f3ead2', skin: '#9c6644' } },
@@ -294,6 +296,7 @@ function makeTown(id, def, tide, home) {
     if (home) z.npcs.push({ k: 'folk', who: 3, name: 'Corrie, home at last', x: 16.4, y: 5.5, look: { coat: '#b5503c', trim: '#f3ead2', skin: '#a96f4b' } });
   } else z.props.push({ k: 'anchor', x: 4.5, y: 10.5, v: 0 }, { k: 'bones', x: 10.5, y: 25.5, v: 0 }, { k: 'rock', x: 25.5, y: 10.5, v: 1 }, { k: 'rock', x: 19.5, y: 5.5, v: 2 }, { k: 'bones', x: 23.5, y: 24.5, v: 0 }, { k: 'anchor', x: 6.5, y: 24.5, v: 0 });
   for (const [x, y] of [[7.5, 8.5], [22.5, 8.5], [7.5, 21.5], [22.5, 21.5], [13.5, 4.5], [13.5, 26.5], [25.5, 13.5], [3.5, 16.5]]) { z.props.push({ k: 'lamp', x, y, v: 0 }); z.lights.push({ x, y, r: 5, k: 'lamp' }); }
+  z.props = z.props.filter(p => !siteAt(p.x, p.y));
   for (const p of z.props) if (['crate', 'lamp'].includes(p.k)) z.set(p.x, p.y, POOL);
   for (const n of z.npcs) if (!['way', 'fish', 'stairs'].includes(n.k)) z.set(n.x, n.y, POOL);
   z.area = 400;

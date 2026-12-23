@@ -1,3 +1,4 @@
+import { townStats } from './harbour.js';
 import { CLASSES, SKILLS, RUNES, RUNE_SLOT_LEVELS, ELEMENTS, weaponDmg } from './data.js';
 import { itemStats, weaponInfo, setStats } from './items.js';
 import { TREE } from './passives.js';
@@ -14,7 +15,7 @@ export function computeStats(ch, buffs = []) {
   for (const b of setStats(ch.gear)) add(b);
   for (const id of ch.tree) add(TREE[id].stats);
   if (ch.one) add({ rarity: 25, xpInc: 10 }); // see ONE_LIFE in character.js
-  for (const p of callingStats(ch)) add(p); add({ rarity: stars(ch) * STAR_RARITY });
+  for (const p of callingStats(ch)) add(p); add({ rarity: stars(ch) * STAR_RARITY }); add(townStats(ch));
   for (const b of buffs) add(b.stats);
   const g = k => s[k] || 0;
   s.str = c.str + g('str') + g('all'); s.dex = c.dex + g('dex') + g('all'); s.int = c.int + g('int') + g('all');

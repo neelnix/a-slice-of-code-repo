@@ -1,5 +1,6 @@
 // Things worth telling people about. Reached once and kept; each one pays salt and gives you a name to go by.
 import { MONSTERS, UNIQUES, MAX_LEVEL } from './data.js';
+import { SITES, stepOf } from './harbour.js';
 import { FISH, LETTERS } from './fish.js';
 const t = (ch, k) => ch.tally?.[k] || 0, q = (ch, id) => ch.quests.includes(id) ? 1 : 0;
 // [id, what you are called, what it took, how far you are, how far it is]
@@ -11,6 +12,7 @@ export const FEATS = [
   ['smash1', 'the Clumsy', 'Break 100 things', ch => t(ch, 'smash'), 100], ['smash2', 'Terror of Jars', 'Break 2,000 things', ch => t(ch, 'smash'), 2000],
   ['scene1', 'the Helpful', 'Finish 5 set pieces: bells, lost boys, sluices, winches, embers', ch => t(ch, 'scene'), 5], ['scene2', 'the Dependable', 'Finish 50 set pieces', ch => t(ch, 'scene'), 50], ['jobs', 'the Hired Hand', 'Finish 30 bounties', ch => ch.jobN, 30],
   ['grudge1', 'the Unforgiving', 'Settle a grudge', ch => t(ch, 'grudge'), 1], ['grudge2', 'Who Keeps a List', 'Settle fifteen grudges', ch => t(ch, 'grudge'), 15],
+  ['build1', 'the Builder', 'Finish a building at the harbour', ch => SITES.filter(k => stepOf(ch, k) > 2).length, 1], ['build2', 'the Harbourmaster', 'Finish all six buildings', ch => SITES.filter(k => stepOf(ch, k) > 2).length, 6],
   ['cats', 'the Cat Keeper', 'Find all fifteen harbour cats', ch => ch.cats.length, 15], ['fetch', 'Owned by a Cat', 'Have a cat fetch 500 things', ch => t(ch, 'fetch'), 500], ['met', 'Good Company', 'Meet all nine harbour visitors', ch => ch.met?.k.length || 0, 9],
   ['fish', 'the Patient', 'Catch every kind of fish', ch => FISH.filter(f => ch.fish[f.id]).length, FISH.length], ['mail', 'the Well Read', 'Find every letter in a bottle', ch => ch.letters.length, LETTERS.length],
   ['find1', 'the Beachcomber', 'Find ten unique items', ch => ch.found.length, 10], ['find2', 'the Hoarder', 'Find forty unique items', ch => ch.found.length, 40], ['findall', 'Who Has It All', 'Find every unique item', ch => ch.found.length, UNIQUES.length],

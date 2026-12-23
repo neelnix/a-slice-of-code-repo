@@ -2,6 +2,7 @@ import { drawFish } from '../ui/fishing.js';
 import { lighthouse, sprite, lookOf, playerLook, npcLook, SETS, drawFloorTile, wallSprite, prop, EL, RES } from './sprites.js';
 import { CLASSES, SKILLS, CURRENCY, SHRINES, MONSTERS, RARE_MODS } from '../core/data.js';
 import { shieldedBy, SHIELD } from '../core/powers.js';
+import { drawHouse, houses } from './town.js';
 import { weather } from './weather.js';
 import { HUES } from '../core/smash.js';
 import { HOLD } from '../core/scenes.js';
@@ -97,6 +98,7 @@ export class Renderer {
     for (const q of z.npcs) list.push({ s: q.x + q.y - (q.k === 'way' ? 3 : 0), k: q.look ? 2 : q.k === 'trophy' || q.k === 'tank' || q.k === 'farlamp' || q.k === 'shelf' || q.k === 'cradle' ? 10 : 1, o: q }); if (z.exit && w.exitOpen()) list.push({ s: z.exit.x + z.exit.y, k: 1, o: { k: 'exit', x: z.exit.x, y: z.exit.y, v: 0 } });
     for (const m of w.mobs.values()) if (!m.dead && !m.duel && vis(m.x, m.y)) list.push({ s: m.x + m.y, k: 3, o: m }); for (const q of this.corpses) { q.t += dt; if (vis(q.x, q.y)) list.push({ s: q.x + q.y - .3, k: 6, o: q }); } this.corpses = this.corpses.filter(q => q.t < .7);
     for (const o of w.decoys()) if (o !== w.mate && vis(o.x, o.y)) list.push({ s: o.x + o.y, k: 8, o }); if (w.mate) list.push({ s: w.mate.x + w.mate.y, k: 9, o: w.mate }); for (const p of w.inZone()) if (vis(p.x, p.y)) list.push({ s: p.x + p.y, k: 4, o: p }); list.push({ s: me.x + me.y, k: 4, o: me, self: true }); for (const g of w.ground) if (vis(g.x, g.y)) list.push({ s: g.x + g.y - .2, k: 5, o: g }); for (const q of w.lamps) if (!q.sun && vis(q.x, q.y)) list.push({ s: q.x + q.y, k: 1, o: { k: q.bell ? 'hungbell' : 'lantern', x: q.x, y: q.y, v: q.bell && w.time - q.rung < .5 && !this.calm ? 1 + (Math.floor((w.time - q.rung) * 8) & 1) : 0 } }); for (const s of w.shots) if (vis(s.x, s.y)) list.push({ s: s.x + s.y + .2, k: 7, o: s });
+    if (z.def.town && !z.def.loft && w.ch.town) for (const h of houses(w)) if (vis(h.x, h.y) || vis(h.x - 2, h.y - 2)) list.push({ s: h.x + h.y + 1.2, k: 15, o: h });
     for (const [q, who] of [[w.pet, me], ...w.inZone().map(p => [p.pet, p])]) if (q && !who.hid && vis(q.x, q.y)) { const nap = !q.moving && !this.calm && Math.sin(this.t * .7 + q.i * 2) > .75; list.push({ s: q.x + q.y, k: 1, o: { k: q.moving ? 'runcat' : 'cat', x: q.x, y: q.y, v: q.moving ? q.i + Math.floor(q.walk * 3.2) % 4 * 100 + (q.left ? 1000 : 0) : q.i + (nap ? 100 : 0) } }); }
     if (w.whale?.shown || w.whale?.phase === 'dead') whaleOrder(list, w.whale);
     list.sort((a, b) => a.s - b.s); const ms = me.x + me.y;
@@ -105,7 +107,7 @@ export class Renderer {
       if (e.k === 0) { const s = wallSprite(set, (e.x * 7 + e.y * 13) % 6), X = (e.x - e.y) * 32, Y = (e.x + e.y) * 16, over = e.s > ms && e.s < ms + 5.5 && Math.abs((e.x - e.y) - (me.x - me.y)) < 2.4; if (over) c.globalAlpha = .34; c.drawImage(s.cv, X - s.ox, Y - s.H - 1, s.w, s.h); if (over) c.globalAlpha = 1; }
       else if (e.k === 1) { if (o.k === 'fish') { this.rod(c, o); continue; } if (o.k === 'lighthouse') { this.beacon(c, o, e.s > ms && e.s < ms + 9 && Math.abs((o.x - o.y) - (me.x - me.y)) < 2.6); continue; } const s = prop(o.k, o.v || 0), [X, y0] = iso(o.x, o.y), Y = y0 + (z.tide && (o.k === 'boat' || o.k === 'mast') && !this.calm ? Math.sin(this.t * 1.3 + o.x * 2) * 2.4 : 0), tall = ['mast', 'pillar'].includes(o.k) && e.s > ms && e.s < ms + 5 && Math.abs((o.x - o.y) - (me.x - me.y)) < 1.6; if (tall) c.globalAlpha = .4; c.drawImage(s.cv, X - s.ox, Y - s.oy, s.w, s.h); c.globalAlpha = 1; }
       else if (e.k === 2) this.body(c, 'npc' + o.k + (o.who ?? ''), npcLook(o), o.x, o.y, 0, false, o.k === 'trader' || o.who === 0, o.who === 2 ? .72 : 1);
-      else if (e.k === 14) festoon(this, c, o);
+      else if (e.k === 14) festoon(this, c, o); else if (e.k === 15) drawHouse(this, c, o, ms < e.s && Math.abs((o.x - o.y) - (me.x - me.y)) < 3 && e.s - ms < 9);
       else if (e.k === 13) drawWhale(this, c, o);
       else if (e.k === 12) greatAbove(this, c, o);
       else if (e.k === 11) this.body(c, 'npcpip', npcLook({ look: PIP }), o.x, o.y, o.moving ? Math.floor((o.walk || 0) * 4) % 8 : 0, false, !!o.left, .8);
