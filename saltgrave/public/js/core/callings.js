@@ -17,6 +17,10 @@ export const CALLINGS = {
     ['Another light', { lamps: 1 }], ['Trimmed wicks', { lampHaste: 32 }], ['Bright glass', { lampMore: 34 }], ['In the beam', { nearLamp: 24 }], ['Long watch', { regenPct: 1.2, lifeInc: 8, resAll: 10 }]] },
   firebug: { cls: 'lamplighter', name: 'Firebug', icon: 'wildfire', blurb: 'You only meant to light the one.', perks: [
     ['It spreads', { spread: 1, ailment: 40 }], ['Stoked', { scorched: 28 }], ['Accelerant', { fireInc: 35, areaSize: 18 }], ['Flash point', { critBlast: 28, crit: 30 }], ['Heat haze', { move: 8, castSpeed: 14, dr: 5 }]] },
+  gillnetter: { cls: 'longliner', name: 'Gillnetter', icon: 'landing', blurb: 'Set it, leave it, come back for what is in it.', perks: [
+    ['Fine twine', { strungMore: 45 }], ['Left in the floor', { snag: 60 }], ['Full hold', { haulHeal: 1.5 }], ['Wide water', { areaSize: 20, areaInc: 25 }], ['Slack line', { dr: 7, evasionInc: 40 }]] },
+  hooksmith: { cls: 'longliner', name: 'Hooksmith', icon: 'castoff', blurb: 'One good hook is worth ten. You have brought eleven.', perks: [
+    ['One more', { hooks: 1 }], ['Barbs', { haulMore: 32 }], ['Long haul', { farHaul: 45 }], ['Quick hands', { atkSpeed: 15 }], ['Whetstone', { crit: 50, critMult: 20 }]] },
   carillon: { cls: 'bellringer', name: 'Carillonneur', icon: 'hang', blurb: 'One bell is a warning. Three is a conversation.', perks: [
     ['Third voice', { bells: 1 }], ['Good bronze', { bellMore: 40 }], ['Under the bells', { nearBell: 22 }], ['Overtones', { repeat: 20 }], ['Long rope', { castSpeed: 10, lifeInc: 8, resAll: 8 }]] },
   sexton: { cls: 'bellringer', name: 'Sexton', icon: 'hours', blurb: 'Somebody has to count them out.', perks: [

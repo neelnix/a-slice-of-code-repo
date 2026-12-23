@@ -50,6 +50,6 @@ export class Duel {
   }
   struck(p, v, px, py, n) { // somebody says they hit you
     const w = this.w, me = w.me; if (n !== this.n || !this.fighting || me.safe > 0) return; v = clamp(v, 0, .35); this.hp = Math.max(0, this.hp - v); me.hurt = .2; if (px || py) w.zone.move(me, clamp(px, -2.5, 2.5), clamp(py, -2.5, 2.5), .28); w.fx.push({ t: 'sfx', k: 'hurt' });
-    if (this.hp <= 0) { me.act = null; w.minions = []; w.lamps = w.lamps.filter(o => !o.own); w.traps = w.traps.filter(o => !o.own); w.fx.push({ t: 'ring', x: me.x, y: me.y, r: 2.6, el: 'cold', heavy: true }); w.say(`${p.name} knocked you out`, 'bad'); w.send(['do', p.id]); }
+    if (this.hp <= 0) { me.act = null; w.minions = []; w.lamps = w.lamps.filter(o => !o.own); w.hooks = w.hooks.filter(o => !o.own); w.traps = w.traps.filter(o => !o.own); w.fx.push({ t: 'ring', x: me.x, y: me.y, r: 2.6, el: 'cold', heavy: true }); w.say(`${p.name} knocked you out`, 'bad'); w.send(['do', p.id]); }
   }
 }

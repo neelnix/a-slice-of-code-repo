@@ -38,6 +38,13 @@ export const FORKS = {
   longshot: [F('Three lines', 'Three harpoons, spread like fingers.', { x: 'fan', width: 2 }, M(-45)), F('Drawn thin', 'Narrow, longer still, and it hits like a mast.', { width: 1.5, range: 19 }, M(40))],
   spring: [F('Six waves', 'Six lower ones, one behind the other.', { ticks: 6 }, M(-42)), F('The one wave', 'You know which one.', { ticks: 1, width: 14 }, M(170))],
   daybreak: [F('Long summer', 'Ten seconds of it.', { dur: 10 }, M(-38)), F('High noon', 'Closer in, and hard to look at.', { r: 5 }, M(26))],
+  castoff: [F('Handful', 'Six small ones, spread wide.', { n: 6, spread: 1.15 }, M(-44)), F('The gaff', 'One great hook. It goes a good deal further.', { n: 1, reach: 10, size: .5 }, M(115))],
+  haul: [F('Heave', 'Whatever they catch comes some of the way with them.', {}, M(-6), 'pull'), F('Barbed', 'The first hook into anything does most of the work.', { x: 'first' }, M(-8))],
+  strung: [F('Cat\'s cradle', 'A line from every hook to every other.', { x: 'cradle' }, M(-24)), F('Piano wire', 'Half as long. You would not want to walk into it.', { dur: 2.4, every: .3 }, M(62))],
+  sealegs: [F('Wide stance', 'Less quick, and much harder to knock over.', { buff: { id: 'sealegs', dur: 8, stats: { evasionInc: 50, dr: 16, regenPct: 1.5 } } }), F('Following sea', 'Everything is downhill.', { buff: { id: 'sealegs', dur: 8, stats: { evasionInc: 50, move: 28, speed: 14 } } })],
+  landing: [F('Fine mesh', 'What it catches stays caught for three seconds.', { x: 'pin' }, M(-8)), F('Purse seine', 'Much wider, with ten hooks on it.', { r: 3.9, hooks: 10, cd: 4.4 }, M(4))],
+  reelin: [F('Slack line', 'Shorter hops, and ready again almost at once.', { cd: 1.4, range: 3.4 }), F('Boarding party', 'You arrive swinging: three seconds of quicker hands.', { then: { id: 'reelin', dur: 3, stats: { atkSpeed: 28, dmgInc: 15 } } })],
+  longline: [F('The whole box', 'Six rings of them.', { ticks: 6, r: 7.6 }, M(-46)), F('One with a name', 'Four hooks a ring, each meant for something you could describe.', { per: 4 }, M(60))],
   greatbell: [F('Twelve strokes', 'Midnight, all of it.', { ticks: 12 }, M(-42)), F('The cracked bell', 'Three strokes. You hear them for a week.', { ticks: 3, r: 7.5 }, M(95))],
 };
 const dealt = sk => !!(sk.eff || sk.base);

@@ -38,7 +38,7 @@ export function newCharacter(name, cls, one = false) {
     open: ['quay', 'flats'], quests: [], deep: 0, teeth: 0, kills: 0, deaths: 0, played: 0, filter: 0, tips: {}, calling: null, jobs: [], jobN: 0, book: {}, day: '', found: [], fish: {}, letters: [], mate: { now: null, hired: [] }, watch: 0, high: 0, cats: [], map: null, chart: [], race: null, medals: [0, 0, 0], duels: 0,
   };
   if (one) ch.one = true;
-  if (cls === 'tidecaller') ch.bar[4] = 'blink';
+  if (cls === 'tidecaller') ch.bar[4] = 'blink'; if (c.travel) ch.bar[4] = c.travel;
   ch.gear.weapon = makeItem({ lvl: 1, base: c.weapon, seed: 7 });
   ch.gear.body = makeItem({ lvl: 1, base: c.body || ['bodyA', 'bodyE', 'bodyW'][c.start] || 'bodyW', seed: 8 });
   return ch;
@@ -120,4 +120,4 @@ export { SLOTS };
 // The sixth place on the bar is not yours to fill: it opens by itself.
 export const greatOf = cls => Object.keys(SKILLS).find(s => SKILLS[s].great === cls);
 export function fitGreat(ch) { ch.bar.length = 5; ch.bar[5] = ch.lvl >= 20 ? greatOf(ch.cls) : null; return ch; }
-export const ownSkill = (cls, s) => { const k = SKILLS[s], likes = CLASSES[cls].likes; if (k.great) return k.great === cls; return likes ? likes.includes(s) : k.tags.includes('attack') || k.tags.includes('travel') || k.tags.includes('buff') && k.el === 'phys'; };
+export const ownSkill = (cls, s) => { const k = SKILLS[s], likes = CLASSES[cls].likes; if (k.great) return k.great === cls; return likes ? likes.includes(s) : k.tags.includes('hook') ? false : k.tags.includes('attack') || k.tags.includes('travel') || k.tags.includes('buff') && k.el === 'phys'; };

@@ -4,10 +4,11 @@ export const METAL = ['#8d7a64', '#8d9aa0', '#c79a4c', '#8fc7cf'], HIDE = ['#7a5
 // The part of each weapon that catches the eye, from the plainest base to the best.
 export const HEADS = {
   cleaver: ['#a9a79d', '#c6d0d3', '#e0c98c', '#9fd6dc'], maul: ['#8a7a66', '#8d9aa0', '#c79a4c', '#7fb3c4'], launcher: ['#a9a79d', '#c6d0d3', '#e0c98c', '#9fd6dc'], pistol: ['#7d6a5a', '#59656c', '#b08a4a', '#e8dcd6'],
-  staff: ['#7f8b62', '#d97a62', '#c79a4c', '#4f8f8a'], wand: ['#e4d9bd', '#7ba06a', '#9aa6ea', '#5fb0b0'], lamp: ['#5d4a3a', '#6b6f72', '#8a3f35', '#3f6a72'], handbell: ['#b08a4a', '#c9554a', '#d9a441', '#6fb0a8'],
+  staff: ['#7f8b62', '#d97a62', '#c79a4c', '#4f8f8a'], wand: ['#e4d9bd', '#7ba06a', '#9aa6ea', '#5fb0b0'], lamp: ['#5d4a3a', '#6b6f72', '#8a3f35', '#3f6a72'], handbell: ['#b08a4a', '#c9554a', '#d9a441', '#6fb0a8'], reel: ['#8a6a42', '#a8553f', '#c79a4c', '#4f8f8a'],
 };
 // a: the head or blade, b: the handle, g: a glow, x: something extra on it
 export const HELD = {
+  grandreel: { a: '#c98a9a', b: '#7a4a55', x: 'stars' }, gotaway: { a: '#3f6fa0', b: '#cfe6ea', g: '#6fa8ff', x: 'drops' }, lastcast: { a: '#2b2f3a', b: '#d9c08a', g: '#ffd77a', x: 'spikes' },
   pinch: { a: '#e5614f', b: '#8a3f35', x: 'spikes' }, tidemark: { a: '#4fb4cf', b: '#dff3f2', g: '#58d8ff', x: 'drops' }, split: { a: '#6b4a30', b: '#4a3322', g: '#ffd98a', x: 'crack' }, oar: { a: '#d9b27c', b: '#8a5f3a', x: 'drops', g: '#6cc4c0' }, longhand: { a: '#f0e2b6', b: '#a3203b', x: 'dial' }, rib: { a: '#efe6d2', b: '#d8ccb0', x: 'spikes' }, forge: { a: '#ff8a4c', b: '#3a2a2a', g: '#ff6a2c', x: 'crack' },
   lament1: { a: '#8fa0a6', b: '#5b3f2c', x: 'spikes' }, lament4: { a: '#5f8a9c', b: '#d8cfb4', g: '#8fd8f2', x: 'drops' },
   lowpart: { a: '#6f9a4e', b: '#5b4030', g: '#d8ff9a', x: 'drops' }, antler: { a: '#a9e6fa', b: '#8aa3bd', g: '#cff4ff', x: 'spikes' },

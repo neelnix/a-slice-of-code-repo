@@ -80,7 +80,7 @@ export function skillNumbers(sid, ch, s) {
   const crit = g('noCrit') ? 0 : clamp(5.5 * (1 + (g('crit') + (tag('attack') ? 0 : 10)) / 100), 0, 85);
   const critMult = 1.5 + g('critMult') / 100;
   const time = sk.time / Math.max(.35, speed), cd = sk.cd / (1 + g('cdr') / 100);
-  const n = (sk.n || 1) + (tag('proj') && sk.n ? g('proj') : 0);
+  const n = (sk.n || 1) + (tag('proj') && sk.n ? g('proj') : 0) + (sk.exec === 'castoff' ? g('hooks') : 0);
   const avg = total * (1 + crit / 100 * (critMult - 1));
   const hits = (sk.ticks || 1) * (sk.every ? sk.dur / sk.every : 1);
   let main1 = 'phys'; for (const e of ELEMENTS) if (dmg[e] > dmg[main1]) main1 = e;

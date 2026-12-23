@@ -148,3 +148,7 @@ Work through this from the top. Tick items when they are done, tested and pushed
 - [x] Practice: a skill you use splits two ways after enough kills, 70 ways in all, and is second nature after many more. Measured with `node tools/ways.mjs`.
 - [x] Under the floor: hatches in every place, eight small rooms with one rule each (a logic puzzle, steam jets, rotten boards, your own shadow, sleepers, a model village, a dance floor, five lamps), a logbook page and a key for all eight.
 - [x] Saved builds: three pegs, each with gear, skills, runes and passive tree, free to change at the harbour.
+
+## Lines and hooks
+- [x] A sixth class, the Longliner: hooks that stay in the floor and come home through whatever is in between, lines strung between them, nets, and a dash along your own line. Two callings, three uniques, all skills with two ways.
+- [x] A random tapper (`node tools/monkey.mjs`) that looks for errors on every page. It found "What now?" breaking when a skill was ready to split.
