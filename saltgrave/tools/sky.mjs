@@ -1,0 +1,5 @@
+// The story in worse weather: node tools/sky.mjs <0|1|2> [class] [runs]. Drownings, minutes, level at the end, boss seconds, and where it hurt.
+import { playthrough } from './bot.mjs'; import { World } from '../public/js/core/world.js'; import { setSky } from '../public/js/core/sky.js'; import { CLASSES } from '../public/js/core/data.js';
+const n = +process.argv[2] || 0, only = process.argv[3], runs = +process.argv[4] || 1, enter = World.prototype.enter, die = World.prototype.die; let deaths = {}, t0 = 0, last = null;
+World.prototype.enter = function (id, o) { setSky(this.ch, n); last = this; return enter.call(this, id, o); }; World.prototype.die = function () { deaths[this.zone.id] = (deaths[this.zone.id] || 0) + 1; return die.call(this); };
+for (const cls of Object.keys(CLASSES)) { if (only && only !== cls) continue; for (let i = 0; i < runs; i++) { deaths = {}; await playthrough(cls); console.log(cls.padEnd(12), 'level', last.ch.lvl, 'minutes', Math.round(last.ch.played / 60), 'bosses', last.ch.quests.length, 'in a storm', last.ch.sky?.b?.length || 0, 'drowned', Object.values(deaths).reduce((a, b) => a + b, 0), JSON.stringify(deaths)); } }

@@ -1,5 +1,6 @@
 // What is in the air. Nothing is stored: every speck's place is worked out from the clock, so it costs almost nothing.
 // n: how many on a phone. v: speed across and down in pixels a second. deep: how much it moves with the ground (1 is stuck to it).
+import { skyOf } from '../core/sky.js';
 const W = {
   flats: [{ as: 'line', n: 26, v: [260, 26], len: 26, col: '#ffffff', a: .34, w: 1.6 }, { as: 'dot', n: 16, v: [150, 14], col: '#fffaf0', a: .5, r: 1.5 }],
   wreck: [{ as: 'line', n: 46, v: [-70, 620], len: 17, col: '#b9d8dc', a: .3, w: 1.4 }, { as: 'ring', n: 9, col: '#b9d8dc', a: .32, r: 7 }],
@@ -22,9 +23,11 @@ const W = {
 };
 const DAY = { salt: W.flats, still: [], warm: [{ as: 'glow', n: 14, v: [5, -9], sway: 16, col: '#ffe2a3', a: .5, r: 1.7 }], gulls: [{ as: 'gull', n: 4, v: [64, 13], sway: 26, col: '#0b1318', a: .3, r: 9 }], low: [], clear: [{ as: 'gull', n: 2, v: [44, 9], sway: 26, col: '#0b1318', a: .22, r: 8 }], bells: W.chapel, market: [], lantern: [{ as: 'dot', n: 26, v: [-9, 23], sway: 15, col: '#ffffff', a: .6, r: 1.9 }] };
 const frac = v => v - Math.floor(v), H = i => frac(Math.sin(i * 127.1 + 11.7) * 43758.5453);
+// What you chose to go out in, on top of what the place does by itself.
+const SQUALL = [[], [{ as: 'line', n: 40, v: [-260, 640], len: 20, col: '#cfe3ee', a: .34, w: 1.5 }], [{ as: 'line', n: 84, v: [-420, 760], len: 27, col: '#d9ebf5', a: .42, w: 1.7 }, { as: 'puff', n: 6, v: [-150, 12], sway: 8, col: '#0d1a26', a: .16, r: 80 }]];
 export const airOf = (def, today) => def.loft || def.galley ? [] : def.town ? DAY[today?.k] || [] : W[def.set] || [];
 export function weather(r, c, w) {
-  if (r.calm) return; const list = airOf(w.zone.def, w.today); if (!list.length) return;
+  if (r.calm) return; const sky = skyOf(w), list = sky ? [...airOf(w.zone.def, w.today), ...SQUALL[sky]] : airOf(w.zone.def, w.today); if (!list.length) return;
   const d = r.d * r.s, VW = r.cv.width / d, VH = r.cv.height / d, t = r.t, more = Math.min(2.6, VW * VH / 140000) * (r.lite ? .4 : 1), pad = 70, BW = VW + pad * 2, BH = VH + pad * 2;
   c.save(); c.setTransform(d, 0, 0, d, 0, 0); c.globalCompositeOperation = 'source-over'; c.lineCap = 'round';
   list.forEach((q, li) => {

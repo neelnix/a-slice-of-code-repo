@@ -162,3 +162,6 @@ Work through this from the top. Tick items when they are done, tested and pushed
 - [x] Keep every outlined label as a small picture instead of drawing it anew each frame. On a slowed-down phone the wide view went from 86 ms a frame to 8, and busy places in ordinary play about halved. `node tools/frames.mjs` measures it.
 - [x] Patrols, set pieces and big sights no longer get in each other's way: nobody is sent at a wall, and a sluice gives time for the real way round.
 - [x] A slate by every sight. Leave a line of chalk made of set words for whoever comes past later; read theirs, thank them, and be paid in salt when somebody thanks you. The harbour and the rival crew have already written on all eighteen.
+
+## Worse weather
+- [x] Choose the weather at the harbour: Fair, Rough or Storm. It is yours alone, so friends can mix. Worse weather hurts more, sends lightning after you (which hits monsters too), and pays better. Each boss beaten in a storm leaves a sure unique once. `node tools/sky.mjs <0|1|2>` plays the story in it: 2 to 16 drownings in rough weather, 2 to 43 in a storm.

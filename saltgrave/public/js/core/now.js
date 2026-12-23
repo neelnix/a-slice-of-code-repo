@@ -32,6 +32,7 @@ export function whatNow(ch, { day = null, better = 0, keep = new Set() } = {}) {
   if (ch.run) fresh.unshift(it('fall', 'You left a rope hanging', `The Plumb Line, fathom ${ch.run.n}. Go on, or pull it up and take the pay.`, ['show', 'fall'])); else if (n >= FALL_AFTER && !ch.fall) fresh.push(it('fall', 'Go down the Plumb Line', 'Start with nothing, pick a power after every room, see how deep you get. Nothing is lost.', ['show', 'fall']));
   if (n >= HIRE_AFTER && !ch.mate.hired.length) fresh.push(it('mate', 'You could hire some help', 'Ruda knows people who will come along and fight.', ['show', 'crew']));
   if (n >= 2 && ch.salt >= costOf(ch, SITES[0]) && !stepsDone(ch)) fresh.push(it('town', 'Rebuild something', 'You have the salt for it. Marn has the drawings, and each building helps you.', ['show', 'build']));
+  if (n >= 3 && !ch.sky && ch.deaths < n) fresh.unshift(it('sky', 'Go out in worse weather', 'You make this look easy. Rough weather and storms hurt more and pay a good deal better.', ['show', 'map', 'places']));
   if (n >= WATCH_AFTER && !ch.watch) fresh.push(it('watch', 'Keep the far lamp lit', 'The Long Watch: hold a lighthouse against waves, and pick some help between them.', ['show', 'map', 'dares']));
   if (n >= WHALE_AFTER && !ch.whales) fresh.push(it('whale', 'Hunt the whale', 'The Lament. The first hunt always finds a unique.', ['show', 'map', 'dares']));
   if (ch.quests.includes('q12') && !Object.keys(ch.fish || {}).length) fresh.push(it('fish', 'The sea is back, so is the fishing', 'At the end of the pier.', ['show', 'fish']));

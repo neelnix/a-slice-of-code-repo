@@ -25,6 +25,7 @@ import { GREAT, greatGround, greatAbove, surfAt } from './great.js';
 import { FLOOR, WALL, POOL } from '../core/zone.js';
 import { CATS, stoneAt } from '../core/finds.js';
 import { CREW } from '../core/crew.js';
+import { skyOf } from '../core/sky.js';
 import { drawSight, drawSlate, viewAt, viewWords } from './sights.js';
 import { itemName, lookCode } from '../core/items.js';
 import { Pace } from './pace.js';
@@ -69,6 +70,7 @@ export class Renderer {
     if (f.t === 'num') {
       if (!f.me) { const same = this.nums.find(n => n.id === f.id && !f.crit && !n.crit && n.t < .16); if (same) { same.v += f.v; same.t = 0; } else this.nums.push({ ...f, t: 0, dx: (Math.random() - .5) * 26, col }); if (f.v) this.burst(f.x, f.y, col, f.crit ? 7 : 3, 2, 18); } else this.nums.push({ ...f, t: 0, dx: (Math.random() - .5) * 20, col: '#ff6a55' }); if (this.nums.length > 60) this.nums.shift();
     } else if (f.t === 'word') { this.words = (this.words || []).slice(-5); this.words.push({ ...f, t: 0, col }); this.burst(f.x, f.y, col, f.both ? 26 : 12, 3.4, 16, 3.4); } else if (f.t === 'slash') this.rings.push({ k: 'slash', ...f, l: .2, tt: 0, col }); else if (f.t === 'ring') { this.rings.push({ k: 'ring', ...f, l: f.slow ? .38 : .26, tt: 0, col }); if (f.heavy) { this.burst(f.x, f.y, '#cfc4ad', 14, f.r * 1.6, 2, 3.2); this.decal(f.x, f.y, f.r * .7); if (Math.hypot(f.x - w.me.x, f.y - w.me.y) < 5) this.shake = Math.max(this.shake, .25); } }
+    else if (f.t === 'sky') this.skyT = .22;
     else if (f.t === 'boom') { this.rings.push({ k: 'boom', ...f, l: .32, tt: 0, col }); this.burst(f.x, f.y, col, 14, f.r * 1.7, 6, 3.4); this.decal(f.x, f.y, f.r * .7); }
     else if (f.t === 'rise') { const q = SETS[w.zone.def.set]?.floor?.[2] || '#d8d1c0'; this.rings.push({ k: 'boom', ...f, r: 1, l: .25, tt: 0, col: q }); this.burst(f.x, f.y, q, 14, 3.2, 26, 3.4); }
     else if (f.t === 'pop') { this.rings.push({ k: 'boom', ...f, l: .2, tt: 0, col }); this.burst(f.x, f.y, col, 5, 2.4, 20); } else if (f.t === 'bolt') { this.rings.push({ k: 'bolt', ...f, l: .22, tt: 0, col, seed: Math.random() }); for (const p of f.pts.slice(1)) this.burst(p[0], p[1], col, 4, 2, 20); }
@@ -135,7 +137,7 @@ export class Renderer {
       else if (e.k === 8) { const bob = Math.sin(this.t * 4 + o.x) * 1.5, end = o.t < 2 ? .35 + .3 * Math.abs(Math.sin(o.t * 6)) : .8; c.globalAlpha = end; this.body(c, 'drowned', DROWNED, o.x, o.y, o.swing > 0 ? 8 + Math.min(5, Math.floor((.35 - o.swing) / .35 * 6)) : o.moving ? Math.floor(o.walk * 4) % 8 : 0, false, o.left, .92, null, 2 + bob); c.globalAlpha = 1; }
       else this.shot(c, o);
     }
-    this.rain(c, w); this.light(c, w, z, S, sc); this.glowPass(c, w, dt); weather(this, c, w); if (z.def.jar) { c.save(); c.setTransform(this.d, 0, 0, this.d, 0, 0); insideGlass(c, this.W, this.H, z.def.jar, w.held); c.restore(); } if (w.view) { c.save(); c.setTransform(this.d, 0, 0, this.d, 0, 0); viewWords(c, w.view, this.W, this.H, FONT); c.restore(); } else this.labels(c, w, dt);
+    this.rain(c, w); this.light(c, w, z, S, sc); this.glowPass(c, w, dt); weather(this, c, w); if (this.skyT > 0) { this.skyT -= dt; if (!this.calm) { c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = `rgba(214,232,255,${Math.max(0, this.skyT).toFixed(3)})`; c.fillRect(0, 0, c.canvas.width, c.canvas.height); c.restore(); } } if (z.def.jar) { c.save(); c.setTransform(this.d, 0, 0, this.d, 0, 0); insideGlass(c, this.W, this.H, z.def.jar, w.held); c.restore(); } if (w.view) { c.save(); c.setTransform(this.d, 0, 0, this.d, 0, 0); viewWords(c, w.view, this.W, this.H, FONT); c.restore(); } else this.labels(c, w, dt);
   }
   // The water or the lack of it: pier legs, and either ripples, moonlight and jumping fish, or crabs on dry mud.
   harbour(c, z, dt, vis) {
@@ -264,7 +266,7 @@ export class Renderer {
   }
   rain(c, w) { for (const r of this.rings) if (r.k === 'barb') { const [X, Y] = iso(r.x, r.y), k = r.tt / r.l, y = Y - 150 * (1 - Math.min(1, k * 1.7)); c.strokeStyle = '#141a1f'; c.lineWidth = 3.6; c.beginPath(); c.moveTo(X + 6, y - 24); c.lineTo(X, y); c.stroke(); c.strokeStyle = '#efe7d3'; c.lineWidth = 1.8; c.stroke(); } }
   light(c, w, z, S, sc) {
-    const l = this.lc, W = this.lm.width, H = this.lm.height, a = Math.min(.86, S.amb[3] + (z.def.eff?.dark ? .22 : 0)); l.globalCompositeOperation = 'source-over'; l.clearRect(0, 0, W, H); l.fillStyle = `rgba(${S.amb[0]},${S.amb[1]},${S.amb[2]},${a})`; l.fillRect(0, 0, W, H); l.globalCompositeOperation = 'destination-out';
+    const l = this.lc, W = this.lm.width, H = this.lm.height, a = Math.min(.86, S.amb[3] + (z.def.eff?.dark ? .22 : 0) + skyOf(w) * .06); l.globalCompositeOperation = 'source-over'; l.clearRect(0, 0, W, H); l.fillStyle = `rgba(${S.amb[0]},${S.amb[1]},${S.amb[2]},${a})`; l.fillRect(0, 0, W, H); l.globalCompositeOperation = 'destination-out';
     const put = (x, y, r, k = 1) => { const [X, Y] = this.toScreen(x, y, 14), R = r * 45 * this.s / 5; if (X < -r * 60 || X > this.W + r * 60 || Y < -r * 60 || Y > this.H + r * 60) return; l.globalAlpha = k; l.drawImage(this.glow, X / 5 - R, Y / 5 - R * .62, R * 2, R * 1.24); };
     put(w.me.x, w.me.y, z.def.eff?.dark ? 5 : 7.4); for (const p of w.inZone()) put(p.x, p.y, 5.4, .9); for (const q of z.lights) put(q.x, q.y, q.r * (1 + Math.sin(this.t * 5 + q.x) * .03), .9); if (w.watch) put(w.watch.x, w.watch.y, 5 + 7 * w.watch.hp, .95); for (const s of w.shots) put(s.x, s.y, 1.7, .6); for (const f of w.fields) put(f.x, f.y, f.r * 1.4, .5); for (const q of w.lamps) put(q.x, q.y, q.sun ? 4 : 3, .9); for (const m of w.mobs.values()) if (!m.dead && (m.def.boss || ['wisp', 'fry', 'jelly', 'angler', 'prism', 'boiler', 'ray', 'fallen', 'diver'].includes(m.type))) put(m.x, m.y, m.def.boss ? 4 : 2, .6); if (z.exit && w.exitOpen()) put(z.exit.x, z.exit.y, 4, .9); for (const r of this.rings) if (r.x !== undefined) put(r.x, r.y, (r.r || 1) * 1.5, .7 * (1 - r.tt / r.l)); l.globalAlpha = 1;
     c.setTransform(1, 0, 0, 1, 0, 0); c.imageSmoothingEnabled = true; c.drawImage(this.lm, 0, 0, this.cv.width, this.cv.height); c.setTransform(sc, 0, 0, sc, this.cv.width / 2 - this.cam.x * sc, this.cv.height / 2 - this.cam.y * sc);
