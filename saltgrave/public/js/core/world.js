@@ -9,6 +9,7 @@ import { makeZone, zoneDef, WALL, VOID } from './zone.js';
 import { computeStats, skillNumbers, usable, mitigate, evadeChance } from './stats.js';
 import { Duel } from './duel.js';
 import { giftReady, openGift } from './almanac.js';
+import { visitorOf } from './visitors.js';
 import { Whale } from './whale.js';
 import { REACT, R_KEYS, react } from './react.js';
 import { haul, takeUp, snapped, shaken, smelled, sceneNear, useScene, begin, done, pipSays, stepScenes, sceneState, followScenes } from './scenes.js';
@@ -44,7 +45,7 @@ export class World {
   get id() { return this.room.me; }
   // The kind of day it is. Set by the game, never by tests or bots, and not counted where players are measured against each other.
   setDay(day) { this.today = day; this.refresh(); this.dress(); }
-  dress() { if (this.zone?.id !== 'quay' || !this.today?.festival) return; const z = this.zone; z.festive = true; z.npcs = z.npcs.filter(n => n.k !== 'gift'); if (giftReady(this.ch, this.today)) z.npcs.push({ k: 'gift', name: 'A parcel with your name on it', x: 12.6, y: 15.4 }); }
+  dress() { if (this.zone?.id !== 'quay' || !this.today) return; const z = this.zone, v = visitorOf(this.today); z.npcs = z.npcs.filter(n => n.k !== 'visitor'); if (v) z.npcs.push(v); z.festive = false; if (!this.today.festival) { z.npcs = z.npcs.filter(n => n.k !== 'gift'); return; } z.festive = true; z.npcs = z.npcs.filter(n => n.k !== 'gift'); if (giftReady(this.ch, this.today)) z.npcs.push({ k: 'gift', name: 'A parcel with your name on it', x: 12.6, y: 15.4 }); }
   get extras() { return [...this.me.buffs, ...(this.boons || []), ...(this.today?.stats && !this.zone?.def.race && !this.zone?.def.ring ? [this.today] : [])]; }
   refresh() { this.st = computeStats(this.ch, this.extras); this.nums = {}; const m = this.me; m.life = Math.min(m.life, this.st.maxLife); m.mana = Math.min(m.mana, this.st.maxMana); m.ward = Math.min(m.ward, this.st.maxWard); }
   num(sid) { return this.nums[sid] ||= skillNumbers(sid, this.ch, this.st); }

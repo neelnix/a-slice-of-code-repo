@@ -1,5 +1,6 @@
 import { DYES, open as dyeOpen, dye } from '../core/dyes.js';
 import { whalePicture } from '../render/whale.js';
+import { VISITORS, canSwap, giveText, swap, swapped } from '../core/visitors.js';
 import { WHALE_AFTER } from '../core/whale.js';
 import { REACT } from '../core/react.js';
 import { HIGH_MOVES } from '../core/highmoves.js';
@@ -13,7 +14,7 @@ import { findUnique, equip, unequip, sell, setSkill, socket, passivePoints, take
 import { TREE, pathTo, canRefund } from '../core/passives.js';
 import { computeStats, runeFits, runeSlots, skillNumbers, usable } from '../core/stats.js';
 import { daily, mystery, mysteryCost, fillJobs, jobText, jobReward, jobZone, jobsOpen, claimJob, swapJob, swapCost, RUN, LORE, stars, starsOf, nextStep, STAR_RARITY } from '../core/jobs.js';
-import { playerLook, sprite, lookOf, prop } from '../render/sprites.js';
+import { playerLook, npcLook, sprite, lookOf, prop } from '../render/sprites.js';
 import { CALLINGS, CALL_LEVELS, callingPoints, callingCost, chooseCalling, takePerk, leaveCalling } from '../core/callings.js';
 import { TABLE } from '../core/trade.js';
 import { MATES, HIRE_AFTER, hire, hireCost } from '../core/mate.js';
@@ -205,6 +206,11 @@ export class GameUI {
       ${it ? `<aside class="card r${it.rar}"><button class="x" data-do="tlook" aria-label="Close">${IC.close}</button><h3>${esc(itemName(it))}</h3><p class="sub">${RARITIES[it.rar]} ${esc(baseName(it)).toLowerCase()}, needs level ${itemReq(it)}</p><ul>${this.lines(it)}</ul>${this.setBox(it, ch.gear)}${own ? `<div class="row"><button class="btn main" data-do="tput" ${it.lock || !on && t.mine.length >= TABLE ? 'disabled' : ''}>${it.lock ? 'Locked' : on ? 'Take it back' : 'Put on the table'}</button></div>` : ''}</aside>` : ''}
       <section class="bagbox"><h3>Your bag <span class="salt">${fmt(ch.salt)} salt</span></h3><div class="grid">${ch.bag.filter(x => !t.mine.includes(x)).map(x => `<button class="cell r${x.rar}${this.lookAt === x.id ? ' on' : ''}" data-do="tlook" data-id="${esc(x.id)}" aria-label="${esc(itemName(x))}">${itemIcon(baseOf(x))}${x.lock ? '<i class="lock"></i>' : ''}</button>`).join('') || '<p class="dim">Empty.</p>'}</div></section></div>`];
   }
+  v_visitor() {
+    const ch = this.ch, day = this.w.today, v = VISITORS[day?.k]; if (!v) return ['Nobody', '<p class="dim">They have gone.</p>']; const did = swapped(ch, day), left = Object.keys(VISITORS).length - (ch.met?.k.length || 0);
+    return [v.name, `<div class="talk"><section class="hand"><canvas class="face" data-who="${day.k}" width="150" height="150"></canvas><div><p>${esc(v.say[(this.g.told || 0) % v.say.length])}</p><p class="dim">Here because of the weather: ${esc(day.name.toLowerCase())}.</p></div></section><p>${did ? 'You have had today\'s swap. Somebody else will be standing here tomorrow, or soon.' : `<b>You give</b> ${giveText(v.give, ch.lvl)}.<br><b>You get</b> ${giveText(v.get, ch.lvl)}.`}</p>${did ? '' : `<button class="btn main" data-do="swap" ${canSwap(ch, day) ? '' : 'disabled'}>${canSwap(ch, day) ? 'Swap' : 'You do not have that'}</button>`}<p class="dim" style="margin-top:14px">${left ? `${ch.met?.k.length || 0} of ${Object.keys(VISITORS).length} visitors met. They come and go with the kind of day.` : 'You have met everybody who passes through.'}</p></div>`];
+  }
+  after_visitor() { const cv = this.body.querySelector('[data-who]'); if (!cv) return; const s = sprite('npcvisitor' + cv.dataset.who, npcLook({ k: 'visitor', who: cv.dataset.who, look: VISITORS[cv.dataset.who].look }), 0, false, null, 1), x = cv.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(s.cv, -46, -92, 242, 242 * s.h / s.w); }
   v_cradle() {
     const n = this.ch.whales || 0; if (!n) return ['An empty cradle', `<div class="talk"><p>Wick built it years ago, for something about the size of a church.</p><p class="dim">${this.ch.quests.length >= WHALE_AFTER ? 'The hunt starts on the Map page.' : 'Finish more of the story first. Then look on the Map page.'}</p><button class="btn main" data-do="close">Leave</button></div>`];
     return ['The Lament', `<div class="talk trophy"><canvas data-whale width="448" height="300"></canvas><p>${esc(LORE.whale || '')}</p><p class="dim">Hunted down ${n.toLocaleString('en')} time${n === 1 ? '' : 's'}. Wick carved this one. The real one would not fit up the stairs.</p><button class="btn main" data-do="close">Leave</button></div>`];
@@ -243,6 +249,7 @@ export class GameUI {
     if (k === 'mystery') { const x = mystery(ch, d.s); if (x) { this.pick = { id: x.id, where: 'bag' }; sfx(x.rar === 3 ? 'unique' : x.rar === 2 ? 'rare' : 'pick'); } return this.changed(); }
     if (k === 'join') { const tag = 'join' + d.b; if (this.pick.sure !== tag) { this.pick.sure = tag; return this.render(); } const n = join(ch, it.id, d.b); if (!n) return; const fresh = findUnique(ch, n); this.pick = { where: 'bag', id: n.id }; sfx('unique'); this.g.toast(`${itemName(n)}${fresh ? ', found for the first time' : ''}`, 'good'); this.g.persist(); return this.changed(); }
     if (k === 'temper') { const c = temperCost(it); if (ch.salt < c || (it.t || 0) >= TEMPER) return; ch.salt -= c; it.t = (it.t || 0) + 1; sfx('equip'); return this.changed(); }
+    if (k === 'swap') { const r = swap(ch, w.today); if (r) { sfx('quest'); w.drop(r.out, w.me.x, w.me.y); if (r.xp) w.xp(r.xp, ch.lvl); w.fx.push({ t: 'save' }); } return this.changed(); }
     if (k === 'dyes') return this.show('dyes'); if (k === 'dye') { dye(ch, +d.p, d.i === '' ? null : +d.i); g.world.fx.push({ t: 'save' }); return this.render(); } if (k === 'boon') { w.watch?.pick(d.k); return this.close(); } if (k === 'hire') { if (hire(ch, d.k)) { sfx('quest'); w.after(.8, () => w.mate?.bark('hired', true)); } return this.changed(); } if (k === 'mate') { ch.mate.now = d.k || null; return this.changed(); }
     if (k === 'trade') { this.lookAt = null; if (w.startTrade(w.peers.get(d.p))) this.show('trade'); return; } if (k === 'tlook') { this.lookAt = this.lookAt === d.id ? null : d.id || null; return this.render(); }
     if (k === 'tput' || k === 'tsalt' || k === 'tagree') { const t = w.trade; if (!t) return this.render(); if (k === 'tput') { const x = ch.bag.find(x => x.id === this.lookAt); if (x) t.toggle(x); this.lookAt = null; } else if (k === 'tsalt') t.setSalt(+d.v ? t.salt + +d.v : 0); else t.agree(); return this.changed(); }

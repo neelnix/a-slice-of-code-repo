@@ -108,4 +108,4 @@ Work through this from the top. Tick items when they are done, tested and pushed
 - [x] Two more kinds of set piece, so the first three do not wear out.
 - [x] Spring tide in the Tide Table is paced unlike the other two. Measure it and bring it into line.
 - [x] The Bellringer's last boss fight runs long. Find out why.
-- [ ] Visitors at the harbour who come and go with the kind of day.
+- [x] Visitors at the harbour who come and go with the kind of day.

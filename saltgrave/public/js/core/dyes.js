@@ -1,8 +1,10 @@
 // Colours for your coat and its trimming. Eight are free; the rest open as you do things, and stay open.
+// Saves keep a colour by its place here, so new ones go at the end.
 export const DYES = [
   ['Oxblood', '#8f2f33'], ['Bottle green', '#2f6b63'], ['Harbour blue', '#3d4f8f'], ['Mustard', '#b8842b'], ['Plum', '#5d4a7a'], ['Slate', '#4c5a66'], ['Bone', '#d9d0b8'], ['Tar', '#23262e'],
   ['Coral', '#e8705a', 'Beat the Tidebound Bishop', ch => !!ch.book.bishop], ['Glass green', '#73e0b4', 'Beat the Glass Saint', ch => !!ch.book.saint], ['Moonlight', '#c9d4ff', 'Beat the Moon', ch => !!ch.book.moon], ['Whale grey', '#5f8a9c', 'Hunt Old Lament', ch => ch.whales > 0],
   ['Ginger cat', '#d98a3f', 'Find six harbour cats', ch => ch.cats.length >= 6], ['Lamplight', '#ffd77a', 'Keep the Long Watch for ten waves', ch => ch.watch >= 10], ['Deep water', '#163a5c', 'Open Sounding 10', ch => ch.deep >= 10], ['Gilt', '#e6bf4a', 'Hold all of High Water', ch => ch.high >= 12],
+  ['Parrot', '#7fbf3f', 'Meet five visitors at the harbour', ch => ch.met?.k.length >= 5], ['Rose', '#f5a8c8', 'Meet all nine visitors at the harbour', ch => ch.met?.k.length >= 9],
 ];
 export const open = (ch, i) => !!DYES[i] && (!DYES[i][3] || !!DYES[i][3](ch));
 const one = (ch, v) => Number.isInteger(v) && open(ch, v) ? v : null;
