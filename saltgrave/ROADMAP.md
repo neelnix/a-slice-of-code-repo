@@ -136,3 +136,9 @@ Work through this from the top. Tick items when they are done, tested and pushed
 - [x] The Plumb Line: a rope, a deep hole, two skills and a plain weapon. A power after every room, two holes to choose from, a boss every fifth fathom. Alone or with friends, and a hole of the day that is the same for everybody.
 - [x] Every page looked at again on a phone: the Map, Skills and Logbook were up to sixteen screens long, now they have tabs and folded parts.
 - [x] Monsters that behave like themselves: sleepers (the first blow counts double), patrols, ambushes under the floor, ones that run for help.
+
+## Next tides
+- [ ] Bosses that remember your last fight: each one opens differently the second and third time you meet it.
+- [ ] A guild hall for a party: a shared room that fills with what you have done together.
+- [ ] The Breaker's late places take a third longer than the other classes': find out why and fix it.
+- [ ] Listen to every sound as numbers: loudness, length and clashes, since nobody here can hear them.
