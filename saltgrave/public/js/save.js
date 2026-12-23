@@ -1,6 +1,6 @@
 // Characters live in this browser, and also in the page's own private storage when it is available.
 import { loadCharacter } from './core/character.js';
-const KEY = 'saltgrave.v1'; let db = null, uid = null, timer = {}; export const store = { chars: [], stash: [], at: 0, set: { sound: true, vol: .5, music: .6 } }; export let cloud = 'local';
+const KEY = 'saltgrave.v1'; let db = null, uid = null, timer = {}; export const store = { chars: [], stash: [], at: 0, set: { sound: true, vol: .5, music: .6, picture: 'auto', big: false, strong: false, calm: false } }; export let cloud = 'local';
 const read = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
 const write = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch { /* private mode: the cloud copy still works */ } };
 export function loadLocal() { const r = read(); store.chars = (r.chars || []).map(loadCharacter).filter(Boolean); store.stash = r.stash || []; store.at = r.at || 0; Object.assign(store.set, r.set); }
