@@ -9,7 +9,7 @@ export function makeMob(spec, eff) {
   const f = k => mods.reduce((v, m) => v * (m[k] || 1), 1);
   return {
     id: spec.id, type: spec.type, def, lvl: spec.lvl, rar: spec.rar, mods: spec.mods || [], nm: spec.nm, x: spec.x, y: spec.y, hx: spec.x, hy: spec.y, tx: spec.x, ty: spec.y,
-    base: mobLife(spec.lvl) * def.hp * RANK_LIFE[spec.rar] * f('hp') * (eff?.hp || 1) * (def.boss && eff?.bossHp || 1), dmg: mobDmg(spec.lvl) * def.dmg * RANK_DMG[spec.rar] * f('dmg') * (eff?.dmg || 1),
+    base: mobLife(spec.lvl) * def.hp * RANK_LIFE[spec.rar] * f('hp') * (eff?.hp || 1) * (def.boss && eff?.bossHp || 1) * (spec.rival ? 3 : 1), rival: !!spec.rival, dmg: mobDmg(spec.lvl) * def.dmg * RANK_DMG[spec.rar] * f('dmg') * (eff?.dmg || 1),
     spd: def.spd * f('spd') * (eff?.spd || 1), rate: f('rate'), regen: mods.reduce((v, m) => v + (m.regen || 0), 0), burst: mods.some(m => m.burst),
     r: def.r * (spec.rar === 2 ? 1.25 : 1), hp: 1, dead: false, awake: false, st: 0, t: 0, left: false, chill: 0, ign: 0, ignD: 0, shock: 0, flash: 0, cds: {}, walk: spec.id * .37, add: !!spec.add,
   };

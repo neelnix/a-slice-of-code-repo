@@ -17,14 +17,16 @@ export function zoneDef(id) {
     return { ...src, base: q.zone, high: n, name: `${src.name}, High Water`, lvl, top: lvl + 1, mobs: q.mobs, with: q.with, mods: q.mods, eff, next: null, prev: 'quay', blurb: q.mods.map(k => DEEP_MODS[k].name).join('. ') + '.' };
   }
   const n = /^watch([1-9]\d?)$/.exec(id); if (n) return watchDef(+n[1]);
-  const m = /^deep(\d{1,3})(?:\.([a-z]*))?(?:\.([a-z]+))?$/.exec(id); if (!m) return null; // deep<tier>.<wagers>.<boss>
+  const m = /^deep(\d{1,3})(?:\.([a-z]*))?(?:\.([a-z]*))?(?:\.([A-Z]{0,12}))?$/.exec(id); if (!m) return null; // deep<tier>.<wagers>.<boss>.<marks on the chart>
   const tier = +m[1], rng = new Rng('deep' + tier);
   const src = ZONES[rng.pick(['flats', 'wreck', 'chapel', 'crypt', 'foundry', 'throne', ...(tier > 5 ? ['shelf', 'glass', 'brink'] : []), ...(tier > 8 ? ['drain', 'works', 'above'] : [])])];
   const own = rng.shuffle(Object.keys(DEEP_MODS)).slice(0, Math.min(4, 1 + Math.floor(tier / 3))), wagers = Object.keys(DEEP_MODS).filter(k => m[2]?.includes(k[0]) && !own.includes(k)), mods = own.concat(wagers);
   const all = Object.keys(MONSTERS).filter(k => !MONSTERS[k].boss && !MONSTERS[k].treasure);
   const eff = { hp: 1 + tier * .06, dmg: 1 + tier * .035, spd: 1, packs: 1, rares: 1, bonus: tier * 6, dark: false };
   for (const k of mods) { const d = DEEP_MODS[k]; for (const x of ['hp', 'dmg', 'spd', 'packs', 'rares']) if (d[x]) eff[x] *= d[x]; eff.bonus += Math.round(d.bonus * (wagers.includes(k) ? 1.6 : 1)); if (d.dark) eff.dark = true; if (d.cursed) eff.cursed = true; if (d.bossHp) eff.bossHp = d.bossHp; }
-  return { ...src, name: `Sounding ${tier}`, deep: tier, lvl: 23 + tier * 2, top: 24 + tier * 2, mobs: rng.shuffle(all).slice(0, 4), boss: MONSTERS[m[3]]?.boss && !MONSTERS[m[3]].hoard ? m[3] : rng.pick(['pinch', 'morrow', 'bishop', 'gaoler', 'crucible', 'fathom', ...(tier > 5 ? ['anglermother', 'saint', 'returning'] : []), ...(tier > 8 ? ['halloran', 'tidewinder', 'moon'] : [])]), next: null, prev: 'quay', mods, eff, blurb: mods.map(k => DEEP_MODS[k].name).join('. ') };
+  const chart = m[4] || '', L = k => chart.includes(k); if (L('R')) eff.rares *= 1.5; const lvl = 23 + tier * 2 + (L('D') ? 2 : 0);
+  const d = { ...src, name: `Sounding ${tier}`, deep: tier, chart, lvl, top: lvl + 1, mobs: rng.shuffle(all).slice(0, 4), boss: MONSTERS[m[3]]?.boss && !MONSTERS[m[3]].hoard ? m[3] : rng.pick(['pinch', 'morrow', 'bishop', 'gaoler', 'crucible', 'fathom', ...(tier > 5 ? ['anglermother', 'saint', 'returning'] : []), ...(tier > 8 ? ['halloran', 'tidewinder', 'moon'] : [])]), next: null, prev: 'quay', mods, eff, blurb: mods.map(k => DEEP_MODS[k].name).join('. ') };
+  if (L('T')) d.with = rng.pick(['pinch', 'morrow', 'bishop', 'gaoler', 'crucible', 'fathom'].filter(b => b !== d.boss)); return d;
 }
 export class Zone {
   constructor(id, w, h) { this.id = id; this.w = w; this.h = h; this.t = new Uint8Array(w * h); this.props = []; this.mobs = []; this.chests = []; this.npcs = []; this.lights = []; this.shrines = []; }
@@ -194,14 +196,14 @@ export function makeZone(id, seed, { tide = false, ch = {} } = {}) {
   }
   for (const p of z.props) if (p.solid) z.set(p.x, p.y, POOL); // blocks feet, not eyes
   const spots2 = tiles.filter(c => z.t[c] === FLOOR && !taken.has(c));
-  for (let i = 0; i < 40 && z.chests.length < 5; i++) { const c = rng.pick(spots2), x = c % z.w + .5, y = ((c / z.w) | 0) + .5; if (far(x, y, z.spawn, 14) && z.chests.every(o => far(x, y, o, 10)) && roomy(x, y)) z.chests.push({ id: z.chests.length, x, y, big: z.chests.length === 0 }); }
+  for (let i = 0; i < 40 && z.chests.length < (def.chart?.includes('A') ? 7 : 5); i++) { const c = rng.pick(spots2), x = c % z.w + .5, y = ((c / z.w) | 0) + .5; if (far(x, y, z.spawn, 14) && z.chests.every(o => far(x, y, o, 10)) && roomy(x, y)) z.chests.push({ id: z.chests.length, x, y, big: z.chests.length === 0 }); }
   if (def.watch) { // nothing here but the lamp, and room to move around it
     for (const p of z.props) if (Math.hypot(p.x - SPOT, p.y - SPOT) < 5) { p.gone = true; if (p.solid) z.set(p.x, p.y, FLOOR); } z.props = z.props.filter(p => !p.gone); z.lights = z.lights.filter(l => Math.hypot(l.x - SPOT, l.y - SPOT) >= 5); z.chests = []; for (let y = 19; y < 29; y++) for (let x = 19; x < 29; x++) if (Math.hypot(x + .5 - SPOT, y + .5 - SPOT) < 5) z.set(x, y, FLOOR); z.set(SPOT | 0, SPOT | 0, POOL); z.props.push({ k: 'lighthouse', x: SPOT, y: SPOT, v: 0 }); return z;
   }
   if (def.gen !== 'arena') {
     // the second chest is often cursed: opening it means a fight
-    for (const c of z.chests) c.cursed = def.eff?.cursed || c.id === 1 && def.lvl > 4 && rng.chance(.7);
-    for (let i = 0, k = rng.shuffle(Object.keys(SHRINES)); i < 60 && z.shrines.length < 3; i++) { const c = rng.pick(spots2), x = c % z.w, y = (c / z.w) | 0; if (far(x, y, z.spawn, 10) && far(x, y, z.bossAt, 8) && roomy(x, y) && [...z.shrines, ...z.chests].every(o => far(x, y, o, 9))) { z.shrines.push({ id: z.shrines.length, k: k[z.shrines.length], x: x + .5, y: y + .5 }); z.set(x, y, POOL); } }
+    for (const c of z.chests) c.cursed = def.eff?.cursed || def.chart?.includes('B') && c.id > 0 && c.id < 4 || c.id === 1 && def.lvl > 4 && rng.chance(.7);
+    for (let i = 0, k = rng.shuffle(Object.keys(SHRINES)); i < (def.chart?.includes('G') ? 200 : 60) && z.shrines.length < (def.chart?.includes('G') ? 5 : 3); i++) { const c = rng.pick(spots2), x = c % z.w, y = (c / z.w) | 0; if (far(x, y, z.spawn, 10) && far(x, y, z.bossAt, 8) && roomy(x, y) && [...z.shrines, ...z.chests].every(o => far(x, y, o, 9))) { z.shrines.push({ id: z.shrines.length, k: k[z.shrines.length], x: x + .5, y: y + .5 }); z.set(x, y, POOL); } }
     if (def.lvl > 2 && rng.chance(.35)) for (let i = 0; i < 40; i++) { const c = rng.pick(spots2), x = c % z.w + .5, y = ((c / z.w) | 0) + .5; if (z.open(x, y) && far(x, y, z.spawn, 15) && far(x, y, z.bossAt, 10)) { z.treasure = { x, y }; break; } }
   }
   spawnMobs(z, def, rng, spots2, far); placeFinds(z, def, seed, spots2);
@@ -229,6 +231,10 @@ function spawnMobs(z, def, rng, tiles, far) {
         lead ? { mods: rng.shuffle(Object.keys(RARE_MODS)).slice(0, def.lvl < 6 ? 1 : 2), nm: rng.pick(RARE_NAMES[0]) + rng.pick(RARE_NAMES[1]) } : null);
     }
   }
+  // Two things that only a mark on the chart puts here: keepers for the big chest, and somebody else's captain.
+  const named = () => rng.pick(RARE_NAMES[0]) + rng.pick(RARE_NAMES[1]), some = n => rng.shuffle(Object.keys(RARE_MODS)).slice(0, n);
+  if (def.chart?.includes('V') && z.chests[0]) { const c = z.chests[0]; c.cursed = false; z.vault = []; for (let i = 0; i < 4; i++) { z.vault.push(id); push(rng.pick(def.mobs), c.x + [1.6, -1.6, 0, 0][i], c.y + [0, 0, 1.6, -1.6][i], 2, { mods: some(1), nm: named() }); } }
+  if (def.chart?.includes('N')) { let at = null, bs = 1e9; for (let i = 0; i < 50; i++) { const c = rng.pick(tiles), x = c % z.w + .5, y = ((c / z.w) | 0) + .5, s = Math.abs(Math.hypot(x - z.spawn.x, y - z.spawn.y) - Math.hypot(x - z.bossAt.x, y - z.bossAt.y)); if (s < bs && far(x, y, z.spawn, 12)) { bs = s; at = { x, y }; } } if (at) push(rng.pick(['knight', 'husk', 'acolyte']), at.x, at.y, 2, { mods: some(3), nm: 'The nameless captain', rival: true }); }
 }
 function makeTown(id, def, tide) {
   const z = new Zone(id, 30, 30); z.tide = tide; z.def = tide ? { ...def, blurb: 'The tide is in.' } : def; z.seed = 0;

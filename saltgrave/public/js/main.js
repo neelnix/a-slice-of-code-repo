@@ -2,6 +2,7 @@ import { STAIRS, filled } from './core/loft.js';
 import { World } from './core/world.js';
 import { ownSkill, ONE_LIFE, newCharacter, passivePoints, nextQuest, nextHigh, cleanName } from './core/character.js';
 import { CLASSES, SKILLS, xpNeed, RUNES, SHRINES, ZONES, MONSTERS } from './core/data.js';
+import { charted } from './core/chart.js';
 import { stoneAt } from './core/finds.js';
 import { makeItem, gearCode } from './core/items.js';
 import { zoneDef, FLOOR, WALL, POOL } from './core/zone.js';
@@ -95,7 +96,7 @@ class Game {
     c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height); const cx = full ? z.w / 2 : w.me.x, cy = full ? z.h / 2 : w.me.y; c.setTransform(s * d, s * d / 2, -s * d, s * d / 2, W * d / 2 - (cx - cy) * s * d, H * d / 2 - (cx + cy) * s * d / 2); c.imageSmoothingEnabled = false; c.drawImage(this.mapCv, 0, 0); const dot = (o, col, r) => { const X = (o.x - o.y - cx + cy) * s + W / 2, Y = (o.x + o.y - cx - cy) * s / 2 + H / 2; c.setTransform(d, 0, 0, d, 0, 0); c.fillStyle = col; c.strokeStyle = '#081c21'; c.lineWidth = 1.5; c.beginPath(); c.arc(X, Y, r, 0, 7); c.fill(); c.stroke(); };
     const cross = o => { const X = (o.x - o.y - cx + cy) * s + W / 2, Y = (o.x + o.y - cx - cy) * s / 2 + H / 2; c.setTransform(d, 0, 0, d, 0, 0); c.lineCap = 'round'; for (const [col, lw] of [['#081c21', 6], ['#ff6a55', 3]]) { c.strokeStyle = col; c.lineWidth = lw; c.beginPath(); c.moveTo(X - 5, Y - 5); c.lineTo(X + 5, Y + 5); c.moveTo(X + 5, Y - 5); c.lineTo(X - 5, Y + 5); c.stroke(); } };
     if (z.exit && (w.exitOpen() || w.seen[(z.exit.x | 0) + (z.exit.y | 0) * z.w])) dot(z.exit, '#73e0d6', 4); for (const n of z.npcs) dot(n, '#ffe2a3', 3); for (const q of z.chests) if (!q.open && w.seen[(q.x | 0) + (q.y | 0) * z.w]) dot(q, q.cursed ? '#c07bff' : '#ffd65a', 3); for (const q of z.shrines) if (!q.used && w.seen[(q.x | 0) + (q.y | 0) * z.w]) dot(q, SHRINES[q.k].col, 3.4); for (const f of z.finds || []) if (!f.done) { const saw = w.seen[(f.x | 0) + (f.y | 0) * z.w]; if (f.k === 'dig' && w.ch.map === (z.def.base || z.id)) cross(f); else if (saw && (f.k === 'pedlar' || f.k === 'stones')) dot(f, f.k === 'pedlar' ? '#ffe2a3' : '#c9d4d6', 3); }
-    for (const m of w.mobs.values()) if (m.awake && !m.dead) dot(m, m.def.treasure ? '#ffd65a' : m.def.boss ? '#ff3b3b' : '#ff6a55', m.def.boss ? 5 : m.rar === 2 ? 3.4 : 2); for (const p of w.inZone()) dot(p, '#7fb2ff', 4); for (const q of w.pings) dot(q, '#ffe14d', 5 + Math.sin(q.t * 8) * 1.5); if (w.mate) dot(w.mate, '#9ff0b8', 3); dot(w.me, '#fff', 4);
+    for (const m of w.mobs.values()) if (!m.dead && (m.awake || m.rar === 2 && charted(w, 'track'))) dot(m, m.def.treasure ? '#ffd65a' : m.def.boss ? '#ff3b3b' : '#ff6a55', m.def.boss ? 5 : m.rar === 2 ? 3.4 : 2); for (const p of w.inZone()) dot(p, '#7fb2ff', 4); for (const q of w.pings) dot(q, '#ffe14d', 5 + Math.sin(q.t * 8) * 1.5); if (w.mate) dot(w.mate, '#9ff0b8', 3); dot(w.me, '#fff', 4);
   }
   // hints and the arrow that points the way
   help() {

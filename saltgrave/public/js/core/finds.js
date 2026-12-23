@@ -33,13 +33,13 @@ const RING = [[2, 0], [0, 2], [-2, 0], [0, -2]];
 // Uses its own dice, so the rest of the zone comes out exactly as it did before there were finds.
 export function placeFinds(z, def, seed, tiles) {
   z.finds = []; if (def.watch || def.gen === 'arena' || !tiles.length) return; const rng = new Rng(`finds:${z.id}:${seed}`), far = (x, y, o, d) => Math.hypot(x - o.x, y - o.y) >= d, clear = (x, y, d) => far(x, y, z.spawn, 12) && far(x, y, z.bossAt, 10) && [...z.chests, ...z.shrines, ...z.finds, ...(z.treasure ? [z.treasure] : [])].every(o => far(x, y, o, d));
-  const spot = (ok, score) => { let best = null, bs = -1; for (let i = 0; i < 60; i++) { const c = rng.pick(tiles), x = c % z.w + .5, y = ((c / z.w) | 0) + .5; if (!z.free(x, y, .4) || !clear(x, y, 5) || !ok(x, y)) continue; const s = score ? score(x, y) : 1; if (s > bs) { bs = s; best = { x, y }; } if (!score) break; } return best; };
+  const spot = (ok, score, n = 60) => { let best = null, bs = -1; for (let i = 0; i < n; i++) { const c = rng.pick(tiles), x = c % z.w + .5, y = ((c / z.w) | 0) + .5; if (!z.free(x, y, .4) || !clear(x, y, 5) || !ok(x, y)) continue; const s = score ? score(x, y) : 1; if (s > bs) { bs = s; best = { x, y }; } if (!score) break; } return best; };
   const reach = z.flood(z.spawn.x, z.spawn.y), on = (x, y) => reach[(x | 0) + (y | 0) * z.w] >= 0;
   const add = (k, p, more) => p && z.finds.push({ id: z.finds.length, k, ...p, ...more });
   if (catHere(z) >= 0) add('cat', spot(on, (x, y) => Math.min(Math.hypot(x - z.spawn.x, y - z.spawn.y), Math.hypot(x - z.bossAt.x, y - z.bossAt.y) * 1.4)), { i: catHere(z) });
   add('dig', spot(on));
-  if (rng.chance(def.lvl > 2 ? .34 : 0)) add('stones', spot((x, y) => on(x, y) && [[0, 0], ...RING, [1, 1], [-1, 1], [1, -1], [-1, -1], [3, 0], [0, 3], [3, 1], [1, 3], [2, 2], [3, 3], [4, 1], [1, 4]].every(([i, j]) => z.free(x + i, y + j, .45))), { song: Array.from({ length: 4 + (def.lvl > 15 ? 1 : 0) }, () => rng.int(0, 3)) });
-  if (rng.chance(def.lvl > 3 ? .24 : 0)) add('pedlar', spot(on));
+  if (def.chart?.includes('S') || rng.chance(def.lvl > 2 ? .34 : 0)) add('stones', spot((x, y) => on(x, y) && [[0, 0], ...RING, [1, 1], [-1, 1], [1, -1], [-1, -1], [3, 0], [0, 3], [3, 1], [1, 3], [2, 2], [3, 3], [4, 1], [1, 4]].every(([i, j]) => z.free(x + i, y + j, .45)), null, def.chart?.includes('S') ? 2500 : 60), { song: Array.from({ length: 4 + (def.lvl > 15 ? 1 : 0) }, () => rng.int(0, 3)) });
+  if (def.chart?.includes('P') || rng.chance(def.lvl > 3 ? .24 : 0)) add('pedlar', spot(on, null, 400));
 }
 export const stoneAt = (f, i) => ({ x: f.x + RING[i][0], y: f.y + RING[i][1] });
 
@@ -78,8 +78,8 @@ export function stepFinds(w) {
   for (const f of w.zone.finds || []) if (f.k === 'cat' && !f.home && !f.done && !w.ch.cats.includes(f.i)) { const d = Math.hypot(w.me.x - f.x, w.me.y - f.y); if (d < 10 && w.time > (f.next || 0)) { f.next = w.time + 5; f.call = w.time; w.fx.push({ t: 'sfx', k: d < 6 ? 'meow' : 'mew' }); } }
 }
 // Rare monsters and bosses sometimes carry half a map. One at a time.
-export function maybeMap(w, m) {
-  const ch = w.ch; if (ch.map || w.watch || Math.random() > (m.def.boss ? .3 : m.rar === 2 ? .07 : 0)) return false; const at = ch.open.filter(safeMap).slice(-6); if (!at.length) return false;
+export function maybeMap(w, m, sure) {
+  const ch = w.ch; if (ch.map || w.watch || !sure && Math.random() > (m.def.boss ? .3 : m.rar === 2 ? .07 : 0)) return false; const at = ch.open.filter(safeMap).slice(-6); if (!at.length) return false;
   ch.map = at[Math.random() * at.length | 0]; w.say(`A torn map. The cross is in ${ZONES[ch.map].name.replace(/^The /, 'the ')}`, 'good'); w.fx.push({ t: 'sfx', k: 'quest' }, { t: 'save' }); return true;
 }
 
