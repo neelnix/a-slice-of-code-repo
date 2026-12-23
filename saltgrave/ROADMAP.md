@@ -125,7 +125,7 @@ Work through this from the top. Tick items when they are done, tested and pushed
 
 ## Small wonders
 - [x] Ships in bottles: eight tiny seas, each with one odd rule, from rare monsters and bosses. A rack in the Lamp Room for the ships.
-- [ ] Something to ride: a crab, once you have earned its trust. Faster across the big places, and it kicks.
+- [x] Something to ride: a crab, once you have earned its trust. Faster across the big places, and it kicks.
 - [ ] An heirloom: one weapon that is yours for good, grows as you do, and remembers what it did.
 - [ ] A table game on the pier, against the harbour folk or your friends.
 - [ ] More surprises on the way: at least three new set pieces for the later places.

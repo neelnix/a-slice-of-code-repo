@@ -6,6 +6,7 @@ import { ZONES, MONSTERS, RARE_NAMES, DEEP_MODS, HIGH, SHRINES } from './data.js
 import { powersFor, howMany } from './powers.js';
 import { MID, RING, carveRing } from './duel.js';
 import { raceDef } from './race.js';
+import { steedNpc } from './steed.js';
 import { jarDef, carveBottle } from './bottles.js';
 import { placeFinds } from './finds.js';
 import { placeScenes } from './scenes.js';
@@ -212,7 +213,7 @@ const PROPS = {
 export function makeZone(id, seed, { tide = false, ch = {} } = {}) {
   const def = zoneDef(id); if (!def) return null;
   if (def.loft) return makeLoft(new Zone(id, 30, 30), ch, FLOOR, WALL, POOL);
-  if (def.town) { const z = makeTown(id, def, tide, ch.quests?.includes('q15'), ch.quests?.includes('q18')); z.lights.push(...townLights(ch)); return z; }
+  if (def.town) { const z = makeTown(id, def, tide, ch.quests?.includes('q15'), ch.quests?.includes('q18')); z.lights.push(...townLights(ch)); const s = steedNpc(ch); if (s) { z.npcs.push(s); z.set(s.x, s.y, POOL); } return z; }
   let z, spots, rng, dist, tries = 0;
   do { // reject the odd cramped roll
     rng = new Rng(hash(id + ':' + seed + ':' + tries++));
