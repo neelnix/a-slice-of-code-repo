@@ -99,7 +99,7 @@ export class MobBrain {
     const w = this.w, z = w.zone, def = m.def, rate = m.rate * (m.chill > 0 ? .75 : 1) * (m.hot > w.time ? HURRY : 1) * (def.boss && m.hp < .5 ? 1.35 : 1);
     if (def.boss) for (const k in m.cds) m.cds[k] -= dt * rate * .7; // specials recharge while it swings, too
     const own = WITHIN[def.ai] || OWN[def.ai]; if (own) { m.hop = (m.hop || 0) - dt; m.puff = (m.puff || 0) - dt; } // theirs run whatever else they are doing
-    if (m.dash) { const s = m.dash; s.t -= dt; z.move(m, s.vx * dt, s.vy * dt, Math.min(.42, m.r)); if (s.t <= 0) { m.dash = null; m.st = 3; m.t = def.rest; } return; }
+    if (m.dash) { const s = m.dash; const step = Math.min(dt, s.t); s.t -= dt; if (s.over) { m.x += s.vx * step; m.y += s.vy * step; } else z.move(m, s.vx * dt, s.vy * dt, Math.min(.42, m.r)); if (s.t <= 0) { m.dash = null; m.st = 3; m.t = def.rest; } return; }
     if (m.st === 2) { m.t -= dt * rate; if (m.t <= 0) { const act = m.act; m.act = null; m.st = 3; m.t = def.rest; act?.(); } return; }
     if (m.st === 3) { m.t -= dt * rate; if (m.t > 0) { if (def.ai === 'ranged' && d < 3.5) this.walk(m, p, d, dt, true); return; } m.st = 1; }
     if (def.boss) { if (m.know) { remind(w, m); if (opening(this, m, p, d, dt)) return; } return this.boss(m, p, d, dt, rate); }

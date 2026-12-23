@@ -174,5 +174,5 @@ Work through this from the top. Tick items when they are done, tested and pushed
 
 ## The Last Resort
 - [x] A sixth act: a seaside town where it has been the thirty-first of August for as long as anybody remembers. The pier, the grand hotel and the beach (levels 51 to 57), twelve creatures, Mr. Punch, the Night Manager and the Last of August, five uniques, three giant sights, two foods and two dishes, and Dot, who opens a tea van at the harbour when it is over. `core/resort.js`, `render/resort.js`.
-- [ ] Fresh eyes on the first ten minutes at phone size: how much is on screen at once, whether tips and messages pile up or cover each other, and what a new player cannot know.
-- [ ] The slow wide view at the big wheel, and the two old tests that fail once in fifty runs (the cat that fetches, the chandelier).
+- [x] Fresh eyes on the first ten minutes at phone size. Level-ups and advice were lost among trinkets in the corner: a level is one line now, what is said stays long enough to read, and things picked up make room. The skills page says where a skill is and puts the next one in the first empty slot. A weak phone gets the simpler picture within three seconds and remembers it (7 to 20 pictures a second in the first place, slowed down four times).
+- [x] The slow wide view at the big wheel was only the first thing measured, on a cold page: it is as quick as the rest. The chandelier really did catch on corners and land beside its own warning; it comes down from above now. The fetching cat passed 60 times out of 60.

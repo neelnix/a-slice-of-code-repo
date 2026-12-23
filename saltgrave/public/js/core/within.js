@@ -36,7 +36,7 @@ export const WITHIN = {
   },
   drop(b, m, p, d, dt, rate) {
     const w = b.w, def = m.def; if (d > def.range || m.hop > 0 || !(p.lamp ? w.zone.sight(m.x, m.y, p.x, p.y) : w.zone.clear(m.x, m.y, p.x, p.y, .4))) return b.walk(m, p, d, dt); m.hop = def.rest + 1.8; m.left = (p.x - m.x) - (p.y - m.y) < 0; const x = p.x, y = p.y, s = DROP / 1000;
-    w.attack(['a', R(x), R(y), LAND, DROP, Math.round(m.dmg), m.lvl, def.el || 'phys']); m.dash = { t: s, vx: (x - m.x) / s, vy: (y - m.y) / s }; m.st = 2;
+    w.attack(['a', R(x), R(y), LAND, DROP, Math.round(m.dmg), m.lvl, def.el || 'phys']); m.dash = { t: s, vx: (x - m.x) / s, vy: (y - m.y) / s, over: !p.lamp }; m.st = 2; // it comes down from above, so no corner can catch it
   },
 };
 // The heat, on everybody's machine, so that everybody can see who has it.
