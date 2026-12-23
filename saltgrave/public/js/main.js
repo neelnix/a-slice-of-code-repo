@@ -24,7 +24,7 @@ import { toCode, fromCode, meets } from './core/code.js';
 import { usable } from './core/stats.js';
 
 const $ = s => document.querySelector(s);
-const STUFF = { human: 'man', robe: 'ghost', crab: 'shell', bird: 'shell', wisp: 'ghost', blob: 'wet', eel: 'wet', jelly: 'ghost', imp: 'man', urchin: 'shell', snail: 'shell', angler: 'wet', crystal: 'glass', wave: 'wet', serpent: 'wet', gear: 'glass', boiler: 'shell', ray: 'wet', star: 'glass', moon: 'ghost' };
+const STUFF = { human: 'man', robe: 'ghost', crab: 'shell', bird: 'shell', wisp: 'ghost', blob: 'wet', eel: 'wet', jelly: 'ghost', imp: 'man', urchin: 'shell', snail: 'shell', angler: 'wet', crystal: 'glass', wave: 'wet', serpent: 'wet', gear: 'glass', boiler: 'shell', ray: 'wet', star: 'glass', moon: 'ghost', rat: 'man', figure: 'shell', bottle: 'glass', parcel: 'shell', moth: 'ghost', lantern: 'glass', octo: 'wet', crane: 'ghost' };
 class Game {
   constructor() {
     this.canvas = $('#game'); this.r = new Renderer(this.canvas); this.input = new Input(this); this.ui = new GameUI(this); this.world = null; this.shop = []; this.party = ''; this.last = performance.now(); this.hudT = 0; this.saveT = 0; this.pickCls = 'breaker';
@@ -121,6 +121,7 @@ class Game {
         case 'watchover': this.over = f; setTimeout(() => this.world?.watch && this.ui.show('watchover'), 1400); break;
         case 'raceover': this.result = f; sfx(f.medal ? 'unique' : 'level'); this.persist(); postBoard().then(() => this.ui.open === 'raceover' && this.ui.render()); setTimeout(() => this.world?.race?.over && !this.ui.open && !this.world.me.dead && this.ui.show('raceover'), 900); break;
         case 'highend': sfx('unique'); this.ui.show('highend'); break;
+        case 'end2': sfx('unique'); this.ui.show('end2'); break;
         case 'end': sfx('unique'); this.ui.show('end'); break;
         case 'quest': sfx('unique'); this.toast(`${f.q.title}: +${f.q.points} passive point${f.q.points > 1 ? 's' : ''}${f.q.rune ? `, rune ${RUNES[f.q.rune].name}` : ''}`, 'good'); break;
         case 'dead': sfx('dead'); if (this.ui.open) this.ui.close(); $('#dead').hidden = false; $('#dead h2').textContent = w.ch.fallen ? 'That was the one' : 'You drowned on dry land'; $('#dead-up').hidden = !!w.ch.fallen; $('#call-help').hidden = ![...w.peers.values()].some(p => p.fresh); $('#call-help').textContent = 'Call for help'; this.ui.hush(); $('#dead-end').hidden = !w.ch.fallen; $('#dead p').textContent = w.ch.fallen ? this.epitaph(w.ch) : w.ch.lost && w.ch.lvl > 9 ? `You lost ${fmt(w.ch.lost)} experience.` : 'The salt keeps what it takes. Not today.'; break; case 'alive': $('#dead').hidden = true; break; case 'join': this.toast(`${f.name} joined the party`, 'good'); break; case 'left': this.toast(`${f.name} left`); break; case 'chat': this.toast(`${f.who}: ${f.text}`, 'chat'); break; case 'save': this.persist(); break; case 'party': if (['gear', 'look', 'trade'].includes(this.ui.open)) this.ui.render(); break;

@@ -80,4 +80,4 @@ Work through this from the top. Tick items when they are done, tested and pushed
 - [x] The Tide Table: three timed runs a week, the same for everybody (seeded by week), a seal on the boss, medals, and an opt-in shared board. core/race.js, board code in save.js, tools/race.mjs, test/race.test.mjs.
 - [x] The Salt Ring: party members fight, first to three rounds, two or more at once, evened out so gear hardly counts, nothing lost. core/duel.js, test/duel.test.mjs.
 - [x] Worn things show: gloves, boots, belts, amulets, better weapons and every unique change how you look; your figure stands in the gear screen. render/worn.js, test/worn.test.mjs.
-- [ ] A fourth act.
+- [x] A fourth act, the far shore: the Long Raft, the Dead Letter Office, the Other Quay; nine creatures, three bosses with a new move each, four uniques, three cats, a third ending, and Corrie comes home. test/act4.test.mjs.

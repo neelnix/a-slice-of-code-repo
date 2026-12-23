@@ -15,7 +15,7 @@ export const raceId = (d, w = weekNow()) => `race${d}w${w}`;
 export function raceDef(id) {
   const m = /^race([1-3])w(\d{1,5})$/.exec(id); if (!m) return null; const d = DEPTHS[m[1] - 1], rng = new Rng('race' + id), src = ZONES[rng.pick(d.sets)], mods = rng.shuffle(Object.keys(DEEP_MODS).filter(k => k !== 'hexed' && !(k === 'grim' && d.tier > 8))).slice(0, 2);
   const eff = { hp: 1 + d.tier * .06, dmg: 1 + d.tier * .035, spd: 1, packs: 1, rares: 1, bonus: 20 + d.tier * 5, dark: false }; for (const k of mods) { const q = DEEP_MODS[k]; for (const x of ['hp', 'dmg', 'spd', 'packs', 'rares']) if (q[x]) eff[x] *= q[x]; if (q.dark) eff.dark = true; if (q.bossHp) eff.bossHp = 1.35; }
-  const mobs = rng.shuffle(Object.keys(MONSTERS).filter(k => !MONSTERS[k].boss && !MONSTERS[k].treasure)).slice(0, 4);
+  const mobs = rng.shuffle(Object.keys(MONSTERS).filter(k => !MONSTERS[k].boss && !MONSTERS[k].treasure && !MONSTERS[k].late)).slice(0, 4);
   return { ...src, name: `${d.name}, the Tide Table`, race: +m[1], week: +m[2], seed: hash(id) >>> 1 || 1, lvl: d.lvl, top: d.lvl + 1, mobs, boss: rng.pick(d.bosses), with: null, next: 'quay', prev: 'quay', mods, eff, blurb: mods.map(k => DEEP_MODS[k].name).join('. ') };
 }
 const weigh = m => m.add || m.def.boss || m.def.treasure ? 0 : [1, 1.5, 4][m.rar] || 0;

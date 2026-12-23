@@ -94,7 +94,7 @@ export function finishQuest(ch, boss) {
   return q;
 }
 // The second story opens once the first is done, one place after another.
-export const highOpen = ch => ch.quests.length >= QUESTS.length ? Math.min(HIGH.length, ch.high + 1) : 0;
+export const highOpen = ch => ch.quests.includes('q12') ? Math.min(HIGH.length, ch.high + 1) : 0;
 export const nextHigh = ch => highOpen(ch) && ch.high < HIGH.length ? { ...HIGH[ch.high], n: ch.high + 1 } : null;
 export function finishHigh(ch, n) { if (n !== highOpen(ch) || ch.high >= n) return null; ch.high = n; ch.extra++; return { title: HIGH[n - 1].title, points: 1 }; }
 export const nextQuest = ch => QUESTS.find(q => !ch.quests.includes(q.id)) || null;

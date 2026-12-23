@@ -18,6 +18,9 @@ export const TUNES = {
   drain:   { key: 52, mode: 'phrygian', beat: .29, bar: 6, chords: [0, 6, 5, 1], lead: 'bell', arp: [7, 4, 2, 0, 2, 4], a: '9 - 8 7 - 6 8 - 7 6 - 5 7 - 6 5 - 4 5 - - - . .', b: '4 - 5 6 - 7 6 - 7 8 - 9 9 - 7 5 - 2 1 - - - . .' },
   works:   { key: 48, mode: 'dorian', beat: .21, bar: 8, chords: [0, 0, 3, 4], lead: 'pluck', arp: [0, 4, 7, 4, 0, 4, 9, 4], drums: .3, tick: true, a: '0 . 0 . 4 . 2 . 3 . 3 . 5 . 4 . 7 . 5 . 5 . 3 . 4 . 4 . 1 . . .', b: '7 . 7 . 9 . 8 . 7 . 5 . 5 . 3 . 5 . 3 . 7 . 5 . 4 . 2 . 0 . . .' },
   above:   { key: 59, mode: 'lydian', beat: .34, bar: 6, chords: [0, 4, 1, 5], lead: 'choir', arp: [0, 4, 7, 9, 11, 14], a: '9 - - 7 - - 8 - - 6 - 4 8 - - 5 - - 7 - - - . .', b: '11 - - 9 - 7 11 - - 8 - - 10 - 9 8 - 5 5 - - - . .' },
+  raft:    { key: 55, mode: 'dorian', beat: .26, bar: 6, chords: [0, 3, 0, 4], lead: 'reed', arp: [0, 4, 7, 9, 7, 4], a: '4 - 5 4 - 2 3 - 5 7 - 5 4 - 2 0 - 2 4 - - - . .', b: '7 - 9 8 - 7 10 - 9 7 - 5 7 - 5 4 - 2 1 - - - . .' },
+  post:    { key: 57, mode: 'minor', beat: .28, bar: 8, chords: [0, 5, 3, 4], lead: 'pluck', arp: [0, 4, 7, 4, 2, 4, 7, 9], tick: true, a: '7 - . 7 6 - 4 - 5 - . 5 7 - 5 - 3 - . 3 5 - 7 - 6 - - - 4 - . .', b: '9 - 8 - 7 - 4 - 9 - 7 - 5 - - - 10 - 9 - 7 - 5 - 8 - - - 4 - . .' },
+  farquay: { key: 45, mode: 'minor', beat: .42, bar: 6, chords: [0, 5, 3, 4], lead: 'bell', arp: [0, 7, 4, 2, 4, 7], a: '4 - - 2 - - 5 - - 4 - 2 3 - - 0 - - 1 - - - . .', b: '7 - - 9 - 8 7 - - 5 - - 7 - 5 3 - - 4 - - - . .' },
 };
 export const parse = s => { const t = s.trim().split(/\s+/), out = []; for (let i = 0; i < t.length; i++) { if (t[i] === '.' || t[i] === '-') { out.push(null); continue; } let n = 1; while (t[i + n] === '-') n++; out.push({ step: +t[i], n }); } return out; };
 export const hz = (tune, step) => { const m = MODE[tune.mode], o = Math.floor(step / 7); return 440 * 2 ** ((tune.key + o * 12 + m[step - o * 7] - 69) / 12); };

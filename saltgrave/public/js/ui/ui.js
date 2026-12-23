@@ -15,7 +15,7 @@ import { TABLE } from '../core/trade.js';
 import { MATES, HIRE_AFTER, hire, hireCost } from '../core/mate.js';
 import { BOONS, WATCH_AFTER } from '../core/watch.js';
 import { Fishing, fishBook, drawBook } from './fishing.js';
-import { WICK, ODILE, END, HIGHEND } from '../core/story.js';
+import { WICK, ODILE, END, END2, HIGHEND } from '../core/story.js';
 import { makeZone, zoneDef } from '../core/zone.js';
 import { itemIcon, SLOT_ICON, skillIcon, UI as IC } from './icons.js';
 import { DEPTHS, MEDALS, clock, myLines, pars, raceId, raceRow, weekLeft, weekNow } from '../core/race.js';
@@ -183,6 +183,7 @@ export class GameUI {
     const doll = SLOTS.map(s => `<div class="slot s-${s}">${g[s] ? `<button class="cell r${g[s].rar}${this.lookAt === s ? ' on' : ''}" data-do="lookat" data-s="${s}" aria-label="${esc(itemName(g[s]))}">${itemIcon(baseOf(g[s]))}</button>` : `<span class="cell empty">${SLOT_ICON[s === 'weapon' ? 'cleaver' : s.replace(/\d/, '')]}</span>`}</div>`).join(''), it = g[this.lookAt], d = it && describe(it);
     return [`${p.name}'s gear`, `<p>Level ${p.lvl} ${CLASSES[p.cls].name}, ${Math.round(p.kill).toLocaleString('en')} kills</p><section class="doll"><canvas class="s-me" width="128" height="268" role="img" aria-label="How this looks when worn"></canvas>${doll}</section>${it ? `<aside class="card r${it.rar}"><h3>${esc(itemName(it))}</h3><p class="sub">${RARITIES[it.rar]} ${esc(baseName(it)).toLowerCase()}, item level ${it.lvl}</p><ul>${this.lines(it)}</ul>${d.flavour ? `<p class="flav">${esc(d.flavour)}</p>` : ''}</aside>` : '<p class="dim">Tap an item to read it.</p>'}`];
   }
+  v_end2() { const ch = this.ch; return ['The light on the other side', `<div class="talk ending">${END2.map(t => `<p>${esc(t)}</p>`).join('')}<h3>${esc(ch.name)}, level ${ch.lvl} ${esc(CLASSES[ch.cls].name)}</h3><p class="dim">Corrie is at the harbour if you want a word.</p><button class="btn main" data-do="close">Row home</button></div>`]; }
   v_end() { const ch = this.ch, h = Math.floor(ch.played / 3600), m = Math.floor(ch.played / 60) % 60; return ['High tide', `<div class="talk ending">${END.map(t => `<p>${esc(t)}</p>`).join('')}<h3>${esc(ch.name)}, level ${ch.lvl} ${esc(CLASSES[ch.cls].name)}</h3><p class="dim">${h ? `${h} hour${h > 1 ? 's' : ''} and ` : ''}${m} minute${m === 1 ? '' : 's'}, ${ch.kills.toLocaleString('en')} kills, ${ch.deaths} death${ch.deaths === 1 ? '' : 's'}, ${ch.found.length} of ${UNIQUES.length} uniques found.</p><p>The sea is back over the old places, and it has changed them: see High Water on your map. The Soundings go down as far as you dare, and there is something asleep in the Long Dark.</p><button class="btn main" data-do="close">Stay a while</button></div>`]; }
   // ---------- trade ----------
   v_trade() {
@@ -211,7 +212,7 @@ export class GameUI {
   catBook(ch) { return `<h3>Harbour cats <span>${ch.cats.length} of ${CATS.length}</span></h3><p class="dim">One hides in each place, a long way from the path. Listen for it.</p><ul class="cats">${CATS.map((k, i) => { const on = ch.cats.includes(i); return `<li class="${on ? 'on' : ''}"><canvas data-cat="${i}" width="96" height="96"></canvas><b>${on ? k.name : '?'}</b><small>${ch.open.includes(k.z) ? esc(ZONES[k.z].name) : 'Somewhere further on'}</small></li>`; }).join('')}</ul>`; }
   v_fish() { this.fishing ||= new Fishing(this); return ['Off the end of the pier', this.fishing.html()]; }
   after_fish() { this.fishing.mount(); }
-  v_talk() { const ch = this.ch, q = nextQuest(ch), h = nextHigh(ch), said = h && h.n > 1 ? h.say : [...WICK[Math.min(WICK.length - 1, ch.quests.length)], ...(h ? h.say : [])]; return ['Wick, lamp keeper', `<div class="talk">${said.map(t => `<p>${esc(t)}</p>`).join('')}${h ? `<h3>${esc(h.title)}</h3><p>Hold ${esc(ZONES[h.zone].name)} at High Water. It is on your map.</p><p class="dim">Reward: 1 passive point and something you do not have</p>` : ''}${q ? `<h3>${esc(q.title)}</h3><p>${esc(q.text)}</p><p class="dim">Reward: ${q.points} passive point${q.points > 1 ? 's' : ''}${q.rune ? ` and the rune ${RUNES[q.rune].name}` : ''}</p>` : ''}<button class="btn main" data-do="close">Leave</button></div>`]; }
+  v_talk() { const ch = this.ch, q = nextQuest(ch), h = nextHigh(ch), said = !q && h && h.n > 1 ? h.say : [...WICK[Math.min(WICK.length - 1, ch.quests.length)], ...(h && !q ? h.say : [])]; return ['Wick, lamp keeper', `<div class="talk">${said.map(t => `<p>${esc(t)}</p>`).join('')}${q ? `<h3>${esc(q.title)}</h3><p>${esc(q.text)}</p><p class="dim">Reward: ${q.points} passive point${q.points > 1 ? 's' : ''}${q.rune ? ` and the rune ${RUNES[q.rune].name}` : ''}</p>` : ''}${h ? `<h3>${esc(h.title)}</h3><p>Hold ${esc(ZONES[h.zone].name)} at High Water. It is on your map.</p><p class="dim">Reward: 1 passive point and something you do not have</p>` : ''}<button class="btn main" data-do="close">Leave</button></div>`]; }
   // ---------- menu ----------
   v_menu() {
     const g = this.g, ch = this.ch, q = nextQuest(ch), kind = this.w.room.kind, on = kind !== 'solo', party = [...this.w.peers.values()];

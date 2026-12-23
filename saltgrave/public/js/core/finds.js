@@ -1,4 +1,4 @@
-// Things to come across off the main path: twelve harbour cats, one hiding in each place of the story,
+// Things to come across off the main path: harbour cats, one hiding in each place of the story,
 // stones that sing, a pedlar who sells out of half a boat, and spots marked on torn maps.
 // Where they are is part of the zone. What you have found is your own: friends each find theirs.
 import { Rng, hash } from './rng.js';
@@ -21,12 +21,15 @@ export const CATS = [
   { z: 'drain', name: 'Plug', col: ['#9a6b45', '#e9cba6', 3, '#7fb2ff'], line: 'Plug sits on the one thing you needed.' },
   { z: 'works', name: 'Cog', col: ['#8a5f2c', '#f3c66b', 1, '#aef3ee'], line: 'Cog purrs at exactly sixty to the minute.' },
   { z: 'above', name: 'Comet', col: ['#2f3a63', '#cfd8ff', 2, '#ffe9a8'], line: 'Comet looks up a lot. So do you, now.' },
+  { z: 'raft', name: 'Flotsam', col: ['#a9794f', '#f1dfc3', 2, '#7fc7d9'], line: 'Flotsam has been aboard forty boats and paid on none.' },
+  { z: 'post', name: 'Postage', col: ['#efe6cf', '#ffffff', 1, '#c9403a'], line: 'Postage sits on whatever you were about to read.' },
+  { z: 'farquay', name: 'Echo', col: ['#59627c', '#c8d2ee', 3, '#ffe9a8'], line: 'Echo looks exactly like a cat you had once. You never had a cat.' },
 ];
 export const catHere = z => CATS.findIndex(c => c.z === (z.def.base || z.id));
 export const safeCats = v => [...new Set(Array.isArray(v) ? v : [])].filter(i => Number.isInteger(i) && i >= 0 && i < CATS.length);
 export const safeMap = v => typeof v === 'string' && ZONES[v] && !ZONES[v].town && v !== 'maw' ? v : null;
 // Where they sit once they live at the harbour.
-const HOME = [[13.6, 18.6], [9.4, 12.6], [20.6, 11.6], [16.4, 24.4], [21.4, 18.6], [8.6, 15.6], [13.5, 6.6], [17.2, 14.4], [22.4, 14.4], [10.6, 20.6], [21.4, 9.4], [4.6, 15.6]];
+const HOME = [[13.6, 18.6], [9.4, 12.6], [20.6, 11.6], [16.4, 24.4], [21.4, 18.6], [8.6, 15.6], [13.5, 6.6], [17.2, 14.4], [22.4, 14.4], [10.6, 20.6], [21.4, 9.4], [4.6, 15.6], [7.7, 10.4], [12.6, 16.5], [19.3, 15.7]];
 export const homeCats = ch => ch.cats.map(i => ({ k: 'cat', i, home: true, x: HOME[i][0], y: HOME[i][1] }));
 
 const RING = [[2, 0], [0, 2], [-2, 0], [0, -2]];
@@ -61,7 +64,7 @@ export function useFind(w, { f, i }) {
   if (f.k === 'cat') {
     fx({ t: 'sfx', k: 'meow' }); if (f.home) return w.say(CATS[f.i].line, 'chat');
     ch.cats.push(f.i); f.done = true; const n = ch.cats.length; fx({ t: 'pop', x: f.x, y: f.y, el: 'heal', r: .8 }, { t: 'sfx', k: 'quest' }, { t: 'save' }); w.say(`${CATS[f.i].name} trots off home to the harbour. ${n} of ${CATS.length} cats`, 'good');
-    w.xp(18 * w.zone.def.lvl ** 1.5 + 20, w.zone.def.lvl); if (n === CATS.length) w.drop([{ k: 'item', item: makeItem({ lvl: Math.max(20, ch.lvl), rar: 3, unique: 'ninelives' }) }], f.x, f.y); return;
+    w.xp(18 * w.zone.def.lvl ** 1.5 + 20, w.zone.def.lvl); if (n === 12 || n === CATS.length) w.drop([{ k: 'item', item: makeItem({ lvl: Math.max(20, ch.lvl), rar: 3, unique: 'ninelives' }) }], f.x, f.y); return;
   }
   if (f.k === 'dig') {
     ch.map = null; f.done = true; const lvl = Math.max(w.zone.def.lvl, ch.lvl), at = { x: f.x, y: f.y }; fx({ t: 'ring', x: f.x, y: f.y, r: 1.6, el: 'phys', heavy: true }, { t: 'sfx', k: 'chest' }, { t: 'sfx', k: 'unique' }, { t: 'save' }); w.say('Somebody meant to come back for this', 'good');
