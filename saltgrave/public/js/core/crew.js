@@ -40,15 +40,18 @@ export function together(w, up, every) {
 // Whoever runs the monsters decides, once for every time somebody walks in.
 export function stepCrew(w) {
   for (const m of w.mobs.values()) if (m.def.crew && m.awake && !m.dead && !m.spoke && w.time > (w.crewSay ?? -9)) { w.crewSay = w.time + 2.4; m.spoke = true; const k = m.def.crew; w.bubbles.set('crew' + k, { text: w.inZone().length ? MANY[k] : CREW[k].hi[Math.min(2, winsOver(w.ch, k))], t: w.time, m }); }
-  if (w.owner && !w.last && w.zone.vista) together(w, [...w.mobs.values()].filter(m => m.def.crew && m.awake && !m.dead), 12);
+  if (w.owner && !w.last && w.zone.vista) together(w, [...w.mobs.values()].filter(m => m.def.crew && m.awake && !m.dead && !m.turn), 12);
   const z = w.zone, ch = w.ch, v = z.vista; // crewT: when they last came, so they are not everywhere
   if (w.crewAsked || !v || !w.owner || w.time < w.enteredAt + 1.2) return; w.crewAsked = true; if (!plain(z.def) || z.def.lvl < FROM || !ch.quests.length || w.time - (w.crewT ?? -1e9) < 150) return;
   const all = beatenAll(ch), first = !all && !ch.crew, foes = CREW_IDS.filter(k => !isFriend(ch, k)), pals = CREW_IDS.filter(k => isFriend(ch, k)); if (!first && Math.random() > .42) return;
-  if (dist(w.me.x, w.me.y, v.x, v.y) < 9) return; w.crewT = w.time; const at = i => z.nearestFree(v.x + [2.4, -2.2, 1.2][i], v.y + [1.1, 2.4, 2.5][i]);
+  if (dist(w.me.x, w.me.y, v.x, v.y) < 9) return; if ([...w.mobs.values()].some(m => !m.dead && m.rar === 2 && !m.def.crew && dist(m.x, m.y, v.x, v.y) < 11)) return; w.crewT = w.time; const at = i => z.nearestFree(v.x + [2.4, -2.2, 1.2][i], v.y + [1.1, 2.4, 2.5][i]);
   if (pals.length && !w.inZone().length && (!foes.length || Math.random() < .5)) { const k = pick(pals), c = CREW[k], p = at(0); z.npcs.push({ k: 'crewmate', who: k, name: c.name, cls: c.cls, look: c.look, code: c.code, x: p.x, y: p.y }); w.say(`${c.name} is here somewhere, waiting for you`, 'good'); return; }
   const pool = foes.length ? foes : CREW_IDS, a = first ? 'nettie' : pick(pool), rest = CREW_IDS.filter(k => k !== a && (foes.includes(k) || !foes.length)).sort(() => Math.random() - .5), pack = w.inZone().length, two = [a, ...rest.slice(0, Math.min(2, (all >= 2 ? 1 : 0) + (pack ? 1 : 0)))], lvl = Math.max(z.def.lvl, Math.min(z.def.top + 1, ch.lvl));
-  two.forEach((k, i) => { const p = at(i); w.summon(typeOf(k), p.x, p.y, lvl, 2, `${CREW[k].name}||1`); }); w.say(first ? `Somebody from ${CREW_SHIP} got here before you` : `${two.length > 2 ? 'Three of the Second Chance' : two.map(k => CREW[k].name).join(' and ')} got here first`, 'bad'); w.fx.push({ t: 'sfx', k: 'ping' });
+  two.forEach((k, i) => { const p = at(i); w.summon(typeOf(k), p.x, p.y, lvl, 2, `${CREW[k].name}||1`); }); if (two.length > 1 && !pack) { const m = [...w.mobs.values()].filter(m => m.def.crew === two[1]).pop(); if (m) m.turn = POLITE; } w.say(first ? `Somebody from ${CREW_SHIP} got here before you` : `${two.length > 2 ? 'Three of the Second Chance' : two.map(k => CREW[k].name).join(' and ')} got here first`, 'bad'); w.fx.push({ t: 'sfx', k: 'ping' });
 }
+// Two against one is not fair and they know it: the second stands and watches until the first has had a go.
+const POLITE = 9, AFTER = { nettie: 'Item two. That is me.', hob: 'Is it my turn? Sorry!', isla: 'Move over. I will do it.', perpetua: 'I have seen enough. My turn.', wim: 'Next, please!', audrey: 'RIGHT. MY TURN.' };
+function watching(w, m, p, dt) { if (!(m.turn > 0)) return false; m.turn -= dt; const pal = [...w.mobs.values()].find(o => o !== m && o.def.crew && !o.dead); if (m.turn > 0 && m.hp > .97 && pal && pal.hp > .5 && !w.inZone().length) { m.st = 1; m.left = (p.x - m.x) - (p.y - m.y) < 0; return true; } m.turn = 0; w.bubbles.set('crew' + m.def.crew, { text: AFTER[m.def.crew], t: w.time, m }); return false; }
 // They do not die. They give up, say something, and go.
 export function crewBeaten(w, m) {
   if (w.last) return w.last.beat(m); const ch = w.ch, k = m.def.crew, c = CREW[k], n = (ch.crew ||= {})[k] = Math.min(999, winsOver(ch, k) + 1); w.bubbles.set('crew' + k, { text: c.lose[Math.min(2, n - 1)], t: w.time, x: m.x, y: m.y }); w.fx.push({ t: 'sfx', k: 'level' }, { t: 'save' });
@@ -75,7 +78,7 @@ const BIG = {
 function later(w, m, s, f) { if (s <= 0) f(); else w.after(s, () => { if (!m.dead && w.owner && m.awake) f(); }); }
 export function crewThink(b, m, p, d, dt, rate) {
   const w = b.w, z = w.zone, def = m.def, k = def.crew, see = z.sight(m.x, m.y, p.x, p.y), ang = Math.atan2(p.y - m.y, p.x - m.x), D = q => Math.round(m.dmg * q), far = def.ai === 'ranged';
-  m.big = (m.big ?? 2.2) - dt * rate; m.cd = (m.cd ?? .6) - dt * rate; m.roll = (m.roll ?? 1) - dt; m.left = Math.cos(ang) - Math.sin(ang) < 0;
+  if (m.turn && watching(w, m, p, dt)) return; m.big = (m.big ?? 2.2) - dt * rate; m.cd = (m.cd ?? .6) - dt * rate; m.roll = (m.roll ?? 1) - dt; m.left = Math.cos(ang) - Math.sin(ang) < 0;
   if (m.hp < .4 && !m.drank) { m.drank = true; m.st = 2; m.t = .7; m.act = () => { m.hp = Math.min(1, m.hp + .22); w.attack(['u', R(m.x), R(m.y), R(m.x), R(m.y)]); }; return; }
   if (m.quiet < .15 && m.roll <= 0) { m.roll = 4 + Math.random() * 2; for (const s of Math.random() < .5 ? [1, -1] : [-1, 1]) { const a = ang + s * (far ? 1.9 : 1.2), x = m.x + Math.cos(a) * 2.6, y = m.y + Math.sin(a) * 2.6; if (z.clear(m.x, m.y, x, y, .4)) { m.dash = { t: .2, vx: Math.cos(a) * 13, vy: Math.sin(a) * 13 }; return; } } }
   if (m.big <= 0 && see && d < 9) { m.big = 7.5 + Math.random() * 2; m.cd = Math.max(m.cd, .5); m.st = 2; m.act = null; m.t = BIG[k](w, m, p, D); return; }

@@ -49,6 +49,7 @@ import { handOf, MATES, HIRE_AFTER, hire, hireCost } from '../core/mate.js';
 import { BOONS, WATCH_AFTER } from '../core/watch.js';
 import { Fishing, fishBook, drawBook } from './fishing.js';
 import { Arcade, arcadeDo } from './arcade.js';
+import { Band, bandDo } from './band.js';
 import { MACHINES } from '../core/arcade.js';
 import { WICK, ODILE } from '../core/story.js';
 import { STORIES, seenStories } from './show.js';
@@ -400,6 +401,8 @@ export class GameUI {
   after_fish() { this.fishing.mount(); }
   v_arcade() { this.arcade ||= new Arcade(this); return [MACHINES[this.mode]?.name || 'Prizes', this.arcade.html()]; }
   after_arcade() { this.arcade.mount(); }
+  v_band() { this.band ||= new Band(this); return ['The bandstand', this.band.html()]; }
+  after_band() { this.band.mount(); }
   v_talk() { const ch = this.ch, q = nextQuest(ch), h = nextHigh(ch), said = !q && h && h.n > 1 ? h.say : [...WICK[Math.min(WICK.length - 1, ch.quests.length)], ...(h && !q ? h.say : [])]; return ['Wick, lamp keeper', `<div class="talk">${said.map(t => `<p>${esc(t)}</p>`).join('')}${q ? `<h3>${esc(q.title)}</h3><p>${esc(q.text)}</p><p class="dim">Reward: ${q.points} passive point${q.points > 1 ? 's' : ''}${q.rune ? ` and the rune ${RUNES[q.rune].name}` : ''}</p>` : ''}${h ? `<h3>${esc(h.title)}</h3><p>Hold ${esc(ZONES[h.zone].name)} at High Water. It is on your map.</p><p class="dim">Reward: 1 passive point and something you do not have</p>` : ''}<button class="btn main" data-do="close">Leave</button></div>`]; }
   // ---------- menu ----------
   v_menu() {
@@ -452,7 +455,7 @@ export class GameUI {
     if (k === 'wager') { this.wager = this.wager.includes(d.k) ? this.wager.filter(x => x !== d.k) : this.wager.concat(d.k); return this.render(); }
     if (k === 'way') { if (!this.calmNow()) return this.render(); const sel = this.sel && SKILLS[this.sel] ? this.sel : this.ch.bar.find(Boolean); if (takeWay(this.ch, sel, +d.k)) { w.nums = {}; w.refresh(); this.g.buildBar(); sfx('equip'); this.g.persist(); } return this.render(); }
     if (k === 'topot') { if (this.pot.length < 3) this.pot.push(d.k); this.dished = null; return this.render(); } if (k === 'unpot') { this.pot.splice(+d.k, 1); return this.render(); } if (k === 'fillpot') { this.pot = [...DISHES.find(q => q.id === d.k).of]; this.dished = null; this.render(); this.body.scrollTop = 0; return; }
-    if (k.startsWith('arc')) return arcadeDo(this, k, d);
+    if (k.startsWith('arc')) return arcadeDo(this, k, d); if (k.startsWith('band')) return bandDo(this, k, d);
     if (k === 'cook') { const pot = [...this.pot], r = cook(w, pot); if (!r) return; this.pot = []; this.dished = { ...r, pot }; sfx(r.fresh ? 'quest' : 'drink'); this.render(); this.body.scrollTop = 0; return; }
     if (k === 'tab') { this.tabs[d.p] = d.k; this.render(); this.body.scrollTop = 0; return; } if (k === 'fold') { this.folds.has(d.k) ? this.folds.delete(d.k) : this.folds.add(d.k); return this.render(); }
     if (k === 'power') { const f = w.fall; if (d.k === '*') { f?.shuffle(); return this.render(); } f?.pick(d.k); return f?.cards ? this.render() : this.close(); }

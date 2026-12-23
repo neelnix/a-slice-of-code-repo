@@ -50,6 +50,7 @@ export class Pad {
   }
   menu(box, hit, down, dt) {
     const g = this.in.g, ui = g.ui, open = ui.open; this.drop(); const d = this.aim(down, dt), card = box.classList.contains('card');
+    if (ui.band?.playing) { const L = hit(14) || hit(2), M = hit(13) || hit(12) || hit(0), R = hit(15) || hit(1); if (hit(START)) return ui.close(); if (L || M || R) { g.wake(); if (L) ui.band.tap(0); if (M) ui.band.tap(1); if (R) ui.band.tap(2); } return; }
     if (open && this.look.l) ui.body.scrollTop += this.look.y * 900 * dt;
     if (open && !card && open !== 'trade' && open !== 'end' && (hit(LB) || hit(RB))) { const i = PAGES.indexOf(open); return ui.show(PAGES[i < 0 ? 0 : (i + (hit(RB) ? 1 : PAGES.length - 1)) % PAGES.length]); }
     if (hit(B) || open && hit(START)) { if (card) box.querySelector('.x')?.click(); else if (open) ui.close(); else document.querySelector('#cancel')?.click(); return; }

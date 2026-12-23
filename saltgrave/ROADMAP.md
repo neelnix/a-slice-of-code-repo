@@ -184,8 +184,9 @@ Work through this from the top. Tick items when they are done, tested and pushed
 - [x] Three tests that failed once in a hundred runs, looked into. Two real faults behind them: a slate beside a lamp hid the lamp's button, and a hired hand round a corner ignored whoever was fighting you. Both fixed; the rest was the tests' own bad luck.
 - [x] The whole story again with bots of every class: the Bellringer drowned about six times a run where the rest drowned nought to two, mostly in long duels. Tougher beside a bell they hung and harder on bosses: about three now. The Last of August is down from as much as four minutes to about two.
 
+- [x] The rival crew: when there are two and you are alone, the second waits its turn, and they keep away from a rare pack. Four runs of the story per class: eight drownings to rivals before, six after, four of them one Tidecaller's.
+- [x] The bandstand on the pier: six tunes, six instruments, three lanes. Each friend takes one, crabs play the rest, and everybody in the harbour hears it. Stars open tunes, pay pennies and salt. `core/band.js`, `ui/band.js`, `render/band.js`.
+
 ## Next
-- [ ] The rival crew in the last three places are half of what still drowns a Bellringer there: look at how they pair up with rares.
-- [ ] A quieter thing to do with friends in the harbour: a small stage where a party can play a tune together, one instrument each.
 - [ ] Letters: somebody in a bottle writes back, over several days.
 - [ ] Two or three more things to find in each of the first three places on a second visit, so that going back is worth it.

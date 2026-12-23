@@ -23,6 +23,7 @@ import { makeUnder, placeHatch, underDef } from './under.js';
 import { watchDef, SPOT } from './watch.js';
 import { lastDef, makeLast } from './last.js';
 import { makeSlot, slotDef } from './slot.js';
+import { STAND } from './band.js';
 import { makeDeck, sailDef } from './voyage.js';
 import { BERTH, HULL_AFTER } from './hull.js';
 import { whaleDef, placeWhale, MID as WMID } from './whale.js';
@@ -337,7 +338,7 @@ function makeTown(id, def, tide, home, stream, autumn) {
     { k: 'stash', name: 'Your locker', x: 12, y: 19.5 },
     { k: 'keeper', name: 'Wick, lamp keeper', x: 18.5, y: 19.5, look: { coat: '#33475f', trim: '#ffe2a3', skin: '#8a5a3c' } },
     { k: 'builder', name: 'Marn, who builds things', x: 13, y: 9.3, look: { coat: '#d9954a', trim: '#33475f', skin: '#c98e66' } },
-    { k: 'board', name: 'Bounty board', x: 8.5, y: 17.5 }, { k: 'shells', name: 'Shells, a table game', x: 21.1, y: 16.8 },
+    { k: 'board', name: 'Bounty board', x: 8.5, y: 17.5 }, { k: 'shells', name: 'Shells, a table game', x: 21.1, y: 16.8 }, { k: 'band', name: 'The bandstand', ...STAND },
     { k: 'way', name: 'Wayfinder', x: 15, y: 12.5 }, { k: 'stairs', name: 'Stairs to the lamp room', to: 'loft', ...STAIRS }, { k: 'stairs', name: 'The galley', to: 'galley', ...HATCH },
     { k: 'crew', name: 'Ruda, hands for hire', x: 16.8, y: 9.2, look: { coat: '#8a7440', trim: '#f3ead2', skin: '#9c6644' } },
   ];
@@ -353,7 +354,7 @@ function makeTown(id, def, tide, home, stream, autumn) {
   for (const [x, y] of [[7.5, 8.5], [22.5, 8.5], [7.5, 21.5], [22.5, 21.5], [13.5, 4.5], [13.5, 26.5], [25.5, 13.5], [3.5, 16.5]]) { z.props.push({ k: 'lamp', x, y, v: 0 }); z.lights.push({ x, y, r: 5, k: 'lamp' }); }
   z.props = z.props.filter(p => !siteAt(p.x, p.y));
   for (const p of z.props) if (['crate', 'lamp', 'trough', 'seat'].includes(p.k)) z.set(p.x, p.y, POOL);
-  for (const n of z.npcs) if (!['way', 'fish', 'stairs'].includes(n.k)) z.set(n.x, n.y, POOL);
+  for (const n of z.npcs) if (!['way', 'fish', 'stairs', 'band'].includes(n.k)) z.set(n.x, n.y, POOL);
   z.area = 400;
   return z;
 }
