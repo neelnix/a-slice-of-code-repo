@@ -142,3 +142,7 @@ Work through this from the top. Tick items when they are done, tested and pushed
 - [x] A shared room for a party: the galley on the pier. Creatures leave food, any three things go in the pot, eighteen dishes to find, meals shared with whoever is in the room, and a mug on the wall for everyone you have fought, eaten or been picked up beside.
 - [x] The Breaker was slow in the late places. Now each blow cracks what it hits, up to eight cracks, and late bosses fall as fast as for anybody else.
 - [x] Listen to every sound as numbers. `node tools/listen.mjs` plays every sound and tune into a buffer and measures loudness, length and how much a phone can play; `tune music` levels them. Hits and warnings were nearly silent under the music, thuds vanished on a phone, and one sound did not exist.
+
+## Your own hands
+- [x] Watched the bot play on film (phone and desktop) and tidied what it showed: loot names in a pile no longer cover each other, salt adds up in one message, "Evaded" is said once a second, and burning creatures no longer stay white.
+- [x] Practice: a skill you use splits two ways after enough kills, 70 ways in all, and is second nature after many more. Measured with `node tools/ways.mjs`.

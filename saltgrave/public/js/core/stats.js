@@ -5,6 +5,7 @@ import { TREE } from './passives.js';
 import { stars, STAR_RARITY } from './jobs.js';
 import { callingStats } from './callings.js';
 import { clamp } from './rng.js';
+import { FORKS, MASTER, mastered, skillOf, wayOf } from './hands.js';
 
 // Adds up gear, passives and buffs into one flat table of totals.
 export function computeStats(ch, buffs = []) {
@@ -45,7 +46,7 @@ export function usable(sid, s) {
 }
 // Resolves one skill with its runes into the numbers used in play.
 export function skillNumbers(sid, ch, s) {
-  const sk = SKILLS[sid], t = { ...s };
+  const v = wayOf(ch, sid), sk = skillOf(sid, v), t = { ...s };
   const runes = (ch.sockets?.[sid] || []).slice(0, runeSlots(ch.lvl)).filter(r => r && ch.runes[r] && runeFits(r, sid));
   let more = 1 + (s.moreDmg || 0) / 100; const f = {};
   for (const r of runes) {
@@ -55,6 +56,8 @@ export function skillNumbers(sid, ch, s) {
       if (k === 'moreDmg') more *= 1 + v / 100; else t[k] = (t[k] || 0) + v;
     }
   }
+  if (v) { const w = FORKS[sid][v - 1]; if (w.way) f[w.way] = 1; for (const k in w.st) if (k === 'moreDmg') more *= 1 + w.st[k] / 100; else t[k] = (t[k] || 0) + w.st[k]; }
+  if (mastered(ch, sid)) { if (sk.eff || sk.base) more *= 1 + MASTER / 100; else t.cdr = (t.cdr || 0) + MASTER * 2; }
   const g = k => t[k] || 0, tag = k => sk.tags.includes(k);
   const dmg = { phys: 0, fire: 0, cold: 0, storm: 0 }, eff = sk.eff ?? 1;
   let main = 0;
@@ -82,7 +85,7 @@ export function skillNumbers(sid, ch, s) {
   const hits = (sk.ticks || 1) * (sk.every ? sk.dur / sk.every : 1);
   let main1 = 'phys'; for (const e of ELEMENTS) if (dmg[e] > dmg[main1]) main1 = e;
   return {
-    id: sid, sk, f, dmg, total, avg, inc, crit, critMult, time, cd, el: main1,
+    id: sid, v, sk, f, dmg, total, avg, inc, crit, critMult, time, cd, el: main1,
     mana: Math.round(sk.mana * (1 + g('manaCost') / 100) * (1 + ch.lvl * .035)),
     n, pierce: (sk.pierce || 0) + g('pierce'), chains: (sk.chains || 0) + g('chain'),
     area: Math.sqrt(1 + g('areaSize') / 100), leech: g('leech'), echo: g('echo'), cull: g('cull'), ailment: 1 + g('ailment') / 100,

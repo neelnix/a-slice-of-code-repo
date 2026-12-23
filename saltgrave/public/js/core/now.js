@@ -1,5 +1,6 @@
 // What now? Looks at a character and says what is worth doing next: things ready to be used, the story, whoever has it in
 // for you, and then whatever is open and has never been tried. The first line is always the best one.
+import { waiting } from './hands.js';
 import { held } from './galley.js';
 import { ZONES, HIGH, RUNES } from './data.js';
 import { nextQuest, nextHigh, passivePoints } from './character.js';
@@ -20,6 +21,7 @@ export function whatNow(ch, { day = null, better = 0, keep = new Set() } = {}) {
   else if (h) l.push(it('high', `High Water: ${h.title}`, `${ZONES[HIGH[h.n - 1].zone].name}, with the sea back in it. Two bosses, and a point for holding it.`, ['go', 'high' + h.n], true));
   else if (ch.deep) l.push(it('deep', 'Go deeper', `The Soundings never end. You are at tier ${ch.deep}.`, ['show', 'map', 'deep'], true));
   if (ch.grudge) l.push(it('grudge', `${ch.grudge.name} remembers you`, `It waits in ${ZONES[ch.grudge.z]?.name || 'the dark'} with what it took.`, ch.open.includes(ch.grudge.z) ? ['go', ch.grudge.z] : null));
+  { const k = waiting(ch)[0]; if (k) l.push(it('way', `${SKILLS[k].name} can go two ways`, 'You have used it enough to make it your own. Pick one. You can change your mind later.', ['show', 'skills', k])); }
   if (!ch.meal && held(ch) > 3) l.push(it('meal', 'You have enough for a meal', `${held(ch)} things to cook. Any three go in the pot, and a good meal lasts twenty minutes.`, ['show', 'pot']));
   const jar = jarsHeld(ch); if (jar.length) l.push(it('jar', 'You have a bottle to open', 'A tiny sea with one odd rule. A couple of minutes, and a boss at the end.', ['show', 'map', 'dares']));
   // open, and never tried

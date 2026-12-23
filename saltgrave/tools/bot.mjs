@@ -7,6 +7,7 @@ import { newCharacter, equip, sell, passivePoints, startOf, takeNode, setSkill, 
 import { TREE, pathTo } from '../public/js/core/passives.js';
 import { computeStats, skillNumbers, usable, runeFits, runeSlots } from '../public/js/core/stats.js';
 import { SKILLS, CLASSES, RUNES, ZONES, CURRENCY } from '../public/js/core/data.js';
+import { takeWay, waiting } from '../public/js/core/hands.js';
 import { slotOf, itemReq, craft, baseOf } from '../public/js/core/items.js';
 
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -24,7 +25,7 @@ export class Bot {
     const s = computeStats(ch), opts = Object.keys(SKILLS).filter(k => ch.lvl >= SKILLS[k].lvl && usable(k, s) && SKILLS[k].exec !== 'buff' && !SKILLS[k].great && !SKILLS[k].tags.includes('travel') && (CLASSES[ch.cls].likes ? CLASSES[ch.cls].likes.includes(k) : !SKILLS[k].tags.includes('spell'))).sort((a, b) => this.worth(b) - this.worth(a));
     ch.bar = [ch.bar[0], null, null, null, ch.bar[4], ch.bar[5]]; let i = 1; for (const o of opts) if (i < 4 && o !== ch.bar[0]) setSkill(ch, i++, o);
     for (const k of ch.bar) if (k) { let j = 0; for (const r of ['brute', 'gale', 'reach', 'volley', 'ember', 'static', 'rime', 'leeching', 'keen']) if (ch.runes[r] && runeFits(r, k) && j < runeSlots(ch.lvl)) socket(ch, k, j++, r); }
-    this.w.refresh();
+    for (const k of waiting(ch)) takeWay(ch, k, 1 + (Math.random() * 2 | 0)); this.w.nums = {}; this.w.refresh();
   }
   reach(k) { const s = SKILLS[k]; return s.exec === 'proj' ? s.speed * s.life * .9 : ['nova', 'spin', 'arc', 'hours'].includes(s.exec) ? s.r * .9 : s.great ? s.exec === 'dawn' || s.exec === 'great' ? s.r * .8 : 8 : s.exec === 'slam' ? s.reach + s.r * .7 : s.range || 99; }
   worth(k) { const n = this.w.num(k); return n.dps * (n.sk.tags.includes('area') ? 2 : 1); }

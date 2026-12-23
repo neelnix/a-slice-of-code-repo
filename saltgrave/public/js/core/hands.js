@@ -1,0 +1,56 @@
+// Practice. A skill you use gets better at being yours: after enough kills it splits two ways and you pick one,
+// and after a great many more it is second nature. You may change your mind about the way whenever nothing is after you.
+import { SKILLS } from './data.js';
+// sk: what the way changes about the skill itself. st: added like a rune. way: one of the rune ways. sk.x: something world.js does.
+const F = (name, text, sk = {}, st = {}, way) => ({ name, text, sk, st, way }), M = moreDmg => ({ moreDmg });
+export const FORKS = {
+  swing: [F('Full circle', 'Swings all the way round you, a little softer.', { arc: 3.15 }, M(-10)), F('Heavy hand', 'A narrow blow, much harder, that throws them back.', { arc: .75, knock: .8 }, M(38))],
+  slam: [F('Aftershock', 'The ground answers a moment later, wider.', { x: 'after' }, M(-8)), F('Pile driver', 'All of it lands on one small spot.', { r: 1.5, knock: 0 }, M(50))],
+  whirl: [F('Riptide', 'The spin drags them in with you.', {}, M(4), 'pull'), F('Long spin', 'Goes on and on: eight strikes for the one price.', { ticks: 8, time: 1.7 }, M(8))],
+  leap: [F('Skipping stone', 'Shorter hops, twice as often.', { cd: 1.7, range: 5 }, M(-34)), F('Belly flop', 'Everything for a long way round notices.', { r: 3.7, cd: 4.6 }, M(28))],
+  shanty: [F('Marching song', 'The feet get most of it: far faster on them.', { buff: { id: 'shanty', dur: 10, stats: { dmgInc: 18, speed: 12, move: 32 } } }), F('Drinking song', 'It also puts blood back in you.', { buff: { id: 'shanty', dur: 8, stats: { dmgInc: 30, speed: 12, move: 5, regenPct: 3 } } })],
+  harpoon: [F('On a line', 'What it hits comes back towards you, and it goes through more.', { pierce: 4 }, M(0), 'pull'), F('Two at once', 'Two harpoons side by side.', { n: 2, spread: .13 }, M(-38))],
+  broadside: [F('Full battery', 'Nine bolts, very nearly everywhere.', { n: 9, spread: 1.7 }, M(-14)), F('One barrel', 'All five down the same narrow lane, and further.', { spread: .2, life: .95 }, M(6))],
+  keg: [F('Cluster', 'It throws three small kegs when it goes.', { x: 'cluster' }, M(-14)), F('Short fuse', 'Goes off almost at once, and there is always another.', { delay: .3, cd: .8, r: 2.2 }, M(-34))],
+  rain: [F('Downpour', 'Falls on a great deal more floor.', { r: 4.2 }, M(-6)), F('Nails', 'Falls on one spot, and holds back whatever stands in it.', { r: 2, x: 'slow' }, M(48))],
+  slip: [F('Skipping', 'Shorter, and ready again almost at once.', { cd: 1.2, range: 3.3 }), F('Hard to hold', 'For two seconds after, you are quicker and hard to hit.', { then: { id: 'slip', dur: 2.2, stats: { move: 25, evasionInc: 90 } } })],
+  brine: [F('Hail', 'Three small bolts for one large.', { n: 3, spread: .34, splash: 1 }, M(-53)), F('Iceberg', 'Slow, very large, and it bursts like it.', { size: .55, speed: 7.5, splash: 2.3, time: .68, life: 1.5 }, M(26))],
+  arc: [F('Ladder', 'Climbs through twice as many of them.', { chains: 9 }, M(-10)), F('One finger', 'Touches one thing, and does not let go of it.', { chains: 0 }, M(85))],
+  ghostfire: [F('Slow burn', 'The floor stays alight after it.', {}, M(-14), 'glow'), F('Close heat', 'A smaller ring, and far hotter.', { r: 2.7 }, M(32))],
+  maelstrom: [F('Twins', 'Two pools, side by side.', { x: 'twins', r: 2.3 }, M(-4)), F('The deep one', 'Wide, long and slow to come back.', { r: 4.1, dur: 5.6, cd: 5 }, M(22))],
+  blink: [F('Far mirror', 'The mirror is a good deal further off.', { range: 9.5 }), F('Broken mirror', 'Cold glass bursts where you leave and where you land.', {}, {}, 'wake')],
+  saltward: [F('Crust', 'Most of it goes into your ward.', { buff: { id: 'saltward', dur: 7, stats: { dr: 10, resAll: 15 }, ward: .8 } }), F('Stand fast', 'Shorter, and very nearly a wall.', { buff: { id: 'saltward', dur: 5, stats: { dr: 42, resAll: 25 }, ward: .3 } })],
+  drowned: [F('Full crew', 'Six of them, none very good.', { count: 6 }, M(-42)), F('The bosun', 'One, and he is worth it.', { count: 1 }, M(210))],
+  drag: [F('Two anchors', 'One each way.', {}, M(-6), 'mirror'), F('Long chain', 'Further and wider.', { range: 11.5, width: 2.5 }, M(22))],
+  trap: [F('Minefield', 'Eight at once, quicker to set.', { max: 8, cd: .25, time: .28 }, M(-46)), F('Bear trap', 'Two at once. What it catches stays caught for three seconds.', { max: 2, x: 'pin' }, M(42))],
+  flare: [F('Sheet', 'Twice as wide.', { arc: 1.25 }, M(-8)), F('Jet', 'A thin line of fire that reaches a long way.', { arc: .3, r: 5.8 }, M(18))],
+  lantern: [F('String of lights', 'Five at once.', { max: 5, count: 5, cd: .35 }, M(-30)), F('Lighthouse', 'One, that sees further and never stops.', { max: 1, count: 1, every2: .4, reach: 10 }, M(70))],
+  wildfire: [F('Bonfire', 'A great round heap of it instead of a wall.', { x: 'circle' }, M(-6)), F('Slow match', 'Burns twice as long.', { dur: 8 }, M(-22))],
+  beacon: [F('Hearth', 'All warmth. You heal nearly twice as fast.', { buff: { id: 'beacon', dur: 8, stats: { regenPct: 6.2, eleInc: 10 } } }), F('Signal fire', 'All light. No healing, and everything burns.', { buff: { id: 'beacon', dur: 8, stats: { crit: 60, eleInc: 55 } } })],
+  sun: [F('Noon', 'Stays where you put it, and is much larger.', { speed: 0, r: 3, x: 'there' }, M(-36)), F('Comet', 'Goes a long way very fast.', { speed: 5.4, dur: 2.6, r: 2.4, every: .17 }, M(34))],
+  tide: [F('Three waves', 'Three, spread wide.', { n: 3, spread: 1, size: .95 }, M(-54)), F('Tall wave', 'Twice the wave at a walking pace.', { size: 2, speed: 6, life: 1.7 }, M(6))],
+  toll: [F('Far bell', 'It carries.', { r: 3.8 }, M(-10)), F('Hand bell', 'Quicker, and closer.', { time: .37, r: 2.2 }, M(-14))],
+  knell: [F('Both ends', 'The bell shouts behind you as well.', {}, M(-6), 'mirror'), F('Clapper', 'Very narrow, very far, very loud.', { arc: .24, r: 7 }, M(34))],
+  hang: [F('Carillon', 'Four bells, each a little smaller.', { max: 4, count: 4, r: 2.4, cd: .5 }, M(-42)), F('Tenor', 'One great one, heard right across the room.', { max: 1, count: 1, r: 4.3 }, M(36))],
+  vespers: [F('Quickstep', 'Everybody faster, on their feet and with their hands.', { buff: { id: 'vespers', dur: 8, stats: { speed: 24, move: 18, areaSize: 20 } } }), F('Slow air', 'Nobody hurries, and nobody falls.', { buff: { id: 'vespers', dur: 9, stats: { dr: 27, areaSize: 30, regenPct: 1.5 } } })],
+  hours: [F('Midnight', 'Five rings instead of three, each still wider.', { ticks: 5, r: 3.6 }, M(-32)), F('One o\'clock', 'One ring, with all of it in.', { ticks: 1, r: 8.2 }, M(185))],
+  ship: [F('The whole fleet', 'Three smaller ships in a row.', { x: 'fleet', r: 3 }, M(-48)), F('The flagship', 'There was a larger one. It takes longer to arrive.', { r: 6.2, delay: 1.7 }, M(8))],
+  longshot: [F('Three lines', 'Three harpoons, spread like fingers.', { x: 'fan', width: 2 }, M(-45)), F('Drawn thin', 'Narrow, longer still, and it hits like a mast.', { width: 1.5, range: 19 }, M(40))],
+  spring: [F('Six waves', 'Six lower ones, one behind the other.', { ticks: 6 }, M(-42)), F('The one wave', 'You know which one.', { ticks: 1, width: 14 }, M(170))],
+  daybreak: [F('Long summer', 'Ten seconds of it.', { dur: 10 }, M(-38)), F('High noon', 'Closer in, and hard to look at.', { r: 5 }, M(26))],
+  greatbell: [F('Twelve strokes', 'Midnight, all of it.', { ticks: 12 }, M(-42)), F('The cracked bell', 'Three strokes. You hear them for a week.', { ticks: 3, r: 7.5 }, M(95))],
+};
+const dealt = sk => !!(sk.eff || sk.base);
+export const steps = sid => { const sk = SKILLS[sid]; return sk.great ? [25, 200] : dealt(sk) ? [60, 600] : [30, 250]; }; // the first opens the ways, the second makes it second nature
+export const MASTER = 12; // percent more, or that much sooner for skills that deal none
+const made = {};
+// The skill as you do it.
+export const skillOf = (sid, v) => v && FORKS[sid]?.[v - 1] ? made[sid + v] ||= { ...SKILLS[sid], ...FORKS[sid][v - 1].sk } : SKILLS[sid];
+export const wayOf = (ch, sid) => { const h = ch.hand?.[sid]; return h?.v && h.n >= steps(sid)[0] ? h.v : 0; };
+export const mastered = (ch, sid) => (ch.hand?.[sid]?.n || 0) >= steps(sid)[1];
+export const waiting = ch => Object.keys(ch.hand || {}).filter(k => ch.hand[k].n >= steps(k)[0] && !ch.hand[k].v);
+export function practise(ch, sid, by = 1) { // returns 1 when the ways open, 2 when it becomes second nature
+  if (!FORKS[sid]) return 0; const h = (ch.hand ||= {})[sid] ||= { n: 0, v: 0 }, [a, b] = steps(sid), was = h.n; h.n = Math.min(99999, h.n + by); return was < a && h.n >= a ? 1 : was < b && h.n >= b ? 2 : 0;
+}
+export function takeWay(ch, sid, v) { const h = ch.hand?.[sid]; if (!h || h.n < steps(sid)[0] || !FORKS[sid][v - 1]) return false; h.v = v; return true; }
+export function safeHand(raw) { const o = {}; for (const k in FORKS) { const h = raw?.[k], n = Math.min(99999, Math.floor(+h?.n) || 0); if (n > 0) o[k] = { n, v: n >= steps(k)[0] && (h.v === 1 || h.v === 2) ? h.v : 0 }; } return Object.keys(o).length ? o : undefined; }
