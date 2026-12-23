@@ -71,5 +71,5 @@ Work through this from the top. Tick items when they are done, tested and pushed
 - [x] Speed on a weak phone: four picture steps chosen by themselves (9 to about 50 pictures a second in the worst test), tried again when the slowdown passes; no more than 60 to 90 a second unless asked; a battery setting. render/pace.js, test/pace.test.mjs.
 - [x] Easier to see: striped attack warnings, larger text, a calmer picture, all in the menu.
 - [x] Bosses have each learned a new move at High Water and in Soundings from tier 10, named on the map. core/highmoves.js; the test walks out of every one of them without dashing.
-- [ ] Recipes at the tinker's bench: combine named finds into something new.
+- [x] Recipes at the tinker's bench: twelve pairs of uniques that make a third, hinted at in pencil, and two of the same welded into a better one. core/recipes.js, test/recipes.test.mjs.
 - [ ] A fifth class, the Bellringer: rhythm, echoes and short-range sound.

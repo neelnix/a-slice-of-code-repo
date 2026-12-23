@@ -1,14 +1,14 @@
 import { Rng, clamp, randomSeed } from './rng.js';
 import { AFFIXES, BASES, UNIQUES, STATS, CURRENCY, RUNES, weaponDmg, SETS } from './data.js';
 
-const FIXED = ['proj', 'chain', 'pierce', 'wardToDmg', 'dashKeg', 'minions', 'returning', 'fifth', 'lamps', 'spread', 'moonpull']; // never scaled by a unique's quality
+const FIXED = ['proj', 'chain', 'pierce', 'wardToDmg', 'dashKeg', 'minions', 'returning', 'fifth', 'lamps', 'spread', 'moonpull', 'undying', 'rage']; // never scaled by a unique's quality
 const baseById = Object.fromEntries(BASES.map(b => [b.id, b]));
 export const uniqueById = Object.fromEntries(UNIQUES.map(u => [u.id, u]));
 export const baseOf = it => baseById[it.base];
 export const slotOf = it => baseById[it.base].slot;
 const band = lvl => lvl < 7 ? 0 : lvl < 15 ? 1 : lvl < 26 ? 2 : 3;
 let counter = 0;
-const newId = () => Date.now().toString(36) + (counter++).toString(36) + Math.floor(Math.random() * 1296).toString(36);
+export const newId = () => Date.now().toString(36) + (counter++).toString(36) + Math.floor(Math.random() * 1296).toString(36);
 
 export function affixPool(it) {
   const b = baseOf(it);
