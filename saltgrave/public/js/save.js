@@ -3,6 +3,7 @@ import { loadCharacter } from './core/character.js';
 import { myLines, safeLine, weekNow } from './core/race.js';
 import { gladFor, safeChalk } from './core/chalk.js';
 import { keyOf, overview, safeRow } from './core/cellar.js';
+import { PINNED, onRack, safeRack } from './core/card.js';
 import { addLoads, countLoads, mostOf, safeHand, safeLoads, totalOf } from './core/hull.js';
 const KEY = 'saltgrave.v1'; let db = null, uid = null, timer = {}; export const store = { chars: [], stash: [], at: 0, set: { sound: true, vol: .5, music: .6, picture: 'auto', big: false, strong: false, calm: false, board: false } }; export let cloud = 'local';
 const read = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
@@ -75,3 +76,15 @@ export const closeCellar = () => cellarUp(v => { for (const k of ['c', 't', 'g',
 export const noteRun = (id, code, t, who) => cellarUp(v => { const h = keyOf(code), e = v.r[id]?.[2] === h ? v.r[id] : [0, 0, h]; if (t) e[1] = e[1] ? Math.min(e[1], t) : t; else e[0]++; if (t && !e[0]) e[0] = 1; v.r[id] = e; v.n ||= who; const l = Object.keys(v.r); if (l.length > 80) delete v.r[l.find(k => k !== id)]; });
 // Tries at yours since this was last asked on this device, and how many of those people got out.
 export function newVisits() { const m = cellars.state === 'on' && overview(cellars.rows, cellars.me).mine; if (!m) return null; const h = keyOf(m.c), was = store.set.toll?.h === h ? store.set.toll : { n: 0, o: 0 }, r = { n: Math.max(0, m.tries - was.n), o: Math.max(0, m.outs - was.o) }; if (r.n || r.o || store.set.toll?.h !== h) { store.set.toll = { h, n: m.tries, o: m.outs }; write(); } return r.n || r.o ? r : null; }
+// ---------- postcards: one paper per person, with the few they have up ----------
+export const rack = { rows: [], state: '', me: null, denied: false }; let rackAt = 0, rackW = Promise.resolve();
+export async function readRack(force) {
+  if (!db) { rack.state = 'off'; return rack; } if (!force && rack.state === 'on' && Date.now() - rackAt < 5000) return rack; rackAt = Date.now();
+  try { const snap = await db.collection('cards').get(); rack.rows = snap.docs.slice(0, 200).map(d => ({ id: d.id, ...safeRack(d.data()) })).filter(r => r.l.length); rack.me = uid; rack.state = snap.metadata?.fromCache ? 'old' : 'on'; } catch (e) { console.warn('the rack cannot be read', e); rack.state = 'fail'; }
+  return rack;
+}
+function rackUp(change) { return rackW = rackW.then(async () => { if (!db) return false; try { const at = db.doc('cards/' + uid), snap = await at.get(); if (snap.metadata?.fromCache) return false; const v = safeRack(snap.exists ? snap.data() : null); change(v); v.l = v.l.slice(-PINNED); await at.set(JSON.parse(JSON.stringify(v))); rack.denied = false; await readRack(true); return true; } catch (e) { console.warn('could not hang a card', e); rack.denied = true; return false; } }); }
+export const hangCard = c => rackUp(v => { v.l.push({ ...c, at: Date.now() }); });
+export const takeDown = i => rackUp(v => { v.l.splice(i, 1); });
+// Cards from other people since you last looked.
+export function newCards() { if (rack.state !== 'on') return null; const l = onRack(rack.rows).filter(c => c.id !== rack.me && c.at > (store.set.rackAt || 0)); return l.length ? { n: l.length, by: l[0].n } : null; }

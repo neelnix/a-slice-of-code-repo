@@ -11,7 +11,9 @@ Works with touch, or mouse and keyboard (WASD, mouse aim, 1 to 4, Space, E, F an
 
 ## What is in it
 
-Six classes with two callings each, 42 skills that each split two ways, 24 runes, a 137-node passive tree with 9 keystones, 22 item bases, 35 modifiers, 65 uniques and 4 item sets, 6 crafting reagents, 44 kinds of monster (bosses included), 12 generated zones in three acts, with an ending, shrines and cursed chests, a town, a quest line, and an endless endgame called the Soundings.
+Six classes with two callings each, 48 skills that each split two ways, 24 runes, a 137-node passive tree with 9 keystones, 23 item bases, 35 modifiers, 98 uniques and 4 item sets, 6 crafting reagents, 91 kinds of creature (bosses included) and a quest line through 21 quests in six acts, with an endless endgame called the Soundings.
+
+Round it, mostly at the harbour: a bandstand, a penny arcade, a galley, duels, races, a lamp room with a trophy for everything, a whale, a ship everybody builds together, a lighthouse to hold, a rope to climb down with nothing, hired help, a rival crew, letters from somebody far away, trap cellars you lay out for other people, and postcards.
 
 ## How it fits together
 

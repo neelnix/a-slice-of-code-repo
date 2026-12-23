@@ -1,0 +1,15 @@
+import test from 'node:test'; import assert from 'node:assert/strict';
+import { RACK, cardKey, onRack, safeCard, safeRack, takeCard, canCard, WORDS, PINNED } from '../public/js/core/card.js';
+import { World } from '../public/js/core/world.js'; import { newCharacter, loadCharacter } from '../public/js/core/character.js'; import { soloRoom } from '../public/js/net/transports.js';
+const world = (zone, q = ['q1', 'q2']) => { const ch = newCharacter('Ada', 'breaker'); ch.quests = q; const w = new World(ch, soloRoom()); w.enter(zone); return w; };
+test('a card holds where you stood and what was round you', () => { const w = world('flats'), m = [...w.mobs.values()][0]; m.x = w.me.x + 2; m.y = w.me.y + 1; const c = takeCard(w, 'sword'); assert.equal(c.z, 'flats'); assert.equal(c.s, w.zone.seed); assert.equal(c.p[0].n, 'Ada'); assert.ok(c.m.some(o => o[0] === m.type)); assert.ok(JSON.stringify(c).length < 2000); });
+test('a card read back is the same card', () => { const c = takeCard(world('quay'), 'sword'); assert.deepEqual(safeCard(JSON.parse(JSON.stringify(c))), JSON.parse(JSON.stringify(c))); assert.equal(cardKey(c), cardKey(safeCard(c))); });
+test('nonsense from others never gets through', () => {
+  for (const v of [null, 3, 'x', {}, { z: 'constructor' }, { z: 'flats' }, { z: 'flats', p: [{ c: '__proto__' }] }]) assert.equal(safeCard(v), null);
+  const c = safeCard({ z: 'flats', x: 1e9, y: NaN, s: -4, t: 'a'.repeat(900) + '\u202e', n: '<b>\u0000hi</b>', st: 'constructor', fr: 99, d: '<i>', p: [{ c: 'breaker', w: '"><x', n: 'y'.repeat(99), q: 99, r: 1e9, t: 1e9, x: 'q' }], m: [['toString', 1, 1], ['husk', 1e9, -1e9, 7, 1], 4] });
+  assert.ok(c.x <= 200 && Number.isFinite(c.y)); assert.equal(c.s, 0); assert.ok(c.t.length <= WORDS); assert.equal(c.st, 'husk'); assert.match(c.d, /^\d{4}-/); assert.equal(c.p[0].w, ''); assert.equal(c.p[0].n.length, 16); assert.equal(c.m.length, 1); assert.ok(c.m[0][1] <= c.x + 14);
+});
+test('a rack keeps the last few, newest shown first', () => { const c = takeCard(world('quay'), ''), l = Array.from({ length: 9 }, (_, i) => ({ ...c, at: i + 1 })); const r = safeRack({ l }); assert.equal(r.l.length, PINNED); assert.deepEqual(onRack([{ id: 'a', ...r }]).map(q => q.at), [9, 8, 7, 6]); assert.deepEqual(safeRack({ l: 'no' }), { l: [] }); });
+test('the rack stands at the harbour after the first quest, on open floor and clear of others', () => { assert.ok(!world('quay', []).zone.npcs.some(n => n.k === RACK.k)); const z = world('quay', ['q1']).zone, r = z.npcs.find(n => n.k === RACK.k); assert.ok(r); for (const n of z.npcs) if (n !== r) assert.ok(Math.hypot(n.x - r.x, n.y - r.y) > 1.2, n.k); });
+test('no cards from the bottom of a fall or while drowned', () => { const w = world('flats'); assert.ok(canCard(w)); w.me.dead = true; assert.ok(!canCard(w)); });
+test('how many you have sent is saved', () => { const ch = newCharacter('Ada', 'breaker'); ch.sent = 3; assert.equal(loadCharacter(JSON.parse(JSON.stringify(ch))).sent, 3); ch.sent = 'x'; assert.equal(loadCharacter(JSON.parse(JSON.stringify(ch))).sent, undefined); });
