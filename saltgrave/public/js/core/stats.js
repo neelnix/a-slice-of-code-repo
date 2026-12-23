@@ -32,7 +32,7 @@ export function computeStats(ch, buffs = []) {
 }
 export const runeSlots = lvl => RUNE_SLOT_LEVELS.filter(l => lvl >= l).length;
 export function runeFits(rid, sid) {
-  const r = RUNES[rid], sk = SKILLS[sid];
+  const r = RUNES[rid], sk = SKILLS[sid]; if (r.no?.includes(sid)) return false; if (r.only) return r.only.some(k => k === sid || k === sk.exec || sk.tags.includes(k));
   return (!r.needs || sk.tags.includes(r.needs)) && !(r.not || []).some(t => sk.tags.includes(t)) && !(sk.tags.includes('buff') || sk.tags.includes('travel') && !sk.eff ? !['quicken', 'thrift', 'gale'].includes(rid) : false);
 }
 export function usable(sid, s) {
@@ -46,9 +46,9 @@ export function usable(sid, s) {
 export function skillNumbers(sid, ch, s) {
   const sk = SKILLS[sid], t = { ...s };
   const runes = (ch.sockets?.[sid] || []).slice(0, runeSlots(ch.lvl)).filter(r => r && ch.runes[r] && runeFits(r, sid));
-  let more = 1 + (s.moreDmg || 0) / 100;
+  let more = 1 + (s.moreDmg || 0) / 100; const f = {};
   for (const r of runes) {
-    const def = RUNES[r], rank = ch.runes[r] - 1;
+    const def = RUNES[r], rank = ch.runes[r] - 1; if (def.way) f[def.way] = 1;
     for (const k of new Set([...Object.keys(def.stats), ...Object.keys(def.g)])) {
       const v = (def.stats[k] || 0) + (def.g[k] || 0) * rank;
       if (k === 'moreDmg') more *= 1 + v / 100; else t[k] = (t[k] || 0) + v;
@@ -81,7 +81,7 @@ export function skillNumbers(sid, ch, s) {
   const hits = (sk.ticks || 1) * (sk.every ? sk.dur / sk.every : 1);
   let main1 = 'phys'; for (const e of ELEMENTS) if (dmg[e] > dmg[main1]) main1 = e;
   return {
-    id: sid, sk, dmg, total, avg, inc, crit, critMult, time, cd, el: main1,
+    id: sid, sk, f, dmg, total, avg, inc, crit, critMult, time, cd, el: main1,
     mana: Math.round(sk.mana * (1 + g('manaCost') / 100) * (1 + ch.lvl * .035)),
     n, pierce: (sk.pierce || 0) + g('pierce'), chains: (sk.chains || 0) + g('chain'),
     area: Math.sqrt(1 + g('areaSize') / 100), leech: g('leech'), echo: g('echo'), cull: g('cull'), ailment: 1 + g('ailment') / 100,

@@ -2,7 +2,8 @@
 // so players only need to share a seed, not a map.
 import { LOFT, STAIRS, makeLoft } from './loft.js';
 import { Rng, hash } from './rng.js';
-import { ZONES, MONSTERS, RARE_MODS, RARE_NAMES, DEEP_MODS, HIGH, SHRINES } from './data.js';
+import { ZONES, MONSTERS, RARE_NAMES, DEEP_MODS, HIGH, SHRINES } from './data.js';
+import { powersFor, howMany } from './powers.js';
 import { MID, RING, carveRing } from './duel.js';
 import { raceDef } from './race.js';
 import { placeFinds } from './finds.js';
@@ -255,11 +256,11 @@ function spawnMobs(z, def, rng, tiles, far) {
       const a = rng.range(0, 6.28), d = rng.range(.4, 1.9);
       const lead = kind === 2 && k === 0;
       push(rng.chance(.85) || lead ? type : rng.pick(def.mobs), x + Math.cos(a) * d, y + Math.sin(a) * d, lead ? 2 : kind === 1 && k < 3 ? 1 : 0,
-        lead ? { mods: rng.shuffle(Object.keys(RARE_MODS)).slice(0, def.lvl < 6 ? 1 : 2), nm: rng.pick(RARE_NAMES[0]) + rng.pick(RARE_NAMES[1]) } : null);
+        lead ? { mods: rng.shuffle(powersFor(def.lvl)).slice(0, howMany(def.lvl)), nm: rng.pick(RARE_NAMES[0]) + rng.pick(RARE_NAMES[1]) } : null);
     }
   }
   // Two things that only a mark on the chart puts here: keepers for the big chest, and somebody else's captain.
-  const named = () => rng.pick(RARE_NAMES[0]) + rng.pick(RARE_NAMES[1]), some = n => rng.shuffle(Object.keys(RARE_MODS)).slice(0, n);
+  const named = () => rng.pick(RARE_NAMES[0]) + rng.pick(RARE_NAMES[1]), some = n => rng.shuffle(powersFor(def.lvl)).slice(0, n);
   if (def.chart?.includes('V') && z.chests[0]) { const c = z.chests[0]; c.cursed = false; z.vault = []; for (let i = 0; i < 4; i++) { z.vault.push(id); push(rng.pick(def.mobs), c.x + [1.6, -1.6, 0, 0][i], c.y + [0, 0, 1.6, -1.6][i], 2, { mods: some(1), nm: named() }); } }
   if (def.chart?.includes('N')) { let at = null, bs = 1e9; for (let i = 0; i < 50; i++) { const c = rng.pick(tiles), x = c % z.w + .5, y = ((c / z.w) | 0) + .5, s = Math.abs(Math.hypot(x - z.spawn.x, y - z.spawn.y) - Math.hypot(x - z.bossAt.x, y - z.bossAt.y)); if (s < bs && far(x, y, z.spawn, 12)) { bs = s; at = { x, y }; } } if (at) push(rng.pick(['knight', 'husk', 'acolyte']), at.x, at.y, 2, { mods: some(3), nm: 'The nameless captain', rival: true }); }
 }

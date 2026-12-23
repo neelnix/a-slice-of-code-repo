@@ -154,7 +154,7 @@ export function rollLoot({ lvl, rank, rarity = 0, bossLoot, seed = randomSeed(),
     }
   }
   if (rng.chance([.3, .7, 1, 1][rank])) out.push({ k: 'salt', n: Math.round((2 + lvl * 1.4) * rng.range(.7, 1.4) * [1, 2, 5, 14][rank]) });
-  if (rng.chance([.006, .035, .16, .8][rank])) out.push({ k: 'rune', id: rng.pick(Object.keys(RUNES)) });
+  if (rng.chance([.008, .05, .22, 1][rank])) out.push({ k: 'rune', id: rng.pick(Object.keys(RUNES)) });
   if (bossLoot && rng.chance(.3)) out.push({ k: 'item', item: makeItem({ lvl, unique: bossLoot, seed: rng.int(1, 4e9) }) });
   return out;
 }

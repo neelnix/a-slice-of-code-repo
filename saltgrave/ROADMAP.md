@@ -81,3 +81,10 @@ Work through this from the top. Tick items when they are done, tested and pushed
 - [x] The Salt Ring: party members fight, first to three rounds, two or more at once, evened out so gear hardly counts, nothing lost. core/duel.js, test/duel.test.mjs.
 - [x] Worn things show: gloves, boots, belts, amulets, better weapons and every unique change how you look; your figure stands in the gear screen. render/worn.js, test/worn.test.mjs.
 - [x] A fourth act, the far shore: the Long Raft, the Dead Letter Office, the Other Quay; nine creatures, three bosses with a new move each, four uniques, three cats, a third ending, and Corrie comes home. test/act4.test.mjs.
+
+## Deeper water
+- [x] Pack leaders with powers that change the fight: shielding, splitting, trailing cold, flickering, grieving, crackling, dragging, gilded. Each can be seen before it hurts.
+- [x] Runes that change what a skill does, not only its numbers.
+- [ ] Set pieces on the way through a place: something to defend, chase, ring or outrun, two or three to a map.
+- [ ] An opening scene and a picture between the acts.
+- [ ] Balance: Bellringer dies most (about 7 times), Breaker's last boss fights run past four minutes.

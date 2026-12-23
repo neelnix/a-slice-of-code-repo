@@ -95,6 +95,17 @@ export const RUNES = {
   cull:     { name: 'Cull', stats: { cull: 45 }, g: { cull: 4 }, desc: 'Much more damage to enemies below a third of their life.' },
   keen:     { name: 'Keen', stats: { crit: 80, critMult: 25 }, g: { crit: 8 }, desc: 'Critical strikes come often.' },
   quicken:  { name: 'Quicken', stats: { cdr: 40, moreDmg: 5 }, g: { cdr: 3 }, desc: 'Cooldowns recover faster.' },
+  // These change what the skill does. 'only' lists the kinds of skill (exec, tag or id) that can hold one; 'way' is what world.js looks for.
+  seeking:  { name: 'Seeking', way: 'seek', only: ['proj', 'lantern'], no: ['tide', 'rain'], stats: { moreDmg: 6 }, g: { moreDmg: 3 }, desc: 'Shots bend towards enemies as they fly.' },
+  forking:  { name: 'Forking', way: 'fork', only: ['proj', 'lantern'], no: ['tide', 'rain'], stats: { moreDmg: -14 }, g: { moreDmg: 3 }, desc: 'The first enemy hit splits the shot in two, and both halves fly on.' },
+  mirror:   { name: 'Mirror', way: 'mirror', only: ['arc', 'proj', 'drag'], no: ['rain', 'lantern'], stats: { moreDmg: -16, manaCost: 20 }, g: { moreDmg: 3 }, desc: 'The skill also goes off behind you.' },
+  undertow: { name: 'Riptide', way: 'pull', only: ['area'], no: ['maelstrom', 'wildfire', 'sun', 'trap', 'brine'], stats: { moreDmg: 6 }, g: { moreDmg: 2 }, desc: 'Drags enemies in where it would have pushed them away.' },
+  embers:   { name: 'Afterglow', way: 'glow', only: ['arc', 'slam', 'leap', 'keg', 'nova', 'hours'], no: ['arc'], stats: { moreDmg: -12 }, g: { moreDmg: 3 }, desc: 'The ground goes on hurting whatever stands there for three seconds.' },
+  patience: { name: 'Patience', way: 'wait', stats: { moreDmg: -25 }, g: { moreDmg: 3 }, desc: 'Grows while you leave the skill alone: up to double damage after four seconds.' },
+  contagion:{ name: 'Contagion', way: 'sick', stats: { moreDmg: -6 }, g: { moreDmg: 2 }, desc: 'Whatever this skill kills bursts, for a tenth of its life.' },
+  leash:    { name: 'Leash', way: 'leash', only: ['lantern', 'hang'], stats: { moreDmg: -15 }, g: { moreDmg: 3 }, desc: 'The lanterns and bells you put down follow you about.' },
+  wake:     { name: 'Cold wake', way: 'wake', only: ['travel'], stats: { manaCost: 15 }, g: { cdr: 4 }, desc: 'A burst of cold where you set off and where you land, as strong as your main attack.' },
+  refrain:  { name: 'Refrain', way: 'long', only: ['buff'], stats: { manaCost: 10 }, g: { cdr: 4 }, desc: 'The skill lasts two thirds longer.' },
 };
 export const RUNE_SLOT_LEVELS = [4, 12, 22];
 
@@ -310,19 +321,22 @@ export const MONSTERS = {
   anglermother: { name: 'The Anglermother', boss: true, hp: 62, dmg: 1.45, spd: 2.5, r: 1, range: 2.2, wind: .55, rest: .6, res: { cold: .4 }, fly: true, body: 'angler', big: 2.7, col: ['#2f4a63', '#13202f', '#ffe27a'], moves: ['charge', 'spiral', 'summon', 'fan', 'slam'], adds: 'angler', loot: 'lure' },
   saint:    { name: 'The Glass Saint', boss: true, hp: 60, dmg: 1.4, spd: 1.7, r: .9, range: 2.1, wind: .6, rest: .6, el: 'storm', res: { storm: .5, fire: .3 }, fly: true, body: 'crystal', big: 2.6, col: ['#ffc4e6', '#8a4aa0', '#ffffff'], moves: ['spiral', 'walls', 'nova', 'summon'], adds: 'prism', loot: 'saint' },
   returning:{ name: 'The Returning Sea', boss: true, hp: 74, dmg: 1.5, spd: 2.1, r: 1, range: 2.4, wind: .6, rest: .5, el: 'cold', res: { cold: .6, phys: .15 }, body: 'wave', big: 2.7, col: ['#2f8fb0', '#123f5c', '#f2feff'], moves: ['walls', 'spiral', 'rain', 'summon', 'cross', 'slam'], adds: 'swell', loot: 'tide' },
-  halloran: { name: 'Halloran, Who Pulled the Plug', boss: true, hp: 72, dmg: 1.5, spd: 2.2, r: .85, range: 2.2, wind: .6, rest: .6, res: { phys: .25, cold: .2 }, body: 'human', weapon: 'maul', big: 2.2, col: ['#b58a4e', '#4a3522', '#f0c878'], moves: ['pull', 'slam', 'charge', 'summon', 'rain'], adds: 'leech', el: 'cold', loot: 'halloran' },
-  tidewinder: { name: 'The Tidewinder', boss: true, hp: 78, dmg: 1.45, spd: 1.8, r: 1, range: 2.3, wind: .6, rest: .55, el: 'fire', res: { fire: .4, phys: .2 }, body: 'gear', big: 2.7, col: ['#d9a84c', '#6b4717', '#fff0c0'], moves: ['hands', 'nova', 'summon', 'kegs', 'cross'], adds: 'cog', loot: 'mainspring' },
-  moon:     { name: 'The Moon', boss: true, hp: 86, dmg: 1.5, spd: 1.9, r: 1.05, range: 2.5, wind: .55, rest: .45, el: 'storm', res: { storm: .4, cold: .4 }, fly: true, body: 'moon', big: 2.6, col: ['#f3efdc', '#a9a8c8', '#6f86e0'], moves: ['stars', 'pull', 'spiral', 'flood', 'summon', 'walls'], adds: 'fallen', loot: 'moonring' },
+  halloran: { name: 'Halloran, Who Pulled the Plug', boss: true, hp: 62, dmg: 1.5, spd: 2.2, r: .85, range: 2.2, wind: .6, rest: .6, res: { phys: .25, cold: .2 }, body: 'human', weapon: 'maul', big: 2.2, col: ['#b58a4e', '#4a3522', '#f0c878'], moves: ['pull', 'slam', 'charge', 'summon', 'rain'], adds: 'leech', el: 'cold', loot: 'halloran' },
+  tidewinder: { name: 'The Tidewinder', boss: true, hp: 66, dmg: 1.45, spd: 1.8, r: 1, range: 2.3, wind: .6, rest: .55, el: 'fire', res: { fire: .4, phys: .2 }, body: 'gear', big: 2.7, col: ['#d9a84c', '#6b4717', '#fff0c0'], moves: ['hands', 'nova', 'summon', 'kegs', 'cross'], adds: 'cog', loot: 'mainspring' },
+  moon:     { name: 'The Moon', boss: true, hp: 72, dmg: 1.5, spd: 1.9, r: 1.05, range: 2.5, wind: .55, rest: .45, el: 'storm', res: { storm: .4, cold: .4 }, fly: true, body: 'moon', big: 2.6, col: ['#f3efdc', '#a9a8c8', '#6f86e0'], moves: ['stars', 'pull', 'spiral', 'flood', 'summon', 'walls'], adds: 'fallen', loot: 'moonring' },
   longdark: { name: 'The Long Dark', boss: true, hp: 105, dmg: 1.5, spd: 2.2, r: 1.1, range: 2.6, wind: .55, rest: .5, el: 'cold', res: { cold: .4, storm: .2 }, body: 'serpent', big: 2.7, col: ['#27304f', '#10142a', '#9fe8ff'], moves: ['flood', 'spiral', 'charge', 'walls', 'rain', 'summon', 'slam'], adds: 'angler', loot: 'heart', hoard: ['heart', 'rib', 'calm', 'spine'] },
-  quartermaster: { name: 'The Quartermaster', late: true, boss: true, hp: 86, dmg: 1.45, spd: 1.9, r: 1, range: 2.4, wind: .55, rest: .55, res: { cold: .3, phys: .15 }, body: 'octo', big: 2.4, col: ['#d9674f', '#7a2c33', '#f3d08a'], moves: ['arms', 'slam', 'kegs', 'summon', 'fan'], adds: 'rat', loot: 'ledger' },
-  postmistress: { name: 'The Postmistress', late: true, boss: true, hp: 80, dmg: 1.45, spd: 2.4, r: .9, range: 2.2, wind: .5, rest: .5, el: 'storm', res: { storm: .4 }, fly: true, body: 'crane', big: 2.5, col: ['#f7f1df', '#c9bd9c', '#c9403a'], moves: ['sort', 'spiral', 'charge', 'summon', 'cross', 'fan'], adds: 'parcel', loot: 'sender' },
-  farkeeper: { name: 'The Other Keeper', late: true, boss: true, hp: 78, dmg: 1.5, spd: 2.1, r: .85, range: 2.4, wind: .55, rest: .5, el: 'cold', res: { cold: .4, fire: .3 }, body: 'human', weapon: 'staff', big: 2.3, col: ['#2f3a58', '#141a2e', '#9fc0ff'], moves: ['snuff', 'flood', 'stars', 'summon', 'pull', 'arms'], adds: 'moth', loot: 'otherlamp' },
+  quartermaster: { name: 'The Quartermaster', late: true, boss: true, hp: 70, dmg: 1.45, spd: 1.9, r: 1, range: 2.4, wind: .55, rest: .55, res: { cold: .3, phys: .15 }, body: 'octo', big: 2.4, col: ['#d9674f', '#7a2c33', '#f3d08a'], moves: ['arms', 'slam', 'kegs', 'summon', 'fan'], adds: 'rat', loot: 'ledger' },
+  postmistress: { name: 'The Postmistress', late: true, boss: true, hp: 66, dmg: 1.45, spd: 2.4, r: .9, range: 2.2, wind: .5, rest: .5, el: 'storm', res: { storm: .4 }, fly: true, body: 'crane', big: 2.5, col: ['#f7f1df', '#c9bd9c', '#c9403a'], moves: ['sort', 'spiral', 'charge', 'summon', 'cross', 'fan'], adds: 'parcel', loot: 'sender' },
+  farkeeper: { name: 'The Other Keeper', late: true, boss: true, hp: 66, dmg: 1.5, spd: 2.1, r: .85, range: 2.4, wind: .55, rest: .5, el: 'cold', res: { cold: .4, fire: .3 }, body: 'human', weapon: 'staff', big: 2.3, col: ['#2f3a58', '#141a2e', '#9fc0ff'], moves: ['snuff', 'flood', 'stars', 'summon', 'pull', 'arms'], adds: 'moth', loot: 'otherlamp' },
   // not a fighter: it runs, and it is worth chasing
   snail:    { name: 'Runaway snail', ai: 'flee', hp: .75, dmg: 0, spd: 3.5, r: .42, range: 0, wind: 0, rest: 0, treasure: true, body: 'snail', big: 1.1, col: ['#f0c24a', '#9a6a1c', '#fbe9b8'] },
 };
 export const RARE_MODS = {
   swift: { name: 'Swift', spd: 1.4 }, stalwart: { name: 'Stalwart', hp: 1.6 }, savage: { name: 'Savage', dmg: 1.35 },
   mending: { name: 'Mending', regen: .035 }, brood: { name: 'Bursting', burst: true }, frenzied: { name: 'Frenzied', rate: 1.5 },
+  // these change the fight and not only the numbers: core/powers.js
+  shielding: { name: 'Shielding', from: 9, hp: .8, col: '#9fd8ff' }, splitting: { name: 'Splitting', from: 9, hp: .8, col: '#c8f08a' }, trailing: { name: 'Trailing cold', from: 9, spd: 1.15, col: '#8fd8f2' }, flickering: { name: 'Flickering', from: 12, col: '#d6a8ff' },
+  grieving: { name: 'Grieving', from: 12, col: '#ff8a6a' }, crackling: { name: 'Crackling', from: 16, col: '#e2b8ff' }, dragging: { name: 'Dragging', from: 16, hp: 1.15, col: '#6cc4c0' }, gilded: { name: 'Gilded', from: 9, hp: 1.5, col: '#ffd65a' },
 };
 export const RARE_NAMES = [['Grim', 'Salt', 'Brine', 'Gore', 'Hollow', 'Pale', 'Rot', 'Wreck', 'Gall', 'Dread'], ['maw', 'hook', 'claw', 'tide', 'grin', 'eye', 'spine', 'fang', 'shroud', 'knell']];
 
@@ -382,15 +396,15 @@ export const QUESTS = [
   { id: 'q2', zone: 'wreck', boss: 'morrow', title: 'Relieved of command', text: 'Find Captain Morrow in Wreckwood.', points: 1, rune: 'gale' },
   { id: 'q3', zone: 'chapel', boss: 'bishop', title: 'The ninth verse', text: 'Silence the Bishop in the Drowned Chapel.', points: 2 },
   { id: 'q4', zone: 'crypt', boss: 'gaoler', title: 'Cut the weeds', text: 'Kill the Kelp Gaoler in the Catacombs.', points: 1, rune: 'echo' },
-  { id: 'q5', zone: 'foundry', boss: 'crucible', title: 'Cold iron', text: 'Shut down Crucible Prime.', points: 2 },
+  { id: 'q5', zone: 'foundry', boss: 'crucible', title: 'Cold iron', text: 'Shut down Crucible Prime.', points: 2, rune: 'contagion' },
   { id: 'q6', zone: 'throne', boss: 'fathom', title: 'Give back the sea', text: 'Face Mother Fathom on the Abyssal Throne.', points: 2 },
   { id: 'q7', zone: 'shelf', boss: 'anglermother', title: 'Something in the shallows', text: 'Put out the light on the Weeping Shelf.', points: 1, rune: 'keen' },
-  { id: 'q8', zone: 'glass', boss: 'saint', title: 'Seven years\' luck', text: 'Break the Glass Saint.', points: 2 },
+  { id: 'q8', zone: 'glass', boss: 'saint', title: 'Seven years\' luck', text: 'Break the Glass Saint.', points: 2, rune: 'mirror' },
   { id: 'q9', zone: 'brink', boss: 'returning', title: 'High water', text: 'Stand at the Brink and turn back the sea.', points: 3 },
   { id: 'q10', zone: 'drain', boss: 'halloran', title: 'Who pulled the plug', text: 'Follow the water down the Drain.', points: 2, rune: 'reach' },
   { id: 'q11', zone: 'works', boss: 'tidewinder', title: 'Time and tide', text: 'Stop the Tidewinder.', points: 2 },
   { id: 'q12', zone: 'above', boss: 'moon', title: 'Give her back the night', text: 'Climb to the Sea Above and speak to the Moon.', points: 3 },
-  { id: 'q13', zone: 'raft', boss: 'quartermaster', title: 'Everything that floats', text: 'Cross the Long Raft and settle up with the Quartermaster.', points: 2 },
+  { id: 'q13', zone: 'raft', boss: 'quartermaster', title: 'Everything that floats', text: 'Cross the Long Raft and settle up with the Quartermaster.', points: 2, rune: 'patience' },
   { id: 'q14', zone: 'post', boss: 'postmistress', title: 'Return to sender', text: 'Get past the Postmistress at the Dead Letter Office.', points: 2 },
   { id: 'q15', zone: 'farquay', boss: 'farkeeper', title: 'The light on the other side', text: 'Find out who has been answering the lamp.', points: 3 },
 ];
