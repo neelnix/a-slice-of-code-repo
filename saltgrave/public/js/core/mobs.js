@@ -1,6 +1,7 @@
 // Monster minds. Runs only on the machine that currently owns the zone.
 import { MONSTERS, RARE_MODS, mobLife, mobDmg } from './data.js';
 import { dist, angDiff } from './rng.js';
+import { HIGH_MOVES } from './highmoves.js';
 
 export const RANK_LIFE = [1, 1.9, 4.5, 1], RANK_DMG = [1, 1.2, 1.4, 1];
 export function makeMob(spec, eff) {
@@ -68,7 +69,7 @@ export class MobBrain {
   wake(m) {
     m.awake = true; m.ret = 0; m.st = 1; m.t = 0;
     for (const o of this.w.mobs.values()) if (!o.dead && !o.awake && !o.def.boss && dist(o.x, o.y, m.x, m.y) < 4) { o.awake = true; o.st = 1; }
-    if (m.def.boss) { m.cds = Object.fromEntries(m.def.moves.map((k, i) => [k, 1.5 + i * 2])); }
+    if (m.def.boss) { m.cds = Object.fromEntries(m.def.moves.map((k, i) => [k, 1.5 + i * 2])); const def = this.w.zone.def; if (HIGH_MOVES[m.type] && !m.add && (def.high || def.deep >= 10)) m.cds.high = 4; }
   }
   walk(m, p, d, dt, away) {
     const z = this.w.zone; let ax, ay;
@@ -125,6 +126,10 @@ export class MobBrain {
   boss(m, p, d, dt, rate) {
     const w = this.w, z = w.zone, def = m.def, el = def.el || 'phys', D = k => Math.round(m.dmg * k), ang = Math.atan2(p.y - m.y, p.x - m.x), rng = Math.random, mad = m.hp < .5;
     const ready = def.moves.filter(k => m.cds[k] <= 0 && !(k === 'slam' && d > 4) && !(k === 'charge' && d < 2.5));
+    if (m.cds.high <= 0) { // the move it has learned since, always taken when it is ready
+      const h = HIGH_MOVES[m.type]; m.cds.high = h.cd; m.left = Math.cos(ang) - Math.sin(ang) < 0; m.st = 2; m.act = null; const alive = () => !m.dead && w.owner && m.awake;
+      m.t = h.go(m, { p, ang, mad, rng, z, A: (x, y, r, ms, k, e = el) => w.attack(['a', R(x), R(y), r, ms, D(k), m.lvl, e]), B: (x, y, a, len, wide, ms, k) => w.attack(['b', R(x), R(y), R(a), R(len), wide, ms, D(k), m.lvl, el]), P: (x, y, a, n, spread, v, k) => w.attack(['p', R(x), R(y), R(a), n, spread, v, D(k), m.lvl, el]), W: (x, y, r, ms, k) => w.attack(['w', R(x), R(y), r, ms, D(k), m.lvl, el]), after: (s, f) => s > 0 ? w.after(s, () => { if (alive()) f(); }) : f() }); return;
+    }
     if (ready.length) {
       const k = ready[rng() * ready.length | 0]; m.cds[k] = { slam: 5, charge: 6, rain: 8, nova: 8, fan: 5, kegs: 8, cross: 9, summon: 17, spiral: 10, walls: 11, flood: 15, pull: 13, hands: 11, stars: 7 }[k]; m.left = Math.cos(ang) - Math.sin(ang) < 0;
       m.st = 2; m.t = def.wind; m.act = null;

@@ -1,3 +1,4 @@
+import { HIGH_MOVES } from '../core/highmoves.js';
 import { SIGNALS } from '../core/signals.js';
 import { UNIQUES, SETS, SKILLS, RUNES, CURRENCY, CLASSES, SLOTS, SLOT_NAMES, RARITIES, ZONES, ZONE_ORDER, QUESTS, HIGH, RUNE_SLOT_LEVELS, xpNeed, STATS, DEEP_MODS, MONSTERS } from '../core/data.js';
 import { setInfo, TEMPER, temperCost, itemName, baseName, describe, baseOf, slotOf, itemReq, sellValue, craft, makeItem, statText } from '../core/items.js';
@@ -109,7 +110,7 @@ export class GameUI {
   }
   // Choose a tier, make it nastier for better loot, and pay to pick the boss.
   highCard(ch, town) {
-    const open = highOpen(ch); if (!open) return `<h3>High Water</h3><p class="dim">The sea has to come back first.</p>`; const row = (q, i) => { const n = i + 1, z = zoneDef('high' + n), ok = n <= open; return `<button class="zone z-${z.set}" data-do="go" data-z="high${n}" ${ok && town && this.w.zone.id !== 'high' + n ? '' : 'disabled'}><b>${ok ? esc(ZONES[q.zone].name) : 'Still under'}</b><span>Level ${z.lvl}${n <= ch.high ? ', held' : ok ? `. ${esc(z.blurb)}` : ''}</span></button>`; };
+    const open = highOpen(ch); if (!open) return `<h3>High Water</h3><p class="dim">The sea has to come back first.</p>`; const row = (q, i) => { const n = i + 1, z = zoneDef('high' + n), ok = n <= open; return `<button class="zone z-${z.set}" data-do="go" data-z="high${n}" ${ok && town && this.w.zone.id !== 'high' + n ? '' : 'disabled'}><b>${ok ? esc(ZONES[q.zone].name) : 'Still under'}</b><span>Level ${z.lvl}${n <= ch.high ? ', held' : ok ? `. ${esc(z.blurb)}` : ''}</span>${ok ? `<span class="new">${esc(MONSTERS[ZONES[q.zone].boss].name)} has learned ${esc(HIGH_MOVES[ZONES[q.zone].boss].name)}</span>` : ''}</button>`; };
     return `<h3>High Water</h3><p class="dim">The same twelve places with the sea back in them. Two bosses each, a passive point for each one you hold, and things to find that are nowhere else. ${ch.high} of ${HIGH.length} held.</p><div class="zones">${HIGH.map(row).join('')}</div>`;
   }
   v_highend() { const ch = this.ch; return ['High water', `<div class="talk ending">${HIGHEND.map(t => `<p>${esc(t)}</p>`).join('')}<h3>${esc(ch.name)}, level ${ch.lvl} ${esc(CLASSES[ch.cls].name)}</h3><p class="dim">All ${HIGH.length} held. ${ch.kills.toLocaleString('en')} kills, ${ch.deaths} death${ch.deaths === 1 ? '' : 's'}.</p><button class="btn main" data-do="close">Stay a while</button></div>`]; }
