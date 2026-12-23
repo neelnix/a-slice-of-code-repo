@@ -32,7 +32,7 @@ const plain = d => !d.town && !d.watch && !d.whale && !d.ring && !d.race && !d.f
 export function stepCrew(w) {
   for (const m of w.mobs.values()) if (m.def.crew && m.awake && !m.dead && !m.spoke && w.time > (w.crewSay ?? -9)) { w.crewSay = w.time + 2.4; m.spoke = true; const k = m.def.crew; w.bubbles.set('crew' + k, { text: CREW[k].hi[Math.min(2, winsOver(w.ch, k))], t: w.time, m }); }
   const z = w.zone, ch = w.ch, v = z.vista; // crewT: when they last came, so they are not everywhere
-  if (w.crewAsked || !v || !w.owner || w.time < w.enteredAt + 1.2) return; w.crewAsked = true; if (!plain(z.def) || z.def.lvl < FROM || w.time - (w.crewT ?? -1e9) < 150) return;
+  if (w.crewAsked || !v || !w.owner || w.time < w.enteredAt + 1.2) return; w.crewAsked = true; if (!plain(z.def) || z.def.lvl < FROM || !ch.quests.length || w.time - (w.crewT ?? -1e9) < 150) return;
   const all = beatenAll(ch), first = !all && !ch.crew, foes = CREW_IDS.filter(k => !isFriend(ch, k)), pals = CREW_IDS.filter(k => isFriend(ch, k)); if (!first && Math.random() > .42) return;
   if (dist(w.me.x, w.me.y, v.x, v.y) < 9) return; w.crewT = w.time; const at = i => z.nearestFree(v.x + [2.4, -2.2, 1.2][i], v.y + [1.1, 2.4, 2.5][i]);
   if (pals.length && !w.inZone().length && (!foes.length || Math.random() < .5)) { const k = pick(pals), c = CREW[k], p = at(0); z.npcs.push({ k: 'crewmate', who: k, name: c.name, cls: c.cls, look: c.look, code: c.code, x: p.x, y: p.y }); w.say(`${c.name} is here somewhere, waiting for you`, 'good'); return; }

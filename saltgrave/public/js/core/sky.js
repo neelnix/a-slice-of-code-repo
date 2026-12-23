@@ -12,8 +12,8 @@ export const SKY_AFTER = 1, STORM_BOSSES = QUESTS.map(q => q.boss);
 export const safeSky = v => { if (!v || typeof v !== 'object') return undefined; const n = Math.floor(+v.n) || 0, b = [...new Set(Array.isArray(v.b) ? v.b : [])].filter(k => STORM_BOSSES.includes(k)); return n > 0 || b.length ? { n: Math.max(0, Math.min(2, n)), b } : undefined; };
 export const skySet = ch => ch.sky?.n || 0, stormed = ch => ch.sky?.b?.length || 0;
 export function setSky(ch, n) { if (!SKIES[n] || ch.quests.length < SKY_AFTER) return false; (ch.sky ||= { n: 0, b: [] }).n = n; if (!n && !ch.sky.b.length) delete ch.sky; return true; }
-// Not at home, not where everybody has to be equal, and not indoors.
-export const underSky = d => !!d && !d.town && !d.race && !d.ring && !d.fall && !d.jar && !d.under;
+// Not at home, not where everybody has to be equal, not indoors, and not around a lamp somebody is guarding.
+export const underSky = d => !!d && !d.town && !d.race && !d.ring && !d.fall && !d.jar && !d.under && !d.watch;
 export const skyOf = w => underSky(w.zone?.def) ? skySet(w.ch) : 0;
 export const skyStats = w => { const n = skyOf(w); return n ? [{ stats: SKIES[n].st }] : []; };
 export const skyTake = w => SKIES[skyOf(w)].take || 1;
