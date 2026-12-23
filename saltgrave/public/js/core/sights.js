@@ -22,7 +22,7 @@ export const SIGHTS = {
   orchard: ['Grandmother', 'Every tree here is hers. The swing is for you, she says it is safe.'],
   spring: ['The Wave That Stayed', 'It came in, saw how pretty the snow was, and forgot to fall.'],
 };
-export const SIGHT_IDS = Object.keys(SIGHTS), VIEW = 6.5, OUT = 1.1, NEAR = 3.3;
+export const SIGHT_IDS = Object.keys(SIGHTS), VIEW = 6.5, OUT = 1.1, NEAR = 3.9;
 export const safeSights = v => { const l = [...new Set(Array.isArray(v) ? v : [])].filter(k => Object.hasOwn(SIGHTS, k)); return l.length ? l : undefined; };
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
