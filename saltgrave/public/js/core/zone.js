@@ -3,13 +3,14 @@
 import { LOFT, STAIRS, makeLoft } from './loft.js';
 import { Rng, hash } from './rng.js';
 import { ZONES, MONSTERS, RARE_MODS, RARE_NAMES, DEEP_MODS, HIGH, SHRINES } from './data.js';
+import { MID, RING, carveRing } from './duel.js';
 import { raceDef } from './race.js';
 import { placeFinds } from './finds.js';
 import { watchDef, SPOT } from './watch.js';
 
 export const VOID = 0, FLOOR = 1, WALL = 2, POOL = 3;
 export function zoneDef(id) {
-  if (id === 'loft') return LOFT;
+  if (id === 'loft') return LOFT; if (id === 'ring') return RING;
   if (ZONES[id]) return ZONES[id];
   const r = /^([a-z]+)\+(\d{1,2})$/.exec(id), was = r && ZONES[r[1]]; if (r) return !was || was.town || r[1] === 'maw' ? null : { ...was, base: r[1], lvl: Math.max(was.lvl, +r[2]), top: Math.max(was.lvl, +r[2]) + 1, next: null, prev: 'quay', blurb: `${was.blurb} Level ${Math.max(was.lvl, +r[2])} now.` }; // <zone>+<level>, for bounties
   const h = /^high(\d{1,2})$/.exec(id); if (h) { // the second story: high1 to high12
@@ -165,10 +166,10 @@ export function makeZone(id, seed, { tide = false, ch = {} } = {}) {
   do { // reject the odd cramped roll
     rng = new Rng(hash(id + ':' + seed + ':' + tries++));
     z = new Zone(id, def.size, def.size); z.def = def; z.seed = seed;
-    spots = def.gen === 'open' ? carveOpen(z, rng) : def.gen === 'watch' ? carveWatch(z) : def.gen === 'arena' ? carveArena(z) : def.gen === 'spiral' ? carveSpiral(z, rng) : def.gen === 'isles' ? carveIsles(z, rng) : carveRooms(z, rng);
+    spots = def.gen === 'open' ? carveOpen(z, rng) : def.gen === 'ring' ? carveRing(z, disc, VOID) : def.gen === 'watch' ? carveWatch(z) : def.gen === 'arena' ? carveArena(z) : def.gen === 'spiral' ? carveSpiral(z, rng) : def.gen === 'isles' ? carveIsles(z, rng) : carveRooms(z, rng);
     dist = z.flood(spots.spawn.x, spots.spawn.y);
     z.area = dist.reduce((n, d) => n + (d >= 0), 0);
-  } while (tries < 12 && (z.area < 850 || dist[(spots.boss.x | 0) + (spots.boss.y | 0) * z.w] < 25));
+  } while (tries < 12 && !def.ring && (z.area < 850 || dist[(spots.boss.x | 0) + (spots.boss.y | 0) * z.w] < 25));
   for (let i = 0; i < z.t.length; i++) if (z.t[i] === FLOOR && dist[i] < 0) z.t[i] = VOID;
   // walls wrap the floor
   for (let y = 0; y < z.h; y++) for (let x = 0; x < z.w; x++) if (z.at(x, y) === VOID) {
@@ -176,6 +177,7 @@ export function makeZone(id, seed, { tide = false, ch = {} } = {}) {
     if (near) z.t[x + y * z.w] = WALL;
   }
   z.spawn = spots.spawn; z.bossAt = spots.boss; z.exit = def.next || def.deep || def.high ? { x: spots.boss.x, y: spots.boss.y } : null;
+  if (def.ring) { z.finds = []; for (let i = 0; i < 8; i++) { const q = (i + .5) / 8 * 6.283, x = MID + Math.cos(q) * 9.6, y = MID + Math.sin(q) * 9.6; if (i % 2) z.lights.push({ x, y, r: 4.4, k: 'candles' }); z.props.push({ k: i % 2 ? 'candles' : i % 4 ? 'crate' : 'anchor', x, y, v: i % 4, solid: true }); z.set(x, y, POOL); } return z; }
   const tiles = []; for (let i = 0; i < dist.length; i++) if (dist[i] > 0 && z.t[i] === FLOOR) tiles.push(i);
   const far = (x, y, p, d) => Math.hypot(x - p.x, y - p.y) > d;
   const roomy = (x, y) => { for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) if (!z.open(x + i, y + j)) return false; return true; };

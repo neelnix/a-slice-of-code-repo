@@ -7,6 +7,7 @@ import { progress, starsOf, winDaily } from './jobs.js';
 import { SKILLS, CLASSES, ELEMENTS, MONSTERS, QUESTS, HIGH, UNIQUES, mobXp, CURRENCY, RUNES, SHRINES } from './data.js';
 import { makeZone, zoneDef, WALL, VOID } from './zone.js';
 import { computeStats, skillNumbers, usable, mitigate, evadeChance } from './stats.js';
+import { Duel } from './duel.js';
 import { Race } from './race.js';
 import { charted } from './chart.js';
 import { findNear, useFind, stepFinds, maybeMap, homeCats } from './finds.js';
@@ -23,7 +24,7 @@ import { clamp, dist, angDiff, randomSeed, Rng } from './rng.js';
 const R = v => Math.round(v * 100) / 100, num = v => typeof v === 'number' && isFinite(v) ? v : 0;
 const NET = 1 / 15;
 const utf8 = typeof TextEncoder !== 'undefined' ? new TextEncoder() : null;
-export const PROTOCOL = 14; // goes up whenever zones or messages change, so mixed versions do not meet
+export const PROTOCOL = 15; // goes up whenever zones or messages change, so mixed versions do not meet
 
 export class World {
   constructor(ch, room) {
@@ -43,7 +44,7 @@ export class World {
   // ---------- zones ----------
   inZone() { return [...this.peers.values()].filter(p => p.zone === this.zone.id && p.zs === this.zone.seed); }
   enter(id, { resume = false, near = null } = {}) {
-    if (this.zone && !this.zone.def.town && !this.zone.def.watch) this.lastInst = { id: this.zone.id, seed: this.zone.seed, dead: [...this.mobs.values()].filter(m => m.dead && !m.add).map(m => m.id), chests: this.zone.chests.filter(c => c.open).map(c => c.id), shrines: this.zone.shrines.filter(c => c.used).map(c => c.id), x: this.me.x, y: this.me.y, at: this.time, rt: this.race?.t, ro: this.race?.over };
+    if (this.zone && !this.zone.def.town && !this.zone.def.watch && !this.zone.def.ring) this.lastInst = { id: this.zone.id, seed: this.zone.seed, dead: [...this.mobs.values()].filter(m => m.dead && !m.add).map(m => m.id), chests: this.zone.chests.filter(c => c.open).map(c => c.id), shrines: this.zone.shrines.filter(c => c.used).map(c => c.id), x: this.me.x, y: this.me.y, at: this.time, rt: this.race?.t, ro: this.race?.over };
     const friend = [...this.peers.values()].find(p => p.zone === id && p.fresh), li = this.lastInst;
     const back = resume && li?.id === id && this.time - li.at < 900 && (!friend || friend.zs === li.seed);
     this.load(id, friend ? friend.zs : back ? li.seed : zoneDef(id).seed || randomSeed());
@@ -52,7 +53,7 @@ export class World {
     if (back) { for (const i of li.dead) { const q = this.mobs.get(i); if (q) { q.dead = true; q.gone = true; } } for (const c of this.zone.chests) if (li.chests.includes(c.id)) c.open = true; for (const c of this.zone.shrines) if (li.shrines.includes(c.id)) c.used = true; if (this.race) { this.race.t = li.rt + this.time - li.at; this.race.over = li.ro; if (this.mobs.get(0).dead) this.bossDead = this.race.over = true; } }
     m.dash = m.act = null; m.safe = 2.5; m.path = null; for (const o of this.minions) Object.assign(o, this.zone.nearestFree(m.x + Math.random() - .5, m.y + Math.random() - .5));
     this.owner = !friend; this.enteredAt = this.time; this.zt = Date.now();
-    if (!this.ch.open.includes(id) && !zoneDef(id).deep && !zoneDef(id).base && !zoneDef(id).watch && !zoneDef(id).race && !zoneDef(id).loft) this.ch.open.push(id);
+    if (!this.ch.open.includes(id) && !zoneDef(id).deep && !zoneDef(id).base && !zoneDef(id).watch && !zoneDef(id).race && !zoneDef(id).ring && !zoneDef(id).loft) this.ch.open.push(id);
     this.fx.push({ t: 'zone', id, name: this.zone.def.name, blurb: this.zone.def.blurb });
     if (this.zone.def.town) { m.life = this.st.maxLife; m.mana = this.st.maxMana; m.flask = [3, 3]; }
     this.netT = 0;
@@ -60,7 +61,7 @@ export class World {
   load(id, seed) {
     this.zone = makeZone(id, seed, { tide: this.ch.quests.includes('q12'), ch: this.ch }); this.zone.seed = this.zone.def.town ? 0 : seed; this.mobs = new Map(); this.nextAdd = 1000;
     for (const s of this.zone.mobs) this.mobs.set(s.id, makeMob(s, this.zone.def.eff));
-    this.friend = false; this.mate = null; this.watch = this.zone.def.watch ? new Watch(this) : null; this.race = this.zone.def.race ? new Race(this) : null; if (this.boons?.length) { this.boons = []; this.refresh(); } this.boons = []; this.shots = []; this.marks = []; this.fields = []; this.lamps = []; this.traps = []; this.pings = []; this.ground = []; this.timers = []; this.claims.clear(); this.brain.fields.clear(); this.bossDead = false; this.event = null; this.synced = false; this.lastK = null;
+    this.friend = false; this.mate = null; this.watch = this.zone.def.watch ? new Watch(this) : null; this.race = this.zone.def.race ? new Race(this) : null; this.duel = this.zone.def.ring ? new Duel(this) : null; if (this.boons?.length) { this.boons = []; this.refresh(); } this.boons = []; this.shots = []; this.marks = []; this.fields = []; this.lamps = []; this.traps = []; this.pings = []; this.ground = []; this.timers = []; this.claims.clear(); this.brain.fields.clear(); this.bossDead = false; this.event = null; this.synced = false; this.lastK = null;
     if (this.zone.id === 'quay') this.zone.finds = homeCats(this.ch); else if ((this.zone.def.base || id) === this.ch.map && this.zone.finds?.some(f => f.k === 'dig')) this.after(1.5, () => this.say('Your torn map has a cross here. Look at the map', 'good'));
     this.out.dropWhere(m => !/^(t|g!?|i[?!]|tr[-+$]?)$/.test(m[0])); this.seen = new Uint8Array(this.zone.w * this.zone.h);
   }
@@ -85,7 +86,7 @@ export class World {
     for (const c of zone.chests) if (!c.open && dist(me.x, me.y, c.x, c.y) < 1.7 && this.event?.id !== c.id) { const left = c.id === 0 && zone.vault ? zone.vault.filter(i => !this.mobs.get(i)?.dead).length : 0; return left ? { k: 'locked', c, label: `Locked. ${left} keeper${left > 1 ? 's' : ''} left` } : { k: 'chest', c, label: c.cursed ? 'Break the curse' : 'Open chest' }; }
     if (this.watch?.phase === 'rest' && dist(me.x, me.y, this.watch.x, this.watch.y) < 3.2) return { k: 'lamp', label: this.watch.choice ? 'Choose some help' : 'Light the next wave' };
     for (const c of zone.shrines) if (!c.used && dist(me.x, me.y, c.x, c.y) < 1.8) return { k: 'shrine', c, label: SHRINES[c.k].name };
-    if (zone.exit && this.exitOpen() && dist(me.x, me.y, zone.exit.x, zone.exit.y) < 1.8) { const d = zone.def; return { k: 'exit', label: d.deep || d.base || d.watch || d.race ? 'Return to Lantern Quay' : `Go to ${zoneDef(d.next).name}` }; }
+    if (zone.exit && this.exitOpen() && dist(me.x, me.y, zone.exit.x, zone.exit.y) < 1.8) { const d = zone.def; return { k: 'exit', label: d.deep || d.base || d.watch || d.race || d.ring ? 'Return to Lantern Quay' : `Go to ${zoneDef(d.next).name}` }; }
     const found = findNear(this); if (found) return found;
     if (this.asked) return { k: 'trade', label: `Trade with ${this.asked.name}` };
     return null;
@@ -119,7 +120,7 @@ export class World {
 
   // ---------- you ----------
   cast(slot, ax, ay) {
-    const sid = this.ch.bar[slot], m = this.me; if (!sid || m.dead || m.act || m.dash || this.zone.def.town && !SKILLS[sid].tags.includes('travel')) return false;
+    const sid = this.ch.bar[slot], m = this.me; if (!sid || m.dead || m.act || m.dash || this.zone.def.town && !SKILLS[sid].tags.includes('travel') || this.duel && !this.duel.fighting) return false;
     if ((m.cds[sid] || 0) > 0) return false;
     if (!usable(sid, this.st)) { if (this.time - (this.nagT || -9) > 2) { this.nagT = this.time; this.say(SKILLS[sid].tags.includes('melee') ? `${SKILLS[sid].name} needs a melee weapon` : `${SKILLS[sid].name} needs a ranged weapon`, 'bad'); } return false; }
     const n = this.num(sid), sk = n.sk;
@@ -210,6 +211,7 @@ export class World {
     if (this.st.lowDmg && this.me.life < this.st.maxLife / 2) v *= 1 + this.st.lowDmg / 100;
     v *= mult * (.88 + Math.random() * .24); if (st.finish && !m.def.boss && m.hp - v / this.mobMax(m) < st.finish / 100) v = Math.max(v, m.hp * this.mobMax(m) * 1.01);
     if (crit && st.critBlast && Math.random() * 100 < st.critBlast) { const x = m.x, y = m.y, d = v * .6; this.after(.06, () => this.blast(x, y, 1.9, d, 'fire', m)); }
+    if (m.duel) { const kx = knock || pull ? m.x - fx : 0, ky = knock || pull ? m.y - fy : 0, l = Math.hypot(kx, ky) || 1, d = knock ? knock * 1.6 : -Math.min(pull, Math.max(0, l - 1)); return this.duel.strike(m, v, kx / l * d, ky / l * d, crit, n.el); }
     let f = crit ? 1 : 0; const p = k => Math.random() < (crit ? .5 : .14) * n.ailment * Math.min(1, n.dmg[k] / n.total * 2);
     if (chill || p('cold')) f |= 2; if (n.lights || p('fire')) f |= 4; if (p('storm')) f |= 8;
     if (this.me.life > 0 && n.leech) this.me.life = Math.min(this.st.maxLife, this.me.life + Math.min(v * n.leech / 100, this.st.maxLife * .04));
@@ -221,7 +223,7 @@ export class World {
   }
   sealed(m) { return !!this.race && !this.race.open && m.id === 0; }
   applyHit(m, v, f, by, px = 0, py = 0) { // owner only
-    if (m.dead || this.sealed(m)) return; if (!m.awake && f !== undefined) this.brain.wake(m);
+    if (m.dead || m.duel || this.sealed(m)) return; if (!m.awake && f !== undefined) this.brain.wake(m);
     if (f & 2) m.chill = 2.2; if (f & 8) m.shock = 3; if (f & 4) { m.ign = 3; m.ignD = Math.max(m.ignD * (m.ign > 0 ? 1 : 0), v * .22); m.ignBy = by; }
     if (px || py) this.zone.move(m, clamp(px, -6, 6), clamp(py, -6, 6), .28);
     m.quiet = 0; m.hp -= v / this.mobMax(m); if (m.hp <= 0) this.kill(m, by);
@@ -367,7 +369,7 @@ export class World {
     m.still = m.moving || m.dash ? 0 : (m.still || 0) + dt; this.dash(m, dt);
     for (const g of this.ground) g.t += dt; if (this.ground.some(g => g.taken || g.t > 240)) this.ground = this.ground.filter(g => !g.taken && g.t <= 240);
     for (const p of this.peers.values()) { if (p.zone !== z.id) continue; if (p.dash) this.dash(p, dt); else { const ox = p.x, oy = p.y, k = Math.min(1, dt * 11); if (dist(p.x, p.y, p.tx, p.ty) > 5) { p.x = p.tx; p.y = p.ty; } else { p.x += (p.tx - p.x) * k; p.y += (p.ty - p.y) * k; } const v = dist(ox, oy, p.x, p.y); p.moving = v > dt * .5; p.walk += v; } if (p.act) { p.act.t -= dt; if (p.act.t <= 0) p.act = null; } }
-    this.race?.step(dt); if (this.owner && !z.def.town) { this.brain.step(dt); this.callFriend(); const e = this.event; if (e && this.time - e.t > 1.2 && ![...this.mobs.values()].some(m => m.add && !m.dead)) { if (e.wave < 3) { this.send(['cu', e.id, e.wave + 1]); this.curse(e.id, e.wave + 1); } else { this.send(['cd', e.id]); this.lifted(e.id); } } }
+    this.race?.step(dt); this.duel?.step(dt); if (this.owner && !z.def.town && !this.duel) { this.brain.step(dt); this.callFriend(); const e = this.event; if (e && this.time - e.t > 1.2 && ![...this.mobs.values()].some(m => m.add && !m.dead)) { if (e.wave < 3) { this.send(['cu', e.id, e.wave + 1]); this.curse(e.id, e.wave + 1); } else { this.send(['cd', e.id]); this.lifted(e.id); } } }
     for (const o of this.mobs.values()) { if (o.dead) continue; o.flash -= dt; if (o.swing) { o.swing.t += dt; if (o.swing.t > o.swing.dur + .15) o.swing = null; } if (!this.owner) { const ox = o.x, k = Math.min(1, dt * 11); if (dist(o.x, o.y, o.tx, o.ty) > 4) { o.x = o.tx; o.y = o.ty; } o.x += (o.tx - o.x) * k; o.y += (o.ty - o.y) * k; } if (o.st === 1) o.walk += dt * o.spd; }
     for (let i = 0; i < this.timers.length; i++) { const t = this.timers[i]; if (t.at <= this.time) { this.timers.splice(i--, 1); t.fn(); if (this.zone !== z) return; } }
     for (const k of this.marks) { k.t += dt; if (k.k === 'whirl' && !m.dead && !m.dash && m.safe <= 0) { const q = dist(k.x, k.y, m.x, m.y); if (q < k.r && q > .3) z.move(m, (k.x - m.x) / q * 2.1 * dt, (k.y - m.y) / q * 2.1 * dt); } } this.marks = this.marks.filter(k => k.t < k.dur); for (const f of this.fields) f.t += dt; this.fields = this.fields.filter(f => f.t < f.dur);
@@ -376,7 +378,7 @@ export class World {
   }
   // The hired hand comes along only when no friend is here.
   stepMate(dt) {
-    const k = this.ch.mate.now, alone = !this.inZone().length; if (this.mate && (!k || !alone || this.mate.k !== k)) { if (k && !alone) this.say(`${this.mate.def.name} waits at the quay. You have company.`); this.mate = null; }
+    const k = this.ch.mate.now, alone = !this.inZone().length && !this.duel; if (this.mate && (!k || !alone || this.mate.k !== k)) { if (k && !alone && !this.duel) this.say(`${this.mate.def.name} waits at the quay. You have company.`); this.mate = null; }
     if (k && alone && !this.mate && !this.me.dead && this.time - this.enteredAt > .3) { this.mate = new Mate(this, k); this.fx.push({ t: 'ring', x: this.mate.x, y: this.mate.y, r: .9, el: 'heal' }); if (!this.zone.def.town) this.mate.bark('enter', Math.random() < .6); }
     const m = this.mate; if (!m) return; m.step(dt); const b = this.mobs.get(0); if (b?.def.boss && b.awake && !b.dead && !m.met) { m.met = true; m.bark('boss', true); }
   }
@@ -439,10 +441,10 @@ export class World {
       if (!p) { p = { id, x: num(d.x), y: num(d.y), walk: 0, tick: -1, at: this.time, fresh: true, minions: [] }; this.peers.set(id, p); this.inbox.set(id, new Inbox()); this.fx.push({ t: 'join', name: String(d.n).slice(0, 16) }); }
       if (d.i !== p.tick) { p.tick = d.i; p.at = this.time; } p.fresh = this.time - p.at < 3 && !d.hid;
       const moved = p.zone !== d.z || p.zs !== d.zs;
-      Object.assign(p, { name: String(d.n).slice(0, 16), cls: d.c, lvl: num(d.l), zone: d.z, zs: d.zs, zt: num(d.zt), ow: !!d.ow, tx: num(d.x), ty: num(d.y), face: num(d.f), life: clamp(num(d.h), 0, 1), dead: !!d.de, lost: d.de === 2, rt: num(d.rt), wep: String(d.wp || '').slice(0, 140), acks: d.ak || {}, kill: num(d.ki) }); const mn = Array.isArray(d.mn) ? d.mn.slice(0, 12) : []; p.minions.length = Math.min(p.minions.length, mn.length >> 1); for (let i = 0; i + 1 < mn.length; i += 2) { const o = p.minions[i >> 1] ||= { id: `${id}m${i}`, x: num(mn[i]), y: num(mn[i + 1]), walk: 0, moving: false, left: false, swing: 0 }; o.tx = num(mn[i]); o.ty = num(mn[i + 1]); } if (moved) { p.x = p.tx; p.y = p.ty; p.dash = null; }
+      Object.assign(p, { name: String(d.n).slice(0, 16), cls: d.c, lvl: num(d.l), zone: d.z, zs: d.zs, zt: num(d.zt), ow: !!d.ow, tx: num(d.x), ty: num(d.y), face: num(d.f), life: clamp(num(d.h), 0, 1), dead: !!d.de, lost: d.de === 2, rt: num(d.rt), dh: Array.isArray(d.dh) ? [num(d.dh[0]), clamp(num(d.dh[1]), 0, 1)] : null, wep: String(d.wp || '').slice(0, 140), acks: d.ak || {}, kill: num(d.ki) }); const mn = Array.isArray(d.mn) ? d.mn.slice(0, 12) : []; p.minions.length = Math.min(p.minions.length, mn.length >> 1); for (let i = 0; i + 1 < mn.length; i += 2) { const o = p.minions[i >> 1] ||= { id: `${id}m${i}`, x: num(mn[i]), y: num(mn[i + 1]), walk: 0, moving: false, left: false, swing: 0 }; o.tx = num(mn[i]); o.ty = num(mn[i + 1]); } if (moved) { p.x = p.tx; p.y = p.ty; p.dash = null; }
       const here = p.zone === this.zone.id && p.zs === this.zone.seed;
       for (const m of this.inbox.get(id).take(d.q)) { if (!Array.isArray(m)) continue; if (m[0] === 't') { this.fx.push({ t: 'chat', who: p.name, text: String(m[1]).slice(0, 140) }); this.bubble(p.id, String(m[1])); continue; } if (m[0] === 'sg') { this.hearSignal(p, m); continue; } if (/^(pi|g!?|i[?!]|tr[-+$]?)$/.test(m[0])) { try { this.hearParty(p, m); } catch (e) { console.warn('bad message', m, e); } continue; } if (here) try { this.hear(p, m); } catch (e) { console.warn('bad message', m, e); } }
-      if (here && p.zone === this.zone.id && p.ow && !this.owner && typeof d.s === 'string') { this.snapshot(d); if (this.watch) this.watch.follow(d.wt); if (Array.isArray(d.ev) && !this.event && this.zone.chests[d.ev[0]]) this.event = { id: d.ev[0], wave: num(d.ev[1]), t: this.time }; else if (this.event && !d.ev && this.time - this.event.t > 3) { if (this.event.wave > 2) this.lifted(this.event.id); else this.event = null; } else if (d.ev && this.event && num(d.ev[1]) > this.event.wave) { this.event.wave = num(d.ev[1]); this.event.t = this.time; } } // after messages, so kills pay out first
+      if (here && p.zone === this.zone.id && p.ow && !this.owner && this.duel) this.duel.follow(d.du); else if (here && p.zone === this.zone.id && p.ow && !this.owner && typeof d.s === 'string') { this.snapshot(d); if (this.watch) this.watch.follow(d.wt); if (Array.isArray(d.ev) && !this.event && this.zone.chests[d.ev[0]]) this.event = { id: d.ev[0], wave: num(d.ev[1]), t: this.time }; else if (this.event && !d.ev && this.time - this.event.t > 3) { if (this.event.wave > 2) this.lifted(this.event.id); else this.event = null; } else if (d.ev && this.event && num(d.ev[1]) > this.event.wave) { this.event.wave = num(d.ev[1]); this.event.t = this.time; } } // after messages, so kills pay out first
     }
     for (const [id, p] of this.peers) if (!seen.has(id)) { this.peers.delete(id); this.inbox.delete(id); this.fx.push({ t: 'left', name: p.name }); }
     this.elect();
@@ -454,6 +456,8 @@ export class World {
     else if (k === 'h' && this.owner) for (let i = 1; i + 4 < m.length + 0; i += 5) { const o = this.mobs.get(m[i]); if (o) this.applyHit(o, Math.max(0, num(m[i + 1])), m[i + 2] | 0, p.id, num(m[i + 3]), num(m[i + 4])); }
     else if (k === 'k') { const o = this.mobs.get(m[1]); if (o) this.onKill(o, m[2]); }
     else if (k === 's') this.addMob(m);
+    else if (k === 'dh') { if (m[1] === this.id) this.duel?.struck(p, num(m[2]), num(m[3]), num(m[4]), m[5]); }
+    else if (k === 'do') { if (this.duel && m[1] === this.id) this.say(`You knocked out ${p.name}`, 'good'); }
     else if (k === 'cu') { if (!this.event || p.ow) this.curse(m[1], clamp(num(m[2]), 1, 3)); }
     else if (k === 'wn') { if (this.owner && this.watch?.phase === 'rest' && num(m[1]) === this.watch.wave) this.watch.t = 0; }
     else if (k === 'wm') { if (this.owner) this.watch?.mend(num(m[1])); }
@@ -486,7 +490,7 @@ export class World {
     const near = [...this.peers.values()].filter(p => p.fresh); const acked = near.length ? Math.min(...near.map(p => num(p.acks[this.id]))) : Infinity; this.out.trim(this.time, acked);
     const ak = {}; for (const [id, b] of this.inbox) if (b.last !== null) ak[id] = b.last;
     const d = { v: PROTOCOL, n: ch.name, c: ch.cls, l: ch.lvl, z: z.id, zs: z.seed, zt: this.zt, x: R(me.x), y: R(me.y), f: R(me.face), h: R(me.life / st.maxLife), de: me.dead ? ch.fallen ? 2 : 1 : 0, rt: this.race && !this.race.over ? R(this.race.t) : 0, i: this.ticks, ow: this.owner && !z.def.town ? 1 : 0, wp: gearCode(ch.gear), hid: this.hidden ? 1 : 0, ki: ch.kills, mn: this.minions.length ? this.minions.flatMap(o => [R(o.x), R(o.y)]) : null, ak, s: null, k: null, ad: null, ev: null };
-    if (d.ow) {
+    if (this.duel) { d.dh = [this.duel.hpN, Math.round(this.duel.hp * 1000) / 1000]; if (d.ow) d.du = this.duel.state; } else if (d.ow) {
       const all = this.inZone().concat(me), list = [], add = [];
       for (const m of this.mobs.values()) if (!m.dead && (m.awake || m.hp < 1)) { const dd = Math.min(...all.map(p => dist(p.x, p.y, m.x, m.y))); if (dd < 22) list.push({ m, d: dd - (m.def.boss ? 50 : 0) }); if (m.add) add.push([m.id, m.type, R(m.x), R(m.y), m.lvl, m.rar]); }
       list.sort((a, b) => a.d - b.d); d.s = packMobs(list.slice(0, 90).map(({ m }) => ({ id: m.id, x: m.x, y: m.y, hp: m.hp, flags: m.st & 3 | (m.chill > 0 ? 4 : 0) | (m.ign > 0 ? 8 : 0) | (m.shock > 0 ? 16 : 0) | (m.left ? 32 : 0) })));
