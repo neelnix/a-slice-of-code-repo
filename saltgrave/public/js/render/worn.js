@@ -9,13 +9,14 @@ export const HEADS = {
 // a: the head or blade, b: the handle, g: a glow, x: something extra on it
 export const HELD = {
   pinch: { a: '#e5614f', b: '#8a3f35', x: 'spikes' }, tidemark: { a: '#4fb4cf', b: '#dff3f2', g: '#58d8ff', x: 'drops' }, split: { a: '#6b4a30', b: '#4a3322', g: '#ffd98a', x: 'crack' }, oar: { a: '#d9b27c', b: '#8a5f3a', x: 'drops', g: '#6cc4c0' }, longhand: { a: '#f0e2b6', b: '#a3203b', x: 'dial' }, rib: { a: '#efe6d2', b: '#d8ccb0', x: 'spikes' }, forge: { a: '#ff8a4c', b: '#3a2a2a', g: '#ff6a2c', x: 'crack' },
+  lament1: { a: '#8fa0a6', b: '#5b3f2c', x: 'spikes' }, lament4: { a: '#5f8a9c', b: '#d8cfb4', g: '#8fd8f2', x: 'drops' },
   sender: { a: '#f7f1df', b: '#c9403a', g: '#fff6dc', x: 'feather' }, boomer: { a: '#f7f3e8', b: '#c9a24c', x: 'feather' }, whale: { a: '#cfe6ea', b: '#3f6fa0', g: '#6fa8ff', x: 'drops' }, spine: { a: '#efe6d2', b: '#2a2338', g: '#b38cff', x: 'spikes' }, far: { a: '#f6f2e2', b: '#5f6da6', g: '#9fb8ff', x: 'stars' }, flock: { a: '#ffffff', b: '#5a7f8f', g: '#ffffff', x: 'feather' }, morrow: { a: '#e0b84e', b: '#23423f', x: 'dial' },
   lantern: { a: '#ffcf6a', b: '#3b2c25', g: '#ffd77a', x: 'stars' }, eelgrace: { a: '#ffe14d', b: '#2f4f7a', g: '#ffe14d', x: 'sparks' }, saint: { a: '#f5b8e0', b: '#ffffff', g: '#ff9ade', x: 'spikes' }, ebb: { a: '#73e0d6', b: '#2a5f8a', g: '#73e0d6', x: 'drops' },
   wickless: { a: '#2b2f3a', b: '#23262e', f: '#6fa8ff', g: '#6fa8ff' }, otherlamp: { a: '#2f3a58', b: '#9fc0ff', f: '#ffe9b0', g: '#ffe9b0', x: 'stars' }, moth: { a: '#a58a5f', b: '#5d4a3a', x: 'moth' }, moonlamp: { a: '#5f6da6', b: '#c9d4ff', f: '#fffbe6', g: '#dfe6ff', x: 'stars' }, mothsun: { a: '#c9553a', b: '#5d2a2a', f: '#ffb347', g: '#ff9a4a', x: 'moth' }, angelus: { a: '#8f9c96', b: '#4a3b2f', x: 'crack' }, midnight: { a: '#2f356e', b: '#e6bf6a', g: '#8f9cff', x: 'dial' },
 };
 // coat and trim, or a plate, and something on the chest
 export const WORN = {
-  hymn: { coat: '#e6dec6', trim: '#3d4f8f', x: 'lines' }, calm: { coat: '#bfe0e2', trim: '#ffffff', g: '#bff3ff' }, tide: { coat: '#1f6f7a', trim: '#bff3ea', strap: '#e6dfcc' }, foundry: { plate: '#4a3a3a', x: 'heart', g: '#ff8a4c' }, keel: { plate: '#8a5f3a', x: 'planks' },
+  lament3: { coat: '#e9e2cc', trim: '#456b7e', x: 'lines' }, hymn: { coat: '#e6dec6', trim: '#3d4f8f', x: 'lines' }, calm: { coat: '#bfe0e2', trim: '#ffffff', g: '#bff3ff' }, tide: { coat: '#1f6f7a', trim: '#bff3ea', strap: '#e6dfcc' }, foundry: { plate: '#4a3a3a', x: 'heart', g: '#ff8a4c' }, keel: { plate: '#8a5f3a', x: 'planks' },
 };
 export const HATS = {
   bell: { head: 'ringer', brass: '#7fa89a' }, watch1: { head: 'tricorn', hat: '#1f3a5a', x: 'glass' }, keel1: { head: 'helm', metal: '#8a5f3a' }, choir1: { head: 'hood', hood: '#3a3f6e', gem: '#e6bf6a' }, halloran: { head: 'dome', dome: '#c79a4c' }, tenth: { head: 'dome', dome: '#33465c', eyes: '#ffd77a' }, crown: { head: 'crown', brass: '#8fc7cf', gem: '#73e0d6' }, verse: { head: 'crown', brass: '#e6bf6a', gem: '#c0392b' },
@@ -23,7 +24,7 @@ export const HATS = {
 export const HANDS = { thirst: '#a3203b', watch2: '#1f3a5a', keel2: '#8a5f3a', choir2: '#3a3f6e', handshake: '#e5614f' };
 export const FEET = { gulls: ['#f7f3e8', 'wing'], sorry: ['#3a2a2a', 'ember'], watch3: ['#1f3a5a'], keel3: ['#8a5f3a'], wader: ['#e8c33a', 'tall'], fuse: ['#c9553a', 'ember'] };
 export const WAIST = { widow: ['#2a2338', '#efe6ff'], wake: ['#4d5f66', '#7ce8de'], ledger: ['#7a2c33', '#f3d08a'], mainspring: ['#d7ad62', '#8a3f35'], storm3: ['#3d4f8f', '#ffe14d'], married: ['#e6dec6', '#73e0d6'] };
-export const NECK = { eye: '#f3f1ee', lure: '#ffe27a', ninelives: '#ff9a4a', choir3: '#8f9cff', heart: '#e5414f', highlamp: '#ffd77a', lookback: '#8fd8ff', sun: '#ffb347' };
+export const NECK = { lament2: '#e8c98a', eye: '#f3f1ee', lure: '#ffe27a', ninelives: '#ff9a4a', choir3: '#8f9cff', heart: '#e5414f', highlamp: '#ffd77a', lookback: '#8fd8ff', sun: '#ffb347' };
 const has = (o, k) => k && Object.hasOwn(o, k) ? o[k] : null, tier = v => Math.max(0, Math.min(3, v | 0));
 // Codes come from other people's games, so anything unknown is simply not drawn.
 export function wornLook(code) {

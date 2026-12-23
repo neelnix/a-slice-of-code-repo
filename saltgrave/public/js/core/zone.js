@@ -9,6 +9,7 @@ import { raceDef } from './race.js';
 import { placeFinds } from './finds.js';
 import { placeScenes } from './scenes.js';
 import { watchDef, SPOT } from './watch.js';
+import { whaleDef, placeWhale, MID as WMID } from './whale.js';
 
 export const VOID = 0, FLOOR = 1, WALL = 2, POOL = 3;
 export function zoneDef(id) {
@@ -21,6 +22,7 @@ export function zoneDef(id) {
     return { ...src, base: q.zone, high: n, name: `${src.name}, High Water`, lvl, top: lvl + 1, mobs: q.mobs, with: q.with, mods: q.mods, eff, next: null, prev: 'quay', blurb: q.mods.map(k => DEEP_MODS[k].name).join('. ') + '.' };
   }
   if (id.startsWith('race')) return raceDef(id);
+  const wh = /^whale([1-9]\d?)$/.exec(id); if (wh) return whaleDef(+wh[1]);
   const n = /^watch([1-9]\d?)$/.exec(id); if (n) return watchDef(+n[1]);
   const m = /^deep(\d{1,3})(?:\.([a-z]*))?(?:\.([a-z]*))?(?:\.([A-Z]{0,12}))?$/.exec(id); if (!m) return null; // deep<tier>.<wagers>.<boss>.<marks on the chart>
   const tier = +m[1], rng = new Rng('deep' + tier);
@@ -226,6 +228,7 @@ export function makeZone(id, seed, { tide = false, ch = {} } = {}) {
   for (const p of z.props) if (p.solid) z.set(p.x, p.y, POOL); // blocks feet, not eyes
   const spots2 = tiles.filter(c => z.t[c] === FLOOR && !taken.has(c));
   for (let i = 0; i < 40 && z.chests.length < (def.chart?.includes('A') ? 7 : 5); i++) { const c = rng.pick(spots2), x = c % z.w + .5, y = ((c / z.w) | 0) + .5; if (far(x, y, z.spawn, 14) && z.chests.every(o => far(x, y, o, 10)) && roomy(x, y)) z.chests.push({ id: z.chests.length, x, y, big: z.chests.length === 0 }); }
+  if (def.whale) { for (const p of z.props) if (p.solid) z.set(p.x, p.y, FLOOR); z.props = z.props.filter(p => !p.solid && Math.hypot(p.x - WMID, p.y - WMID) > 14); z.lights = []; for (let y = 0; y < z.h; y++) for (let x = 0; x < z.w; x++) if (Math.hypot(x + .5 - WMID, y + .5 - WMID) < 15) z.set(x, y, FLOOR); for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283 + .3; z.props.push({ k: 'ribs', x: WMID + Math.cos(a) * 16.4, y: WMID + Math.sin(a) * 16.4, v: i % 4 }); } placeWhale(z, def); return z; }
   if (def.watch) { // nothing here but the lamp, and room to move around it
     for (const p of z.props) if (Math.hypot(p.x - SPOT, p.y - SPOT) < 5) { p.gone = true; if (p.solid) z.set(p.x, p.y, FLOOR); } z.props = z.props.filter(p => !p.gone); z.lights = z.lights.filter(l => Math.hypot(l.x - SPOT, l.y - SPOT) >= 5); z.chests = []; for (let y = 19; y < 29; y++) for (let x = 19; x < 29; x++) if (Math.hypot(x + .5 - SPOT, y + .5 - SPOT) < 5) z.set(x, y, FLOOR); z.set(SPOT | 0, SPOT | 0, POOL); z.props.push({ k: 'lighthouse', x: SPOT, y: SPOT, v: 0 }); return z;
   }

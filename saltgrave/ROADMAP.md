@@ -95,5 +95,5 @@ Work through this from the top. Tick items when they are done, tested and pushed
 
 ## Together
 - [x] Afflictions react: fire on something chilled, cold on something shocked and so on, stronger when two players do it between them.
-- [ ] The Whale: a hunt for something too big for the screen, fought in parts, best with friends.
+- [x] The Whale: a hunt for something too big for the screen, fought in parts, best with friends.
 - [ ] Dyes, so two Breakers in one party need not look the same.
