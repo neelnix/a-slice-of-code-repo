@@ -69,6 +69,20 @@ function crack(w, m, each) {
   if (w.time - (m.crkT ?? -9) > 4.5) m.crk = 0; const n = m.crk || 0; m.crkT = w.time; if (n < CRACKS && w.time - (m.crkA ?? -9) > .12) { m.crk = n + 1; m.crkA = w.time; if (m.crk === CRACKS && (m.def.boss || m.rar === 2)) { w.fx.push({ t: 'word', x: m.x, y: m.y, v: 'Cracked!', el: 'phys', both: false }, { t: 'sfx', k: 'boom', x: m.x, y: m.y }); if (w.ch.tips && !w.ch.tips.crack) { w.ch.tips.crack = 1; w.say('Keep hitting the same one: it is cracked, and takes 40% more from you', 'good'); } } }
   return 1 + n * each / 100;
 }
+// The Harpooner's own: a harpoon stays in what it hits. Dodge, any way you like, and every one of them comes out at once.
+export const BARBS = 6, BARB_T = 6;
+function lodge(w, m, v, each, el) {
+  if (w.time - (m.brbT ?? -99) > BARB_T) { m.brb = 0; m.brbD = 0; } if (w.time - (m.brbA ?? -9) < .12) return; m.brbT = w.time; m.brbA = w.time; if (m.brb >= BARBS) { m.brbD = Math.max(m.brbD, v * each / 100 * BARBS); return; }
+  m.brb = (m.brb || 0) + 1; m.brbD = (m.brbD || 0) + v * each / 100; m.brbEl = el; if (m.brb === BARBS) { w.fx.push({ t: 'sfx', k: 'ping', x: m.x, y: m.y }); if (w.ch.tips && !w.ch.tips.barb) { w.ch.tips.barb = 1; w.say('Six harpoons in one of them. Dodge: they all come out, and the dodge is ready again', 'good'); } }
+}
+function tear(w) {
+  let n = 0, back = false; for (const m of w.near(w.me.x, w.me.y, 14)) {
+    if (!m.brb || w.time - m.brbT > BARB_T) continue; const full = m.brb >= BARBS, v = m.brbD * (full ? 1.5 : 1), el = m.brbEl || 'phys', x = m.x, y = m.y; w.fx.push({ t: 'tear', x, y, tx: w.me.x, ty: w.me.y, n: m.brb }); if (full) back = true; if (full) w.fx.push({ t: 'word', x, y, v: 'Torn!', el: 'phys', both: false }); m.brb = 0; m.brbD = 0; n++;
+    w.hit(m, { dmg: { phys: 0, fire: 0, cold: 0, storm: 0, [el]: v }, total: v, crit: 0, critMult: 1, el, ailment: 0, bare: true }, { pull: full ? 1.6 : .7, fx: w.me.x, fy: w.me.y });
+  }
+  if (back) for (const k in w.me.cds) if (SKILLS[k]?.tags.includes('travel')) w.me.cds[k] = Math.min(w.me.cds[k], .4);
+  if (n) w.fx.push({ t: 'sfx', k: 'haul', x: w.me.x, y: w.me.y }); return n;
+}
 // The Tidecaller's own: when the ward goes, it goes outward. Most of the blow that broke it is lost in the splash, and whatever was close is cold and further off.
 export const SURGE = 8;
 function surge(w) {
@@ -291,6 +305,7 @@ export class World {
     this.fx.push({ t: 'ring', x, y, r: 2.3, el: 'cold', heavy: true }); if (!own) return; const b = this.num(this.body.bar[0] || 'swing'); if (b.total) for (const m of this.near(x, y, 2.3)) this.hit(m, { ...b, f: {}, el: 'cold', dmg: { phys: 0, fire: 0, cold: b.total, storm: 0 } }, { chill: true, knock: .3, fx: x, fy: y });
   }
   travel(src, sk, a, want, own, done) {
+    if (own && this.st.barbs) tear(this);
     if (own && this.st.dashKeg) { const x = src.x, y = src.y, b = this.num(this.body.bar[0] || 'swing'), n = { ...b, echo: 0 }; this.marks.push({ k: 'keg', x, y, sx: x, sy: y, r: 2.4, t: 0, dur: .6, el: 'fire' }); this.after(.6, () => { this.fx.push({ t: 'boom', x, y, r: 2.4, el: 'fire' }); for (const m of this.near(x, y, 2.4)) this.hit(m, n, { mult: 2, knock: .4, fx: x, fy: y }); }); }
     const max = sk.reel ? clamp(want, 1, 12) : Math.min(sk.range, sk.exec === 'dash' ? sk.range : Math.max(1, want)); let tx = src.x, ty = src.y; const z = this.zone;
     for (let d = .3; d <= max; d += .3) { const nx = src.x + Math.cos(a) * d, ny = src.y + Math.sin(a) * d; if (sk.exec === 'dash' ? !z.free(nx, ny) : [WALL, VOID].includes(z.at(nx, ny))) break; if (z.free(nx, ny)) { tx = nx; ty = ny; } }
@@ -313,6 +328,7 @@ export class World {
     if (st.cracks && !m.duel && !n.bare && n.sk?.tags.includes('melee')) v *= crack(this, m, st.cracks);
     v *= mult * (.88 + Math.random() * .24); if (st.finish && !m.def.boss && m.hp - v / this.mobMax(m) < st.finish / 100) v = Math.max(v, m.hp * this.mobMax(m) * 1.01);
     if (crit && st.critBlast && Math.random() * 100 < st.critBlast) { const x = m.x, y = m.y, d = v * .6; this.after(.06, () => this.blast(x, y, 1.9, d, 'fire', m)); }
+    if (st.barbs && !m.duel && !n.bare && n.sk?.tags.includes('proj')) lodge(this, m, v, st.barbs, n.el);
     if (m.duel) { const kx = knock || pull ? m.x - fx : 0, ky = knock || pull ? m.y - fy : 0, l = Math.hypot(kx, ky) || 1, d = knock ? knock * 1.6 : -Math.min(pull, Math.max(0, l - 1)); return this.duel.strike(m, v, kx / l * d, ky / l * d, crit, n.el); }
     let f = crit ? 1 : 0; const p = k => Math.random() < (crit ? .5 : .14) * n.ailment * Math.min(1, n.dmg[k] / n.total * 2);
     if (chill || p('cold')) f |= 2; if (n.lights || p('fire')) f |= 4; if (p('storm')) f |= 8; if (pin) f |= 16;

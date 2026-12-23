@@ -76,6 +76,7 @@ export class Bot {
       if (ch.bag.length > 25) this.tune(); if (passivePoints(ch) > 0) this.tune(); }
     if (!t) return; const melee = ch.cls === 'breaker' || ch.cls === 'bellringer', range = melee ? 1.6 : 5, d = dist(t, me), see = z.sight(me.x, me.y, t.x, t.y);
     if (d < range + (melee ? t.r : 1) && see) {
+      if (st.barbs && t.brb > 5 && me.mana > 8 && w.cast(4, me.x * 2 - t.x, me.y * 2 - t.y)) return;
       const opts = [1, 2, 3, 5].filter(i => ch.bar[i] && this.hooked(ch.bar[i], t) && !(i === 5 && t.hp < .3) && !(SKILLS[ch.bar[i]].exec === 'summon' && w.minions.length > 1) && !(SKILLS[ch.bar[i]].exec === 'bell' && w.lamps.filter(q => q.own && q.t < q.dur - 2 && dist(q, me) < 6).length > 1) && d < this.reach(ch.bar[i]) + t.r).sort((a, b) => (b === 5) - (a === 5) || this.worth(ch.bar[b]) - this.worth(ch.bar[a])); for (const i of opts) if (me.mana > w.num(ch.bar[i]).mana + st.maxMana * .1 && w.cast(i, t.x, t.y)) return; w.cast(0, t.x, t.y);
       if (!melee && d < 3) { me.mx = me.x - t.x; me.my = me.y - t.y; }
     } else this.dest = t;
