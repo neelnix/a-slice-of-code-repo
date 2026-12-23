@@ -9,6 +9,7 @@ import { raceDef } from './race.js';
 import { steedNpc } from './steed.js';
 import { jarDef, carveBottle } from './bottles.js';
 import { placeFinds } from './finds.js';
+import { fallDef, carveFall } from './fall.js';
 import { placeScenes } from './scenes.js';
 import { siteAt, townLights } from './harbour.js';
 import { placeSmash } from './smash.js';
@@ -25,7 +26,7 @@ export function zoneDef(id) {
     for (const k of q.mods) { const d = DEEP_MODS[k]; for (const x of ['hp', 'dmg', 'spd', 'packs', 'rares']) if (d[x]) eff[x] *= d[x]; if (d.dark) eff.dark = true; if (d.cursed) eff.cursed = true; } eff.bossHp = (q.mods.includes('grim') ? 1.25 : 1) * (1.06 - n * .035);
     return { ...src, base: q.zone, high: n, name: `${src.name}, High Water`, lvl, top: lvl + 1, mobs: q.mobs, with: q.with, mods: q.mods, eff, next: null, prev: 'quay', blurb: q.mods.map(k => DEEP_MODS[k].name).join('. ') + '.' };
   }
-  if (id.startsWith('race')) return raceDef(id); if (id.startsWith('jar.')) return jarDef(id);
+  if (id.startsWith('race')) return raceDef(id); if (id.startsWith('jar.')) return jarDef(id); if (id.startsWith('fall.')) return fallDef(id);
   const wh = /^whale([1-9]\d?)$/.exec(id); if (wh) return whaleDef(+wh[1]);
   const n = /^watch([1-9]\d?)$/.exec(id); if (n) return watchDef(+n[1]);
   const m = /^deep(\d{1,3})(?:\.([a-z]*))?(?:\.([a-z]*))?(?:\.([A-Z]{0,12}))?$/.exec(id); if (!m) return null; // deep<tier>.<wagers>.<boss>.<marks on the chart>
@@ -218,10 +219,10 @@ export function makeZone(id, seed, { tide = false, ch = {} } = {}) {
   do { // reject the odd cramped roll
     rng = new Rng(hash(id + ':' + seed + ':' + tries++));
     z = new Zone(id, def.size, def.size); z.def = def; z.seed = seed;
-    spots = def.gen === 'open' ? carveOpen(z, rng) : def.gen === 'ring' ? carveRing(z, disc, VOID) : def.gen === 'watch' ? carveWatch(z) : def.gen === 'arena' ? carveArena(z) : def.gen === 'spiral' ? carveSpiral(z, rng) : def.gen === 'isles' ? carveIsles(z, rng) : def.gen === 'raft' ? carveRaft(z, rng) : def.gen === 'stacks' ? carveStacks(z, rng) : def.gen === 'streets' ? carveStreets(z, rng) : def.gen === 'braid' ? carveBraid(z, rng) : def.gen === 'fields' ? carveFields(z, rng) : def.gen === 'terraces' ? carveTerraces(z, rng) : def.gen === 'bottle' ? carveBottle(z, rng, FLOOR, VOID) : carveRooms(z, rng);
+    spots = def.fall ? carveFall(z, rng, disc, FLOOR, VOID) : def.gen === 'open' ? carveOpen(z, rng) : def.gen === 'ring' ? carveRing(z, disc, VOID) : def.gen === 'watch' ? carveWatch(z) : def.gen === 'arena' ? carveArena(z) : def.gen === 'spiral' ? carveSpiral(z, rng) : def.gen === 'isles' ? carveIsles(z, rng) : def.gen === 'raft' ? carveRaft(z, rng) : def.gen === 'stacks' ? carveStacks(z, rng) : def.gen === 'streets' ? carveStreets(z, rng) : def.gen === 'braid' ? carveBraid(z, rng) : def.gen === 'fields' ? carveFields(z, rng) : def.gen === 'terraces' ? carveTerraces(z, rng) : def.gen === 'bottle' ? carveBottle(z, rng, FLOOR, VOID) : carveRooms(z, rng);
     dist = z.flood(spots.spawn.x, spots.spawn.y);
     z.area = dist.reduce((n, d) => n + (d >= 0), 0);
-  } while (tries < 12 && !def.ring && (z.area < (def.jar ? 700 : 850) || dist[(spots.boss.x | 0) + (spots.boss.y | 0) * z.w] < 25));
+  } while (tries < 12 && !def.ring && !def.fall && (z.area < (def.jar ? 700 : 850) || dist[(spots.boss.x | 0) + (spots.boss.y | 0) * z.w] < 25));
   for (let i = 0; i < z.t.length; i++) if (z.t[i] === FLOOR && dist[i] < 0) z.t[i] = VOID;
   // walls wrap the floor
   for (let y = 0; y < z.h; y++) for (let x = 0; x < z.w; x++) if (z.at(x, y) === VOID) {
@@ -253,6 +254,7 @@ export function makeZone(id, seed, { tide = false, ch = {} } = {}) {
   for (const p of z.props) if (p.solid) z.set(p.x, p.y, POOL); // blocks feet, not eyes
   const spots2 = tiles.filter(c => z.t[c] === FLOOR && !taken.has(c));
   for (let i = 0; i < 40 && z.chests.length < (def.chart?.includes('A') ? 7 : 5); i++) { const c = rng.pick(spots2), x = c % z.w + .5, y = ((c / z.w) | 0) + .5; if (far(x, y, z.spawn, 14) && z.chests.every(o => far(x, y, o, 10)) && roomy(x, y)) z.chests.push({ id: z.chests.length, x, y, big: z.chests.length === 0 }); }
+  if (def.fall) return fillFall(z, def, rng, spots2, far);
   if (def.whale) { for (const p of z.props) if (p.solid) z.set(p.x, p.y, FLOOR); z.props = z.props.filter(p => !p.solid && Math.hypot(p.x - WMID, p.y - WMID) > 14); z.lights = []; for (let y = 0; y < z.h; y++) for (let x = 0; x < z.w; x++) if (Math.hypot(x + .5 - WMID, y + .5 - WMID) < 15) z.set(x, y, FLOOR); for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283 + .3; z.props.push({ k: 'ribs', x: WMID + Math.cos(a) * 16.4, y: WMID + Math.sin(a) * 16.4, v: i % 4 }); } placeWhale(z, def); return z; }
   if (def.watch) { // nothing here but the lamp, and room to move around it
     for (const p of z.props) if (Math.hypot(p.x - SPOT, p.y - SPOT) < 5) { p.gone = true; if (p.solid) z.set(p.x, p.y, FLOOR); } z.props = z.props.filter(p => !p.gone); z.lights = z.lights.filter(l => Math.hypot(l.x - SPOT, l.y - SPOT) >= 5); z.chests = []; for (let y = 19; y < 29; y++) for (let x = 19; x < 29; x++) if (Math.hypot(x + .5 - SPOT, y + .5 - SPOT) < 5) z.set(x, y, FLOOR); z.set(SPOT | 0, SPOT | 0, POOL); z.props.push({ k: 'lighthouse', x: SPOT, y: SPOT, v: 0 }); return z;
@@ -265,6 +267,15 @@ export function makeZone(id, seed, { tide = false, ch = {} } = {}) {
   }
   spawnMobs(z, def, rng, spots2, far); placeFinds(z, def, seed, spots2); placeScenes(z, def, seed, spots2); placeSmash(z, def, seed, spots2);
   return z;
+}
+// A room on the way down: no chests, no shrines, only whoever lives there.
+function fillFall(z, def, rng, tiles, far) {
+  z.chests = []; z.shrines = []; z.finds = []; z.scenes = []; z.smash = []; let id = 0; const k = def.fall.k, put = (type, x, y, rar, extra) => { const p = z.nearestFree(x, y, MONSTERS[type].r); if (Math.hypot(p.x - z.spawn.x, p.y - z.spawn.y) > 6.2) z.mobs.push({ id: id++, type, x: p.x, y: p.y, rar, lvl: def.lvl, ...extra }); };
+  if (def.boss) { put(def.boss, z.bossAt.x, z.bossAt.y + 1, 3); return z; }
+  const centres = []; for (let i = 0; i < 400 && centres.length < def.packs; i++) { const c = rng.pick(tiles), x = c % z.w + .5, y = (c / z.w | 0) + .5; if (far(x, y, z.spawn, 9) && centres.every(o => far(x, y, o, 4.5))) centres.push({ x, y }); }
+  centres.forEach((o, i) => {
+    const type = rng.pick(def.mobs), heavy = MONSTERS[type].hp > 1.8, n = k === 's' ? rng.int(7, 9) : k === 'r' ? 3 : heavy ? 2 : rng.int(4, 5), lead = k === 'h' && i < 2; for (let j = 0; j < n; j++) { const a = rng.range(0, 6.28), d = rng.range(.4, k === 's' ? 2.6 : 1.9), first = lead && !j; put(j && rng.chance(.2) ? rng.pick(def.mobs) : type, o.x + Math.cos(a) * d, o.y + Math.sin(a) * d, first ? 2 : j < 1 && k === 'f' && rng.chance(.5) ? 1 : 0, first ? { mods: rng.shuffle(powersFor(def.lvl)).slice(0, howMany(def.lvl)), nm: rng.pick(RARE_NAMES[0]) + rng.pick(RARE_NAMES[1]) } : null); }
+  }); return z;
 }
 function spawnMobs(z, def, rng, tiles, far) {
   const eff = def.eff || { packs: 1, rares: 1 }; let id = 0;

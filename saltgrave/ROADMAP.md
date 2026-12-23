@@ -133,6 +133,6 @@ Work through this from the top. Tick items when they are done, tested and pushed
 ## Settling in
 - [x] Opens faster on a phone: every file asked for at once, and a loading line from the first half second.
 - [x] What now? One page that says what is ready, what comes next and what you have not tried.
-- [ ] A descent: start fresh with nothing, choose one of three powers after every room, and see how deep you get in a quarter of an hour. Alone or with friends.
+- [x] The Plumb Line: a rope, a deep hole, two skills and a plain weapon. A power after every room, two holes to choose from, a boss every fifth fathom. Alone or with friends, and a hole of the day that is the same for everybody.
 - [ ] Every page looked at again on a phone, now that there is so much more on them.
 - [ ] Monsters that behave like themselves: sleepers, patrols, ambushes, ones that run for help.

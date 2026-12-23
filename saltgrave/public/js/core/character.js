@@ -7,7 +7,7 @@ import { safeFeats, safeTitle } from './feats.js';
 import { safeShells } from './shells.js';
 import { safeHeir } from './heirloom.js';
 import { safeCrab } from './steed.js';
-import { safeJars } from './bottles.js';
+import { safeJars } from './bottles.js'; import { safeRun, safeFall } from './fall.js';
 import { safePet } from './stray.js';
 import { safeTally } from './smash.js';
 import { CLASSES, SKILLS, QUESTS, HIGH, ZONES, ZONE_ORDER, MAX_LEVEL, RUNES, SLOTS, xpNeed } from './data.js';
@@ -48,7 +48,7 @@ export function loadCharacter(raw) {
   ch.bar = Array.from({ length: 5 }, (_, i) => SKILLS[raw.bar?.[i]] && !SKILLS[raw.bar[i]].great ? raw.bar[i] : null); fitGreat(ch);
   for (const it of [...ch.bag, ...Object.values(ch.gear)]) if (it?.rar === 3 && !it.u) { it.rar = 2; it.nm ||= 'Nameless find'; } // a bounty once paid with a unique that was not one
   ch.found = (Array.isArray(raw.found) ? raw.found : []).filter(u => uniqueById[u]); for (const it of [...ch.bag, ...Object.values(ch.gear)]) findUnique(ch, it);
-  ch.high = Math.max(0, Math.min(HIGH.length, raw.high | 0)); ch.watch = Math.max(0, Math.min(999, raw.watch | 0)); if (raw.whales > 0) ch.whales = Math.min(9999, raw.whales | 0); ch.mate = safeMate(raw.mate); ch.fish = safeFish(raw.fish); ch.jars = safeJars(raw.jars); ch.crab = safeCrab(raw.crab); safeHeir(ch); ch.shells = safeShells(raw.shells); ch.letters = safeLetters(raw.letters); ch.cats = safeCats(raw.cats); ch.map = safeMap(raw.map); ch.duels = Math.max(0, Math.min(99999, raw.duels | 0)); ch.race = safeRace(raw.race); ch.medals = safeMedals(raw.medals); ch.chart = safeChart(raw.chart, ch.deep);
+  ch.high = Math.max(0, Math.min(HIGH.length, raw.high | 0)); ch.watch = Math.max(0, Math.min(999, raw.watch | 0)); if (raw.whales > 0) ch.whales = Math.min(9999, raw.whales | 0); ch.mate = safeMate(raw.mate); ch.fish = safeFish(raw.fish); ch.jars = safeJars(raw.jars); ch.crab = safeCrab(raw.crab); safeHeir(ch); ch.fall = safeFall(raw.fall); if (!ch.fall) delete ch.fall; ch.run = safeRun(raw.run, raw.cls); if (!ch.run) delete ch.run; ch.shells = safeShells(raw.shells); ch.letters = safeLetters(raw.letters); ch.cats = safeCats(raw.cats); ch.map = safeMap(raw.map); ch.duels = Math.max(0, Math.min(99999, raw.duels | 0)); ch.race = safeRace(raw.race); ch.medals = safeMedals(raw.medals); ch.chart = safeChart(raw.chart, ch.deep);
   ch.jobs = safeJobs(raw.jobs); ch.day = raw.day || ''; ch.jobN = raw.jobN | 0; ch.book = safeBook(raw.book); ch.calling = safeCalling(raw.calling, raw.cls, ch.lvl);
   ZONE_ORDER.forEach((z, i) => { const q = QUESTS.find(q => q.zone === z), n = ZONE_ORDER[i + 1]; if (q && n && ch.quests.includes(q.id) && !ch.open.includes(n)) ch.open.push(n); });
   ch.one = raw.one === true || undefined; ch.fallen = ch.one && raw.fallen && typeof raw.fallen === 'object' ? { at: +raw.fallen.at || 0, z: String(raw.fallen.z || '').slice(0, 40) } : undefined;

@@ -26,12 +26,12 @@ const STEPS = [
   { id: 'move', pad: 'Walk with the left stick.', when: () => true, done: w => w.me.walk > 3, text: t => t ? 'Drag anywhere on the screen to walk.' : 'Walk with W, A, S and D.' },
   { id: 'pier', when: w => w.zone.def.town && w.ch.kills === 0, done: w => !w.zone.def.town, text: () => 'Follow the arrow to the east pier.' },
   { id: 'attack', pad: 'Hold RT to attack. It aims for you, or use the right stick.', any: true, when: w => !w.zone.def.town && [...w.mobs.values()].some(m => !m.dead && m.awake), done: w => w.ch.kills > 0, el: '.skill.k0', text: t => t ? 'Hold the big button to attack. It aims for you.' : 'Aim with the mouse and hold the left button.' },
-  { id: 'gear', pad: 'You found something better to wear. Press left on the d-pad.', slow: true, when: w => !!w.better, done: w => w.ch.tips.wore, el: '#b-gear', text: t => 'You found something better to wear. Open your bag.' },
-  { id: 'tree', pad: 'You levelled up. Press down on the d-pad to spend a passive point.', slow: true, when: w => passivePoints(w.ch) > 0, done: w => w.ch.tree.length > 0, el: '#b-tree', text: () => 'You levelled up. Spend a passive point.' },
-  { id: 'calling', slow: true, when: w => callingPoints(w.ch) > 0, done: w => !!w.ch.calling?.perks.length, el: '#b-tree', text: () => 'You can choose a calling now. Open the passive tree.' },
-  { id: 'rune', slow: true, when: w => runeSlots(w.ch.lvl) > 0 && Object.keys(w.ch.runes).length > 0, done: w => Object.values(w.ch.sockets).some(s => s.some(Boolean)), el: '#b-skills', text: () => 'You have a rune. Put it into a skill to change it.' },
+  { id: 'gear', pad: 'You found something better to wear. Press left on the d-pad.', slow: true, when: w => !w.fall && !!w.better, done: w => w.ch.tips.wore, el: '#b-gear', text: t => 'You found something better to wear. Open your bag.' },
+  { id: 'tree', pad: 'You levelled up. Press down on the d-pad to spend a passive point.', slow: true, when: w => !w.fall && passivePoints(w.ch) > 0, done: w => w.ch.tree.length > 0, el: '#b-tree', text: () => 'You levelled up. Spend a passive point.' },
+  { id: 'calling', slow: true, when: w => !w.fall && callingPoints(w.ch) > 0, done: w => !!w.ch.calling?.perks.length, el: '#b-tree', text: () => 'You can choose a calling now. Open the passive tree.' },
+  { id: 'rune', slow: true, when: w => !w.fall && runeSlots(w.ch.lvl) > 0 && Object.keys(w.ch.runes).length > 0, done: w => Object.values(w.ch.sockets).some(s => s.some(Boolean)), el: '#b-skills', text: () => 'You have a rune. Put it into a skill to change it.' },
   { id: 'exit', when: w => !w.zone.def.town && w.exitOpen(), done: w => w.ch.open.length > 2, text: () => 'The way onward is open. Follow the arrow.' },
-  { id: 'sell', slow: true, when: w => w.ch.bag.length >= 28 && !w.zone.def.town, done: w => w.zone.def.town && w.ch.bag.length >= 20, el: '#home', text: () => 'Your bag is filling up. Go home and sell to Odile.' },
+  { id: 'sell', slow: true, when: w => !w.fall && w.ch.bag.length >= 28 && !w.zone.def.town, done: w => w.zone.def.town && w.ch.bag.length >= 20, el: '#home', text: () => 'Your bag is filling up. Go home and sell to Odile.' },
 ];
 export function guide(w, touch, pad) {
   const tips = w.ch.tips; let busy = false; for (const m of w.mobs.values()) if (m.awake && !m.dead && Math.hypot(m.x - w.me.x, m.y - w.me.y) < 9) { busy = true; break; }

@@ -14,7 +14,7 @@ export function feed(ch, items) {
   const list = new Set(items), before = ate(ch), was = trusts(ch), c = ch.crab ||= { ate: 0, on: true, shell: 0 }; const n = ch.bag.filter(it => list.has(it)).length; if (!n) return null;
   ch.bag = ch.bag.filter(it => !list.has(it)); c.ate = Math.min(99999, c.ate + n); return { n, trusts: !was && trusts(ch), shell: SHELLS.findIndex(s => s[2] > before && s[2] <= c.ate && s[2] > TRUST) };
 }
-const noRoom = d => d.loft || d.ring || d.watch || d.whale || d.race || d.jar === 'ice' || d.gen === 'arena';
+const noRoom = d => d.loft || d.ring || d.watch || d.fall || d.whale || d.race || d.jar === 'ice' || d.gen === 'arena';
 export const canRide = w => trusts(w.ch) && w.ch.crab.on && !w.me.dead && !noRoom(w.zone.def);
 export const rideSpeed = w => w.me.ride ? PACE : 1;
 export function dismount(w) { if (!w.me.ride) return; w.me.ride = false; w.me.rideT = -2.5; w.fx.push({ t: 'ring', x: w.me.x, y: w.me.y, r: .8, el: 'phys', slow: true }); }
@@ -28,6 +28,6 @@ export function stepRide(w, dt) {
 }
 // Called as you begin any skill. Anything close by gets both back legs.
 export function kick(w, travel) {
-  if (!w.me.ride) return; const m = w.me, near = travel ? [] : w.near(m.x, m.y, KICK); dismount(w); if (!near.length) return; const b = w.num(w.ch.bar[0] || 'swing'); w.fx.push({ t: 'ring', x: m.x, y: m.y, r: KICK, el: 'phys', heavy: true }, { t: 'sfx', k: 'slam', x: m.x, y: m.y });
+  if (!w.me.ride) return; const m = w.me, near = travel ? [] : w.near(m.x, m.y, KICK); dismount(w); if (!near.length) return; const b = w.num(w.body.bar[0] || 'swing'); w.fx.push({ t: 'ring', x: m.x, y: m.y, r: KICK, el: 'phys', heavy: true }, { t: 'sfx', k: 'slam', x: m.x, y: m.y });
   if (b.total) for (const o of near) w.hit(o, { dmg: { phys: b.total * 1.8, fire: 0, cold: 0, storm: 0 }, total: b.total * 1.8, crit: 0, critMult: 1, el: 'phys', ailment: 0, bare: true }, { knock: 1.6, fx: m.x, fy: m.y }); w.ch.tally ||= {}; w.ch.tally.kick = (w.ch.tally.kick || 0) + near.length;
 }

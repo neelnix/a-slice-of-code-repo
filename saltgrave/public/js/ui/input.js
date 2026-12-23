@@ -34,12 +34,12 @@ export class Input {
   }
   // Holding a close-up attack with nobody in reach walks to the nearest one, so a thumb on one button is enough to fight.
   stepIn(w, h) {
-    const me = w.me, sid = w.ch.bar[h.slot], n = sid && w.num(sid); if (!n || h.ax || h.ay || me.act || !['arc', 'slam', 'nova'].includes(n.sk.exec)) return false;
+    const me = w.me, sid = w.body.bar[h.slot], n = sid && w.num(sid); if (!n || h.ax || h.ay || me.act || !['arc', 'slam', 'nova'].includes(n.sk.exec)) return false;
     const r = (n.sk.r || 1.6) * (n.area || 1), reach = n.sk.exec === 'slam' ? (n.sk.reach || 1) + r * .5 : r; let best = null, bd = 6; for (const m of w.mobs.values()) if (!m.dead && w.time > (m.born || 0)) { const d = Math.hypot(m.x - me.x, m.y - me.y) - (m.def.r || .4); if (d < bd && w.zone.sight(me.x, me.y, m.x, m.y)) { bd = d; best = m; } }
     if (!best || bd < reach * .85) return false; const a = Math.atan2(best.y - me.y, best.x - me.x); if (!w.zone.clear(me.x, me.y, best.x, best.y, .3)) return false; me.mx = Math.cos(a); me.my = Math.sin(a); return true;
   }
   aim(w, r, h) {
-    const me = w.me, sid = w.ch.bar[h.slot]; if (!h.btn) { const p = r.toWorld(this.mouse.x, this.mouse.y + 14); return p; }
+    const me = w.me, sid = w.body.bar[h.slot]; if (!h.btn) { const p = r.toWorld(this.mouse.x, this.mouse.y + 14); return p; }
     const range = w.num(sid || 'swing').sk.range || 6, travel = w.num(sid || 'swing').sk.tags.includes('travel'); if (h.ax || h.ay) { const wx = h.ax / 32 + h.ay / 16, wy = h.ay / 16 - h.ax / 32, n = Math.hypot(wx, wy) || 1, k = Math.min(1, Math.hypot(h.ax, h.ay)) * range; return { x: me.x + wx / n * k, y: me.y + wy / n * k }; }
     if (travel && w.num(sid).sk.exec !== 'leap') { const a = me.mx || me.my ? Math.atan2(me.my, me.mx) : me.face; return { x: me.x + Math.cos(a) * range, y: me.y + Math.sin(a) * range }; }
     let best = null, bd = 11; for (const m of w.mobs.values()) if (!m.dead) { const d = Math.hypot(m.x - me.x, m.y - me.y) - (m.rar >= 2 ? .8 : 0); if (d < bd && w.zone.sight(me.x, me.y, m.x, m.y)) { bd = d; best = m; } } return best ? { x: best.x, y: best.y } : { x: me.x + Math.cos(me.face) * range * .7, y: me.y + Math.sin(me.face) * range * .7 };

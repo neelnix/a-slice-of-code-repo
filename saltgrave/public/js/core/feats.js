@@ -24,6 +24,7 @@ export const FEATS = [
   ['crab1', 'the Crabwise', 'Ride Cartwright for 3,000 paces', ch => t(ch, 'ride'), 3000], ['crab2', 'the Provider', 'Feed Cartwright 250 pieces of gear', ch => ch.crab?.ate || 0, 250],
   ['heir1', 'the Loyal', 'Keep one weapon until 1,000 have fallen to it', ch => heirloom(ch)?.h.k || 0, 1000], ['heir2', 'the Long Memory', 'Have an heirloom that remembers every boss', ch => heirloom(ch)?.h.b.length || 0, Object.keys(MEMORIES).length],
   ['shell1', 'Who Beat the Cat', 'Beat everyone at shells, the cat included', ch => beaten(ch), ORDER.length],
+  ['fall1', 'the Plumb', 'Clear ten fathoms on the Plumb Line', ch => ch.fall?.best || 0, 10], ['fall2', 'Who Let Go', 'Clear twenty fathoms on the Plumb Line', ch => ch.fall?.best || 0, 20],
   ['whale', 'Who Sang Back', 'Hunt Old Lament', ch => ch.whales || 0, 1], ['whale2', 'the Whaler', 'Hunt Old Lament ten times', ch => ch.whales || 0, 10], ['gold', 'the Punctual', 'Earn three golds on the Tide Table', ch => ch.medals[2], 3], ['duel', 'the Quarrelsome', 'Win ten duels', ch => ch.duels, 10],
 ].map(([id, title, text, have, need]) => ({ id, title, text, have, need }));
 const byId = new Map(FEATS.map(f => [f.id, f]));
