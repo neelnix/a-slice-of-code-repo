@@ -3,6 +3,7 @@
 //   - you own your character: position, life, dodging, loot
 //   - the zone owner (whoever has been there longest) owns the monsters
 //   - your hits are worked out on your screen and sent to the owner as claims
+import { BOTTLES, breath, emptied, gainJar, jarStats, maybeJar, skid } from './bottles.js';
 import { progress, starsOf, winDaily } from './jobs.js';
 import { SKILLS, CLASSES, ELEMENTS, MONSTERS, QUESTS, HIGH, UNIQUES, mobXp, CURRENCY, RUNES, SHRINES } from './data.js';
 import { makeZone, zoneDef, WALL, VOID } from './zone.js';
@@ -37,8 +38,9 @@ import { clamp, dist, angDiff, randomSeed, Rng } from './rng.js';
 const R = v => Math.round(v * 100) / 100, num = v => typeof v === 'number' && isFinite(v) ? v : 0;
 const NET = 1 / 15;
 const utf8 = typeof TextEncoder !== 'undefined' ? new TextEncoder() : null;
-export const PROTOCOL = 24; // goes up whenever zones or messages change, so mixed versions do not meet
+export const PROTOCOL = 25; // goes up whenever zones or messages change, so mixed versions do not meet
 
+const z0 = w => w.zone.def.jar;
 export class World {
   constructor(ch, room) {
     this.ch = ch; this.room = room; this.time = 0; this.fx = []; this.netT = 0; this.hidden = false;
@@ -52,7 +54,7 @@ export class World {
   // The kind of day it is. Set by the game, never by tests or bots, and not counted where players are measured against each other.
   setDay(day) { this.today = day; this.refresh(); this.dress(); }
   dress() { if (this.zone?.id !== 'quay' || !this.today) return; const z = this.zone, v = visitorOf(this.today); z.npcs = z.npcs.filter(n => n.k !== 'visitor'); if (v) z.npcs.push(v); z.festive = false; if (!this.today.festival) { z.npcs = z.npcs.filter(n => n.k !== 'gift'); return; } z.festive = true; z.npcs = z.npcs.filter(n => n.k !== 'gift'); if (giftReady(this.ch, this.today)) z.npcs.push({ k: 'gift', name: 'A parcel with your name on it', x: 12.6, y: 15.4 }); }
-  get extras() { return [...this.me.buffs, ...(this.boons || []), ...(this.today?.stats && !this.zone?.def.race && !this.zone?.def.ring ? [this.today] : [])]; }
+  get extras() { return [...this.me.buffs, ...(this.boons || []), ...jarStats(this), ...(this.today?.stats && !this.zone?.def.race && !this.zone?.def.ring ? [this.today] : [])]; }
   refresh() { this.st = computeStats(this.ch, this.extras); this.nums = {}; const m = this.me; m.life = Math.min(m.life, this.st.maxLife); m.mana = Math.min(m.mana, this.st.maxMana); m.ward = Math.min(m.ward, this.st.maxWard); }
   num(sid) { return this.nums[sid] ||= skillNumbers(sid, this.ch, this.st); }
   say(text, tone = '') { this.fx.push({ t: 'msg', text, tone }); }
@@ -70,7 +72,7 @@ export class World {
     if (back) { for (const i of li.dead) { const q = this.mobs.get(i); if (q) { q.dead = true; q.gone = true; } } for (const c of this.zone.chests) if (li.chests.includes(c.id)) c.open = true; for (const c of this.zone.shrines) if (li.shrines.includes(c.id)) c.used = true; if (this.race) { this.race.t = li.rt + this.time - li.at; this.race.over = li.ro; if (this.mobs.get(0).dead) this.bossDead = this.race.over = true; } }
     m.dash = m.act = null; m.safe = 2.5; m.path = null; for (const o of this.minions) Object.assign(o, this.zone.nearestFree(m.x + Math.random() - .5, m.y + Math.random() - .5));
     this.owner = !friend; this.enteredAt = this.time; this.zt = Date.now();
-    if (!this.ch.open.includes(id) && !zoneDef(id).deep && !zoneDef(id).base && !zoneDef(id).watch && !zoneDef(id).whale && !zoneDef(id).race && !zoneDef(id).ring && !zoneDef(id).loft) this.ch.open.push(id);
+    if (!this.ch.open.includes(id) && !zoneDef(id).deep && !zoneDef(id).base && !zoneDef(id).watch && !zoneDef(id).whale && !zoneDef(id).race && !zoneDef(id).jar && !zoneDef(id).ring && !zoneDef(id).loft) this.ch.open.push(id);
     this.fx.push({ t: 'zone', id, name: this.zone.def.name, blurb: this.zone.def.blurb });
     if (this.zone.def.town) { m.life = this.st.maxLife; m.mana = this.st.maxMana; m.flask = [3, 3]; }
     this.netT = 0;
@@ -79,7 +81,7 @@ export class World {
     this.zone = makeZone(id, seed, { tide: this.ch.quests.includes('q12'), ch: this.ch }); this.zone.seed = this.zone.def.town ? 0 : seed; this.mobs = new Map(); this.nextAdd = 1000;
     for (const s of this.zone.mobs) this.mobs.set(s.id, makeMob(s, this.zone.def.eff)); this.guards = [...this.mobs.values()].filter(m => m.mods.includes('shielding'));
     this.streak = null; this.foe = this.foeT = this.bit = null; this.foeAsked = false; this.friend = false; this.mate = null; this.pet = null; this.watch = this.zone.def.watch ? new Watch(this) : null; this.whale = this.zone.def.whale ? new Whale(this) : null; this.race = this.zone.def.race ? new Race(this) : null; this.duel = this.zone.def.ring ? new Duel(this) : null; if (this.boons?.length) { this.boons = []; this.refresh(); } this.boons = []; this.shots = []; this.marks = []; this.fields = []; this.lamps = []; this.traps = []; this.pings = []; this.ground = []; this.timers = []; this.claims.clear(); this.brain.fields.clear(); this.bossDead = false; this.event = null; this.synced = false; this.lastK = null;
-    this.dress(); if (this.today) this.refresh(); if (this.zone.id === 'quay') { this.zone.finds = homeCats(this.ch); const ch = this.ch; if (!ch.town && ch.salt >= COSTS[0] && !ch.tips.build) { ch.tips.build = 1; this.after(3, () => this.say('Marn at the harbour can build things with that salt', 'good')); } } else if ((this.zone.def.base || id) === this.ch.map && this.zone.finds?.some(f => f.k === 'dig')) this.after(1.5, () => this.say('Your torn map has a cross here. Look at the map', 'good'));
+    this.held = 1; this.me.slide = null; this.dress(); this.refresh(); if (this.zone.id === 'quay') { this.zone.finds = homeCats(this.ch); const ch = this.ch; if (!ch.town && ch.salt >= COSTS[0] && !ch.tips.build) { ch.tips.build = 1; this.after(3, () => this.say('Marn at the harbour can build things with that salt', 'good')); } } else if ((this.zone.def.base || id) === this.ch.map && this.zone.finds?.some(f => f.k === 'dig')) this.after(1.5, () => this.say('Your torn map has a cross here. Look at the map', 'good'));
     this.out.dropWhere(m => !/^(t|g!?|i[?!]|tr[-+$]?)$/.test(m[0])); this.seen = new Uint8Array(this.zone.w * this.zone.h);
   }
   targets() {
@@ -123,7 +125,7 @@ export class World {
       const sure = (n.c.id === 0 && this.zone.vault ? 2 : 0) + (charted(this, 'dice') && Math.random() < 1 / 6 ? 1 : 0); for (let i = 0; i < sure; i++) this.drop([{ k: 'item', item: makeItem({ lvl: this.zone.def.lvl + 1, rar: 3 }) }], n.c.x, n.c.y); }
     else if (n.k === 'find') useFind(this, n);
     else if (n.k === 'lamp' && !this.watch.choice) { if (this.owner) this.watch.t = 0; else this.send(['wn', this.watch.wave]); }
-    else if (n.k === 'exit') this.enter(this.zone.def.deep || this.zone.def.base || this.zone.def.watch || this.zone.def.whale ? 'quay' : this.zone.def.next);
+    else if (n.k === 'exit') this.enter(this.zone.def.deep || this.zone.def.jar || this.zone.def.base || this.zone.def.watch || this.zone.def.whale ? 'quay' : this.zone.def.next);
     else if (n.k === 'revive') { this.send(['r', n.p.id]); this.fx.push({ t: 'ring', x: n.p.x, y: n.p.y, r: 2, el: 'heal' }); }
     return n;
   }
@@ -247,7 +249,7 @@ export class World {
     const st = this.st, crit = !n.bare && (Math.random() * 100 < n.crit || this.sure && !st.noCrit); if (crit) { v *= n.critMult; this.sure = false; }
     if (!n.bare) { let k = 1; if (st.bossDmg && (m.def.boss || m.rar === 2)) k *= 1 + st.bossDmg / 100; if (st.firstBlood && m.hp > .9) k *= 1 + st.firstBlood / 100; if (st.farDmg && dist(m.x, m.y, this.me.x, this.me.y) > 5.5) k *= 1 + st.farDmg / 100; if (st.frostbite && m.chill > 0) k *= 1 + st.frostbite / 100; if (st.scorched && m.ign > 0) k *= 1 + st.scorched / 100; v *= k; }
     if (this.guards?.length && shieldedBy(this, m)) { v *= SHIELDED; if (this.ch.tips && !this.ch.tips.shield) { this.ch.tips.shield = 1; this.say('Shielded. Kill the one in the middle of the ring first'); } } if (m.shock > 0) v *= 1.2; if (n.cull && m.hp < .34) v *= 1 + n.cull / 100;
-    if (this.whale) v *= this.whale.soften(m); if (this.st.lowDmg && this.me.life < this.st.maxLife / 2) v *= 1 + this.st.lowDmg / 100;
+    if (z0(this) === 'lullaby' && !m.awake) v *= 3; if (this.whale) v *= this.whale.soften(m); if (this.st.lowDmg && this.me.life < this.st.maxLife / 2) v *= 1 + this.st.lowDmg / 100;
     v *= mult * (.88 + Math.random() * .24); if (st.finish && !m.def.boss && m.hp - v / this.mobMax(m) < st.finish / 100) v = Math.max(v, m.hp * this.mobMax(m) * 1.01);
     if (crit && st.critBlast && Math.random() * 100 < st.critBlast) { const x = m.x, y = m.y, d = v * .6; this.after(.06, () => this.blast(x, y, 1.9, d, 'fire', m)); }
     if (m.duel) { const kx = knock || pull ? m.x - fx : 0, ky = knock || pull ? m.y - fy : 0, l = Math.hypot(kx, ky) || 1, d = knock ? knock * 1.6 : -Math.min(pull, Math.max(0, l - 1)); return this.duel.strike(m, v, kx / l * d, ky / l * d, crit, n.el); }
@@ -282,19 +284,19 @@ export class World {
     const ch = this.ch, st = this.st, self = this.me;
     if (m.def.boss && !m.add) { this.bossDead = true; this.grit = null; for (const o of this.mobs.values()) if (o.add && !o.dead && this.owner) this.kill(o, by); }
     if (by === null && m.def.ai === 'bomber') return; if (by !== null) streakKill(this, m);
-    if (!self.dead) { if (by === this.id) { ch.kills++; { const x = m.x, y = m.y, max = this.mobMax(m); if (st.spread && m.ign > 0) this.after(.12, () => { this.fx.push({ t: 'ring', x, y, r: 2.4, el: 'fire' }); const v = max * .05; for (const o of this.near(x, y, 2.4)) this.hit(o, { dmg: { phys: 0, fire: v, cold: 0, storm: 0 }, total: v, crit: 0, critMult: 1, el: 'fire', ailment: 0, bare: true, lights: true }); }); if (st.burst) this.after(.07, () => this.blast(x, y, 2.2, max * st.burst / 100, 'cold')); if (m.sick && this.time - m.sick < 1.5) this.after(.09, () => this.blast(x, y, 2, max * .1, 'phys')); if (st.powder) this.after(.1, () => this.blast(x, y, 2.2, max * st.powder / 100, 'fire')); if (st.raise && Math.random() * 100 < st.raise) this.after(.3, () => { this.sailor({ x, y }, this.num('drowned'), SKILLS.drowned.count + 2 + (st.minions || 0)); this.fx.push({ t: 'ring', x, y, r: 1.2, el: 'cold' }); }); }
+    if (!self.dead) { if (by === this.id) { ch.kills++; { const x = m.x, y = m.y, max = this.mobMax(m); if (st.spread && m.ign > 0) this.after(.12, () => { this.fx.push({ t: 'ring', x, y, r: 2.4, el: 'fire' }); const v = max * .05; for (const o of this.near(x, y, 2.4)) this.hit(o, { dmg: { phys: 0, fire: v, cold: 0, storm: 0 }, total: v, crit: 0, critMult: 1, el: 'fire', ailment: 0, bare: true, lights: true }); }); if (st.burst) this.after(.07, () => this.blast(x, y, 2.2, max * st.burst / 100, 'cold')); if (m.sick && this.time - m.sick < 1.5) this.after(.09, () => this.blast(x, y, 2, max * .1, 'phys')); if (st.powder) this.after(.1, () => this.blast(x, y, 2.2, max * st.powder / 100, 'fire')); if (z0(this) === 'powder' && !m.def.boss) this.after(.16, () => this.blast(x, y, 2.6, max * .55, 'fire')); if (st.raise && Math.random() * 100 < st.raise) this.after(.3, () => { this.sailor({ x, y }, this.num('drowned'), SKILLS.drowned.count + 2 + (st.minions || 0)); this.fx.push({ t: 'ring', x, y, r: 1.2, el: 'cold' }); }); }
       if (st.rage) { const n = Math.min(10, (self.buffs.find(b => b.id === 'rage')?.n || 0) + 1); this.buff({ id: 'rage', n, dur: 5, stats: { speed: st.rage * n, move: st.rage * n * .7 } }); } if (st.wardKill) self.ward = Math.min(this.st.maxWard, self.ward + this.st.maxWard * st.wardKill / 100); self.life = Math.min(st.maxLife, self.life + (st.lifeKill || 0)); self.mana = Math.min(st.maxMana, self.mana + (st.manaKill || 0)); } self.flask[0] = Math.min(3, self.flask[0] + [.09, .2, .7, 3][m.rar]); self.flask[1] = Math.min(3, self.flask[1] + [.09, .2, .7, 3][m.rar]); }
     if (m.def.part) this.whale?.broke(m); if (!self.dead && !m.def.part) { const had = ch.book[m.type] || 0; ch.book[m.type] = had + 1; if (starsOf(m.type, had + 1) > starsOf(m.type, had)) { this.say(had ? `Logbook: ${m.def.name}, ${had + 1} beaten` : `New in the logbook: ${m.def.name}`, 'good'); this.refresh(); } }
     if (m.add && m.rar === 3 && this.zone.def.chart?.includes('T') && by !== null) this.drop(rollLoot({ lvl: m.lvl, rank: 3, rarity: st.rarity, bossLoot: m.def.loot, bonus: this.zone.def.eff?.bonus }), m.x, m.y);
-    if (m.tag) { this.xp(mobXp(m.lvl) * 8, m.lvl); settle(this, m); return; } if (m.add) { if (this.watch) { this.xp(mobXp(m.lvl) * .45, m.lvl); if (m.rar === 2 || Math.random() < .05) this.drop(rollLoot({ lvl: m.lvl, rank: m.rar === 2 ? 1 : 0, rarity: st.rarity }), m.x, m.y); } return; } this.job('slay', m.type); if (!self.dead && (m.rar === 2 || m.def.boss)) maybeMap(this, m); if (m.rar === 2) this.job('lead'); if (m.def.boss) this.job('boss');
+    if (m.tag) { this.xp(mobXp(m.lvl) * 8, m.lvl); settle(this, m); return; } if (m.add) { if (this.watch) { this.xp(mobXp(m.lvl) * .45, m.lvl); if (m.rar === 2 || Math.random() < .05) this.drop(rollLoot({ lvl: m.lvl, rank: m.rar === 2 ? 1 : 0, rarity: st.rarity }), m.x, m.y); } return; } this.job('slay', m.type); if (!self.dead && (m.rar === 2 || m.def.boss)) { maybeMap(this, m); maybeJar(this, m); } if (m.rar === 2) this.job('lead'); if (m.def.boss) this.job('boss');
     if (ch.tips && !ch.tips.gift && ch.kills >= 5) { ch.tips.gift = 1; this.drop([{ k: 'item', item: makeItem({ lvl: 2, rar: 1, base: CLASSES[ch.cls].weapon }) }], m.x, m.y); } // a sure first upgrade
-    this.xp(mobXp(m.lvl) * [1, 1.8, 5, 24][m.rar], m.lvl); if (m.def.treasure) for (const rank of [2, 2, 2]) this.drop(rollLoot({ lvl: m.lvl, rank, rarity: st.rarity, bonus: 80 }), m.x, m.y);
+    this.xp(mobXp(m.lvl) * [1, 1.8, 5, 24][m.rar] * (this.zone.def.eff?.xp || 1), m.lvl); if (m.def.treasure) for (const rank of [2, 2, 2]) this.drop(rollLoot({ lvl: m.lvl, rank, rarity: st.rarity, bonus: 80 }), m.x, m.y);
     if (m.mods.includes('gilded')) { this.drop(rollLoot({ lvl: m.lvl, rank: 2, rarity: st.rarity + 60, bonus: 60 }), m.x, m.y); this.drop([{ k: 'salt', n: Math.round(20 + m.lvl * 14) }], m.x, m.y); this.fx.push({ t: 'sfx', k: 'unique' }); }
     if (this.race && m.def.boss) this.race.win(m);
     if (this.zone.def.deep) this.spoils(m);
     if (m.def.whale && !self.dead) { ch.whales = (ch.whales || 0) + 1; this.fx.push({ t: 'sfx', k: 'whalesong' }); for (const rank of [2, 2]) this.drop(rollLoot({ lvl: m.lvl, rank, rarity: st.rarity, bonus: 40 }), m.x, m.y); }
     if (m.def.hoard && (!m.def.whale || ch.whales === 1 || Math.random() < .4)) this.drop([{ k: 'item', item: makeItem({ lvl: m.lvl, unique: m.def.hoard[Math.random() * m.def.hoard.length | 0], seed: randomSeed() }) }], m.x, m.y);
-    this.drop(rollLoot({ lvl: m.lvl, rank: m.rar, rarity: st.rarity, bossLoot: m.rar === 3 ? m.def.loot : null, bonus: this.zone.def.eff?.bonus }), m.x, m.y);
+    if (z0(this) === 'payday' && m.rar < 3) this.drop([{ k: 'salt', n: Math.round((4 + m.lvl * 2.4) * [1, 2, 9][m.rar]) }], m.x, m.y); else this.drop(rollLoot({ lvl: m.lvl, rank: m.rar, rarity: st.rarity, bossLoot: m.rar === 3 ? m.def.loot : null, bonus: this.zone.def.eff?.bonus }), m.x, m.y); if (this.zone.def.jar && m.def.boss && !self.dead) emptied(this, m);
     if (m.def.boss) {
       if (this.zone.def.deep) { const prize = winDaily(ch, this.zone.id, m.lvl); if (prize) { this.drop([{ k: 'item', item: prize }], m.x, m.y); this.say('Today\'s Sounding is done', 'good'); } if (ch.deep <= this.zone.def.deep) { ch.deep = this.zone.def.deep + (charted(this, 'skip') && ch.deep === this.zone.def.deep ? 2 : 1); this.say(`Sounding ${ch.deep} is open`, 'good'); } if (this.zone.def.deep > 4 && Math.random() < (.3 + this.zone.def.deep * .015) * (charted(this, 'tooth') ? 2 : 1)) { ch.teeth = (ch.teeth || 0) + 1; this.say(`You found a black tooth. You have ${ch.teeth}.`, 'good'); this.fx.push({ t: 'sfx', k: 'unique' }); } }
       else if (this.zone.def.high) {
@@ -316,6 +318,7 @@ export class World {
     if (g.k === 'item') { if (!forced && g.item.rar < ch.filter) return false; if (ch.bag.length >= BAG) { if (this.time - (this.fullT || -9) > 4) { this.fullT = this.time; this.say('Your bag is full', 'bad'); } return false; } ch.bag.push(g.item); if (findUnique(ch, g.item)) this.say(`New unique: ${uniqueById[g.item.u].name}`, 'good'); this.fx.push({ t: 'got', text: itemName(g.item), rar: g.item.rar }); }
     else if (g.k === 'cur') { ch.cur[g.id] = (ch.cur[g.id] || 0) + g.n; this.fx.push({ t: 'got', text: CURRENCY[g.id].name, cur: true }); }
     else if (g.k === 'salt') { if (this.today?.salt && !g.dayd) { g.n *= this.today.salt; g.dayd = true; } ch.salt += g.n; this.fx.push({ t: 'got', text: `${g.n} salt`, salt: true }); }
+    else if (g.k === 'jar') { gainJar(ch, g.id); this.fx.push({ t: 'got', text: `A bottle: ${BOTTLES[g.id].name}`, rune: true }); if (!ch.tips.jar) { ch.tips.jar = 1; this.say('There is a sea in this bottle. Uncork it from the Map, at the harbour', 'good'); } }
     else if (g.k === 'rune') { ch.runes[g.id] = Math.min(10, (ch.runes[g.id] || 0) + 1); this.fx.push({ t: 'got', text: `Rune: ${RUNES[g.id].name}${ch.runes[g.id] > 1 ? ` rank ${ch.runes[g.id]}` : ''}`, rune: true }); this.refresh(); }
     this.fx.push({ t: 'sfx', k: 'pick' }); g.taken = true; return true;
   }
@@ -401,7 +404,7 @@ export class World {
 
   // ---------- time ----------
   tick(dt) {
-    dt = Math.min(dt, .25); this.netT -= dt; if (this.netT <= 0) { this.netT = NET; this.receive(); this.publish(); }
+    dt = Math.min(dt, .25); this.netT -= dt; if (this.netT <= 0) { this.netT = NET; this.receive(); this.publish(); } dt = breath(this, dt);
     while (dt > 0) { const s = Math.min(dt, .034); this.step(s); dt -= s; }
   }
   step(dt) {
@@ -414,7 +417,7 @@ export class World {
       let lost = false; for (const b of m.buffs) { b.t -= dt; if (b.t <= 0) lost = true; } if (lost) { m.buffs = m.buffs.filter(b => b.t > 0); this.refresh(); }
       if (m.act) { const a = m.act; a.t -= dt; if (a.recall) { if (m.moving) m.act = null; else if (a.t <= 0) { m.act = null; this.enter('quay'); return; } } else { if (!a.done && a.t <= a.dur - a.at) this.fire(a); if (a.t <= 0) m.act = null; } }
       m.moving = false;
-      if (!m.dash) { let l = Math.hypot(m.mx, m.my); if (l > .12) { l = Math.max(1, l); const v = s.moveT * (m.act && !m.act.free ? .45 : 1) * dt; m.side = z.slip(m, m.mx / l * v, m.my / l * v, m.side); m.moving = true; m.walk += v; if (!m.act || m.act.free) m.face = Math.atan2(m.my, m.mx); } }
+      if (!m.dash && z.def.jar === 'ice') skid(this, dt); else if (!m.dash) { let l = Math.hypot(m.mx, m.my); if (l > .12) { l = Math.max(1, l); const v = s.moveT * (m.act && !m.act.free ? .45 : 1) * dt; m.side = z.slip(m, m.mx / l * v, m.my / l * v, m.side); m.moving = true; m.walk += v; if (!m.act || m.act.free) m.face = Math.atan2(m.my, m.mx); } }
       for (const g of this.ground) if (!g.taken && g.t > .45 && dist(g.x, g.y, m.x, m.y) < (g.k === 'item' ? 1 : 2.1)) this.pickup(g);
     }
     m.still = m.moving || m.dash ? 0 : (m.still || 0) + dt; this.dash(m, dt);

@@ -6,6 +6,7 @@ import { ZONES, MONSTERS, RARE_NAMES, DEEP_MODS, HIGH, SHRINES } from './data.js
 import { powersFor, howMany } from './powers.js';
 import { MID, RING, carveRing } from './duel.js';
 import { raceDef } from './race.js';
+import { jarDef, carveBottle } from './bottles.js';
 import { placeFinds } from './finds.js';
 import { placeScenes } from './scenes.js';
 import { siteAt, townLights } from './harbour.js';
@@ -23,7 +24,7 @@ export function zoneDef(id) {
     for (const k of q.mods) { const d = DEEP_MODS[k]; for (const x of ['hp', 'dmg', 'spd', 'packs', 'rares']) if (d[x]) eff[x] *= d[x]; if (d.dark) eff.dark = true; if (d.cursed) eff.cursed = true; } eff.bossHp = (q.mods.includes('grim') ? 1.25 : 1) * (1.06 - n * .035);
     return { ...src, base: q.zone, high: n, name: `${src.name}, High Water`, lvl, top: lvl + 1, mobs: q.mobs, with: q.with, mods: q.mods, eff, next: null, prev: 'quay', blurb: q.mods.map(k => DEEP_MODS[k].name).join('. ') + '.' };
   }
-  if (id.startsWith('race')) return raceDef(id);
+  if (id.startsWith('race')) return raceDef(id); if (id.startsWith('jar.')) return jarDef(id);
   const wh = /^whale([1-9]\d?)$/.exec(id); if (wh) return whaleDef(+wh[1]);
   const n = /^watch([1-9]\d?)$/.exec(id); if (n) return watchDef(+n[1]);
   const m = /^deep(\d{1,3})(?:\.([a-z]*))?(?:\.([a-z]*))?(?:\.([A-Z]{0,12}))?$/.exec(id); if (!m) return null; // deep<tier>.<wagers>.<boss>.<marks on the chart>
@@ -216,17 +217,17 @@ export function makeZone(id, seed, { tide = false, ch = {} } = {}) {
   do { // reject the odd cramped roll
     rng = new Rng(hash(id + ':' + seed + ':' + tries++));
     z = new Zone(id, def.size, def.size); z.def = def; z.seed = seed;
-    spots = def.gen === 'open' ? carveOpen(z, rng) : def.gen === 'ring' ? carveRing(z, disc, VOID) : def.gen === 'watch' ? carveWatch(z) : def.gen === 'arena' ? carveArena(z) : def.gen === 'spiral' ? carveSpiral(z, rng) : def.gen === 'isles' ? carveIsles(z, rng) : def.gen === 'raft' ? carveRaft(z, rng) : def.gen === 'stacks' ? carveStacks(z, rng) : def.gen === 'streets' ? carveStreets(z, rng) : def.gen === 'braid' ? carveBraid(z, rng) : def.gen === 'fields' ? carveFields(z, rng) : def.gen === 'terraces' ? carveTerraces(z, rng) : carveRooms(z, rng);
+    spots = def.gen === 'open' ? carveOpen(z, rng) : def.gen === 'ring' ? carveRing(z, disc, VOID) : def.gen === 'watch' ? carveWatch(z) : def.gen === 'arena' ? carveArena(z) : def.gen === 'spiral' ? carveSpiral(z, rng) : def.gen === 'isles' ? carveIsles(z, rng) : def.gen === 'raft' ? carveRaft(z, rng) : def.gen === 'stacks' ? carveStacks(z, rng) : def.gen === 'streets' ? carveStreets(z, rng) : def.gen === 'braid' ? carveBraid(z, rng) : def.gen === 'fields' ? carveFields(z, rng) : def.gen === 'terraces' ? carveTerraces(z, rng) : def.gen === 'bottle' ? carveBottle(z, rng, FLOOR, VOID) : carveRooms(z, rng);
     dist = z.flood(spots.spawn.x, spots.spawn.y);
     z.area = dist.reduce((n, d) => n + (d >= 0), 0);
-  } while (tries < 12 && !def.ring && (z.area < 850 || dist[(spots.boss.x | 0) + (spots.boss.y | 0) * z.w] < 25));
+  } while (tries < 12 && !def.ring && (z.area < (def.jar ? 700 : 850) || dist[(spots.boss.x | 0) + (spots.boss.y | 0) * z.w] < 25));
   for (let i = 0; i < z.t.length; i++) if (z.t[i] === FLOOR && dist[i] < 0) z.t[i] = VOID;
   // walls wrap the floor
   for (let y = 0; y < z.h; y++) for (let x = 0; x < z.w; x++) if (z.at(x, y) === VOID) {
     let near = false; for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) if (z.at(x + i, y + j) === FLOOR) near = true;
     if (near || def.gen === 'streets' && x > 4 && y > 4 && x < z.w - 5 && y < z.h - 5) z.t[x + y * z.w] = WALL; // houses have roofs
   }
-  z.spawn = spots.spawn; z.bossAt = spots.boss; z.exit = def.next || def.deep || def.high ? { x: spots.boss.x, y: spots.boss.y } : null;
+  z.spawn = spots.spawn; z.bossAt = spots.boss; z.exit = def.next || def.deep || def.high || def.jar ? { x: spots.boss.x, y: spots.boss.y } : null;
   if (def.ring) { z.finds = []; for (let i = 0; i < 8; i++) { const q = (i + .5) / 8 * 6.283, x = MID + Math.cos(q) * 9.6, y = MID + Math.sin(q) * 9.6; if (i % 2) z.lights.push({ x, y, r: 4.4, k: 'candles' }); z.props.push({ k: i % 2 ? 'candles' : i % 4 ? 'crate' : 'anchor', x, y, v: i % 4, solid: true }); z.set(x, y, POOL); } return z; }
   const tiles = []; for (let i = 0; i < dist.length; i++) if (dist[i] > 0 && z.t[i] === FLOOR) tiles.push(i);
   const far = (x, y, p, d) => Math.hypot(x - p.x, y - p.y) > d;

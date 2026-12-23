@@ -12,7 +12,7 @@ const PIP = { start: ['I have the oil. I had a lamp. There were stairs', 'You ar
 const one = l => l[Math.random() * l.length | 0];
 
 export function placeScenes(z, def, seed, tiles) {
-  z.scenes = []; if (def.watch || def.race || def.ring || def.gen === 'arena' || def.lvl < 3 || !tiles.length) return;
+  z.scenes = []; if (def.watch || def.race || def.jar || def.ring || def.gen === 'arena' || def.lvl < 3 || !tiles.length) return;
   const rng = new Rng(`scenes:${z.id}:${seed}`), all = () => [...z.chests, ...z.shrines, ...(z.finds || []), ...z.scenes, ...z.scenes.filter(s => s.gx).map(s => ({ x: s.gx, y: s.gy }))], ok = (x, y, d) => z.free(x, y, .5) && dist(x, y, z.spawn.x, z.spawn.y) > 13 && dist(x, y, z.bossAt.x, z.bossAt.y) > 12 && all().every(o => dist(x, y, o.x, o.y) > d);
   const reach = z.flood(z.spawn.x, z.spawn.y), at = c => ({ x: c % z.w + .5, y: (c / z.w | 0) + .5 });
   const find = (list, d, test = () => true, tries = 90) => { for (let i = 0; i < tries && list.length; i++) { const c = rng.pick(list), p = at(c); if (reach[c] >= 0 && ok(p.x, p.y, d) && test(p, c)) return p; } return null; };
