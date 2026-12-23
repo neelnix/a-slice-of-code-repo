@@ -15,5 +15,5 @@ export const dayOf = (d = new Date()) => { const k = dayKind(d); return { k, ...
 // Lantern Week: one parcel a day for each character. The seventh in a year holds something with a name.
 export const giftReady = (ch, day) => !!day?.festival && ch.gift?.d !== day.date;
 export function openGift(ch, day) { if (!giftReady(ch, day)) return null; const y = festYear(day.date), n = ch.gift?.y === y ? ch.gift.n + 1 : 1; ch.gift = { d: day.date, y, n }; return n; }
-const festYear = date => { const [y, m] = date.split('-').map(Number); return m === 1 ? y - 1 : y; };
+export const festYear = date => { const [y, m] = date.split('-').map(Number); return m === 1 ? y - 1 : y; };
 export const safeGift = g => g && typeof g === 'object' && /^\d{4}-\d{1,2}-\d{1,2}$/.test(g.d) && Number.isInteger(g.y) && Number.isInteger(g.n) && g.n > 0 ? { d: g.d, y: g.y, n: Math.min(11, g.n) } : undefined;

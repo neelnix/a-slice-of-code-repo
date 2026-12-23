@@ -43,7 +43,8 @@ export class Input {
   }
   aim(w, r, h) {
     const me = w.me, sid = w.body.bar[h.slot]; if (!h.btn) { const p = r.toWorld(this.mouse.x, this.mouse.y + 14); return p; }
-    const range = w.num(sid || 'swing').sk.range || 6, travel = w.num(sid || 'swing').sk.tags.includes('travel'); if (h.ax || h.ay) { const wx = h.ax / 32 + h.ay / 16, wy = h.ay / 16 - h.ax / 32, n = Math.hypot(wx, wy) || 1, k = Math.min(1, Math.hypot(h.ax, h.ay)) * range; return { x: me.x + wx / n * k, y: me.y + wy / n * k }; }
+    if (w.snow && h.slot === 0 && !h.ax && !h.ay) { const q = w.snow.aim(); return q ? { x: q.x, y: q.y } : { x: me.x + Math.cos(me.face) * 5, y: me.y + Math.sin(me.face) * 5 }; }
+    const range = w.snow && h.slot === 0 ? 8 : w.num(sid || 'swing').sk.range || 6, travel = w.num(sid || 'swing').sk.tags.includes('travel'); if (h.ax || h.ay) { const wx = h.ax / 32 + h.ay / 16, wy = h.ay / 16 - h.ax / 32, n = Math.hypot(wx, wy) || 1, k = Math.min(1, Math.hypot(h.ax, h.ay)) * range; return { x: me.x + wx / n * k, y: me.y + wy / n * k }; }
     if (travel && w.num(sid).sk.exec !== 'leap') { const a = me.mx || me.my ? Math.atan2(me.my, me.mx) : me.face; return { x: me.x + Math.cos(a) * range, y: me.y + Math.sin(a) * range }; }
     let best = null, bd = 11; for (const m of w.mobs.values()) if (!m.dead && !hidden(m)) { const d = Math.hypot(m.x - me.x, m.y - me.y) - (m.rar >= 2 ? .8 : 0); if (d < bd && w.zone.sight(me.x, me.y, m.x, m.y)) { bd = d; best = m; } } return best ? { x: best.x, y: best.y } : { x: me.x + Math.cos(me.face) * range * .7, y: me.y + Math.sin(me.face) * range * .7 };
   }

@@ -24,7 +24,7 @@ const W = {
   sands: [{ as: 'glow', n: 18, v: [7, -10], sway: 14, col: '#fff0b8', a: .5, r: 2 }, { as: 'gull', n: 2, v: [40, 6], sway: 20, col: '#5b4a2c', a: .28, r: 8 }],
   spring: [{ as: 'dot', n: 64, v: [-20, 44], sway: 15, col: '#ffffff', a: .9, r: 2.1 }],
 };
-const DAY = { salt: W.flats, still: [], warm: [{ as: 'glow', n: 14, v: [5, -9], sway: 16, col: '#ffe2a3', a: .5, r: 1.7 }], gulls: [{ as: 'gull', n: 4, v: [64, 13], sway: 26, col: '#0b1318', a: .3, r: 9 }], low: [], clear: [{ as: 'gull', n: 2, v: [44, 9], sway: 26, col: '#0b1318', a: .22, r: 8 }], bells: W.chapel, market: [], lantern: [{ as: 'dot', n: 26, v: [-9, 23], sway: 15, col: '#ffffff', a: .6, r: 1.9 }] };
+const DAY = { salt: W.flats, still: [], warm: [{ as: 'glow', n: 14, v: [5, -9], sway: 16, col: '#ffe2a3', a: .5, r: 1.7 }], gulls: [{ as: 'gull', n: 4, v: [64, 13], sway: 26, col: '#0b1318', a: .3, r: 9 }], low: [], clear: [{ as: 'gull', n: 2, v: [44, 9], sway: 26, col: '#0b1318', a: .22, r: 8 }], bells: W.chapel, market: [], lantern: [{ as: 'dot', n: 46, v: [-9, 27], sway: 15, col: '#ffffff', a: .8, r: 2.1 }] };
 const frac = v => v - Math.floor(v), H = i => frac(Math.sin(i * 127.1 + 11.7) * 43758.5453);
 // What you chose to go out in, on top of what the place does by itself.
 const SQUALL = [[], [{ as: 'line', n: 40, v: [-260, 640], len: 20, col: '#cfe3ee', a: .34, w: 1.5 }], [{ as: 'line', n: 84, v: [-420, 760], len: 27, col: '#d9ebf5', a: .42, w: 1.7 }, { as: 'puff', n: 6, v: [-150, 12], sway: 8, col: '#0d1a26', a: .16, r: 80 }]];

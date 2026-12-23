@@ -13,6 +13,8 @@ export function whatNow(ch, { day = null, better = 0, keep = new Set() } = {}) {
   const l = [], n = ch.quests.length, q = nextQuest(ch), h = nextHigh(ch), pts = passivePoints(ch), call = callingPoints(ch), rune = looseRune(ch), heir = heirloom(ch);
   // ready to use
   if (giftReady(ch, day)) l.push(it('gift', 'There is a parcel for you', 'On the pier, with your name on it. One a day until 2 January.', null));
+  if (day?.festival && /-12-31$/.test(day.date)) l.push(it('eve', 'Tonight is the last night of the year', 'Be on the pier at midnight, by your own clock. Bring whoever you like.', null));
+  if (day?.festival && !ch.snow?.man) l.push(it('snow', 'Roll a salt-man', 'There is a heap of salt on the pier, by the wayfinder. It throws well, too. Until 2 January.', null));
   if (pts > 0) l.push(it('points', `${pts} point${pts > 1 ? 's' : ''} to spend`, 'Each one makes you stronger for good. The game can pick for you.', ['show', 'tree'], pts > 2));
   if (call > 0) l.push(it('calling', ch.calling ? 'A new gift from your calling' : 'Choose a calling', 'Two paths for your class. Each changes how you fight.', ['show', 'calling'], true));
   if (better) l.push(it('gear', 'Better gear in your bag', `${better} thing${better > 1 ? 's' : ''} you carry beat${better > 1 ? '' : 's'} what you wear.`, ['show', 'gear'], true));

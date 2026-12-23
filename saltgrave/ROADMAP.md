@@ -191,3 +191,4 @@ Work through this from the top. Tick items when they are done, tested and pushed
 ## Next
 - [x] Two or three more things to find in each of the first three places on a second visit, so that going back is worth it.
 - [x] The Tidecaller drowned most of the six in bot stories (about five times each). Their ward now bursts when it breaks: about two, the same as the Lamplighter.
+- [x] Lantern Week: the salt comes down like snow. Throw it at everybody, roll a salt-man and dress it, see your friends' ones, and count the bell in at midnight on the 31st.
