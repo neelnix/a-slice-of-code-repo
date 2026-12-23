@@ -307,11 +307,11 @@ function makeTown(id, def, tide, home, stream) {
     { k: 'stash', name: 'Your locker', x: 12, y: 19.5 },
     { k: 'keeper', name: 'Wick, lamp keeper', x: 18.5, y: 19.5, look: { coat: '#33475f', trim: '#ffe2a3', skin: '#8a5a3c' } },
     { k: 'builder', name: 'Marn, who builds things', x: 13, y: 9.3, look: { coat: '#d9954a', trim: '#33475f', skin: '#c98e66' } },
-    { k: 'board', name: 'Bounty board', x: 8.5, y: 17.5 },
+    { k: 'board', name: 'Bounty board', x: 8.5, y: 17.5 }, { k: 'shells', name: 'Shells, a table game', x: 21.1, y: 16.8 },
     { k: 'way', name: 'Wayfinder', x: 15, y: 12.5 }, { k: 'stairs', name: 'Stairs to the lamp room', to: 'loft', ...STAIRS },
     { k: 'crew', name: 'Ruda, hands for hire', x: 16.8, y: 9.2, look: { coat: '#8a7440', trim: '#f3ead2', skin: '#9c6644' } },
   ];
-  z.props = [{ k: 'crate', x: 8.5, y: 9.5, v: 0 }, { k: 'crate', x: 8.5, y: 11.5, v: 2 }, { k: 'crate', x: 21.5, y: 20.5, v: 1 }, { k: 'rope', x: 20.5, y: 17.5, v: 0 }, { k: 'boat', x: 14.5, y: 1.5, v: 0 }, { k: 'boat', x: 27.5, y: 20.5, v: 1 }, { k: 'mast', x: 5.5, y: 7.5, v: 1 }];
+  z.props = [{ k: 'crate', x: 8.5, y: 9.5, v: 0 }, { k: 'crate', x: 8.5, y: 11.5, v: 2 }, { k: 'crate', x: 21.5, y: 20.5, v: 1 }, { k: 'boat', x: 14.5, y: 1.5, v: 0 }, { k: 'boat', x: 27.5, y: 20.5, v: 1 }, { k: 'mast', x: 5.5, y: 7.5, v: 1 }];
   // Until the Moon is beaten the harbour stands on dry seabed. Afterwards there is a sea in it, and people.
   if (tide) {
     z.props.push({ k: 'boat', x: 18.5, y: 24.5, v: 0 }, { k: 'boat', x: 5.5, y: 19.5, v: 1 }, { k: 'mast', x: 24.5, y: 9.5, v: 0 });

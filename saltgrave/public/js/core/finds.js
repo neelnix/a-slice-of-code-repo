@@ -32,7 +32,7 @@ export const catHere = z => CATS.findIndex(c => c.z === (z.def.base || z.id));
 export const safeCats = v => [...new Set(Array.isArray(v) ? v : [])].filter(i => Number.isInteger(i) && i >= 0 && i < CATS.length);
 export const safeMap = v => typeof v === 'string' && ZONES[v] && !ZONES[v].town && v !== 'maw' ? v : null;
 // Where they sit once they live at the harbour.
-const HOME = [[13.6, 18.6], [9.4, 12.6], [20.6, 11.6], [16.4, 24.4], [21.4, 18.6], [8.6, 15.6], [13.5, 6.6], [17.2, 14.4], [22.4, 14.4], [10.6, 20.6], [21.4, 9.4], [4.6, 15.6], [7.7, 10.4], [12.6, 16.5], [19.3, 15.7], [12.2, 13.4], [16, 20.4], [17.6, 11.8]];
+const HOME = [[13.6, 18.6], [9.4, 12.6], [20.6, 11.6], [16.4, 24.4], [21.4, 18.6], [8.6, 15.6], [13.5, 6.6], [12.4, 11.7], [22.4, 14.4], [10.6, 20.6], [21.4, 9.4], [4.6, 15.6], [7.7, 10.4], [12.6, 16.5], [19.3, 15.7], [12.2, 13.4], [16, 20.4], [17.6, 11.8]];
 export const homeCats = ch => ch.cats.filter(i => i !== ch.pet).map(i => ({ k: 'cat', i, home: true, x: HOME[i][0], y: HOME[i][1] }));
 
 const RING = [[2, 0], [0, 2], [-2, 0], [0, -2]];
