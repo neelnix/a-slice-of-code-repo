@@ -4,6 +4,7 @@
 //   - the zone owner (whoever has been there longest) owns the monsters
 //   - your hits are worked out on your screen and sent to the owner as claims
 import { heated } from './within.js';
+import { lateCast, ringsBy, stepLate } from './late.js';
 import { castOff, haul as haulHooks, hooksOf, lay, longline, net, reelTo, stepHooks, string } from './hooks.js';
 import { hearShells, leave, stepTable } from './shells.js';
 import { tend, witness } from './heirloom.js';
@@ -62,7 +63,7 @@ import { clamp, dist, angDiff, randomSeed, Rng } from './rng.js';
 const R = v => Math.round(v * 100) / 100, num = v => typeof v === 'number' && isFinite(v) ? v : 0;
 const NET = 1 / 15;
 const utf8 = typeof TextEncoder !== 'undefined' ? new TextEncoder() : null;
-export const PROTOCOL = 47; // goes up whenever zones or messages change, so mixed versions do not meet
+export const PROTOCOL = 48; // goes up whenever zones or messages change, so mixed versions do not meet
 
 // The Breaker's own: what you keep hitting comes apart. Yours alone, and it closes up if you leave it.
 export const CRACKS = 8;
@@ -223,7 +224,7 @@ export class World {
     const a = Math.atan2(ay - m.y, ax - m.x), far = Math.min(sk.range || 99, dist(ax, ay, m.x, m.y));
     ax = m.x + Math.cos(a) * far; ay = m.y + Math.sin(a) * far; m.face = a; if (sk.reel) { const q = reelTo(this, a); ax = q ? q.x : m.x + Math.cos(a) * sk.range; ay = q ? q.y : m.y + Math.sin(a) * sk.range; } m.cds[sid] = n.cd;
     m.act = { sid, t: n.time, dur: n.time, ax, ay, at: n.time * .5, done: false, free: sk.freeMove };
-    if (sk.exec === 'spin') this.fire(m.act);
+    if (sk.exec === 'spin' || sk.exec === 'strafe') this.fire(m.act);
     return true;
   }
   fire(act) {
@@ -254,11 +255,12 @@ export class World {
   // One skill going off. own = my hits count; otherwise this is a replay of someone else's cast.
   exec(src, sid, ax, ay, n, own, seed) {
     const f = n.f || {}, sk = skillOf(sid, n.v), x = src.x, y = src.y, a = Math.atan2(ay - y, ax - x), r = (sk.r || 0) * n.area, el = n.el, rng = new Rng(seed), z = this.zone;
-    const bell = sk.tags.includes('bell'); this.fx.push({ t: 'sfx', k: bell && sk.exec !== 'bell' ? n.peal ? 'peal' : 'toll' + (n.beat || 1) : sk.exec, el, x, y });
-    if (bell && sk.exec !== 'bell' && !n.behind) this.answer(src, n, own); if (n.peal && !n.behind) { this.fx.push({ t: 'ring', x, y, r: Math.max(r, 2.4) * 1.06, el, slow: true, brass: true, heavy: true }); if (own && this.st.pealHeal && sk.exec !== 'bell' && this.near(x, y, r).length) this.me.life = Math.min(this.st.maxLife, this.me.life + this.st.maxLife * this.st.pealHeal / 100); }
+    const bell = sk.tags.includes('bell'); this.fx.push({ t: 'sfx', k: bell && sk.exec !== 'bell' && sk.exec !== 'hush' ? n.peal ? 'peal' : 'toll' + (n.beat || 1) : sk.exec, el, x, y });
+    if (bell && sk.exec !== 'hush' && !n.behind) ringsBy(this, src); if (bell && sk.exec !== 'bell' && !n.behind) this.answer(src, n, own); if (n.peal && !n.behind) { this.fx.push({ t: 'ring', x, y, r: Math.max(r, 2.4) * 1.06, el, slow: true, brass: true, heavy: true }); if (own && this.st.pealHeal && sk.exec !== 'bell' && this.near(x, y, r).length) this.me.life = Math.min(this.st.maxLife, this.me.life + this.st.maxLife * this.st.pealHeal / 100); }
     if (f.mirror && !n.behind) this.exec(src, sid, 2 * x - ax, 2 * y - ay, { ...n, behind: true }, own, seed + 1);
     if (f.glow && !n.behind) { const d = Math.min(sk.reach || 9, dist(x, y, ax, ay)); if (sk.exec === 'arc') this.glow(src, x + Math.cos(a) * r * .55, y + Math.sin(a) * r * .55, r * .6, n, own); else if (sk.exec === 'slam') this.glow(src, x + Math.cos(a) * d, y + Math.sin(a) * d, r * .9, n, own); else if (sk.exec === 'nova' || sk.exec === 'hours') this.glow(src, x, y, r * .75, n, own); }
     const blast = (bx, by, br, opt) => { if (own) crush(this, bx, by, br); if (own) for (const m of this.near(bx, by, br)) this.hit(m, n, { ...opt, fx: bx, fy: by }); };
+    if (lateCast(this, sk.exec, src, sk, ax, ay, n, own, r)) return;
     switch (sk.exec) {
       case 'arc': if (bell) for (const q of [.45, .72, 1]) this.after(q * .16 - .07, () => this.fx.push({ t: 'slash', x, y, a, r: r * q, arc: sk.arc, el, brass: true })); else this.fx.push({ t: 'slash', x, y, a, r, arc: sk.arc, el }); if (own) crush(this, x + Math.cos(a) * r * .5, y + Math.sin(a) * r * .5, r * .55); if (own) for (const m of this.near(x, y, r)) if (angDiff(Math.atan2(m.y - y, m.x - x), a) < sk.arc || dist(m.x, m.y, x, y) < .8) this.hit(m, n, { knock: sk.knock, fx: x, fy: y }); break;
       case 'slam': { const d = Math.min(sk.reach, dist(x, y, ax, ay)), bx = x + Math.cos(a) * d, by = y + Math.sin(a) * d; this.fx.push({ t: 'ring', x: bx, y: by, r, el, heavy: true }); blast(bx, by, r, { knock: sk.knock }); if (sk.x === 'after') this.after(.38, () => { this.fx.push({ t: 'ring', x: bx, y: by, r: r * 1.55, el, slow: true }); if (own) for (const m of this.near(bx, by, r * 1.55)) this.hit(m, n, { mult: .42, fx: bx, fy: by }); }); break; }
@@ -513,7 +515,7 @@ export class World {
     if (this.under) { this.under.step(dt); if (this.zone !== z) return; } if (this.streak) stepStreak(this, dt); this.race?.step(dt); this.duel?.step(dt); if (z.scenes?.length) stepScenes(this, dt); if (this.loose?.length) stepLoose(this, dt); this.snow?.step(dt); if (this.owner && !z.def.town && !this.duel) { this.brain.step(dt); this.callFriend(); const e = this.event; if (e && this.time - e.t > 1.2 && ![...this.mobs.values()].some(m => m.add && !m.dead)) { if (e.wave < 3) { this.send(['cu', e.id, e.wave + 1]); this.curse(e.id, e.wave + 1); } else { this.send(['cd', e.id]); this.lifted(e.id); } } }
     for (const o of this.mobs.values()) { if (o.dead) continue; if (o.habit === 'lurk' && o.awake && !o.rose) { o.rose = true; if (dist(o.x, o.y, m.x, m.y) < 14) this.fx.push({ t: 'rise', x: o.x, y: o.y }); } o.flash -= dt; if (o.swing) { o.swing.t += dt; if (o.swing.t > o.swing.dur + .15) o.swing = null; } if (!this.owner) { const ox = o.x, k = Math.min(1, dt * 11); if (dist(o.x, o.y, o.tx, o.ty) > 4) { o.x = o.tx; o.y = o.ty; } o.x += (o.tx - o.x) * k; o.y += (o.ty - o.y) * k; } if (o.st === 1) o.walk += dt * o.spd; }
     for (let i = 0; i < this.timers.length; i++) { const t = this.timers[i]; if (t.at <= this.time) { this.timers.splice(i--, 1); t.fn(); if (this.zone !== z) return; } }
-    for (const k of this.marks) { k.t += dt; if (k.k === 'whirl' && !m.dead && !m.dash && m.safe <= 0) { const q = dist(k.x, k.y, m.x, m.y); if (q < k.r && q > .3) z.move(m, (k.x - m.x) / q * 2.1 * dt, (k.y - m.y) / q * 2.1 * dt); } } this.marks = this.marks.filter(k => k.t < k.dur); for (const f of this.fields) { f.t += dt; if (f.src) { f.x = f.src.x; f.y = f.src.y; } } this.fields = this.fields.filter(f => f.t < f.dur);
+    for (const k of this.marks) { k.t += dt; if (k.k === 'whirl' && !m.dead && !m.dash && m.safe <= 0) { const q = dist(k.x, k.y, m.x, m.y); if (q < k.r && q > .3) z.move(m, (k.x - m.x) / q * 2.1 * dt, (k.y - m.y) / q * 2.1 * dt); } } this.marks = this.marks.filter(k => k.t < k.dur); for (const f of this.fields) { f.t += dt; if (f.src) { f.x = f.src.x; f.y = f.src.y; } } stepLate(this, dt); this.fields = this.fields.filter(f => f.t < f.dur);
     if (s.moonpull && !m.dead && (this.moonT = (this.moonT || 0) - dt) <= 0) { const near = this.near(m.x, m.y, 7).filter(o => o.awake); this.moonT = near.length ? 4 : .3; if (near.length) { this.fx.push({ t: 'ring', x: m.x, y: m.y, r: 7, el: 'cold', slow: true }); const n = { dmg: { phys: 0, fire: 0, cold: 5 + this.body.lvl, storm: 0 }, total: 5 + this.body.lvl, crit: 0, critMult: 1, el: 'cold', ailment: 0, bare: true }; for (const o of near) this.hit(o, n, { pull: 5, chill: true, fx: m.x, fy: m.y }); } }
     this.stepParty(dt); stepView(this, dt); stepCrew(this); stepBand(this); stepSky(this, dt); this.flyShots(dt); this.stepMinions(dt); this.stepMate(dt); stepStrays(this, dt); if ((this.featT = (this.featT ?? 2) - dt) < 0) { this.featT = 3; checkFeats(this); } if (this.ch.grudge) stepGrudge(this); this.watch?.step(dt); this.fall?.step(dt); this.whale?.step(dt); this.voyage?.step(dt); this.last?.step(dt); if (this.zone !== z) return; this.stepTraps(dt); stepHooks(this, dt); this.stepLamps(dt); stepFinds(this); this.reveal();
   }

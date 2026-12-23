@@ -44,6 +44,12 @@ export const FORKS = {
   sealegs: [F('Wide stance', 'Less quick, and much harder to knock over.', { buff: { id: 'sealegs', dur: 8, stats: { evasionInc: 50, dr: 16, regenPct: 1.5 } } }), F('Following sea', 'Everything is downhill.', { buff: { id: 'sealegs', dur: 8, stats: { evasionInc: 50, move: 28, speed: 14 } } })],
   landing: [F('Fine mesh', 'What it catches stays caught for three seconds.', { x: 'pin' }, M(-8)), F('Purse seine', 'Much wider, with ten hooks on it.', { r: 3.9, hooks: 10, cd: 4.4 }, M(4))],
   reelin: [F('Slack line', 'Shorter hops, and ready again almost at once.', { cd: 1.4, range: 3.4 }), F('Boarding party', 'You arrive swinging: three seconds of quicker hands.', { then: { id: 'reelin', dur: 3, stats: { atkSpeed: 28, dmgInc: 15 } } })],
+  heave: [F('Skittles', 'It bounces, and comes down once more further on.', { x: 'bounce' }, M(-10)), F('The big one', 'You find something heavier. It takes a while to find another.', { r: 3.6, cd: 5.6 }, M(34))],
+  strafe: [F('Both barrels', 'Never the same one twice running, if there is anybody else.', { x: 'both', ticks: 18 }, M(-12)), F('Steady hands', 'Seven shots, each one meant.', { ticks: 7, pierce: 3 }, M(92))],
+  spout: [F('Three little ones', 'They do not stay together.', { x: 'three', r: 1.05 }, M(-52)), F('It likes you', 'It goes round and round you instead, for ten seconds.', { x: 'near', dur: 10, cd: 9 }, M(-6))],
+  moths: [F('A cloud of them', 'Twenty, and rather small.', { count: 20, every2: .17, r: 1 }, M(-36)), F('Hawkmoths', 'Five. You can hear them.', { count: 5, r: 1.7, every2: .55 }, M(95))],
+  hush: [F('The long quiet', 'It lasts almost twice as long, so there is more to put by.', { dur: 4.2 }, M(-6)), F('Library', 'The quiet goes where you go.', { x: 'walk', r: 3.4 }, M(12))],
+  chum: [F('Twice', 'It comes back for the bucket.', { x: 'twice' }, M(-36)), F('A bigger one', 'Slower to arrive. You will know.', { r: 3.7, delay: 1.5, cd: 6.5 }, M(26))],
   longline: [F('The whole box', 'Six rings of them.', { ticks: 6, r: 7.6 }, M(-46)), F('One with a name', 'Four hooks a ring, each meant for something you could describe.', { per: 4 }, M(60))],
   greatbell: [F('Twelve strokes', 'Midnight, all of it.', { ticks: 12 }, M(-42)), F('The cracked bell', 'Three strokes. You hear them for a week.', { ticks: 3, r: 7.5 }, M(95))],
 };

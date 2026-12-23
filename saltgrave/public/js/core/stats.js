@@ -89,7 +89,7 @@ export function skillNumbers(sid, ch, s) {
     mana: Math.round(sk.mana * (1 + g('manaCost') / 100) * (1 + ch.lvl * .035)),
     n, pierce: (sk.pierce || 0) + g('pierce'), chains: (sk.chains || 0) + g('chain'),
     area: Math.sqrt(1 + g('areaSize') / 100), leech: g('leech'), echo: g('echo'), cull: g('cull'), ailment: 1 + g('ailment') / 100,
-    dps: sk.count ? avg * sk.count / sk.every2 : avg * hits * (1 + g('echo')) / Math.max(time, cd || 0),
+    dps: sk.exec === 'moths' ? avg * sk.count / Math.max(time, cd) : sk.count ? avg * sk.count / sk.every2 : avg * hits * (1 + g('echo')) / Math.max(time, cd || 0),
   };
 }
 // Damage taken after armour or resistance. Returns the final number.
