@@ -1,19 +1,21 @@
 // What is left lying about in the early places: a gull in a shoe, a castle, footprints, a parrot, a gun, crates, candles, a confessional and a ghost.
 import { MONSTERS } from '../core/data.js';
 import { candleAt, crateAt } from '../core/loose.js';
+import { KINDS } from '../core/odds.js';
+import { drawOdd, oddParts } from './odds.js';
 import { lookOf, prop, sprite } from './sprites.js';
 import { pen } from './arcade.js';
 const INK = '#10252b';
 // Everything that needs its own place in the order of drawing.
 export function looseParts(w) {
-  const out = []; for (const l of w.loose || []) { const add = (what, x, y, i = 0, s = x + y) => out.push({ s, o: { what, x, y, i, l } }), late = l.gone ? w.time - l.goneT : 0;
+  const out = []; for (const l of w.loose || []) { const add = (what, x, y, i = 0, s = x + y) => out.push({ s, o: { what, x, y, i, l } }), late = l.gone ? w.time - l.goneT : 0; if (KINDS.has(l.k)) { oddParts(w, l, add); continue; }
     if (l.k === 'gull') { if (!l.gone || late < 2) add('gull', l.x, l.y); } else if (l.k === 'castle') add('castle', l.x, l.y); else if (l.k === 'prints') { for (let i = 0; i < l.l.length - 1; i++) if (i <= l.n + 1 || l.gone) add('print', l.l[i].x, l.l[i].y, i, -1e6); if (l.n >= l.l.length - 3 || l.gone) add('bag', l.l.at(-1).x, l.l.at(-1).y); }
     else if (l.k === 'parrot') { add('mast', l.sx, l.sy); add('parrot', l.x, l.y, 0, l.x + l.y + (l.on ? 3 : .1)); if (l.gone) add('biscuits', l.tx, l.ty); } else if (l.k === 'cannon') { add('cannon', l.x, l.y); if (!l.has) add('ball', l.bx, l.by); add(l.gone ? 'rubble' : 'target', l.hx, l.hy); } else if (l.k === 'crates') for (let i = 0; i < 5; i++) { const p = crateAt(l, i); add('crate', p.x, p.y, i); }
     else if (l.k === 'candles') for (let i = 0; i < 5; i++) { const p = candleAt(l, i); add('candle', p.x, p.y, i); } else if (l.k === 'booth') add('booth', l.x, l.y); else if (l.k === 'hide') { if (!l.gone || late < 3) add('ghost', l.x, l.y); }
   } return out;
 }
 export function drawLoose(c, iso, o, w, t, calm) {
-  const { l, i } = o, [X, Y] = iso(o.x, o.y), p = pen(c), T = calm ? 0 : t, late = l.gone ? w.time - l.goneT : 0, shade = (a, b) => p.oval('#0b131855', X, Y + 1, a, b, 0);
+  if (KINDS.has(o.l.k)) return drawOdd(c, iso, o, w, t, calm); const { l, i } = o, [X, Y] = iso(o.x, o.y), p = pen(c), T = calm ? 0 : t, late = l.gone ? w.time - l.goneT : 0, shade = (a, b) => p.oval('#0b131855', X, Y + 1, a, b, 0);
   if (o.what === 'gull') {
     const u = l.up || 0, s = sprite('book-gull', lookOf('gull', MONSTERS.gull), l.fly ? Math.floor(t * 12) % 8 : 0, false, null, 1), z = .72, fade = l.gone ? 1 - late / 2 : 1; shade(12, 5); c.save(); c.globalAlpha = Math.max(0, fade); c.translate(X, Y - u - (l.gone ? late * 90 : 0)); if (l.left) c.scale(-1, 1); c.drawImage(s.cv, -s.ox * z, -s.oy * z, s.w * z, s.h * z); if (!l.gone) { p.poly('#8a3a48', [[-8, -4], [-6, -13], [1, -13], [2, -7], [12, -5], [13, 0], [-8, 0]], 1.8); p.line('#ffd65a', 1.6, [[2, -9], [5, -6]]); } else p.oval('#fff', 0, 0, 0, 0, 0); c.restore();
   } else if (o.what === 'castle') {

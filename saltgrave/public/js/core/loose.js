@@ -4,6 +4,7 @@
 import { Rng, dist } from './rng.js';
 import { QUESTS, RUNES, xpNeed } from './data.js';
 import { makeItem } from './items.js';
+import { KINDS, ODDS, oddNear, placeOdd, stepOdd, useOdd } from './odds.js';
 export const LOOSE = {
   flats: [
     { k: 'gull', name: 'The shoe', hint: 'Old Pinch had eight legs and one good shoe. A gull has it now. It is quick, but it tires.', done: 'The shoe fits nobody. You left it by the water, in case.' },
@@ -20,6 +21,7 @@ export const LOOSE = {
     { k: 'booth', name: 'The listener', hint: 'There is still somebody in the confessional. Nobody has told them.', done: 'You said it. The little door closed very gently.' },
     { k: 'hide', name: 'Hide and seek', hint: 'Somebody small has been counting to eight for years. Get behind something.', done: 'She looked everywhere. She says you can be It next time.' },
   ],
+  ...ODDS,
 };
 export const LOOSE_ZONES = Object.keys(LOOSE), ALL = 7, SITS = 5, STILL = 5, COUNT = 8;
 const bossOf = z => QUESTS.find(q => q.zone === z)?.id;
@@ -36,7 +38,7 @@ export function placeLoose(w) {
   const pick = (test, list = cells) => { let last = null; for (const gap of [7, 4, 2]) for (let i = 0; i < 260 && list.length; i++) { const c = rng.pick(list), p = at(c); if (taken.some(o => dist(p.x, p.y, o.x, o.y) < Math.min(gap, 4)) || w.loose.some(o => dist(p.x, p.y, o.x, o.y) < gap * 1.6)) continue; if (!test || test(p, c)) return p; last ||= p; } return test ? null : last || at(rng.pick(cells)); };
   const ring = (p, r) => { for (let i = 0; i < 12; i++) if (!z.free(p.x + Math.cos(i * .524) * r, p.y + Math.sin(i * .524) * r, .4)) return false; return true; };
   LOOSE[id].forEach((d, i) => {
-    let o = null; if (d.k === 'gull') { const p = pick(front); o = p && { ...p, hops: 0, up: 0 }; } else if (d.k === 'castle' || d.k === 'booth') { const p = pick(q => front(q) && ring(q, 1.2)) || pick(front); o = p && { ...p, still: 0 }; }
+    let o = null; if (KINDS.has(d.k)) o = placeOdd(d.k, { z, rng, pick, cells, at, front, ring }); else if (d.k === 'gull') { const p = pick(front); o = p && { ...p, hops: 0, up: 0 }; } else if (d.k === 'castle' || d.k === 'booth') { const p = pick(q => front(q) && ring(q, 1.2)) || pick(front); o = p && { ...p, still: 0 }; }
     else if (d.k === 'prints') { for (let t = 0; t < 40 && !o; t++) { const a = pick(front); if (!a) break; const f = z.flood(a.x, a.y), b = pick(front, cells.filter(c => f[c] >= 26 && f[c] <= 40)); if (b) { const l = trail(z, f, b); o = { ...a, l, n: 0 }; } } }
     else if (d.k === 'parrot') { for (let t = 0; t < 40 && !o; t++) { const a = pick(front); if (!a) break; const f = z.flood(a.x, a.y), b = pick(front, cells.filter(c => f[c] >= 12 && f[c] <= 20)); if (b) o = { ...a, tx: b.x, ty: b.y, sayT: 0 }; } }
     else if (d.k === 'cannon') { for (let t = 0; t < 40 && !o; t++) { let hx = 0, hy = 0; const a = pick(q => { if (!front(q)) return false; const s = rng.int(0, 7); for (let j = 0; j < 8; j++) { const e = (j + s) % 8 * .7854, x = q.x + Math.cos(e) * 4.6, y = q.y + Math.sin(e) * 4.6; if (z.free(x, y, .7) && z.free(x + 1, y + 1, .3) && z.sight(q.x, q.y, x, y)) { hx = x; hy = y; return true; } } return false; }); if (!a) break; const f = z.flood(a.x, a.y), b = pick(front, cells.filter(c => f[c] >= 10 && f[c] <= 20)); if (b) o = { ...a, hx, hy, bx: b.x, by: b.y, has: false, fuse: 0 }; } }
@@ -53,7 +55,7 @@ export const candleAt = (l, i) => ({ x: l.x + (i - 2) * .75, y: l.y - (i - 2) * 
 export function looseNear(w) {
   const m = w.me, d = (x, y) => dist(m.x, m.y, x, y), r = (l, label, j) => ({ k: 'loose', l, j, label });
   for (const l of w.loose || []) {
-    if (l.gone) continue; const at = d(l.x, l.y);
+    if (l.gone) continue; if (KINDS.has(l.k)) { const n = oddNear(w, l); if (n) return r(l, n.label, n.j); continue; } const at = d(l.x, l.y);
     if (l.k === 'gull' && !l.fly && at < 1.3) return r(l, 'Take the shoe'); if (l.k === 'parrot' && !l.on && at < 1.8) return r(l, 'Ask the parrot'); if (l.k === 'parrot' && l.on && d(l.tx, l.ty) < 1.2) return r(l, 'Dig here'); if (l.k === 'booth' && at < 1.8) return r(l, 'Sit down'); if (l.k === 'hide' && !l.t && at < 1.8) return r(l, 'Play'); if (l.k === 'prints' && l.n >= l.l.length - 1 && d(l.l.at(-1).x, l.l.at(-1).y) < 1.6) return r(l, 'Look in the bag');
     if (l.k === 'cannon' && !l.fuse) { if (!l.has && d(l.bx, l.by) < 1.4) return r(l, 'Pick up the cannonball'); if (at < 1.7) return r(l, l.has ? 'Load it and light it' : 'No ball. It must be near here'); }
     if (l.k === 'crates' && !(l.wait > w.time)) for (let i = 0; i < 5; i++) { const p = crateAt(l, i); if (d(p.x, p.y) < 1.15) return r(l, 'Knock on this one', i); } if (l.k === 'candles' && !(l.wait > w.time)) { let b = -1, bd = 1.1; for (let i = 0; i < 5; i++) { const p = candleAt(l, i), q = d(p.x, p.y); if (!l.on[i] && q < bd) { b = i; bd = q; } } if (b >= 0) return r(l, 'Light this one', b); }
@@ -62,7 +64,7 @@ export function looseNear(w) {
 }
 const say = (w, l, t) => { l.said = t; l.saidT = w.time; };
 export function useLoose(w, { l, j }) {
-  if (l.gone) return; const fx = (...a) => w.fx.push(...a);
+  if (l.gone) return; const fx = (...a) => w.fx.push(...a); if (KINDS.has(l.k)) return useOdd(w, l, j, finish);
   if (l.k === 'gull' || l.k === 'prints') return finish(w, l); if (l.k === 'booth') return fx({ t: 'booth' });
   if (l.k === 'parrot') { if (l.on) return finish(w, l); l.on = true; l.was = dist(w.me.x, w.me.y, l.tx, l.ty); l.sayT = w.time + 1.6; say(w, l, 'Warmer!'); fx({ t: 'sfx', k: 'leap' }); return w.say('He goes where you go. Mind what he says', 'good'); }
   if (l.k === 'hide') { l.t = COUNT; l.n = COUNT + 1; say(w, l, 'Hide! No going far!'); fx({ t: 'sfx', k: 'shrine' }); return; }
@@ -73,7 +75,7 @@ export function useLoose(w, { l, j }) {
 // ---------- a moment at a time ----------
 export function stepLoose(w, dt) {
   const m = w.me; if (m.dead) return; for (const l of w.loose || []) {
-    if (l.gone) continue; const z = w.zone, d = dist(m.x, m.y, l.x, l.y); if (l.k !== 'parrot' && d > 40) continue;
+    if (l.gone) continue; if (KINDS.has(l.k)) { stepOdd(w, l, dt, finish); continue; } const z = w.zone, d = dist(m.x, m.y, l.x, l.y); if (l.k !== 'parrot' && d > 40) continue;
     if (l.k === 'gull') {
       if (l.fly) { const f = l.fly; f.t += dt / f.s; const k = Math.min(1, f.t); l.x = f.x + (f.tx - f.x) * k; l.y = f.y + (f.ty - f.y) * k; l.up = Math.sin(k * Math.PI) * 70; l.left = f.tx - f.x - (f.ty - f.y) < 0; if (k >= 1) { l.fly = null; l.up = 0; l.hops++; l.rest = w.time + .5 + l.hops * .25; } continue; }
       const nerve = Math.max(0, 4.4 - l.hops * .75); if (l.hops >= SITS || d > nerve || m.dash && d < 1.6 || l.rest > w.time && l.hops > 2) continue; // tired birds let you come close
@@ -88,7 +90,7 @@ export function stepLoose(w, dt) {
   }
 }
 export function finish(w, l) {
-  if (l.gone) return; l.gone = true; l.goneT = w.time; const ch = w.ch, id = w.zone.id, d = LOOSE[id][l.i], end = l.k === 'prints' ? l.l.at(-1) : l.k === 'cannon' ? { x: l.hx, y: l.hy } : l.k === 'parrot' ? { x: l.tx, y: l.ty } : l.k === 'crates' ? crateAt(l, l.live) : l, lvl = Math.max(w.zone.def.lvl, ch.lvl), left = Object.keys(RUNES).filter(r => !ch.runes[r]);
+  if (l.gone) return; l.gone = true; if (l.k === 'cup') Object.assign(l, { has: false }); l.goneT = w.time; const ch = w.ch, id = w.zone.id, d = LOOSE[id][l.i], end = l.k === 'prints' ? l.l.at(-1) : l.k === 'cannon' ? { x: l.hx, y: l.hy } : l.k === 'parrot' || l.k === 'cup' ? { x: l.tx, y: l.ty } : l.k === 'crates' ? crateAt(l, l.live) : l, lvl = Math.max(w.zone.def.lvl, ch.lvl), left = Object.keys(RUNES).filter(r => !ch.runes[r]);
   (ch.loose ||= {})[id] = (ch.loose[id] || 0) | 1 << l.i; const all = ch.loose[id] === ALL; w.fx.push({ t: 'pop', x: end.x, y: end.y, el: 'heal', r: .9 }, { t: 'sfx', k: all ? 'unique' : 'quest' }, { t: 'save' }); w.say(d.done, 'good'); w.xp(xpNeed(ch.lvl) * .045, ch.lvl);
   const at = w.zone.nearestFree(end.x, end.y), items = [{ k: 'salt', n: 40 + lvl * 16 }, { k: 'item', item: makeItem({ lvl, rar: 2 }) }]; if (all) { ch.extra++; w.refresh(); items.push(left.length ? { k: 'rune', id: left[Math.random() * left.length | 0] } : { k: 'item', item: makeItem({ lvl, rar: 3 }) }); w.after(2.2, () => w.say(`Nothing left undone in ${w.zone.def.name.replace(/^The /, 'the ')}. One passive point`, 'good')); } w.drop(items, at.x, at.y);
 }

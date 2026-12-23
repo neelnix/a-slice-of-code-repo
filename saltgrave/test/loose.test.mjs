@@ -1,7 +1,7 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { World } from '../public/js/core/world.js'; import { soloRoom } from '../public/js/net/transports.js'; import { newCharacter, loadCharacter, passivePoints } from '../public/js/core/character.js';
 import { ALL, COUNT, LOOSE, LOOSE_ZONES, OWN_UP, candleAt, crateAt, finish, looseCount, looseDone, looseLeft, looseNear, safeLoose, tidied, useLoose } from '../public/js/core/loose.js';
-const hero = () => { const ch = newCharacter('T', 'breaker'); ch.lvl = 20; ch.quests = ['q1', 'q2', 'q3']; ch.open = ['quay', 'flats', 'wreck', 'chapel', 'crypt']; return ch; };
+const hero = () => { const ch = newCharacter('T', 'breaker'); ch.lvl = 20; ch.quests = ['q1', 'q2', 'q3', 'q4', 'q5', 'q6']; ch.open = ['quay', 'flats', 'wreck', 'chapel', 'crypt']; return ch; };
 const go = (z, s = 1) => { const w = new World(hero(), soloRoom()); w.enter(z, {}); for (let i = 0; i < 1; i++) { w.load(z, s); for (const m of w.mobs.values()) m.dead = m.gone = true; } return w; };
 import { placeLoose } from '../public/js/core/loose.js';
 const at = (z, k, s = 1) => { const w = go(z, s); placeLoose(w); const l = w.loose.find(q => q.k === k); w.me.x = l.x; w.me.y = l.y; return { w, l }; }, tick = (w, s, f) => { for (let t = 0; t < s; t += .05) { f?.(w); w.me.life = w.st.maxLife; w.tick(.05); } }, put = (w, p) => { w.me.x = p.x; w.me.y = p.y; };
