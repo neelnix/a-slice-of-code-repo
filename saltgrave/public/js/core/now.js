@@ -2,7 +2,7 @@
 // for you, and then whatever is open and has never been tried. The first line is always the best one.
 import { waiting } from './hands.js';
 import { held } from './galley.js';
-import { ZONES, HIGH, RUNES } from './data.js';
+import { ZONES, HIGH, RUNES, SKILLS } from './data.js';
 import { nextQuest, nextHigh, passivePoints } from './character.js';
 import { giftReady } from './almanac.js'; import { HEIR_AFTER, heirloom } from './heirloom.js'; import { STEED_AFTER, TRUST, ate, scraps } from './steed.js'; import { WATCH_AFTER } from './watch.js'; import { WHALE_AFTER } from './whale.js'; import { HIRE_AFTER } from './mate.js'; import { jarsHeld } from './bottles.js'; import { FALL_AFTER } from './fall.js'; import { SITES, stepsDone, costOf } from './harbour.js'; import { runeSlots, runeFits } from './stats.js'; import { callingPoints } from './callings.js';
 const it = (id, title, text, act, main = false) => ({ id, title, text, act, main });
