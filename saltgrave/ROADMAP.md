@@ -159,3 +159,4 @@ Work through this from the top. Tick items when they are done, tested and pushed
 
 ## The Second Chance
 - [x] A rival crew of six, one for each class, who fight with player-style skills, dodge, drink a flask and talk back. They turn up by the sights, first alone and then in pairs. Beat somebody three times and they become a friend who walks along with you when asked. Page in the Logbook, two feats, `node tools/crew.mjs` to measure them.
+- [x] Keep every outlined label as a small picture instead of drawing it anew each frame. On a slowed-down phone the wide view went from 86 ms a frame to 8, and busy places in ordinary play about halved. `node tools/frames.mjs` measures it.

@@ -9,11 +9,11 @@ export function giveHabits(z, def, seed) {
   if (!quiet(def)) return; const rng = new Rng(`habits:${z.id}:${seed}`), packs = new Map(); for (const m of z.mobs) if (m.pk !== undefined) { if (!packs.has(m.pk)) packs.set(m.pk, []); packs.get(m.pk).push(m); }
   for (const [pk, l] of packs) {
     const c = { x: l.reduce((n, m) => n + m.x, 0) / l.length, y: l.reduce((n, m) => n + m.y, 0) / l.length }, r = rng.next(), early = def.lvl === 1 && Math.hypot(c.x - z.spawn.x, c.y - z.spawn.y) < 30, last = l[l.length - 1]; if (early) continue;
-    if (r < .24) for (const m of l) m.habit = 'nap'; else if (r < .36 && def.lvl > 2) for (const m of l) m.habit = 'lurk'; else if (r < .58) { const b = beatFor(z, rng, c); if (b) for (const m of l) { m.habit = 'beat'; m.beat = [m.x, m.y, b.x + (m.x - c.x) * .6, b.y + (m.y - c.y) * .6]; } } else if (r < .74 && l.length > 2 && packs.size > 3 && !last.rar) last.fetch = true;
+    if (r < .24) for (const m of l) m.habit = 'nap'; else if (r < .36 && def.lvl > 2) for (const m of l) m.habit = 'lurk'; else if (r < .58) { const b = beatFor(z, rng, c, l); if (b) for (const m of l) { m.habit = 'beat'; m.beat = [m.x, m.y, b.x + (m.x - c.x) * .6, b.y + (m.y - c.y) * .6]; } } else if (r < .74 && l.length > 2 && packs.size > 3 && !last.rar) last.fetch = true;
   }
 }
 // The other end of the walk: somewhere open, in a straight line, not at the door and not on the boss.
-function beatFor(z, rng, c) { for (let i = 0; i < 24; i++) { const a = rng.range(0, 6.283), d = rng.range(5, 10), x = c.x + Math.cos(a) * d, y = c.y + Math.sin(a) * d; if (z.free(x, y, .6) && z.clear(c.x, c.y, x, y, .5) && dist(x, y, z.spawn.x, z.spawn.y) > 10 && dist(x, y, z.bossAt.x, z.bossAt.y) > 9) return { x, y }; } return null; }
+function beatFor(z, rng, c, l) { for (let i = 0; i < 24; i++) { const a = rng.range(0, 6.283), d = rng.range(5, 10), x = c.x + Math.cos(a) * d, y = c.y + Math.sin(a) * d; if (z.free(x, y, .6) && z.clear(c.x, c.y, x, y, .5) && l.every(m => z.clear(m.x, m.y, x + (m.x - c.x) * .6, y + (m.y - c.y) * .6, .3)) && dist(x, y, z.spawn.x, z.spawn.y) > 10 && dist(x, y, z.bossAt.x, z.bossAt.y) > 9) return { x, y }; } return null; }
 export const hidden = m => m.habit === 'lurk' && !m.awake && !m.dead && m.hp >= 1;
 export const noticeAt = m => m.habit === 'nap' ? NAP : m.habit === 'lurk' ? LURK : NOTICE;
 export const asleep = m => m.habit === 'nap' && !m.awake;

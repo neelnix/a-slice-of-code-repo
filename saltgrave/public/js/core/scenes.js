@@ -48,7 +48,7 @@ export function useScene(w, s, wet, take) {
   if (s.k === 'ember') { if (s.phase) return; s.phase = 1; s.p = 0; s.hp = EMBER; s.n = 0; s.hitT = w.time + 1; s.path = path(w.zone, s); w.fx.push({ t: 'sfx', k: 'shrine' }, { t: 'ring', x: s.x, y: s.y, r: 1.6, el: 'fire', heavy: true }); return w.say('Follow the arrows. Every blow you take shakes it', 'good'); }
   if (s.k === 'winch' && s.phase === 1) { if (s.p < 1) return; if (!take) { w.send(['sw', s.id]); return haul(w, s); } if (w.owner) finish(w, s); else w.send(['sw', s.id, 1]); return; }
   if (wet) return w.say('Too deep to open. There must be a sluice near here');
-  if (s.k === 'sluice') { if (s.phase) return won(w, s); s.phase = 1; s.t = sluiceTime(s); s.path = path(w.zone, s); w.fx.push({ t: 'sfx', k: 'chest' }, { t: 'ring', x: s.x, y: s.y, r: 1.4, el: 'cold', heavy: true }); return w.say('The water is going down. Run!', 'good'); }
+  if (s.k === 'sluice') { if (s.phase) return won(w, s); s.phase = 1; s.far = Math.max(s.far, w.zone.flood(s.gx, s.gy)[(s.x | 0) + (s.y | 0) * w.zone.w]); /* something big may have been put down in the way since */ s.t = sluiceTime(s); s.path = path(w.zone, s); w.fx.push({ t: 'sfx', k: 'chest' }, { t: 'ring', x: s.x, y: s.y, r: 1.4, el: 'cold', heavy: true }); return w.say('The water is going down. Run!', 'good'); }
   w.send(['sc', s.id]); begin(w, s);
 }
 export function begin(w, s) {
