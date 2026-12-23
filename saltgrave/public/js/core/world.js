@@ -30,7 +30,7 @@ import { clamp, dist, angDiff, randomSeed, Rng } from './rng.js';
 const R = v => Math.round(v * 100) / 100, num = v => typeof v === 'number' && isFinite(v) ? v : 0;
 const NET = 1 / 15;
 const utf8 = typeof TextEncoder !== 'undefined' ? new TextEncoder() : null;
-export const PROTOCOL = 21; // goes up whenever zones or messages change, so mixed versions do not meet
+export const PROTOCOL = 22; // goes up whenever zones or messages change, so mixed versions do not meet
 
 export class World {
   constructor(ch, room) {

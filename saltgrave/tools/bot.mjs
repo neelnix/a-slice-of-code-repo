@@ -35,6 +35,14 @@ export class Bot {
   }
   toward(t) { const w = this.w, z = w.zone, me = w.me; if (dist(me, t) < 6 && z.clear(me.x, me.y, t.x, t.y)) { const l = dist(me, t) || 1; me.mx = (t.x - me.x) / l; me.my = (t.y - me.y) / l; if (z.free(me.x + me.mx * .4, me.y + me.my * .4)) return; }
     const key = (t.x | 0) + (t.y | 0) * z.w; if (this.fk !== key || this.fz !== z) { this.fk = key; this.fz = z; this.f = z.flood(t.x, t.y); } const cx = me.x | 0, cy = me.y | 0; let bv = this.f[cx + cy * z.w]; if (bv < 0) bv = 1e4; let bx = 0, by = 0; for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const v = this.f[cx + i + (cy + j) * z.w]; if (v >= 0 && v < bv) { bv = v; bx = cx + i + .5 - me.x; by = cy + j + .5 - me.y; } } const l = Math.hypot(bx, by) || 1; me.mx = bx / l; me.my = by / l; }
+  // Set pieces: take them on when nothing is about, and see them through. Two tries each.
+  errand(t) {
+    const w = this.w, me = w.me, z = w.zone, log = this.jobs ||= {}, now = z.scenes.find(s => s.phase === 1), note = (s, k) => { const l = log[s.k] ||= { tried: 0, done: 0, drowned: 0 }; l[k]++; };
+    for (const s of z.scenes) if (s.phase === 2 && s.mine) { s.mine = false; note(s, 'done'); }
+    if (now) { const g = now.k === 'sluice' ? { x: now.gx, y: now.gy } : now, d = dist(g, me); if (now.k === 'sluice') { if (d < 1.6) w.interact({ k: 'scene', s: now }); else this.dest = g; return true; } if (now.k === 'bell' ? d > 2.7 : d > (t ? 5 : 2)) { this.dest = g; return true; } return false; }
+    if (t || me.life < w.st.maxLife * .7) return false; const f = z.flood(me.x, me.y), s = z.scenes.filter(s => !s.phase && (s.tries || 0) < 2 && f[(s.x | 0) + (s.y | 0) * z.w] >= 0).sort((a, b) => f[(a.x | 0) + (a.y | 0) * z.w] - f[(b.x | 0) + (b.y | 0) * z.w])[0]; if (!s || f[(s.x | 0) + (s.y | 0) * z.w] > 26) return false;
+    if (dist(s, me) > 1.3) { this.dest = s; if (s.since === undefined) s.since = w.time; if (w.time - s.since > 40) s.tries = 9; return true; } s.tries = (s.tries || 0) + 1; s.mine = true; note(s, 'tried'); w.interact({ k: 'scene', s }); return true;
+  }
   plan() {
     const w = this.w, me = w.me, st = w.st, z = w.zone, ch = this.ch; me.mx = me.my = 0;
     if (z.def.town) return; if (me.life < st.maxLife * .5) w.drink(0); if (me.mana < st.maxMana * .25) w.drink(1);
@@ -43,6 +51,7 @@ export class Bot {
     for (const k of w.marks) if (k.k === 'whirl' && dist(k, me) < k.core + 1.6 && k.t > .3) { const a = dist(k, me) > .2 ? Math.atan2(me.y - k.y, me.x - k.x) : Math.random() * 6.28; me.mx = Math.cos(a); me.my = Math.sin(a); if (k.dur - k.t < 1) w.cast(4, me.x + Math.cos(a) * 5, me.y + Math.sin(a) * 5); return; }
     for (const k of w.marks) if (k.foe && k.dur - k.t < .7) { if (k.k === 'circle' && dist(k, me) < k.r + .3) { const a = Math.atan2(me.y - k.y, me.x - k.x); me.mx = Math.cos(a); me.my = Math.sin(a); if (k.r > 2) w.cast(4, me.x + Math.cos(a) * 4, me.y + Math.sin(a) * 4); return; } if (k.k === 'strip') { const dx = me.x - k.x, dy = me.y - k.y, s = -dx * Math.sin(k.a) + dy * Math.cos(k.a), f = dx * Math.cos(k.a) + dy * Math.sin(k.a); if (f > -.5 && f < k.len + .5 && Math.abs(s) < k.w / 2 + .4) { const q = s >= 0 ? 1 : -1; me.mx = -Math.sin(k.a) * q; me.my = Math.cos(k.a) * q; return; } } }
     const near = z.flood(me.x, me.y); let t = null, bd = 1e9; for (const m of w.mobs.values()) if (!m.dead && m.awake && dist(m, me) < 12) { const fl = near[(m.x | 0) + (m.y | 0) * z.w], d = z.sight(me.x, me.y, m.x, m.y) && dist(m, me) < 6 ? dist(m, me) : fl < 0 || fl > 22 ? 1e9 : Math.max(fl, dist(m, me)); if (d < bd) { bd = d; t = m; } } if (t) bd = Math.min(bd, dist(t, me));
+    if (z.scenes?.length && this.errand(t)) return;
     if (!t && w.watch) { const q = w.watch; if (q.choice) q.pick(q.choice[Math.random() * q.choice.length | 0]); const g = w.ground.find(g => !g.taken && dist(g, me) < 12 && (g.k !== 'item' || ch.bag.length < 38)); if (ch.bag.length > 25 || passivePoints(ch) > 0) this.tune(); this.dest = g || (dist(q, me) > 3 ? { x: q.x + 1.6, y: q.y + 1.6 } : null); return; }
     if (!t) { // nothing awake: commit to the closest sleeper on foot
       if (!this.goal || this.goal.dead || this.goalZ !== z || Math.random() < .004) { const f = z.flood(me.x, me.y); let best = 1e9; this.goal = null; this.goalZ = z; for (const m of w.mobs.values()) { const v = f[(m.x | 0) + (m.y | 0) * z.w]; if (!m.dead && v >= 0 && v + (m.def.boss ? 200 : 0) < best) { best = v + (m.def.boss ? 200 : 0); this.goal = m; } } }

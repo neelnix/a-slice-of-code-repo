@@ -12,12 +12,12 @@ export function placeScenes(z, def, seed, tiles) {
   z.scenes = []; if (def.watch || def.race || def.ring || def.gen === 'arena' || def.lvl < 3 || !tiles.length) return;
   const rng = new Rng(`scenes:${z.id}:${seed}`), all = () => [...z.chests, ...z.shrines, ...(z.finds || []), ...z.scenes, ...z.scenes.filter(s => s.gx).map(s => ({ x: s.gx, y: s.gy }))], ok = (x, y, d) => z.free(x, y, .5) && dist(x, y, z.spawn.x, z.spawn.y) > 13 && dist(x, y, z.bossAt.x, z.bossAt.y) > 12 && all().every(o => dist(x, y, o.x, o.y) > d);
   const reach = z.flood(z.spawn.x, z.spawn.y), at = c => ({ x: c % z.w + .5, y: (c / z.w | 0) + .5 });
-  const find = (list, d, test = () => true) => { for (let i = 0; i < 90 && list.length; i++) { const c = rng.pick(list), p = at(c); if (reach[c] >= 0 && ok(p.x, p.y, d) && test(p, c)) return p; } return null; };
+  const find = (list, d, test = () => true, tries = 90) => { for (let i = 0; i < tries && list.length; i++) { const c = rng.pick(list), p = at(c); if (reach[c] >= 0 && ok(p.x, p.y, d) && test(p, c)) return p; } return null; };
   const pair = (lo, hi) => { for (let i = 0; i < 6; i++) { const a = find(tiles, 5); if (!a) return null; const d = z.flood(a.x, a.y), b = find(tiles.filter(c => d[c] >= lo && d[c] <= hi), 5); if (b) return { a, b, n: d[(b.x | 0) + (b.y | 0) * z.w] }; } return null; };
   const add = (k, p) => z.scenes.push({ k, id: z.scenes.length, phase: 0, p: 0, n: 0, t: 0, ...p });
-  const odds = rng.shuffle(['bell', 'walk', 'sluice']).slice(0, rng.chance(.5) ? 2 : 1);
+  const odds = rng.shuffle(['bell', 'walk', 'sluice']).slice(0, rng.chance(.5) ? 2 : 1).sort(); // the bell needs the most room, so it goes first
   for (const k of odds) {
-    if (k === 'bell') { const p = find(tiles, 6, ({ x, y }) => { for (let i = 0; i < 12; i++) if (!z.free(x + Math.cos(i * .524) * 2.6, y + Math.sin(i * .524) * 2.6, .4)) return false; return true; }); if (p) add(k, p); continue; }
+    if (k === 'bell') { const room = r => ({ x, y }) => { for (let i = 0; i < 12; i++) if (!z.free(x + Math.cos(i * .524) * r, y + Math.sin(i * .524) * r, .4)) return false; return true; }, p = find(tiles, 5, room(2.6), 500) || find(tiles, 4, room(1.7), 700); if (p) add(k, p); continue; }
     const q = k === 'walk' ? pair(22, 36) : pair(24, 38); if (q) add(k, { x: q.a.x, y: q.a.y, sx: q.a.x, sy: q.a.y, gx: q.b.x, gy: q.b.y, far: q.n });
   }
 }

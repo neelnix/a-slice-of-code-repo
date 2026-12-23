@@ -101,4 +101,4 @@ Work through this from the top. Tick items when they are done, tested and pushed
 ## A reason to come back
 - [x] The harbour changes with the days: visitors, small events and a festival week, all worked out from the date.
 - [x] Clumsy players past the start: a newcomer check for levels 10 to 25, with fixes for whatever drowns them.
-- [ ] Bots stop for set pieces, so their balance is measured too.
+- [x] Bots stop for set pieces, so their balance is measured too.
