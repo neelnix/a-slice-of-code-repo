@@ -14,6 +14,7 @@ export function isBetter(ch, st, it, score = scorer(ch), now = score(st)) {
 export function wearBest(ch) { let n = 0, st = computeStats(ch); const score = scorer(ch); for (let i = 0; i < 40; i++) { const now = score(st); let best = null; for (const it of ch.bag) { if (!isBetter(ch, st, it, score, now)) continue; for (const k of slotOf(it) === 'ring' ? ['ring1', 'ring2'] : [slotOf(it)]) { const v = score(computeStats({ ...ch, gear: { ...ch.gear, [k]: it } })) + (ch.gear[k] ? 0 : now * .002 * (1 + it.rar)); if (v > now * 1.0001 && (!best || v > best.v)) best = { v, it, k }; } } if (!best || equip(ch, best.it.id, best.k) !== 'ok') break; st = computeStats(ch); n++; } return n; }
 export const betterItem = (ch, st) => { const score = scorer(ch), now = score(st); return ch.bag.find(it => isBetter(ch, st, it, score, now)) || null; };
 export const betterIds = (ch, st) => { const score = scorer(ch), now = score(st); return new Set(ch.bag.filter(it => isBetter(ch, st, it, score, now)).map(it => it.id)); };
+export const likesSkill = (cls, sid) => { const l = CLASSES[cls].likes; return l ? l.includes(sid) : !SKILLS[sid].tags.includes('spell'); };
 // Skills a class would want on an empty slot the moment they open.
 export function autoSlot(ch, st, sid) {
   const sk = SKILLS[sid], i = [1, 2, 3].find(k => !ch.bar[k]); if (i === undefined || ch.bar.includes(sid) || sk.tags.includes('travel') || !usable(sid, st)) return -1;
@@ -42,5 +43,16 @@ export function goal(w) {
   for (const p of w.inZone()) if (p.dead && p.fresh && !p.lost) return { x: p.x, y: p.y, k: 'down', label: `${p.name} is down` };
   const z = w.zone; if (z.exit && (z.def.town ? w.ch.open.length <= 2 && !w.ch.quests.length : w.exitOpen())) return { x: z.exit.x, y: z.exit.y, k: 'exit' };
   if (w.race?.open && !w.race.over) { const b = w.mobs.get(0); return { x: b.x, y: b.y, k: 'exit', label: b.def.name }; }
-  return null;
+  return lead(w);
+}
+// Nothing about for a while: point along the way to the boss, round the corners, not through them. Soon in the first place, later everywhere else.
+export function lead(w) {
+  const z = w.zone, b = w.mobs.get(0); if (z.def.town || !z.bossAt || !b?.def.boss || b.dead || w.race) return null;
+  if (w.leadZone !== z) { w.leadZone = z; w.quietAt = w.time; w.leadAt = 0; w.leadTo = null; }
+  if (w.time < w.leadAt) return w.leadTo; w.leadAt = w.time + .3;
+  for (const m of w.mobs.values()) if (!m.dead && m.awake && Math.hypot(m.x - w.me.x, m.y - w.me.y) < 11) { w.quietAt = w.time; return w.leadTo = null; }
+  if (w.time - w.quietAt < (z.def.lvl === 1 ? 5 : 18)) return w.leadTo = null;
+  const f = z.toBoss ||= z.flood(z.bossAt.x, z.bossAt.y); let x = w.me.x | 0, y = w.me.y | 0, v = f[x + y * z.w]; if (v < 5) return w.leadTo = null; // off the map, or as good as there
+  for (let i = 0; i < 13 && v > 0; i++) { let to = null; for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const n = f[x + i + (y + j) * z.w]; if (n >= 0 && n < v) { v = n; to = [x + i, y + j]; } } if (!to) break; [x, y] = to; }
+  return w.leadTo = { x: x + .5, y: y + .5, k: 'lead' };
 }

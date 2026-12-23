@@ -29,8 +29,14 @@ export class Input {
     const k = this.keys, has = (...a) => a.some(x => k.has(x)); let sx = 0, sy = 0; if (!this.g.ui.typing) { sx = (has('KeyD', 'ArrowRight') ? 1 : 0) - (has('KeyA', 'ArrowLeft') ? 1 : 0); sy = (has('KeyS', 'ArrowDown') ? 1 : 0) - (has('KeyW', 'ArrowUp') ? 1 : 0); } if (this.stick) { sx = this.stick.dx; sy = this.stick.dy; } else if (this.pad.on && this.pad.move.l) { sx = this.pad.move.x; sy = this.pad.move.y; }
     const l = Math.hypot(sx, sy); if (l > .14) { // screen direction to world direction, at full speed whatever the angle
       const wx = sx / 32 + sy / 16, wy = sy / 16 - sx / 32, n = Math.hypot(wx, wy) || 1, m = Math.min(1, l * 1.15); w.me.mx = wx / n * m; w.me.my = wy / n * m; } else w.me.mx = w.me.my = 0;
-    const list = [...this.held.values()].sort((a, b) => b.slot - a.slot); for (const h of list) { const aim = this.aim(w, r, h); if (w.cast(h.slot, aim.x, aim.y)) break; }
+    const list = [...this.held.values()].sort((a, b) => b.slot - a.slot); for (const h of list) { if (l <= .14 && h.btn && this.stepIn(w, h)) continue; const aim = this.aim(w, r, h); if (w.cast(h.slot, aim.x, aim.y)) break; }
     if (this.pad.on) { const q = this.pad.look; if (q.l && !w.me.act) w.me.face = Math.atan2(q.y / 16 - q.x / 32, q.x / 32 + q.y / 16); } else if (!this.touch && !w.me.act && w.me.mx === 0 && w.me.my === 0) { const p = r.toWorld(this.mouse.x, this.mouse.y); w.me.face = Math.atan2(p.y - w.me.y, p.x - w.me.x); }
+  }
+  // Holding a close-up attack with nobody in reach walks to the nearest one, so a thumb on one button is enough to fight.
+  stepIn(w, h) {
+    const me = w.me, sid = w.ch.bar[h.slot], n = sid && w.num(sid); if (!n || h.ax || h.ay || me.act || !['arc', 'slam', 'nova'].includes(n.sk.exec)) return false;
+    const r = (n.sk.r || 1.6) * (n.area || 1), reach = n.sk.exec === 'slam' ? (n.sk.reach || 1) + r * .5 : r; let best = null, bd = 6; for (const m of w.mobs.values()) if (!m.dead && w.time > (m.born || 0)) { const d = Math.hypot(m.x - me.x, m.y - me.y) - (m.def.r || .4); if (d < bd && w.zone.sight(me.x, me.y, m.x, m.y)) { bd = d; best = m; } }
+    if (!best || bd < reach * .85) return false; const a = Math.atan2(best.y - me.y, best.x - me.x); if (!w.zone.clear(me.x, me.y, best.x, best.y, .3)) return false; me.mx = Math.cos(a); me.my = Math.sin(a); return true;
   }
   aim(w, r, h) {
     const me = w.me, sid = w.ch.bar[h.slot]; if (!h.btn) { const p = r.toWorld(this.mouse.x, this.mouse.y + 14); return p; }
