@@ -331,6 +331,16 @@ const PD = {
     P(c, [[-10, -19], [-11, -29], [-5, -25], [0, -25.5], [5, -29], [4.6, -19], [2, -12.5, -3, -12.5], [-9, -13, -10, -19]]); fill(c, coat); if (mark === 1) { c.strokeStyle = dark; c.lineWidth = 1.5; for (const x of [-5, -2.6, -.2]) { c.beginPath(); c.moveTo(x, -25); c.lineTo(x, -22); c.stroke(); } } if (mark === 2) { P(c, [[0, -25.2], [5, -28.4], [4.6, -20], [1, -19, 0, -25.2]]); fill(c, dark, 0); }
     dot(c, -3, -15.4, 3, 2.1, belly, 0); if (shut) { c.strokeStyle = '#141a1f'; c.lineWidth = 1.3; for (const x of [-6, .4]) { c.beginPath(); c.arc(x, -20, 1.8, .3, 2.8); c.stroke(); } } else for (const x of [-6, .4]) { dot(c, x, -19.6, 1.9, 2.1, eye, 0); dot(c, x, -19.6, .8, 1.8, '#141a1f', 0); } dot(c, -3, -16.6, .9, .7, '#c96a6a', 0);
   },
+  // v: which cat, plus 100 for each step of the run, plus 1000 running left
+  runcat: (c, v) => {
+    const f = (v % 1000 / 100) | 0, [coat, belly, mark, eye] = CATS[v % 100].col, dark = shade(coat, -.35), up = [0, 2.5, 3.5, 1][f], sw = [6, 1.5, -5, -1][f]; if (v < 1000) c.scale(-1, 1); // drawn facing left
+    c.fillStyle = 'rgba(8,14,20,.3)'; c.beginPath(); c.ellipse(0, 2, 13, 4.5, 0, 0, 7); c.fill(); c.translate(0, -up); c.lineCap = 'round'; const foot = mark === 3 ? '#fffaf0' : coat;
+    for (const [x, s, back] of [[-6, sw, 1], [7, -sw, 1], [-4, -sw * .8, 0], [9, sw * .8, 0]]) { limb(c, x, -6, x - s, 1 + up * .6, 3.4, back ? dark : coat); if (!back) dot(c, x - s, 1 + up * .6, 2, 1.5, foot, 0); }
+    for (const [col, w] of [['#141a1f', 6], [coat, 3.6]]) { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.moveTo(10, -9); c.quadraticCurveTo(18, -11, 17 + sw * .3, -19); c.stroke(); }
+    P(c, [[-9, -5], [-11, -13, -4, -14], [5, -15, 11, -12], [14, -7, 9, -4], [0, -2.5, -9, -5]]); fill(c, coat); if (mark === 1) { c.strokeStyle = dark; c.lineWidth = 1.8; for (const x of [-1, 3, 7]) { c.beginPath(); c.moveTo(x, -13.6); c.lineTo(x + 1, -8.4); c.stroke(); } } if (mark === 2) dot(c, 5, -10.4, 4, 3, dark, 0);
+    P(c, [[-17, -17], [-17.4, -26], [-12, -22.4], [-8, -22.8], [-4, -26.4], [-4, -17], [-5.6, -10.6, -10, -10.6], [-15.6, -11, -17, -17]]); fill(c, coat); if (mark === 2) { P(c, [[-8, -22.4], [-4.2, -25.8], [-4.2, -18], [-7, -17, -8, -22.4]]); fill(c, dark, 0); }
+    dot(c, -11, -13.4, 2.8, 2, belly, 0); for (const x of [-13.8, -8]) { dot(c, x, -17.2, 1.8, 2, eye, 0); dot(c, x, -17.2, .8, 1.7, '#141a1f', 0); } dot(c, -11, -14.6, .9, .7, '#c96a6a', 0);
+  },
   // v: stone number, plus 10 while it sings
   stone: (c, v) => {
     const i = v % 10, on = v >= 10, col = ['#ff8a4c', '#9ff0b8', '#8fd8f2', '#d6a8ff'][i]; if (on) { const g = c.createRadialGradient(0, -26, 4, 0, -26, 42); g.addColorStop(0, col + 'aa'); g.addColorStop(1, col + '00'); c.fillStyle = g; c.fillRect(-45, -70, 90, 90); }

@@ -114,5 +114,5 @@ Work through this from the top. Tick items when they are done, tested and pushed
 - [x] Things that break: crates, jars and barrels along the walls, with something in them now and then.
 - [x] Weather in every place: salt on the wind, rain, spores, embers, drifting paper.
 - [x] Kill streaks that pay a little for tearing through a crowd.
-- [ ] One of your harbour cats comes along and fetches salt and glass for you.
+- [x] One of your harbour cats comes along and fetches salt and glass for you.
 - [ ] A page of feats, with something to show for them.

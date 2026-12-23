@@ -147,3 +147,4 @@ dl div{display:flex;justify-content:space-between;gap:10px;padding:3px 0;border-
 .daynote{margin:0 0 10px;padding:8px 12px;border-left:3px solid var(--sand);background:var(--deep);color:var(--dim)}.daynote b{color:var(--bone);margin-right:4px}
 #streak{position:absolute;left:12px;top:37%;margin:0;padding:5px 11px 8px;background:#081c21b3;border-radius:5px;color:var(--bone);font-size:15px;pointer-events:none}#streak b{font:700 25px/1 Grenze,serif;margin-right:2px}#streak.hot b{color:#ffd65a}#streak i{position:absolute;left:0;bottom:0;height:3px;background:var(--sand);border-radius:2px}
 @media(max-width:480px){.touch #feed{width:calc(50vw - 48px)}}
+.cats .btn.small{min-height:44px;padding:4px 10px;font-size:14px;margin-top:4px;justify-self:stretch}

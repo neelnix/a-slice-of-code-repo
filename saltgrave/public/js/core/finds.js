@@ -30,7 +30,7 @@ export const safeCats = v => [...new Set(Array.isArray(v) ? v : [])].filter(i =>
 export const safeMap = v => typeof v === 'string' && ZONES[v] && !ZONES[v].town && v !== 'maw' ? v : null;
 // Where they sit once they live at the harbour.
 const HOME = [[13.6, 18.6], [9.4, 12.6], [20.6, 11.6], [16.4, 24.4], [21.4, 18.6], [8.6, 15.6], [13.5, 6.6], [17.2, 14.4], [22.4, 14.4], [10.6, 20.6], [21.4, 9.4], [4.6, 15.6], [7.7, 10.4], [12.6, 16.5], [19.3, 15.7]];
-export const homeCats = ch => ch.cats.map(i => ({ k: 'cat', i, home: true, x: HOME[i][0], y: HOME[i][1] }));
+export const homeCats = ch => ch.cats.filter(i => i !== ch.pet).map(i => ({ k: 'cat', i, home: true, x: HOME[i][0], y: HOME[i][1] }));
 
 const RING = [[2, 0], [0, 2], [-2, 0], [0, -2]];
 // Uses its own dice, so the rest of the zone comes out exactly as it did before there were finds.
@@ -62,8 +62,8 @@ const STEP = .55;
 export function useFind(w, { f, i }) {
   const ch = w.ch, fx = (...a) => w.fx.push(...a);
   if (f.k === 'cat') {
-    fx({ t: 'sfx', k: 'meow' }); if (f.home) return w.say(CATS[f.i].line, 'chat');
-    ch.cats.push(f.i); f.done = true; const n = ch.cats.length; fx({ t: 'pop', x: f.x, y: f.y, el: 'heal', r: .8 }, { t: 'sfx', k: 'quest' }, { t: 'save' }); w.say(`${CATS[f.i].name} trots off home to the harbour. ${n} of ${CATS.length} cats`, 'good');
+    fx({ t: 'sfx', k: 'meow' }); if (f.home) { w.say(CATS[f.i].line, 'chat'); if (ch.pet === undefined) { ch.pet = f.i; w.zone.finds = homeCats(ch); fx({ t: 'save' }); w.say(`${CATS[f.i].name} comes along. The Logbook has the others`, 'good'); } return; }
+    ch.cats.push(f.i); f.done = true; const n = ch.cats.length; fx({ t: 'pop', x: f.x, y: f.y, el: 'heal', r: .8 }, { t: 'sfx', k: 'quest' }, { t: 'save' }); if (ch.pet === undefined) { ch.pet = f.i; w.say(`${CATS[f.i].name} comes along with you, and fetches salt and glass. ${n} of ${CATS.length} cats`, 'good'); } else w.say(`${CATS[f.i].name} trots off home to the harbour. ${n} of ${CATS.length} cats`, 'good');
     w.xp(18 * w.zone.def.lvl ** 1.5 + 20, w.zone.def.lvl); if (n === 12 || n === CATS.length) w.drop([{ k: 'item', item: makeItem({ lvl: Math.max(20, ch.lvl), rar: 3, unique: 'ninelives' }) }], f.x, f.y); return;
   }
   if (f.k === 'dig') {

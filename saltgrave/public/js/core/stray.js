@@ -1,0 +1,27 @@
+// One harbour cat may come along. It cannot be hurt, will not fight, and brings back salt and reagents.
+import { dist } from './rng.js';
+import { CATS, homeCats } from './finds.js';
+export const HABITS = { far: 'Goes a long way for things', salt: 'Salt comes back half again heavier', nose: 'Calls when a chest is close by' };
+const WHICH = ['nose', 'far', 'nose', 'salt', 'far', 'salt', 'far', 'nose', 'far', 'salt', 'nose', 'far', 'salt', 'nose', 'salt'];
+export const habitOf = i => WHICH[i % WHICH.length];
+export const safePet = (v, cats) => Number.isInteger(v) && cats.includes(v) ? v : undefined;
+export function bring(w, i) { const ch = w.ch; if (i === null || !ch.cats.includes(i) || ch.pet === i) delete ch.pet; else ch.pet = i; w.pet = null; if (w.zone.id === 'quay') w.zone.finds = homeCats(ch); w.fx.push({ t: 'save' }, { t: 'sfx', k: 'meow' }); if (ch.pet !== undefined) w.say(`${CATS[i].name} comes along`, 'good'); }
+export class Stray {
+  constructor(i, who) { this.i = i; this.moving = this.left = false; this.walk = 0; this.stuck = 0; this.said = new Set(); this.x = who.x + .6; this.y = who.y + .4; }
+  // who: the player it follows. mine: only your own cat fetches.
+  step(w, who, dt, mine) {
+    const z = w.zone, home = dist(this.x, this.y, who.x, who.y), habit = habitOf(this.i); if (home > 17 || this.stuck > .9) { const p = this.goal && !this.goal.taken && this.stuck > .9 ? this.goal : who; Object.assign(this, z.nearestFree(p.x + .4, p.y + .3)); this.stuck = 0; }
+    if (mine && !who.dead) {
+      if (!this.goal || this.goal.taken) { let bd = habit === 'far' ? 14 : 8.5; this.goal = null; for (const g of w.ground) { if (g.taken || g.t < .7 || g.k !== 'salt' && g.k !== 'cur' || g.k === 'salt' && g.n < 1) continue; const q = dist(g.x, g.y, who.x, who.y); if (q < bd && z.sight(who.x, who.y, g.x, g.y)) { bd = q; this.goal = g; } } }
+      if (habit === 'nose') for (const h of z.chests || []) if (!h.open && !this.said.has(h.id) && dist(h.x, h.y, who.x, who.y) < 13) { this.said.add(h.id); this.call = w.time; this.left = h.x - h.y < this.x - this.y; w.fx.push({ t: 'sfx', k: 'mew' }); break; }
+    } else this.goal = null;
+    const g = this.goal, d = g ? dist(this.x, this.y, g.x, g.y) : home; if (g && d < .45) { if (habit === 'salt' && g.k === 'salt') g.n = Math.ceil(g.n * 1.5); w.pickup(g); (w.ch.tally ||= {}).fetch = (w.ch.tally.fetch || 0) + 1; this.goal = null; return; }
+    const go = g ? d > .3 : this.moving ? d > 1.15 : d > 2.1; this.moving = go; if (!go) { this.stuck = 0; return; }
+    const to = g || who, v = Math.min(d, (g ? 7.2 : Math.max(3.4, Math.min(8.5, d * 2.6))) * dt), ox = this.x, oy = this.y; this.side = z.slip(this, (to.x - this.x) / d * v, (to.y - this.y) / d * v, this.side, .16);
+    const got = dist(ox, oy, this.x, this.y); this.walk += got; this.stuck = got < v * .3 ? this.stuck + dt : 0; if (got > .001) this.left = (this.x - ox) - (this.y - oy) < 0;
+  }
+}
+export function stepStrays(w, dt) {
+  const mine = w.ch.pet; if (w.duel || mine === undefined) w.pet = null; else { if (w.pet?.i !== mine) w.pet = new Stray(mine, w.me); w.pet.step(w, w.me, dt, true); }
+  for (const p of w.inZone()) { const i = p.fresh && Number.isInteger(p.ct) && CATS[p.ct] ? p.ct : -1; if (i < 0) p.pet = null; else { if (p.pet?.i !== i) p.pet = new Stray(i, p); p.pet.step(w, p, dt, false); } }
+}
