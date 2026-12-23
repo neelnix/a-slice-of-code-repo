@@ -128,4 +128,4 @@ Work through this from the top. Tick items when they are done, tested and pushed
 - [x] Something to ride: a crab, once you have earned its trust. Faster across the big places, and it kicks.
 - [x] An heirloom: one weapon that is yours for good, grows as you do, and remembers what it did.
 - [x] A table game on the pier, against the harbour folk or your friends.
-- [ ] More surprises on the way: at least three new set pieces for the later places.
+- [x] More surprises on the way: a lamp that still turns, an otter with three pots, and falling stars.

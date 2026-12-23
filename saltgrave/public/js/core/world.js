@@ -41,7 +41,7 @@ import { clamp, dist, angDiff, randomSeed, Rng } from './rng.js';
 const R = v => Math.round(v * 100) / 100, num = v => typeof v === 'number' && isFinite(v) ? v : 0;
 const NET = 1 / 15;
 const utf8 = typeof TextEncoder !== 'undefined' ? new TextEncoder() : null;
-export const PROTOCOL = 27; // goes up whenever zones or messages change, so mixed versions do not meet
+export const PROTOCOL = 28; // goes up whenever zones or messages change, so mixed versions do not meet
 
 const z0 = w => w.zone.def.jar;
 export class World {

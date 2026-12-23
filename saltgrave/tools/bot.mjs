@@ -1,4 +1,5 @@
 // A simple player that can finish the game. Used by the co-op tests and the balance report.
+import { potPos } from '../public/js/core/solos.js';
 import { World } from '../public/js/core/world.js';
 import { soloRoom } from '../public/js/net/transports.js';
 import { CALLINGS, callingPoints, chooseCalling, takePerk } from '../public/js/core/callings.js';
@@ -39,6 +40,8 @@ export class Bot {
   errand(t) {
     const w = this.w, me = w.me, z = w.zone, log = this.jobs ||= {}, now = z.scenes.find(s => s.phase === 1), note = (s, k) => { const l = log[s.k] ||= { tried: 0, done: 0, drowned: 0 }; l[k]++; };
     for (const s of z.scenes) if (s.phase === 2 && s.mine) { s.mine = false; note(s, 'done'); }
+    if (now?.k === 'pots') { if (now.stage !== 'pick') { if (dist(now, me) > 1.6) this.dest = now; return !t; } const j = Math.random() < .75 ? now.pearl : (now.pearl + 1) % 3, p = potPos(now, j); if (dist(p, me) > 1.2) { this.dest = p; return true; } w.interact({ k: 'scene', s: now, take: j + 1 }); return true; }
+    if (now?.k === 'stars') { const q = now.list.find(q => !q.end); this.dest = q || now; return true; }
     if (now) { const g = now.k === 'sluice' ? { x: now.gx, y: now.gy } : now, d = dist(g, me); if (now.k === 'sluice') { if (d < 1.6) w.interact({ k: 'scene', s: now }); else this.dest = g; return true; } if (now.k === 'winch') { if (now.p < 1) { if (d > (t ? 5 : 1.4)) { this.dest = now; return true; } return false; } const greedy = now.n < 3 && me.life > w.st.maxLife * .6, at = greedy ? now : { x: now.bx, y: now.by }; if (dist(at, me) < 1) w.interact({ k: 'scene', s: now, take: !greedy }); else this.dest = at; return true; } if (now.k === 'ember') { this.dest = { x: now.gx, y: now.gy }; return dist(this.dest, me) > 1 && !(t && dist(t, me) < 3); } if (now.k === 'bell' ? d > 2.7 : d > (t ? 5 : 2)) { this.dest = g; return true; } return false; }
     if (t || me.life < w.st.maxLife * .7) return false; const f = z.flood(me.x, me.y), s = z.scenes.filter(s => !s.phase && (s.tries || 0) < 2 && f[(s.x | 0) + (s.y | 0) * z.w] >= 0).sort((a, b) => f[(a.x | 0) + (a.y | 0) * z.w] - f[(b.x | 0) + (b.y | 0) * z.w])[0]; if (!s || f[(s.x | 0) + (s.y | 0) * z.w] > 26) return false;
     if (dist(s, me) > 1.3) { this.dest = s; if (s.since === undefined) s.since = w.time; if (w.time - s.since > 40) s.tries = 9; return true; } s.tries = (s.tries || 0) + 1; s.mine = true; note(s, 'tried'); w.interact({ k: 'scene', s }); return true;

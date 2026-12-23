@@ -1,5 +1,7 @@
 import { drawFish } from '../ui/fishing.js';
 import { lighthouse, sprite, lookOf, playerLook, npcLook, SETS, drawFloorTile, wallSprite, prop, EL, RES } from './sprites.js';
+import { drawStar, soloGround, soloStand } from './solos.js';
+import { SOLO } from '../core/solos.js';
 import { drawTable } from './board.js';
 import { SHELLS } from '../core/steed.js';
 import { drawBottle, drawRack, insideGlass, TINT } from './glass.js';
@@ -91,7 +93,7 @@ export class Renderer {
     if (z.festive) for (const o of STRINGS) list.push({ s: Math.max(o.x + o.y, o.x2 + o.y2) - .5, k: 14, o });
     for (const f of [...w.fields, ...w.marks]) if (GREAT.has(f.k)) list.push({ s: f.k === 'greatbell' ? f.x + f.y + 90 : f.k === 'surf' ? surfAt(f) : f.x + f.y + (f.k === 'ship' ? 3 : 1), k: 12, o: f });
     for (const s of z.scenes || []) { const put = (k, v, x, y, d = x + y) => vis(x, y) && list.push({ s: d, k: 1, o: { k, x, y, v } });
-      if (s.k === 'bell') put('stormbell', s.phase === 1 && !this.calm && w.time - (s.rungT ?? -9) < 1.6 ? 1 + (Math.floor(w.time * 5) & 1) : 0, s.x, s.y);
+      if (SOLO.has(s.k)) { if (vis(s.x, s.y) && !(s.k === 'stars' && s.phase)) list.push({ s: s.x + s.y, k: 17, o: s }); if (s.list) for (const q of s.list) if (!q.end) list.push({ s: q.x + q.y + .1, k: 18, o: q }); } else if (s.k === 'bell') put('stormbell', s.phase === 1 && !this.calm && w.time - (s.rungT ?? -9) < 1.6 ? 1 + (Math.floor(w.time * 5) & 1) : 0, s.x, s.y);
       else if (s.k === 'walk') { put(s.phase === 2 ? 'lamp' : 'deadlamp', 0, s.gx, s.gy); if (vis(s.x, s.y)) list.push({ s: s.x + s.y, k: 11, o: s }); }
       else if (s.k === 'winch') { const turn = s.phase === 1 && s.p < 1 && !this.calm ? Math.floor(w.time * 7) % 4 : 0; put('winch', turn, s.x, s.y); put('haul', s.n < 0 ? 9 : s.phase === 2 ? 8 : s.phase ? s.n : 0, s.bx, s.by, s.bx + s.by - .6); }
       else if (s.k === 'ember') { const f = this.calm ? 0 : Math.floor(w.time * 7) % 2; put('brazier', s.phase ? 0 : 1 + f, s.x, s.y); put('brazier', s.phase === 2 ? 3 + f : 0, s.gx, s.gy); }
@@ -112,7 +114,7 @@ export class Renderer {
       else if (e.k === 1) { if (o.k === 'fish') { this.rod(c, o); continue; } if (o.k === 'lighthouse') { this.beacon(c, o, e.s > ms && e.s < ms + 9 && Math.abs((o.x - o.y) - (me.x - me.y)) < 2.6); continue; } const s = prop(o.k, o.v || 0), [X, y0] = iso(o.x, o.y), Y = y0 + (z.tide && (o.k === 'boat' || o.k === 'mast') && !this.calm ? Math.sin(this.t * 1.3 + o.x * 2) * 2.4 : 0), tall = ['mast', 'pillar'].includes(o.k) && e.s > ms && e.s < ms + 5 && Math.abs((o.x - o.y) - (me.x - me.y)) < 1.6; if (tall) c.globalAlpha = .4; c.drawImage(s.cv, X - s.ox, Y - s.oy, s.w, s.h); c.globalAlpha = 1; }
       else if (e.k === 2) this.body(c, 'npc' + o.k + (o.who ?? ''), npcLook(o), o.x, o.y, 0, false, o.k === 'trader' || o.who === 0, o.who === 2 ? .72 : 1);
       else if (e.k === 14) festoon(this, c, o); else if (e.k === 15) drawHouse(this, c, o, ms < e.s && Math.abs((o.x - o.y) - (me.x - me.y)) < 3 && e.s - ms < 9);
-      else if (e.k === 16) this.steed(c, o.x, o.y, o.shell, this.calm ? 0 : Math.max(0, Math.sin(this.t * .8)) ** 8 * .9 * 8, false);
+      else if (e.k === 17) soloStand(c, iso, o, this.t, this.calm); else if (e.k === 18) drawStar(c, iso, o, this.t, this.calm); else if (e.k === 16) this.steed(c, o.x, o.y, o.shell, this.calm ? 0 : Math.max(0, Math.sin(this.t * .8)) ** 8 * .9 * 8, false);
       else if (e.k === 13) drawWhale(this, c, o);
       else if (e.k === 12) greatAbove(this, c, o);
       else if (e.k === 11) this.body(c, 'npcpip', npcLook({ look: PIP }), o.x, o.y, o.moving ? Math.floor((o.walk || 0) * 4) % 8 : 0, false, !!o.left, .8);
@@ -205,6 +207,7 @@ export class Renderer {
   // Attack warnings that do not lean on colour: dark ground, white stripes, a thick double edge that flashes at the end.
   // The ground part of a set piece: the ring to hold, or the way to run.
   scene(c, s, w) {
+    if (SOLO.has(s.k)) { if (Math.hypot(s.x - w.me.x, s.y - w.me.y) < 22) soloGround(c, iso, s, w, this.calm); return; }
     if (s.phase !== 1) return;
     if (s.k === 'bell') { const [X, Y] = iso(s.x, s.y), rx = HOLD * 45.25, ry = HOLD * 22.63, inside = Math.hypot(w.me.x - s.x, w.me.y - s.y) < HOLD; c.globalAlpha = inside ? .2 : .1; c.fillStyle = '#f3c66b'; c.beginPath(); c.ellipse(X, Y, rx, ry, 0, 0, 7); c.fill(); c.globalAlpha = 1; c.strokeStyle = '#0b1318aa'; c.lineWidth = 9; c.beginPath(); c.ellipse(X, Y, rx, ry, 0, 0, 7); c.stroke(); c.strokeStyle = inside ? '#ffe2a3' : '#b9855a'; c.lineWidth = 5; c.beginPath(); c.ellipse(X, Y, rx, ry, 0, -1.571, -1.571 + s.p * 6.283); c.stroke(); }
     if (s.k === 'winch') { const [X, Y] = iso(s.x, s.y), [U, V] = iso(s.bx, s.by); c.strokeStyle = '#0b1318'; c.lineWidth = 5; c.beginPath(); c.moveTo(X, Y - 34); c.quadraticCurveTo((X + U) / 2, (Y + V) / 2 - 24, U, V - 6); c.stroke(); c.strokeStyle = '#d9c08a'; c.lineWidth = 2.4; c.stroke(); if (s.p < 1) { c.strokeStyle = '#0b1318aa'; c.lineWidth = 8; c.beginPath(); c.ellipse(X, Y, 40, 20, 0, 0, 7); c.stroke(); c.strokeStyle = '#ffe2a3'; c.lineWidth = 4.5; c.beginPath(); c.ellipse(X, Y, 40, 20, 0, -1.571, -1.571 + s.p * 6.283); c.stroke(); } }

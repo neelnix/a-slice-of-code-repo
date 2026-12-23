@@ -2,12 +2,13 @@
 // Also a winch that pays more the longer you dare, and an ember to carry somewhere cold.
 // The bell, the boy and the winch are shared, and run on the machine that runs the monsters. A sluice or an ember is each player's own.
 import { Rng, dist } from './rng.js';
+import { LATE, SOLO, soloNear, soloRanks, soloStep, soloUse } from './solos.js';
 import { RUNES } from './data.js';
 import { rollLoot, makeItem } from './items.js';
 const R = v => Math.round(v * 100) / 100;
 export const HOLD = 3.4; // how close to the bell counts
 export const SNAP = [0, .1, .2, .3, .4], TOP = 5, EMBER = 5; // the chance the rope goes at each haul, the last haul there is, and how many knocks an ember takes
-const OWN = new Set(['sluice', 'ember']);
+const OWN = new Set(['sluice', 'ember', ...SOLO]);
 const PIP = { start: ['I have the oil. I had a lamp. There were stairs', 'You are not drowned? Oh good. This way', 'I only stopped for a minute. In the spring'], trouble: ['Something heard us!', 'Not again!', 'They do not like the oil!'], home: ['There. Now somebody can find it'] };
 const one = l => l[Math.random() * l.length | 0];
 
@@ -19,9 +20,10 @@ export function placeScenes(z, def, seed, tiles) {
   const seen = ({ x, y }) => z.free(x + 1, y + 1, .4) && z.free(x + 2, y + 2, .4), look = (list, d) => find(list, d, seen) || find(list, d); // no wall standing in front of it
   const pair = (lo, hi) => { for (let i = 0; i < 6; i++) { const a = look(tiles, 5); if (!a) return null; const d = z.flood(a.x, a.y), b = look(tiles.filter(c => d[c] >= lo && d[c] <= hi), 5); if (b) return { a, b, n: d[(b.x | 0) + (b.y | 0) * z.w] }; } return null; };
   const add = (k, p) => z.scenes.push({ k, id: z.scenes.length, phase: 0, p: 0, n: 0, t: 0, ...p });
-  const odds = rng.shuffle(['bell', 'walk', 'sluice', 'winch', 'ember']).slice(0, rng.chance(.5) ? 2 : 1).sort(); // the bell needs the most room, so it goes first
+  const late = def.lvl >= LATE ? rng.shuffle([...SOLO]).slice(0, rng.chance(.3) ? 2 : 1) : [], odds = rng.shuffle(['bell', 'walk', 'sluice', 'winch', 'ember']).slice(0, rng.chance(.5) ? 2 : 1).sort().concat(late); // the bell needs the most room, so it goes first
   for (const k of odds) {
     if (k === 'bell') { const room = r => ({ x, y }) => { for (let i = 0; i < 12; i++) if (!z.free(x + Math.cos(i * .524) * r, y + Math.sin(i * .524) * r, .4)) return false; return true; }, p = find(tiles, 5, room(2.6), 500) || find(tiles, 4, room(1.7), 700); if (p) add(k, p); continue; }
+    if (SOLO.has(k)) { const open = (r, n) => ({ x, y }) => { let q = 0; for (let i = 0; i < 12; i++) q += z.free(x + Math.cos(i * .524) * r, y + Math.sin(i * .524) * r, .4) && z.sight(x, y, x + Math.cos(i * .524) * r, y + Math.sin(i * .524) * r); return q >= n; }, near = open(1.8, 12), wide = open(k === 'pots' ? 2.4 : 5, k === 'pots' ? 11 : 8), away = q => dist(q.x, q.y, z.bossAt.x, z.bossAt.y) > 24, p = find(tiles, 5, q => away(q) && seen(q) && near(q) && wide(q), 500) || find(tiles, 4, q => away(q) && near(q) && seen(q), 400); /* never where a boss is being fought */ if (p) { add(k, { ...p, ...(k === 'beam' ? { a: rng.range(0, 6.28), dir: rng.chance(.5) ? 1 : -1 } : {}) }); z.lights.push({ x: p.x, y: p.y, r: 5 }); } continue; }
     if (k === 'winch') { let b = null; const p = find(tiles, 5, ({ x, y }) => { if (!seen({ x, y })) return false; for (const [i, j] of [[1.5, -1.5], [-1.5, 1.5], [1.5, 1.5], [2, 0], [0, 2]]) if (z.free(x + i, y + j, .5) && z.free(x + i / 2, y + j / 2, .5) && seen({ x: x + i, y: y + j })) { b = { bx: x + i, by: y + j }; return true; } return false; }, 300); if (p) add(k, { ...p, ...b }); continue; }
     const q = k === 'walk' || k === 'ember' ? pair(22, 36) : pair(24, 38); if (q) add(k, { x: q.a.x, y: q.a.y, sx: q.a.x, sy: q.a.y, gx: q.b.x, gy: q.b.y, far: q.n });
   }
@@ -32,7 +34,7 @@ export const sluiceTime = s => s.far / 3.1 + 3.5;
 export function sceneNear(w) {
   const { me } = w;
   for (const s of w.zone.scenes || []) {
-    if (s.phase === 2) continue; const d = dist(me.x, me.y, s.x, s.y);
+    if (s.phase === 2) continue; if (SOLO.has(s.k)) { const q = soloNear(w, s); if (q) return q; continue; } const d = dist(me.x, me.y, s.x, s.y);
     if (s.k === 'bell' && !s.phase && d < 1.8) return { k: 'scene', s, label: 'Ring the storm bell' };
     if (s.k === 'walk' && !s.phase && d < 1.9) return { k: 'scene', s, label: 'See Pip home' };
     if (s.k === 'ember' && !s.phase && d < 1.7) return { k: 'scene', s, label: 'Carry the ember' };
@@ -42,6 +44,7 @@ export function sceneNear(w) {
   return null;
 }
 export function useScene(w, s, wet, take) {
+  if (SOLO.has(s.k)) { if (s.phase !== 2 && soloUse(w, s, take)) won(w, s); return; }
   if (s.k === 'ember') { if (s.phase) return; s.phase = 1; s.p = 0; s.hp = EMBER; s.n = 0; s.hitT = w.time + 1; s.path = path(w.zone, s); w.fx.push({ t: 'sfx', k: 'shrine' }, { t: 'ring', x: s.x, y: s.y, r: 1.6, el: 'fire', heavy: true }); return w.say('Follow the arrows. Every blow you take shakes it', 'good'); }
   if (s.k === 'winch' && s.phase === 1) { if (s.p < 1) return; if (!take) { w.send(['sw', s.id]); return haul(w, s); } if (w.owner) finish(w, s); else w.send(['sw', s.id, 1]); return; }
   if (wet) return w.say('Too deep to open. There must be a sluice near here');
@@ -65,7 +68,7 @@ export function shaken(w) {
   if (s.hp <= 0) { s.phase = 0; w.fx.push({ t: 'ring', x: w.me.x, y: w.me.y, r: 1.4, el: 'phys' }); w.say('The ember goes out. There is a little left where you found it', 'bad'); }
 }
 // The fire draws them. Asked for by whoever carries it, sent by the owner, a few times at most.
-export function smelled(w, s, x, y) { if (!w.owner || s?.k !== 'ember' || !Number.isFinite(x + y) || (s.called = (s.called || 0) + 1) > 12 || !w.zone.free(x, y, .2)) return; trouble(w, { x, y, n: 0 }, 3 + (w.zone.def.lvl > 15), 6); }
+export function smelled(w, s, x, y) { if (!w.owner || s?.k !== 'ember' && s?.k !== 'beam' || !Number.isFinite(x + y) || (s.called = (s.called || 0) + 1) > 12 || !w.zone.free(x, y, .2)) return; trouble(w, { x, y, n: 0 }, 3 + (w.zone.def.lvl > 15), 6); }
 function path(z, s) { // tiles from the start to the goal, for the footprints
   const d = z.flood(s.gx, s.gy), out = []; let c = (s.x | 0) + (s.y | 0) * z.w; while (d[c] > 0 && out.length < 200) { out.push({ x: c % z.w + .5, y: (c / z.w | 0) + .5 }); c = next(z, d, c); } return out;
 }
@@ -78,6 +81,7 @@ function trouble(w, s, n, r) {
 export function stepScenes(w, dt) {
   const { me, zone: z } = w, folk = () => [me, ...w.inZone()].filter(p => !p.dead);
   for (const s of z.scenes || []) {
+    if (SOLO.has(s.k)) { if (s.phase !== 2 && soloStep(w, s, dt, (q, x, y) => w.owner ? smelled(w, q, x, y) : w.send(['se', q.id, R(x), R(y)]))) won(w, s); continue; }
     if (s.phase !== 1) continue; if (s.k === 'bell' && s.n !== s.rung) { s.rung = s.n; s.rungT = w.time; w.fx.push({ t: 'ring', x: s.x, y: s.y, r: 7, el: 'storm', slow: true, brass: true }, { t: 'sfx', k: 'toll' + (1 + s.n % 3), x: s.x, y: s.y }); }
     if (s.k === 'sluice') { s.t -= dt; const tick = Math.ceil(s.t); if (tick !== s.tick) { s.tick = tick; if (tick <= 5 && tick > 0) w.fx.push({ t: 'sfx', k: 'toll1' }); } if (s.t <= 0) { s.phase = 0; w.fx.push({ t: 'sfx', k: 'curse' }); w.say('The water is back. You can open it again', 'bad'); } continue; }
     if (s.k === 'ember') {
@@ -114,7 +118,7 @@ export function done(w, s, n) {
   if (was === 1 && !w.me.dead && dist(w.me.x, w.me.y, s.x, s.y) < 16) won(w, s);
 }
 function won(w, s) {
-  s.phase = 2; (w.ch.tally ||= {}).scene = (w.ch.tally.scene || 0) + 1; const lvl = w.zone.def.lvl + 1, more = { rarity: w.st.rarity, bonus: 40 + (w.zone.def.eff?.bonus || 0) }, at = OWN.has(s.k) ? { x: s.gx, y: s.gy } : s.k === 'winch' ? { x: s.bx, y: s.by } : s, ranks = { bell: [2, 1, 1], walk: [2, 2], sluice: [2, 1], winch: [[1], [2], [2, 1], [2, 2, 1], [2, 2, 2, 1]][Math.max(1, Math.min(TOP, s.n)) - 1], ember: s.hp > 3 ? [2, 2, 1] : [2, 1] }[s.k]; w.xp((20 * lvl ** 1.5 + 30) * (s.k === 'winch' ? s.n / 3 : 1), lvl);
+  s.phase = 2; (w.ch.tally ||= {}).scene = (w.ch.tally.scene || 0) + 1; const lvl = w.zone.def.lvl + 1, more = { rarity: w.st.rarity, bonus: 40 + (w.zone.def.eff?.bonus || 0) }, at = SOLO.has(s.k) ? s : OWN.has(s.k) ? { x: s.gx, y: s.gy } : s.k === 'winch' ? { x: s.bx, y: s.by } : s, ranks = { bell: [2, 1, 1], walk: [2, 2], sluice: [2, 1], winch: [[1], [2], [2, 1], [2, 2, 1], [2, 2, 2, 1]][Math.max(1, Math.min(TOP, s.n)) - 1], ember: s.hp > 3 ? [2, 2, 1] : [2, 1] }[s.k] || soloRanks(s); w.xp((20 * lvl ** 1.5 + 30) * (s.k === 'winch' ? s.n / 3 : 1), lvl);
   for (const rank of ranks) w.drop(rollLoot({ lvl, rank, ...more }), at.x, at.y); w.fx.push({ t: 'ring', x: at.x, y: at.y, r: s.k === 'bell' ? 9 : 3, el: 'heal', heavy: s.k === 'bell' }, { t: 'sfx', k: s.k === 'bell' ? 'peal' : 'shrine' }, { t: 'sfx', k: 'unique' });
   if (s.k === 'bell') w.say('The storm goes quiet to listen', 'good');
   if (s.k === 'ember') { w.zone.lights.push({ x: s.gx, y: s.gy, r: 7 }); w.say(s.hp === EMBER ? 'It never even flickered' : 'The beacon catches', 'good'); }
