@@ -9,7 +9,7 @@ export const shellOpen = (ch, i) => trusts(ch) && ate(ch) >= (SHELLS[i]?.[2] ?? 
 export function safeCrab(v) { if (!v || typeof v !== 'object') return undefined; const c = { ate: Math.max(0, Math.min(99999, v.ate | 0)), on: v.on !== false, shell: 0 }; if (shellOpen({ crab: c }, v.shell | 0) && v.shell > 0) c.shell = v.shell | 0; return c; }
 export const steedNpc = ch => ch.quests?.length >= STEED_AFTER ? { k: 'steed', name: trusts(ch) ? 'Cartwright' : 'A very large crab', x: 17.6, y: 13.9, shell: ch.crab?.shell || 0 } : null;
 // He takes plain and blue gear only, and never anything you would rather wear.
-export const scraps = (ch, keep = new Set()) => ch.bag.filter(it => it.rar < 2 && !keep.has(it.id));
+export const scraps = (ch, keep = new Set()) => ch.bag.filter(it => it.rar < 2 && !it.lock && !it.h && !keep.has(it.id));
 export function feed(ch, items) {
   const list = new Set(items), before = ate(ch), was = trusts(ch), c = ch.crab ||= { ate: 0, on: true, shell: 0 }; const n = ch.bag.filter(it => list.has(it)).length; if (!n) return null;
   ch.bag = ch.bag.filter(it => !list.has(it)); c.ate = Math.min(99999, c.ate + n); return { n, trusts: !was && trusts(ch), shell: SHELLS.findIndex(s => s[2] > before && s[2] <= c.ate && s[2] > TRUST) };

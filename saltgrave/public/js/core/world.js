@@ -3,6 +3,7 @@
 //   - you own your character: position, life, dodging, loot
 //   - the zone owner (whoever has been there longest) owns the monsters
 //   - your hits are worked out on your screen and sent to the owner as claims
+import { tend, witness } from './heirloom.js';
 import { SHELLS, kick, rideSpeed, stepRide } from './steed.js';
 import { BOTTLES, breath, emptied, gainJar, jarStats, maybeJar, skid } from './bottles.js';
 import { progress, starsOf, winDaily } from './jobs.js';
@@ -139,7 +140,7 @@ export class World {
     const c = this.zone.chests[id]; this.event = null; if (!c || c.open) return; c.open = true; this.job('chest'); const lvl = this.mobs.get(0).lvl, bonus = 60 + (this.zone.def.eff?.bonus || 0); this.fx.push({ t: 'sfx', k: 'unique' }); this.say('The curse is broken', 'good');
     this.xp(mobXp(lvl) * 14, lvl); for (const rank of charted(this, 'curse') ? [2, 2, 2, 1] : [2, 2, 1]) this.drop(rollLoot({ lvl, rank, rarity: this.st.rarity, bonus }), c.x, c.y);
   }
-  xp(v, lvl) { const m = this.me, ups = gainXp(this.ch, v * xpFactor(this.ch.lvl, lvl) * (1 + (this.st.xpInc || 0) / 100)); if (ups) { this.refresh(); m.life = this.st.maxLife; m.mana = this.st.maxMana; this.fx.push({ t: 'level', lvl: this.ch.lvl, x: m.x, y: m.y }); } }
+  xp(v, lvl) { const m = this.me, ups = gainXp(this.ch, v * xpFactor(this.ch.lvl, lvl) * (1 + (this.st.xpInc || 0) / 100)); if (ups) { tend(this.ch); this.refresh(); m.life = this.st.maxLife; m.mana = this.st.maxMana; this.fx.push({ t: 'level', lvl: this.ch.lvl, x: m.x, y: m.y }); } }
   job(k, type) { if (this.me.dead) return; const d = this.zone.def; for (const j of progress(this.ch, d.base ? d : { ...d, id: this.zone.id }, k, type)) if (j.got >= j.n) { this.say('Bounty done. Collect it at the board in Lantern Quay.', 'good'); this.fx.push({ t: 'sfx', k: 'quest' }, { t: 'save' }); } }
   escape(m) { if (m.dead) return; m.dead = m.gone = true; m.hp = 0; this.fx.push({ t: 'pop', x: m.x, y: m.y, el: 'storm', r: 1 }); if (dist(m.x, m.y, this.me.x, this.me.y) < 25) this.say('The snail got away', 'bad'); }
   recall() { const m = this.me; if (m.dead || m.act || this.zone.def.town) return; m.act = { recall: true, t: 1.5, dur: 1.5 }; this.fx.push({ t: 'sfx', k: 'recall' }); }
@@ -287,7 +288,7 @@ export class World {
     if (by === null && m.def.ai === 'bomber') return; if (by !== null) streakKill(this, m);
     if (!self.dead) { if (by === this.id) { ch.kills++; { const x = m.x, y = m.y, max = this.mobMax(m); if (st.spread && m.ign > 0) this.after(.12, () => { this.fx.push({ t: 'ring', x, y, r: 2.4, el: 'fire' }); const v = max * .05; for (const o of this.near(x, y, 2.4)) this.hit(o, { dmg: { phys: 0, fire: v, cold: 0, storm: 0 }, total: v, crit: 0, critMult: 1, el: 'fire', ailment: 0, bare: true, lights: true }); }); if (st.burst) this.after(.07, () => this.blast(x, y, 2.2, max * st.burst / 100, 'cold')); if (m.sick && this.time - m.sick < 1.5) this.after(.09, () => this.blast(x, y, 2, max * .1, 'phys')); if (st.powder) this.after(.1, () => this.blast(x, y, 2.2, max * st.powder / 100, 'fire')); if (z0(this) === 'powder' && !m.def.boss) this.after(.16, () => this.blast(x, y, 2.6, max * .55, 'fire')); if (st.raise && Math.random() * 100 < st.raise) this.after(.3, () => { this.sailor({ x, y }, this.num('drowned'), SKILLS.drowned.count + 2 + (st.minions || 0)); this.fx.push({ t: 'ring', x, y, r: 1.2, el: 'cold' }); }); }
       if (st.rage) { const n = Math.min(10, (self.buffs.find(b => b.id === 'rage')?.n || 0) + 1); this.buff({ id: 'rage', n, dur: 5, stats: { speed: st.rage * n, move: st.rage * n * .7 } }); } if (st.wardKill) self.ward = Math.min(this.st.maxWard, self.ward + this.st.maxWard * st.wardKill / 100); self.life = Math.min(st.maxLife, self.life + (st.lifeKill || 0)); self.mana = Math.min(st.maxMana, self.mana + (st.manaKill || 0)); } self.flask[0] = Math.min(3, self.flask[0] + [.09, .2, .7, 3][m.rar]); self.flask[1] = Math.min(3, self.flask[1] + [.09, .2, .7, 3][m.rar]); }
-    if (m.def.part) this.whale?.broke(m); if (!self.dead && !m.def.part) { const had = ch.book[m.type] || 0; ch.book[m.type] = had + 1; if (starsOf(m.type, had + 1) > starsOf(m.type, had)) { this.say(had ? `Logbook: ${m.def.name}, ${had + 1} beaten` : `New in the logbook: ${m.def.name}`, 'good'); this.refresh(); } }
+    if (!self.dead) witness(this, m, by === this.id); if (m.def.part) this.whale?.broke(m); if (!self.dead && !m.def.part) { const had = ch.book[m.type] || 0; ch.book[m.type] = had + 1; if (starsOf(m.type, had + 1) > starsOf(m.type, had)) { this.say(had ? `Logbook: ${m.def.name}, ${had + 1} beaten` : `New in the logbook: ${m.def.name}`, 'good'); this.refresh(); } }
     if (m.add && m.rar === 3 && this.zone.def.chart?.includes('T') && by !== null) this.drop(rollLoot({ lvl: m.lvl, rank: 3, rarity: st.rarity, bossLoot: m.def.loot, bonus: this.zone.def.eff?.bonus }), m.x, m.y);
     if (m.tag) { this.xp(mobXp(m.lvl) * 8, m.lvl); settle(this, m); return; } if (m.add) { if (this.watch) { this.xp(mobXp(m.lvl) * .45, m.lvl); if (m.rar === 2 || Math.random() < .05) this.drop(rollLoot({ lvl: m.lvl, rank: m.rar === 2 ? 1 : 0, rarity: st.rarity }), m.x, m.y); } return; } this.job('slay', m.type); if (!self.dead && (m.rar === 2 || m.def.boss)) { maybeMap(this, m); maybeJar(this, m); } if (m.rar === 2) this.job('lead'); if (m.def.boss) this.job('boss');
     if (ch.tips && !ch.tips.gift && ch.kills >= 5) { ch.tips.gift = 1; this.drop([{ k: 'item', item: makeItem({ lvl: 2, rar: 1, base: CLASSES[ch.cls].weapon }) }], m.x, m.y); } // a sure first upgrade
@@ -364,7 +365,7 @@ export class World {
   // ---------- party ----------
   // The giver keeps hold of the item until the other side says it arrived.
   give(p, item, key) {
-    const ch = this.ch, i = ch.bag.indexOf(item); if (i < 0 || item.lock || !p.fresh) return false;
+    const ch = this.ch, i = ch.bag.indexOf(item); if (i < 0 || item.lock || item.h || !p.fresh) return false;
     ch.bag.splice(i, 1); this.gifts.set(item.id, { item, name: p.name, t: this.time }); this.send(['g', p.id, item, key]); return true;
   }
   giveSalt(p, salt, key) { const id = 'salt' + Math.random().toString(36).slice(2, 10); this.ch.salt -= salt; this.gifts.set(id, { salt, name: p.name, t: this.time }); this.send(['g', p.id, { id, salt }, key]); }

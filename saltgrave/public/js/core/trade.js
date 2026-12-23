@@ -12,7 +12,7 @@ export class Trade {
   get key() { return [`${this.w.id}#${this.rev}`, `${this.id}#${this.theirRev}`].sort().join('|'); }
   say() { this.w.send(['tr', this.id, this.rev, this.mine, this.salt]); }
   changed() { this.rev = ++this.w.tradeRev; this.ok = this.theirOk = false; this.say(); }
-  toggle(item) { const i = this.mine.indexOf(item); if (i >= 0) this.mine.splice(i, 1); else { if (!item || item.lock || this.mine.length >= TABLE || !this.w.ch.bag.includes(item)) return false; this.mine.push(item); } this.changed(); return true; }
+  toggle(item) { const i = this.mine.indexOf(item); if (i >= 0) this.mine.splice(i, 1); else { if (!item || item.lock || item.h || this.mine.length >= TABLE || !this.w.ch.bag.includes(item)) return false; this.mine.push(item); } this.changed(); return true; }
   setSalt(v) { v = Math.min(whole(v), this.w.ch.salt); if (v === this.salt) return; this.salt = v; this.changed(); }
   get empty() { return !this.mine.length && !this.salt && !this.theirs.length && !this.theirSalt; }
   get room() { return this.w.ch.bag.length - this.mine.length + this.theirs.length <= BAG; }

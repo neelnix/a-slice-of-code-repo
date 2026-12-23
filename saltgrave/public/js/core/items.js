@@ -1,5 +1,6 @@
 import { dyeCode } from './dyes.js';
 import { Rng, clamp, randomSeed } from './rng.js';
+import { heirStats } from './heirloom.js';
 import { AFFIXES, BASES, UNIQUES, STATS, CURRENCY, RUNES, weaponDmg, SETS } from './data.js';
 
 const FIXED = ['proj', 'chain', 'pierce', 'wardToDmg', 'dashKeg', 'minions', 'returning', 'fifth', 'lamps', 'bells', 'quick', 'spread', 'moonpull', 'undying', 'rage']; // never scaled by a unique's quality
@@ -64,7 +65,7 @@ export function makeItem({ lvl, rar = 0, slot, base, unique, seed = randomSeed()
 }
 export const itemName = it => plainName(it) + (it.t ? ` +${it.t}` : '');
 function plainName(it) {
-  const b = baseOf(it), base = b.names[band(it.lvl)];
+  const b = baseOf(it), base = b.names[band(it.lvl)]; if (it.h) return it.h.n;
   if (it.rar === 3) return uniqueById[it.u].name;
   if (it.rar === 2) return it.nm;
   if (it.rar === 1) {
@@ -86,6 +87,7 @@ export function itemStats(it) {
     const u = uniqueById[it.u].stats, q = (it.q || 100) / 100;
     for (const k in u) add(k, FIXED.includes(k) ? u[k] : Math.round(u[k] * q * (u[k] > 0 ? temper(it) : 1) * 10) / 10);
   } else for (const m of it.mods) { const a = AFFIXES.find(x => x.id === m.a); if (a) add(a.stat, Math.round(m.v * temper(it) * 10) / 10); }
+  if (it.h) { const m = heirStats(it); for (const k in m) add(k, m[k]); }
   return out;
 }
 // Which pieces of a set are worn, and what that gives.
@@ -118,7 +120,7 @@ export function safeItem(raw) {
   if (it.rar === 2) it.nm = typeof raw.nm === 'string' && raw.nm ? raw.nm.slice(0, 24) : 'Nameless find'; return it;
 }
 export const sellValue = it => Math.round((2 + it.lvl * .8) * [1, 2, 5, 14][it.rar]);
-export const itemReq = it => Math.max(1, Math.floor(it.lvl * .85));
+export const itemReq = it => it.h ? 1 : Math.max(1, Math.floor(it.lvl * .85));
 
 // ---------- crafting ----------
 export function craft(it, cur, seed = randomSeed()) {

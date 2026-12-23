@@ -7,6 +7,7 @@ import { computeStats, skillNumbers, runeSlots, usable } from '../core/stats.js'
 
 const scorer = ch => { const sid = ch.bar[0]; return s => (sid && usable(sid, s) ? skillNumbers(sid, ch, s).dps : 0) * 3 + s.maxLife + s.maxWard + s.armourT * .3 + s.evasionT * .3; };
 export function isBetter(ch, st, it, score = scorer(ch), now = score(st)) {
+  if (ch.gear.weapon?.h && slotOf(it) === 'weapon') return false; // an heirloom stays in your hand until you take it out
   if (itemReq(it) > ch.lvl) return false; const k = slotOf(it), slot = k === 'ring' ? (ch.gear.ring1 ? 'ring2' : 'ring1') : k; if (k === 'weapon' && baseOf(it).fam !== st.weapon.fam) return false;
   return !ch.gear[slot] || score(computeStats({ ...ch, gear: { ...ch.gear, [slot]: it } })) > now * 1.04;
 }
