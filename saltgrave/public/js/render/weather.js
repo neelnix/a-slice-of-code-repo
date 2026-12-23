@@ -16,6 +16,9 @@ const W = {
   raft: [{ as: 'line', n: 32, v: [-190, 520], len: 18, col: '#cfeaf2', a: .28, w: 1.4 }, { as: 'ring', n: 7, col: '#cfeaf2', a: .3, r: 7 }],
   post: [{ as: 'paper', n: 11, v: [26, 30], sway: 34, col: '#f0e4c6', a: .9, r: 7 }],
   farquay: [{ as: 'puff', n: 9, v: [13, 1], sway: 6, col: '#a9b6da', a: .1, r: 64 }, { as: 'dot', n: 22, v: [-7, 19], sway: 14, col: '#dbe4ff', a: .5, r: 1.6 }],
+  reeds: [{ as: 'puff', n: 8, v: [10, 1], sway: 8, col: '#dff0e2', a: .12, r: 60 }, { as: 'dot', n: 26, v: [22, 7], sway: 18, col: '#fffbe4', a: .75, r: 1.7 }],
+  orchard: [{ as: 'line', n: 34, v: [-70, 540], len: 17, col: '#e6f6fa', a: .3, w: 1.3 }, { as: 'dot', n: 16, v: [-26, 32], sway: 20, col: '#ffdbe6', a: .9, r: 2.2 }],
+  spring: [{ as: 'dot', n: 64, v: [-20, 44], sway: 15, col: '#ffffff', a: .9, r: 2.1 }],
 };
 const DAY = { salt: W.flats, still: [], warm: [{ as: 'glow', n: 14, v: [5, -9], sway: 16, col: '#ffe2a3', a: .5, r: 1.7 }], gulls: [{ as: 'gull', n: 4, v: [64, 13], sway: 26, col: '#0b1318', a: .3, r: 9 }], low: [], clear: [{ as: 'gull', n: 2, v: [44, 9], sway: 26, col: '#0b1318', a: .22, r: 8 }], bells: W.chapel, market: [], lantern: [{ as: 'dot', n: 26, v: [-9, 23], sway: 15, col: '#ffffff', a: .6, r: 1.9 }] };
 const frac = v => v - Math.floor(v), H = i => frac(Math.sin(i * 127.1 + 11.7) * 43758.5453);

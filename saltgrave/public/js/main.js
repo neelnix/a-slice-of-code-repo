@@ -127,6 +127,7 @@ class Game {
         case 'watchover': this.over = f; setTimeout(() => this.world?.watch && this.ui.show('watchover'), 1400); break;
         case 'raceover': this.result = f; sfx(f.medal ? 'unique' : 'level'); this.persist(); postBoard().then(() => this.ui.open === 'raceover' && this.ui.render()); setTimeout(() => this.world?.race?.over && !this.ui.open && !this.world.me.dead && this.ui.show('raceover'), 900); break;
         case 'highend': sfx('unique'); this.ui.close(); this.show.play('highend', () => this.ui.show('highend')); break;
+        case 'end3': sfx('unique'); this.ui.close(); this.show.play('end3', () => this.ui.show('end3')); break;
         case 'end2': sfx('unique'); this.ui.close(); this.show.play('end2', () => this.ui.show('end2')); break;
         case 'end': sfx('unique'); this.ui.close(); this.show.play('end', () => this.ui.show('end')); break;
         case 'story': this.ui.close(); this.show.play(f.k); break;

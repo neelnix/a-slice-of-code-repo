@@ -37,7 +37,7 @@ import { clamp, dist, angDiff, randomSeed, Rng } from './rng.js';
 const R = v => Math.round(v * 100) / 100, num = v => typeof v === 'number' && isFinite(v) ? v : 0;
 const NET = 1 / 15;
 const utf8 = typeof TextEncoder !== 'undefined' ? new TextEncoder() : null;
-export const PROTOCOL = 23; // goes up whenever zones or messages change, so mixed versions do not meet
+export const PROTOCOL = 24; // goes up whenever zones or messages change, so mixed versions do not meet
 
 export class World {
   constructor(ch, room) {
@@ -300,7 +300,7 @@ export class World {
       else if (this.zone.def.high) {
         const n = this.zone.def.high, q = finishHigh(ch, n); if (q || Math.random() < .2) { const all = UNIQUES.filter(u => u.high), left = all.filter(u => !ch.found.includes(u.id)), u = (left.length ? left : all)[Math.random() * (left.length || all.length) | 0]; this.drop([{ k: 'item', item: makeItem({ lvl: m.lvl, unique: u.id, seed: randomSeed() }) }], m.x, m.y); }
         if (q) { this.fx.push({ t: 'quest', q }); this.refresh(); if (n === HIGH.length) this.after(4, () => this.fx.push({ t: 'highend' })); }
-      } else { const q = finishQuest(ch, m.type); if (q) { this.fx.push({ t: 'quest', q }); this.refresh(); { const k = { q6: 'act1', q9: 'act2' }[q.id]; if (k) this.after(4, () => this.fx.push({ t: 'story', k })); } if (q.id === 'q12') this.after(4, () => this.fx.push({ t: 'end' })); if (q.id === 'q15') this.after(4, () => this.fx.push({ t: 'end2' })); } }
+      } else { const q = finishQuest(ch, m.type); if (q) { this.fx.push({ t: 'quest', q }); this.refresh(); { const k = { q6: 'act1', q9: 'act2' }[q.id]; if (k) this.after(4, () => this.fx.push({ t: 'story', k })); } if (q.id === 'q12') this.after(4, () => this.fx.push({ t: 'end' })); if (q.id === 'q15') this.after(4, () => this.fx.push({ t: 'end2' })); if (q.id === 'q18') this.after(4, () => this.fx.push({ t: 'end3' })); } }
       this.fx.push({ t: 'save' });
     }
   }

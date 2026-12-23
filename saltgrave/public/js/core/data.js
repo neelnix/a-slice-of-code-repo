@@ -235,6 +235,11 @@ export const UNIQUES = [
   { id: 'oar', name: 'Corrie\'s Good Oar', base: 'maul', lvl: 36, stats: { physInc: 130, areaSize: 18, speed: 10, str: 40 }, text: 'He had two. He says he had two.' },
   { id: 'sender', name: 'Return to Sender', base: 'launcher', lvl: 38, stats: { returning: 1, pierce: 2, physInc: 95, atkSpeed: 12 }, text: 'Not known at this address.' },
   { id: 'otherlamp', name: 'The Other Lamp', base: 'lamp', lvl: 40, stats: { lamps: 1, nearLamp: 22, addFire: 42, lampHaste: 20 }, text: 'It was only ever the one light, seen from two sides.' },
+  { id: 'lowpart', name: 'The Low Part', base: 'handbell', lvl: 42, stats: { physInc: 105, areaSize: 28, cdr: 14, life: 70 }, text: 'He sang it for nine hundred years and nobody once looked down.' },
+  { id: 'prints', name: 'Very Large Footprints', base: 'bootsE', lvl: 42, stats: { move: 36, evasionInc: 70, life: 85, resCold: 30 }, text: 'Eleven months old, and still wet.' },
+  { id: 'skep', name: 'A Hat Full of Bees', base: 'helmW', lvl: 44, stats: { ward: 95, thorns: 160, speed: 9, resAll: 12 }, text: 'You have to tell them the news, or they leave.' },
+  { id: 'antler', name: 'Shed in Spring', base: 'cleaver', lvl: 46, stats: { physInc: 90, addCold: 46, critMult: 45, lifeKill: 14 }, text: 'It grows a new pair every year. That was the whole trouble.' },
+  { id: 'thaw', name: 'The First Drop', base: 'amulet', lvl: 46, stats: { all: 26, coldInc: 45, lifeRegen: 20, manaRegen: 40 }, text: 'It has somewhere to be.' },
   { id: 'heart', only: true, name: 'Second Heart of the Long Dark', base: 'amulet', lvl: 36, stats: { lifeInc: 16, lifeRegen: 22, burst: 18, moreDmg: 10 }, text: 'It beats when yours does not.' },
   { id: 'rib', only: true, name: 'Rib of the World', base: 'maul', lvl: 36, stats: { physInc: 130, fifth: 1, areaSize: 25, str: 45 }, text: 'Everything above you is resting on it.' },
   { id: 'calm', only: true, name: 'The Calm', base: 'bodyW', lvl: 36, stats: { ward: 170, wardInc: 60, resAll: 22, cdr: 22 }, text: 'No wind. No birds. No reason.' },
@@ -321,6 +326,17 @@ export const MONSTERS = {
   moth:     { name: 'Lamp moth', late: true, ai: 'lunger', hp: .75, dmg: 1.05, spd: 3.9, r: .34, range: 4.2, wind: .4, rest: .8, el: 'fire', fly: true, res: { fire: .3 }, body: 'moth', col: ['#cbb891', '#7d6847', '#ffb347'] },
   unlit:    { name: 'Unlit lamp', late: true, ai: 'nova', hp: 2, dmg: 1, spd: 1.5, r: .4, range: 6, wind: .75, rest: 1.6, el: 'cold', ps: 5.5, n: 10, res: { cold: .4, phys: .2 }, body: 'lantern', col: ['#4a5670', '#262d40', '#8fb4ff'] },
   stayed:   { name: 'One who stayed', late: true, ai: 'blinker', hp: 1.35, dmg: 1.5, spd: 2.6, r: .36, range: 7.5, wind: .48, rest: .7, el: 'cold', body: 'human', weapon: 'cutlass', col: ['#5a6078', '#2f3448', '#a9b2cc'] },
+  // inland, up the river
+  frog:     { name: 'Choir frog', late: 2, ai: 'caster', hp: 1.15, dmg: 1.4, spd: 2.8, r: .38, range: 3.2, wind: .45, rest: 1, el: 'cold', tele: 1.8, delay: .65, res: { cold: .3 }, body: 'frog', col: ['#6d9a4a', '#40652f', '#e9e3a0'] },
+  heron:    { name: 'Patient heron', late: 2, ai: 'lunger', hp: 1.05, dmg: 1.6, spd: 2.3, r: .36, range: 5.4, wind: .7, rest: 1.2, body: 'heron', col: ['#a9b7c0', '#5d6f7d', '#e6a83a'] },
+  reedman:  { name: 'Reed walker', late: 2, ai: 'ranged', hp: 1.3, dmg: .9, spd: 2, r: .36, range: 7.5, wind: .55, rest: 1.4, el: 'phys', ps: 8.5, n: 3, spread: .42, res: { cold: .2 }, body: 'reedman', col: ['#c2b066', '#7a7a3a', '#8fae5a'] },
+  wasp:     { name: 'Cider wasp', late: 2, ai: 'lunger', hp: .6, dmg: 1.05, spd: 4.2, r: .3, range: 4, wind: .38, rest: .75, fly: true, body: 'wasp', col: ['#f2b632', '#3a2a1c', '#8fe0ff'] },
+  windfall: { name: 'Bad windfall', late: 2, ai: 'bomber', hp: 1, dmg: 2.1, spd: 3, r: .38, range: 1.4, wind: .75, rest: 0, el: 'fire', boom: 2.1, res: { fire: .3 }, body: 'apple', col: ['#c8372f', '#7d1f22', '#7dbb5c'] },
+  hedge:    { name: 'Overgrown hedge', late: 2, ai: 'caster', hp: 2.6, dmg: 1.5, spd: 1.4, r: .48, range: 6.5, wind: .55, rest: 1.7, el: 'phys', tele: 1.9, delay: .95, res: { phys: .3, cold: .2 }, thorn: true, body: 'hedge', big: 1.15, col: ['#5f9a4a', '#35633a', '#8fd0ff'] },
+  scarecrow:{ name: 'Scarecrow', late: 2, ai: 'blinker', hp: 1.35, dmg: 1.5, spd: 2.4, r: .36, range: 7.5, wind: .5, rest: .75, body: 'scarecrow', col: ['#4f5f8a', '#7a3d34', '#e8c45e'] },
+  hare:     { name: 'Snow hare', late: 2, ai: 'melee', hp: .55, dmg: .95, spd: 4.3, r: .3, range: 1.1, wind: .3, rest: .45, res: { cold: .4 }, body: 'hare', col: ['#f4f8fb', '#cddae6', '#f0b0b8'] },
+  snowman:  { name: 'Somebody\'s snowman', late: 2, ai: 'ranged', hp: 1.4, dmg: 1.05, spd: 1.7, r: .4, range: 8, wind: .55, rest: 1.3, el: 'cold', ps: 7.5, res: { cold: .6 }, body: 'snowman', col: ['#f2f8fc', '#2f3a4a', '#c9403a'] },
+  goat:     { name: 'Cliff goat', late: 2, ai: 'lunger', hp: 1.8, dmg: 1.45, spd: 2.7, r: .42, range: 5.8, wind: .65, rest: 1.1, res: { cold: .3, phys: .2 }, body: 'goat', col: ['#e8e2d4', '#8d8375', '#7a6a55'] },
   // bosses: moves are chosen by cooldown; below half life they speed up
   pinch:    { name: 'Old Pinch', boss: true, hp: 26, dmg: 1.35, spd: 2.1, r: .95, range: 1.9, wind: .6, rest: .8, res: { phys: .2 }, body: 'crab', big: 2.3, col: ['#b8432f', '#5e1d20', '#ffd7a8'], moves: ['slam', 'charge', 'rain'], loot: 'pinch' },
   morrow:   { name: 'Captain Morrow', boss: true, hp: 40, dmg: 1.3, spd: 2.6, r: .55, range: 1.7, wind: .45, rest: .6, el: 'fire', body: 'human', weapon: 'gun', big: 1.55, hat: true, col: ['#7a2438', '#2f1a2b', '#e6d29a'], moves: ['fan', 'charge', 'kegs', 'summon'], adds: 'deckhand', loot: 'morrow' },
@@ -338,6 +354,9 @@ export const MONSTERS = {
   quartermaster: { name: 'The Quartermaster', late: true, boss: true, hp: 70, dmg: 1.45, spd: 1.9, r: 1, range: 2.4, wind: .55, rest: .55, res: { cold: .3, phys: .15 }, body: 'octo', big: 2.4, col: ['#d9674f', '#7a2c33', '#f3d08a'], moves: ['arms', 'slam', 'kegs', 'summon', 'fan'], adds: 'rat', loot: 'ledger' },
   postmistress: { name: 'The Postmistress', late: true, boss: true, hp: 66, dmg: 1.45, spd: 2.4, r: .9, range: 2.2, wind: .5, rest: .5, el: 'storm', res: { storm: .4 }, fly: true, body: 'crane', big: 2.5, col: ['#f7f1df', '#c9bd9c', '#c9403a'], moves: ['sort', 'spiral', 'charge', 'summon', 'cross', 'fan'], adds: 'parcel', loot: 'sender' },
   farkeeper: { name: 'The Other Keeper', late: true, boss: true, hp: 66, dmg: 1.5, spd: 2.1, r: .85, range: 2.4, wind: .55, rest: .5, el: 'cold', res: { cold: .4, fire: .3 }, body: 'human', weapon: 'staff', big: 2.3, col: ['#2f3a58', '#141a2e', '#9fc0ff'], moves: ['snuff', 'flood', 'stars', 'summon', 'pull', 'arms'], adds: 'moth', loot: 'otherlamp' },
+  bellow:   { name: 'Grandfather Bellow', late: 2, boss: true, hp: 68, dmg: 1.45, spd: 2, r: 1, range: 2.4, wind: .55, rest: .55, el: 'cold', res: { cold: .4, phys: .1 }, body: 'frog', big: 2.9, col: ['#5f8f4a', '#33552c', '#efe08a'], moves: ['leap', 'nova', 'summon', 'slam', 'rain'], adds: 'frog', loot: 'lowpart' },
+  beekeeper:{ name: 'The Beekeeper', late: 2, boss: true, hp: 66, dmg: 1.45, spd: 2.2, r: .85, range: 2.3, wind: .5, rest: .5, el: 'fire', res: { fire: .4, storm: .2 }, body: 'human', weapon: 'staff', big: 2.3, col: ['#f0e6c8', '#8a7a55', '#e8a62e'], moves: ['comb', 'spiral', 'summon', 'fan', 'cross', 'rain'], adds: 'wasp', loot: 'skep' },
+  longwinter:{ name: 'The Long Winter', late: 2, boss: true, hp: 72, dmg: 1.5, spd: 2.5, r: 1, range: 2.5, wind: .55, rest: .5, el: 'cold', res: { cold: .5, phys: .15 }, body: 'stag', big: 2.7, col: ['#dbe8f3', '#8aa3bd', '#a9e6fa'], moves: ['antlers', 'charge', 'flood', 'summon', 'walls', 'stars'], adds: 'hare', loot: 'thaw' },
   whale:    { name: 'Old Lament', late: true, boss: true, whale: true, hp: 74, dmg: 3, spd: 0, r: 1.6, range: 0, wind: .5, rest: .5, el: 'cold', res: { cold: .3 }, body: 'whale', big: 3, col: ['#4f7486', '#2b4757', '#c9d3c6'], moves: [], hoard: ['lament1', 'lament2', 'lament3', 'lament4'] },
   // not a fighter: it runs, and it is worth chasing
   snail:    { name: 'Runaway snail', ai: 'flee', hp: .75, dmg: 0, spd: 3.5, r: .42, range: 0, wind: 0, rest: 0, treasure: true, body: 'snail', big: 1.1, col: ['#f0c24a', '#9a6a1c', '#fbe9b8'] },
@@ -374,10 +393,13 @@ export const ZONES = {
   above:    { name: 'The Sea Above', lvl: 34, top: 36, set: 'above', gen: 'isles', size: 76, packs: 30, mobs: ['ray', 'pilgrim', 'fallen', 'siren'], boss: 'moon', next: 'raft', prev: 'works', hazard: 'star', blurb: 'So this is where she kept it.' },
   raft:     { name: 'The Long Raft', lvl: 36, top: 38, set: 'raft', gen: 'raft', size: 76, packs: 29, mobs: ['rat', 'figurehead', 'bottle', 'netter'], boss: 'quartermaster', next: 'post', prev: 'above', hazard: 'swell', blurb: 'Everything that floated, tied together.' },
   post:     { name: 'The Dead Letter Office', lvl: 38, top: 40, set: 'post', gen: 'stacks', size: 74, packs: 29, mobs: ['clerk', 'parcel', 'postmark', 'bottle'], boss: 'postmistress', next: 'farquay', prev: 'raft', hazard: 'stamp', blurb: 'Nothing here was ever delivered.' },
-  farquay:  { name: 'The Other Quay', lvl: 40, top: 42, set: 'farquay', gen: 'streets', size: 70, packs: 30, mobs: ['moth', 'unlit', 'stayed', 'pilgrim'], boss: 'farkeeper', prev: 'post', hazard: 'beam', blurb: 'You know these streets.' },
+  farquay:  { name: 'The Other Quay', lvl: 40, top: 42, set: 'farquay', gen: 'streets', size: 70, packs: 30, mobs: ['moth', 'unlit', 'stayed', 'pilgrim'], boss: 'farkeeper', next: 'reeds', prev: 'post', hazard: 'beam', blurb: 'You know these streets.' },
+  reeds:    { name: 'The Reed Country', lvl: 42, top: 44, set: 'reeds', gen: 'braid', size: 76, packs: 30, mobs: ['frog', 'heron', 'reedman', 'leech'], boss: 'bellow', next: 'orchard', prev: 'farquay', hazard: 'tread', blurb: 'Something very big went through here.' },
+  orchard:  { name: 'The Windfall Orchard', lvl: 44, top: 46, set: 'orchard', gen: 'fields', size: 60, packs: 31, mobs: ['wasp', 'windfall', 'hedge', 'scarecrow'], boss: 'beekeeper', next: 'spring', prev: 'reeds', hazard: 'windfall', blurb: 'Every tree is heavy. Nobody has come to pick.' },
+  spring:   { name: 'Where It Starts', lvl: 46, top: 48, set: 'spring', gen: 'terraces', size: 68, packs: 31, mobs: ['hare', 'snowman', 'goat', 'seer'], boss: 'longwinter', prev: 'orchard', hazard: 'slide', blurb: 'It is only a small one.' },
   maw:      { name: 'The Long Dark', lvl: 40, top: 40, set: 'brink', gen: 'arena', size: 46, packs: 0, mobs: ['angler'], boss: 'longdark', next: 'quay', prev: 'quay', blurb: 'It was asleep.' },
 };
-export const ZONE_ORDER = ['quay', 'flats', 'wreck', 'chapel', 'crypt', 'foundry', 'throne', 'shelf', 'glass', 'brink', 'drain', 'works', 'above', 'raft', 'post', 'farquay'];
+export const ZONE_ORDER = ['quay', 'flats', 'wreck', 'chapel', 'crypt', 'foundry', 'throne', 'shelf', 'glass', 'brink', 'drain', 'works', 'above', 'raft', 'post', 'farquay', 'reeds', 'orchard', 'spring'];
 // Endgame: 'deep' zones are built from these by tier.
 export const SHRINES = {
   fury: { name: 'Bone of fury', text: 'You hit far harder', col: '#ff7a55', dur: 30, stats: { moreDmg: 35, atkSpeed: 20, castSpeed: 20 } },
@@ -424,6 +446,9 @@ export const QUESTS = [
   { id: 'q13', zone: 'raft', boss: 'quartermaster', title: 'Everything that floats', text: 'Cross the Long Raft and settle up with the Quartermaster.', points: 2, rune: 'patience' },
   { id: 'q14', zone: 'post', boss: 'postmistress', title: 'Return to sender', text: 'Get past the Postmistress at the Dead Letter Office.', points: 2 },
   { id: 'q15', zone: 'farquay', boss: 'farkeeper', title: 'The light on the other side', text: 'Find out who has been answering the lamp.', points: 3 },
+  { id: 'q16', zone: 'reeds', boss: 'bellow', title: 'Very large footprints', text: 'Follow the footprints into the Reed Country.', points: 2 },
+  { id: 'q17', zone: 'orchard', boss: 'beekeeper', title: 'Nobody has come to pick', text: 'Ask the Beekeeper why it stopped raining.', points: 2 },
+  { id: 'q18', zone: 'spring', boss: 'longwinter', title: 'It is only a small one', text: 'Climb to Where It Starts and see what is sitting on it.', points: 3 },
 ];
 
 // ---------- curves ----------

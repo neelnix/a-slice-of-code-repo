@@ -24,12 +24,15 @@ export const CATS = [
   { z: 'raft', name: 'Flotsam', col: ['#a9794f', '#f1dfc3', 2, '#7fc7d9'], line: 'Flotsam has been aboard forty boats and paid on none.' },
   { z: 'post', name: 'Postage', col: ['#efe6cf', '#ffffff', 1, '#c9403a'], line: 'Postage sits on whatever you were about to read.' },
   { z: 'farquay', name: 'Echo', col: ['#59627c', '#c8d2ee', 3, '#ffe9a8'], line: 'Echo looks exactly like a cat you had once. You never had a cat.' },
+  { z: 'reeds', name: 'Sedge', col: ['#8a7a4a', '#d9cf9a', 1, '#9fd65a'], line: 'Sedge once caught a frog, and thought better of it.' },
+  { z: 'orchard', name: 'Pippin', col: ['#d8703a', '#fbe3c4', 2, '#7dbb5c'], line: 'Pippin only likes the apples that roll.' },
+  { z: 'spring', name: 'Button', col: ['#f4f8fb', '#ffffff', 3, '#6fa8ff'], line: 'Button is white all over. It was days before anybody noticed Button.' },
 ];
 export const catHere = z => CATS.findIndex(c => c.z === (z.def.base || z.id));
 export const safeCats = v => [...new Set(Array.isArray(v) ? v : [])].filter(i => Number.isInteger(i) && i >= 0 && i < CATS.length);
 export const safeMap = v => typeof v === 'string' && ZONES[v] && !ZONES[v].town && v !== 'maw' ? v : null;
 // Where they sit once they live at the harbour.
-const HOME = [[13.6, 18.6], [9.4, 12.6], [20.6, 11.6], [16.4, 24.4], [21.4, 18.6], [8.6, 15.6], [13.5, 6.6], [17.2, 14.4], [22.4, 14.4], [10.6, 20.6], [21.4, 9.4], [4.6, 15.6], [7.7, 10.4], [12.6, 16.5], [19.3, 15.7]];
+const HOME = [[13.6, 18.6], [9.4, 12.6], [20.6, 11.6], [16.4, 24.4], [21.4, 18.6], [8.6, 15.6], [13.5, 6.6], [17.2, 14.4], [22.4, 14.4], [10.6, 20.6], [21.4, 9.4], [4.6, 15.6], [7.7, 10.4], [12.6, 16.5], [19.3, 15.7], [12.2, 13.4], [16, 20.4], [17.6, 11.8]];
 export const homeCats = ch => ch.cats.filter(i => i !== ch.pet).map(i => ({ k: 'cat', i, home: true, x: HOME[i][0], y: HOME[i][1] }));
 
 const RING = [[2, 0], [0, 2], [-2, 0], [0, -2]];

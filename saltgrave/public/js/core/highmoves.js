@@ -33,4 +33,10 @@ export const HIGH_MOVES = {
   postmistress: { name: 'Return to Sender', cd: 12, go(m, q) { const { p, ang, B, after, mad } = q, stamp = o => { const x = p.x, y = p.y; for (const k of [0, 1.5708]) B(x - C(ang + o + k) * 7, y - S(ang + o + k) * 7, ang + o + k, 14, 1.8, 1150, 1.3); }; stamp(0); after(1.1, () => stamp(.7854)); if (mad) after(2.2, () => stamp(0)); return mad ? 3 : 2.2; } },
   // his beam comes round like a lighthouse; walk ahead of it or let it pass
   farkeeper: { name: 'The Dark Beam', cd: 13, go(m, q) { const { ang, B, rng, mad } = q, dir = rng() < .5 ? -1 : 1, n = mad ? 9 : 7; for (let i = 0; i < n; i++) B(m.x, m.y, ang + dir * (i - 2) * .34, 11, 1.7, 1100 + i * 260, 1.35); return 2.4; } },
+  // the note goes outwards, and each ring of it has one gap
+  bellow: { name: 'The Low Part', cd: 13, go(m, q) { const { A, rng, mad } = q, door = rng() * 6.28, x = m.x, y = m.y; A(x, y, 2.4, 950, 1.5); [4.2, 7.2].forEach((r, i) => { const n = Math.round(r * 1.9); for (let k = 0; k < n; k++) { const a = door + (k + .5) / n * 6.283; if (Math.abs(Math.atan2(S(a - door - i * .9), C(a - door - i * .9))) * r > 2.3) A(x + C(a) * r, y + S(a) * r, 1.65, 1400 + i * (mad ? 450 : 580), 1.3); } }); return 2.6; } },
+  // smoke, one row at a time, from her side of the field to yours
+  beekeeper: { name: 'Row by Row', cd: 13, go(m, q) { const { p, ang, B, mad } = q, n = mad ? 9 : 8, x = p.x - C(ang) * 6, y = p.y - S(ang) * 6; for (let i = 0; i < n; i++) B(x + C(ang) * i * 1.9 + S(ang) * 7, y + S(ang) * i * 1.9 - C(ang) * 7, ang + 1.5708, 14, 1.6, 1000 + i * (mad ? 230 : 280), 1.3); return 2.4; } },
+  // six arms with branches, then the six between them
+  longwinter: { name: 'Snowflake', cd: 13, go(m, q) { const { ang, B, after, mad } = q, x = m.x, y = m.y, a0 = ang; const flake = (o, twigs) => { for (let i = 0; i < 6; i++) { const a = a0 + o + i * 1.0472; B(x, y, a, 10.5, 1.4, 1150, 1.3); if (twigs) for (const s of [-1, 1]) B(x + C(a) * 6, y + S(a) * 6, a + s * .9, 3, 1, 1400, 1.1); } }; flake(0, true); after(1.25, () => flake(.5236, false)); if (mad) after(2.4, () => flake(0, false)); return mad ? 3.2 : 2.3; } },
 };

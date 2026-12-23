@@ -120,5 +120,5 @@ Work through this from the top. Tick items when they are done, tested and pushed
 ## Coming home
 - [x] Grudges: whatever drowned you gets a name, grows on it, and waits for you somewhere.
 - [x] Rebuild the harbour with salt: buildings you can see go up, each with a small lasting help.
-- [ ] A fifth act: three new places, their creatures and bosses, and what the sea wanted.
+- [x] A fifth act: three new places, their creatures and bosses, and what the sea wanted.
 - [ ] First ten minutes on a phone, played again from nothing with fresh eyes.

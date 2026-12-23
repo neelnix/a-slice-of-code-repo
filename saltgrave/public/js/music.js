@@ -21,6 +21,9 @@ export const TUNES = {
   raft:    { key: 55, mode: 'dorian', beat: .26, bar: 6, chords: [0, 3, 0, 4], lead: 'reed', arp: [0, 4, 7, 9, 7, 4], a: '4 - 5 4 - 2 3 - 5 7 - 5 4 - 2 0 - 2 4 - - - . .', b: '7 - 9 8 - 7 10 - 9 7 - 5 7 - 5 4 - 2 1 - - - . .' },
   post:    { key: 57, mode: 'minor', beat: .28, bar: 8, chords: [0, 5, 3, 4], lead: 'pluck', arp: [0, 4, 7, 4, 2, 4, 7, 9], tick: true, a: '7 - . 7 6 - 4 - 5 - . 5 7 - 5 - 3 - . 3 5 - 7 - 6 - - - 4 - . .', b: '9 - 8 - 7 - 4 - 9 - 7 - 5 - - - 10 - 9 - 7 - 5 - 8 - - - 4 - . .' },
   farquay: { key: 45, mode: 'minor', beat: .42, bar: 6, chords: [0, 5, 3, 4], lead: 'bell', arp: [0, 7, 4, 2, 4, 7], a: '4 - - 2 - - 5 - - 4 - 2 3 - - 0 - - 1 - - - . .', b: '7 - - 9 - 8 7 - - 5 - - 7 - 5 3 - - 4 - - - . .' },
+  reeds:   { key: 55, mode: 'lydian', beat: .3, bar: 6, chords: [0, 4, 5, 4], lead: 'reed', arp: [0, 4, 7, 9, 7, 4], a: '4 - - 2 - 4 6 - - 4 - - 5 - 4 2 - 1 4 - - - . .', b: '7 - - 9 - 8 7 - 4 - - - 8 - 7 5 - 4 4 - - - . .' },
+  orchard: { key: 60, mode: 'major', beat: .25, bar: 6, chords: [0, 3, 4, 0], lead: 'pluck', arp: [0, 4, 2, 4, 7, 4], a: '4 - 5 4 - 2 5 - 7 5 - - 6 - 5 4 - 1 2 - - 0 . .', b: '7 - 9 8 - 7 5 - 4 5 - - 8 - 6 4 - 6 7 - - - . .' },
+  spring:  { key: 64, mode: 'lydian', beat: .4, bar: 6, chords: [0, 1, 4, 0], lead: 'bell', arp: [0, 7, 4, 9, 7, 11], a: '7 - - - - 4 6 - - - . . 5 - - - - 2 4 - - - . .', b: '9 - - 8 - 7 11 - - - . . 8 - 7 5 - 6 7 - - - . .' },
 };
 export const parse = s => { const t = s.trim().split(/\s+/), out = []; for (let i = 0; i < t.length; i++) { if (t[i] === '.' || t[i] === '-') { out.push(null); continue; } let n = 1; while (t[i + n] === '-') n++; out.push({ step: +t[i], n }); } return out; };
 export const hz = (tune, step) => { const m = MODE[tune.mode], o = Math.floor(step / 7); return 440 * 2 ** ((tune.key + o * 12 + m[step - o * 7] - 69) / 12); };
