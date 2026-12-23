@@ -17,9 +17,9 @@ export function whatNow(ch, { day = null, better = 0, keep = new Set() } = {}) {
   // the way on
   if (q) { const z = ZONES[q.zone], low = z.lvl - ch.lvl; l.push(it('story', q.title, low > 2 ? `${q.text} It is ${low} levels above you, so try something else on this page first.` : q.text, ch.open.includes(q.zone) ? ['go', q.zone] : null, low <= 2)); }
   else if (h) l.push(it('high', `High Water: ${h.title}`, `${ZONES[HIGH[h.n - 1].zone].name}, with the sea back in it. Two bosses, and a point for holding it.`, ['go', 'high' + h.n], true));
-  else if (ch.deep) l.push(it('deep', 'Go deeper', `The Soundings never end. You are at tier ${ch.deep}.`, ['show', 'map'], true));
+  else if (ch.deep) l.push(it('deep', 'Go deeper', `The Soundings never end. You are at tier ${ch.deep}.`, ['show', 'map', 'deep'], true));
   if (ch.grudge) l.push(it('grudge', `${ch.grudge.name} remembers you`, `It waits in ${ZONES[ch.grudge.z]?.name || 'the dark'} with what it took.`, ch.open.includes(ch.grudge.z) ? ['go', ch.grudge.z] : null));
-  const jar = jarsHeld(ch); if (jar.length) l.push(it('jar', 'You have a bottle to open', 'A tiny sea with one odd rule. A couple of minutes, and a boss at the end.', ['show', 'map']));
+  const jar = jarsHeld(ch); if (jar.length) l.push(it('jar', 'You have a bottle to open', 'A tiny sea with one odd rule. A couple of minutes, and a boss at the end.', ['show', 'map', 'dares']));
   // open, and never tried
   const fresh = [];
   if (n >= 1 && !ch.shells) fresh.push(it('shells', 'Play a game of shells', 'There is a table on the pier. Marn is the easy one.', ['show', 'shells']));
@@ -28,8 +28,8 @@ export function whatNow(ch, { day = null, better = 0, keep = new Set() } = {}) {
   if (ch.run) fresh.unshift(it('fall', 'You left a rope hanging', `The Plumb Line, fathom ${ch.run.n}. Go on, or pull it up and take the pay.`, ['show', 'fall'])); else if (n >= FALL_AFTER && !ch.fall) fresh.push(it('fall', 'Go down the Plumb Line', 'Start with nothing, pick a power after every room, see how deep you get. Nothing is lost.', ['show', 'fall']));
   if (n >= HIRE_AFTER && !ch.mate.hired.length) fresh.push(it('mate', 'You could hire some help', 'Ruda knows people who will come along and fight.', ['show', 'crew']));
   if (n >= 2 && ch.salt >= costOf(ch, SITES[0]) && !stepsDone(ch)) fresh.push(it('town', 'Rebuild something', 'You have the salt for it. Marn has the drawings, and each building helps you.', ['show', 'build']));
-  if (n >= WATCH_AFTER && !ch.watch) fresh.push(it('watch', 'Keep the far lamp lit', 'The Long Watch: hold a lighthouse against waves, and pick some help between them.', ['show', 'map']));
-  if (n >= WHALE_AFTER && !ch.whales) fresh.push(it('whale', 'Hunt the whale', 'The Lament. The first hunt always finds a unique.', ['show', 'map']));
+  if (n >= WATCH_AFTER && !ch.watch) fresh.push(it('watch', 'Keep the far lamp lit', 'The Long Watch: hold a lighthouse against waves, and pick some help between them.', ['show', 'map', 'dares']));
+  if (n >= WHALE_AFTER && !ch.whales) fresh.push(it('whale', 'Hunt the whale', 'The Lament. The first hunt always finds a unique.', ['show', 'map', 'dares']));
   if (ch.quests.includes('q12') && !Object.keys(ch.fish || {}).length) fresh.push(it('fish', 'The sea is back, so is the fishing', 'At the end of the pier.', ['show', 'fish']));
   if (n >= 6 && !ch.race) fresh.push(it('race', 'Race the tide', 'The Tide Table: the same run for everybody, new each week, with medals.', ['show', 'tide']));
   l.push(...fresh.slice(0, 3)); const jobs = ch.jobs?.find(j => j.got >= j.n); if (jobs) l.unshift(it('job', 'A bounty is ready to collect', 'The board on the pier pays.', ['show', 'board'], true));
