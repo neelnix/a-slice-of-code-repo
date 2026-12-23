@@ -186,7 +186,7 @@ Work through this from the top. Tick items when they are done, tested and pushed
 
 - [x] The rival crew: when there are two and you are alone, the second waits its turn, and they keep away from a rare pack. Four runs of the story per class: eight drownings to rivals before, six after, four of them one Tidecaller's.
 - [x] The bandstand on the pier: six tunes, six instruments, three lanes. Each friend takes one, crabs play the rest, and everybody in the harbour hears it. Stars open tunes, pay pennies and salt. `core/band.js`, `ui/band.js`, `render/band.js`.
+- [x] Letters: Oona Threadgold, a long way inland, has had a small sea in her back field for eleven years and writes to ask whose it is. Nine letters, one a day, drawings in the margin; what you answer is in what she writes next. Three things of her brother's to find in the first three places. At the end she comes, with him, and with a sheep. `core/pen.js`, `ui/pen.js`, `render/pen.js`.
 
 ## Next
-- [ ] Letters: somebody in a bottle writes back, over several days.
 - [ ] Two or three more things to find in each of the first three places on a second visit, so that going back is worth it.

@@ -2,6 +2,7 @@
 // for you, and then whatever is open and has never been tried. The first line is always the best one.
 import { waiting } from './hands.js';
 import { held } from './galley.js';
+import { KEEPS, mailWaits, penOf, wantKeep } from './pen.js';
 import { ZONES, HIGH, RUNES, SKILLS } from './data.js';
 import { nextQuest, nextHigh, passivePoints } from './character.js';
 import { giftReady } from './almanac.js'; import { HEIR_AFTER, heirloom } from './heirloom.js'; import { STEED_AFTER, TRUST, ate, scraps } from './steed.js'; import { WATCH_AFTER } from './watch.js'; import { WHALE_AFTER } from './whale.js'; import { canLast } from './last.js'; import { countLoads } from './hull.js'; import { HIRE_AFTER } from './mate.js'; import { jarsHeld } from './bottles.js'; import { FALL_AFTER } from './fall.js'; import { SITES, stepsDone, costOf } from './harbour.js'; import { runeSlots, runeFits } from './stats.js'; import { callingPoints } from './callings.js';
@@ -20,6 +21,7 @@ export function whatNow(ch, { day = null, better = 0, keep = new Set() } = {}) {
   if (q) { const z = ZONES[q.zone], low = z.lvl - ch.lvl; l.push(it('story', q.title, low > 2 ? `${q.text} It is ${low} levels above you, so try something else on this page first.` : q.text, ch.open.includes(q.zone) ? ['go', q.zone] : null, low <= 2)); }
   else if (h) l.push(it('high', `High Water: ${h.title}`, `${ZONES[HIGH[h.n - 1].zone].name}, with the sea back in it. Two bosses, and a point for holding it.`, ['go', 'high' + h.n], true));
   else if (ch.deep) l.push(it('deep', 'Go deeper', `The Soundings never end. You are at tier ${ch.deep}.`, ['show', 'map', 'deep'], true));
+  { const i = KEEPS.findIndex((_, j) => wantKeep(ch, j)); if (mailWaits(ch, day)) l.push(it('post', penOf(ch).o ? 'Oona is waiting for an answer' : penOf(ch).n ? 'A letter from Oona' : 'There is a bottle at the end of the pier', penOf(ch).o ? 'Her bottle is at the end of the pier.' : 'With a letter in it. Somebody took trouble over the cork.', null)); if (i >= 0) l.push(it('keep', KEEPS[i].look, `In ${ZONES[KEEPS[i].z].name.replace(/^The /, 'the ')}. It is marked on your map there.`, ch.open.includes(KEEPS[i].z) ? ['go', KEEPS[i].z] : null)); }
   if (ch.grudge) l.push(it('grudge', `${ch.grudge.name} remembers you`, `It waits in ${ZONES[ch.grudge.z]?.name || 'the dark'} with what it took.`, ch.open.includes(ch.grudge.z) ? ['go', ch.grudge.z] : null));
   { const k = waiting(ch)[0]; if (k) l.push(it('way', `${SKILLS[k].name} can go two ways`, 'You have used it enough to make it your own. Pick one. You can change your mind later.', ['show', 'skills', k])); }
   if (!ch.meal && held(ch) > 3) l.push(it('meal', 'You have enough for a meal', `${held(ch)} things to cook. Any three go in the pot, and a good meal lasts twenty minutes.`, ['show', 'pot']));

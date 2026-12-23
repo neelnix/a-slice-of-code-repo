@@ -229,7 +229,7 @@ export function playerLook(cls, look, code) {
     plate: q.plate || (body === 'bodyA' ? METAL[bt] || METAL[1] : null), strap: q.strap || (body === 'bodyE' ? METAL[bt] || METAL[0] : null), skirt: body === 'bodyW', armor: q.plate || (body === 'bodyA' ? METAL[bt] || METAL[1] : cls === 'breaker' && !body ? '#7f8d94' : null) };
 }
 const hexShade = (hex, k) => { const n = parseInt(hex.slice(1), 16), f = v => Math.max(0, Math.min(255, Math.round(k < 0 ? v * (1 + k) : v + (255 - v) * k))); return '#' + [n >> 16, n >> 8 & 255, n & 255].map(v => f(v).toString(16).padStart(2, '0')).join(''); };
-export const npcLook = n => n.cls ? playerLook(n.cls, n.look, n.code) : ({ body: n.k === 'keeper' ? 'robe' : 'human', col: [n.look.coat, shade(n.look.coat, -.45), n.look.trim], skin: n.look.skin, head: null, weapon: null });
+export const npcLook = n => n.cls ? playerLook(n.cls, n.look, n.code) : ({ body: n.k === 'keeper' ? 'robe' : 'human', col: [n.look.coat, shade(n.look.coat, -.45), n.look.trim], skin: n.look.skin, head: n.look.head || null, weapon: null });
 
 // key must identify the look; frame 0-7 walk, 8-13 attack
 export function sprite(key, look, frame, back, tint, big = 1) {

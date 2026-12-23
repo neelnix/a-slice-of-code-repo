@@ -7,6 +7,7 @@ import { ZONES, ZONE_ORDER, RUNES, CURRENCY } from './data.js';
 import { makeItem, rollLoot, itemName } from './items.js';
 import { BAG, findUnique } from './character.js';
 import { mysteryCost } from './jobs.js';
+import { KEEPS, takeKeep, wantKeep } from './pen.js';
 
 // coat, belly, markings (0 none, 1 stripes, 2 patches, 3 socks), eyes
 export const CATS = [
@@ -50,6 +51,7 @@ export function placeFinds(z, def, seed, tiles) {
   add('dig', spot(on));
   if (def.chart?.includes('S') || rng.chance(def.lvl > 2 ? .34 : 0)) add('stones', spot((x, y) => on(x, y) && [[0, 0], ...RING, [1, 1], [-1, 1], [1, -1], [-1, -1], [3, 0], [0, 3], [3, 1], [1, 3], [2, 2], [3, 3], [4, 1], [1, 4]].every(([i, j]) => z.free(x + i, y + j, .45)), null, def.chart?.includes('S') ? 2500 : 60), { song: Array.from({ length: 4 + (def.lvl > 15 ? 1 : 0) }, () => rng.int(0, 3)) });
   if (def.chart?.includes('P') || rng.chance(def.lvl > 3 ? .24 : 0)) add('pedlar', spot(on, null, 400));
+  { const i = KEEPS.findIndex(k => k.z === z.id); if (i >= 0) { let best = null, bs = -1e9; /* never missing: the best of many, a little way off the start */ for (let k = 0; k < 400; k++) { const c = rng.pick(tiles), x = c % z.w + .5, y = (c / z.w | 0) + .5; if (!z.free(x, y, .5) || !on(x, y)) continue; const near = Math.min(9, ...[...z.chests, ...z.shrines, ...z.finds, z.bossAt].map(o => Math.hypot(x - o.x, y - o.y))), v = -Math.abs(Math.hypot(x - z.spawn.x, y - z.spawn.y) - 24) - (near < 4 ? 40 : 0) - (z.free(x + 1, y + 1, .4) ? 0 : 9); if (v > bs) { bs = v; best = { x, y }; } } add('keep', best, { i }); } }
 }
 export const stoneAt = (f, i) => ({ x: f.x + RING[i][0], y: f.y + RING[i][1] });
 
@@ -60,6 +62,7 @@ export function findNear(w) {
     if (f.done || d(f.x, f.y) > 4) continue;
     if (f.k === 'cat' && (f.home || !ch.cats.includes(f.i)) && d(f.x, f.y) < 1.5) return { k: 'find', f, label: f.home ? `Pet ${CATS[f.i].name}` : 'Pick up the cat' };
     if (f.k === 'dig' && ch.map === (w.zone.def.base || w.zone.id) && d(f.x, f.y) < 1.5) return { k: 'find', f, label: 'Dig here' };
+    if (f.k === 'keep' && wantKeep(ch, f.i) && d(f.x, f.y) < 1.6) return { k: 'find', f, label: KEEPS[f.i].name };
     if (f.k === 'hatch' && d(f.x, f.y) < 1.6) return { k: 'find', f, label: 'Climb down' };
     if (f.k === 'pedlar' && d(f.x, f.y) < 1.9) return { k: 'pedlar', f, label: 'See what he has' };
     if (f.k === 'stones') { if (d(f.x, f.y) < .95) return { k: 'find', f, label: f.heard ? 'Hear it again' : 'Listen to the stones' }; if (f.heard && !(f.play > w.time)) for (let i = 0; i < 4; i++) { const s = stoneAt(f, i); if (d(s.x, s.y) < 1.05) return { k: 'find', f, i, label: 'Strike this stone' }; } }
@@ -69,6 +72,7 @@ export function findNear(w) {
 const STEP = .55;
 export function useFind(w, { f, i }) {
   const ch = w.ch, fx = (...a) => w.fx.push(...a); if (f.k === 'hatch') return goDown(w, f);
+  if (f.k === 'keep') { if (!takeKeep(ch, f.i)) return; f.done = true; fx({ t: 'pop', x: f.x, y: f.y, el: 'heal', r: .8 }, { t: 'sfx', k: 'quest' }, { t: 'save' }, { t: 'keep', i: f.i }); w.xp(16 * w.zone.def.lvl ** 1.5 + 20, w.zone.def.lvl); w.drop([{ k: 'item', item: makeItem({ lvl: Math.max(w.zone.def.lvl, ch.lvl), rar: 2 }) }, { k: 'salt', n: 30 + ch.lvl * 14 }], f.x, f.y); return; }
   if (f.k === 'cat') {
     fx({ t: 'sfx', k: 'meow' }); if (f.home) { w.say(CATS[f.i].line, 'chat'); if (ch.pet === undefined) { ch.pet = f.i; w.zone.finds = homeCats(ch); fx({ t: 'save' }); w.say(`${CATS[f.i].name} comes along. The Logbook has the others`, 'good'); } return; }
     ch.cats.push(f.i); f.done = true; const n = ch.cats.length; fx({ t: 'pop', x: f.x, y: f.y, el: 'heal', r: .8 }, { t: 'sfx', k: 'quest' }, { t: 'save' }); if (ch.pet === undefined) { ch.pet = f.i; w.say(`${CATS[f.i].name} comes along with you, and fetches salt and glass. ${n} of ${CATS.length} cats`, 'good'); } else w.say(`${CATS[f.i].name} trots off home to the harbour. ${n} of ${CATS.length} cats`, 'good');

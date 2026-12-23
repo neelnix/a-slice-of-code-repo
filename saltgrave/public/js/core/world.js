@@ -19,7 +19,8 @@ import { visitorOf } from './visitors.js';
 import { Whale } from './whale.js';
 import { Last } from './last.js';
 import { Slot } from './slot.js';
-import { heardBand, leave as leaveBand, stepBand } from './band.js';
+import { FAMILY, arrived, keepHere, KEEPS, post, reply } from './pen.js';
+import { allStars, heardBand, leave as leaveBand, stepBand } from './band.js';
 import { COURSE_IDS, Voyage } from './voyage.js';
 import { gainLoads } from './hull.js';
 import { SOUNDLY, asleep } from './habits.js';
@@ -79,7 +80,7 @@ export class World {
   get id() { return this.room.me; }
   // The kind of day it is. Set by the game, never by tests or bots, and not counted where players are measured against each other.
   setDay(day) { this.today = day; this.refresh(); this.dress(); }
-  dress() { if (this.zone?.id !== 'quay' || !this.today) return; const z = this.zone, v = visitorOf(this.today); z.npcs = z.npcs.filter(n => n.k !== 'visitor'); if (v) z.npcs.push(v); z.festive = false; if (!this.today.festival) { z.npcs = z.npcs.filter(n => n.k !== 'gift'); return; } z.festive = true; z.npcs = z.npcs.filter(n => n.k !== 'gift'); if (giftReady(this.ch, this.today)) z.npcs.push({ k: 'gift', name: 'A parcel with your name on it', x: 12.6, y: 15.4 }); }
+  dress() { if (this.zone?.id !== 'quay' || !this.today) return; this.zone.npcs = this.zone.npcs.filter(n => n.k !== 'post' && !FAMILY.includes(n)); this.zone.npcs.push(...post(this.ch, this.today), ...(arrived(this.ch, this.today) ? FAMILY : [])); const z = this.zone, v = visitorOf(this.today); z.npcs = z.npcs.filter(n => n.k !== 'visitor'); if (v) z.npcs.push(v); z.festive = false; if (!this.today.festival) { z.npcs = z.npcs.filter(n => n.k !== 'gift'); return; } z.festive = true; z.npcs = z.npcs.filter(n => n.k !== 'gift'); if (giftReady(this.ch, this.today)) z.npcs.push({ k: 'gift', name: 'A parcel with your name on it', x: 12.6, y: 15.4 }); }
   // Down the Plumb Line you are somebody else: same class, nothing else brought along.
   get body() { return this.fall?.body || this.ch; }
   get extras() { return [...this.me.buffs, ...(this.fall ? this.fall.stats : []), ...(this.boons || []), ...jarStats(this), ...mealStats(this), ...skyStats(this), ...(this.today?.stats && !this.fall && !this.zone?.def.race && !this.zone?.def.ring ? [this.today] : [])]; }
@@ -103,7 +104,7 @@ export class World {
     this.part = -1; this.band = null; m.dash = m.act = null; m.safe = 2.5; m.path = null; for (const o of this.minions) Object.assign(o, this.zone.nearestFree(m.x + Math.random() - .5, m.y + Math.random() - .5));
     this.owner = !friend; this.enteredAt = this.time; this.zt = Date.now();
     if (!this.ch.open.includes(id) && !zoneDef(id).deep && !zoneDef(id).base && !zoneDef(id).watch && !zoneDef(id).whale && !zoneDef(id).sail && !zoneDef(id).last && !zoneDef(id).race && !zoneDef(id).jar && !zoneDef(id).ring && !zoneDef(id).loft && !zoneDef(id).galley && !zoneDef(id).arcade && !zoneDef(id).under && !deep) this.ch.open.push(id);
-    this.fx.push({ t: 'zone', id, name: this.zone.def.name, blurb: this.zone.def.blurb });
+    this.fx.push({ t: 'zone', id, name: this.zone.def.name, blurb: this.zone.def.blurb }); { const i = keepHere(this.ch, id); if (i >= 0) this.after(4, () => this.say(`${KEEPS[i].look}. It is marked on your map`, 'chat')); }
     if (this.zone.def.town) { m.life = this.st.maxLife; m.mana = this.st.maxMana; m.flask = [3, 3]; }
     if (deep) this.fall.arrive(); this.netT = 0;
   }
@@ -148,6 +149,11 @@ export class World {
     const ch = this.ch, n = openGift(ch, this.today); if (!n) return; this.zone.npcs = this.zone.npcs.filter(q => q !== at); const lvl = Math.max(2, ch.lvl), list = [{ k: 'salt', n: 40 + lvl * 25 }, { k: 'cur', id: ['turning', 'making', 'chaos'][n % 3], n: 3 }];
     if (n === 7) list.push({ k: 'item', item: makeItem({ lvl, rar: 3 }) }); else if (n % 3 === 2) { const left = Object.keys(RUNES).filter(r => !ch.runes[r]), all = left.length ? left : Object.keys(RUNES); list.push({ k: 'rune', id: all[Math.random() * all.length | 0] }); } else list.push({ k: 'item', item: makeItem({ lvl, rar: 2 }) });
     this.drop(list, at.x, at.y); this.say(n === 7 ? 'The seventh parcel. This one is heavy' : `Parcel ${n} of Lantern Week${n < 7 ? '. The seventh is the good one' : ''}`, 'good'); this.fx.push({ t: 'sfx', k: 'quest' }, { t: 'ring', x: at.x, y: at.y, r: 2, el: 'fire' }, { t: 'save' });
+  }
+  // An answer goes back down the pier in the same bottle, and what came with the letter is yours.
+  writeBack(k) {
+    const ch = this.ch, r = reply(ch, this.today, k, allStars(ch) > 0); if (!r) return null; const g = r.gift, lvl = Math.max(2, ch.lvl), l = []; if (g.salt) l.push({ k: 'salt', n: g.salt * (lvl + 6) }); if (g.cur) l.push({ k: 'cur', id: g.cur[0], n: g.cur[1] }); if (g.rune) { const left = Object.keys(RUNES).filter(q => !ch.runes[q]), all = left.length ? left : Object.keys(RUNES); l.push({ k: 'rune', id: all[Math.random() * all.length | 0] }); } if (g.ring) l.push({ k: 'item', item: makeItem({ lvl, rar: 3, unique: 'threadgold' }) });
+    if (l.length) this.drop(l, this.me.x + .5, this.me.y - .5); this.dress(); this.fx.push({ t: 'sfx', k: g.ring ? 'unique' : 'quest' }, { t: 'save' }); return r;
   }
   // What the cat leaves on the board, the first time you beat it.
   catGift() { this.drop([{ k: 'item', item: makeItem({ lvl: Math.max(2, this.ch.lvl), rar: 3 }) }], this.me.x + .6, this.me.y + .6); }
