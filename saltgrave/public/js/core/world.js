@@ -34,6 +34,7 @@ import { shieldedBy, SHIELDED, grieve, split } from './powers.js';
 const WAYS = ['seek', 'fork', 'mirror', 'glow', 'leash', 'wake', 'long']; // rune effects that friends can see too
 import { Race } from './race.js';
 import { charted } from './chart.js';
+import { sightNear, lookOut, stepView } from './sights.js';
 import { findNear, useFind, stepFinds, maybeMap, homeCats } from './finds.js';
 import { rollLoot, itemName, makeItem, safeItem, lookCode, uniqueById } from './items.js';
 import { gainXp, xpFactor, finishQuest, finishHigh, findUnique, BAG } from './character.js';
@@ -48,7 +49,7 @@ import { clamp, dist, angDiff, randomSeed, Rng } from './rng.js';
 const R = v => Math.round(v * 100) / 100, num = v => typeof v === 'number' && isFinite(v) ? v : 0;
 const NET = 1 / 15;
 const utf8 = typeof TextEncoder !== 'undefined' ? new TextEncoder() : null;
-export const PROTOCOL = 35; // goes up whenever zones or messages change, so mixed versions do not meet
+export const PROTOCOL = 36; // goes up whenever zones or messages change, so mixed versions do not meet
 
 // The Breaker's own: what you keep hitting comes apart. Yours alone, and it closes up if you leave it.
 export const CRACKS = 8;
@@ -81,6 +82,7 @@ export class World {
   // ---------- zones ----------
   inZone() { return [...this.peers.values()].filter(p => p.zone === this.zone.id && p.zs === this.zone.seed); }
   enter(id, { resume = false, near = null } = {}) {
+    this.view = null;
     const deep = zoneDef(id)?.fall; if (deep) { if (this.ch.run && this.ch.run.s !== deep.s) { const p = settleRun(this.ch, this.ch.run); this.say(`Your other rope is pulled up. It paid ${p.salt.toLocaleString('en')} salt`, 'good'); } if (this.fall?.run.s !== deep.s || this.fall.over) this.fall = new Fall(this, deep, this.ch.run); this.fall.land(deep); this.minions = []; } else if (this.fall) { if (this.me.dead) this.fall.end(); this.fall = null; this.minions = []; this.me.dead = false; this.me.cds = {}; this.me.buffs = []; this.fx.push({ t: 'bar' }); }
     if (this.zone && !this.zone.def.town && !this.zone.def.under && !this.zone.def.fall && !this.zone.def.watch && !this.zone.def.whale && !this.zone.def.ring) this.lastInst = { id: this.zone.id, seed: this.zone.seed, dead: [...this.mobs.values()].filter(m => m.dead && !m.add).map(m => m.id), chests: this.zone.chests.filter(c => c.open).map(c => c.id), shrines: this.zone.shrines.filter(c => c.used).map(c => c.id), x: this.me.x, y: this.me.y, at: this.time, rt: this.race?.t, ro: this.race?.over };
     const friend = [...this.peers.values()].find(p => p.zone === id && p.fresh), li = this.lastInst;
@@ -130,7 +132,7 @@ export class World {
     if (this.fall?.clear && this.fall.cards) return { k: 'cards', label: 'Choose a power' };
     if (this.shellAsk) return { k: 'shellask', label: `Play shells with ${this.shellAsk.name}` };
     if (this.asked) return { k: 'trade', label: `Trade with ${this.asked.name}` };
-    return null;
+    return sightNear(this);
   }
   unwrap(at) {
     const ch = this.ch, n = openGift(ch, this.today); if (!n) return; this.zone.npcs = this.zone.npcs.filter(q => q !== at); const lvl = Math.max(2, ch.lvl), list = [{ k: 'salt', n: 40 + lvl * 25 }, { k: 'cur', id: ['turning', 'making', 'chaos'][n % 3], n: 3 }];
@@ -142,7 +144,7 @@ export class World {
   interact(n = this.nearby()) {
     if (n?.k === 'hole') { this.fall?.drop(n.n); return null; }
     if (!n) return null; if (n.k === 'ladder') { climbOut(this); return null; } if (n.k === 'under') { this.under?.use(n); return null; } if (n.k === 'scene') { useScene(this, n.s, n.wet, n.take); return null; }
-    if (n.k === 'gift') { this.unwrap(n.n); return null; }
+    if (n.k === 'gift') { this.unwrap(n.n); return null; } if (n.k === 'sight') { lookOut(this); return null; }
     if (n.k === 'shrine' || n.k === 'chest' && !n.c.cursed) this.job(n.k);
     if (n.k === 'chest' && n.c.cursed) { if (this.event) this.say('One curse at a time', 'bad'); else { this.send(['cu', n.c.id, 1]); this.curse(n.c.id, 1); } }
     else if (n.k === 'shrine') { const s = SHRINES[n.c.k], m = this.me; n.c.used = true; this.say(`${s.name}: ${s.text.toLowerCase()}`, 'good'); this.fx.push({ t: 'sfx', k: 'shrine' }, { t: 'ring', x: n.c.x, y: n.c.y, r: 2.4, el: 'heal' }); if (s.stats) this.buff({ id: 'shrine-' + n.c.k, stats: s.stats, dur: s.dur * (charted(this, 'long') ? 2 : 1) }); else { m.life = this.st.maxLife; m.mana = this.st.maxMana; m.ward = this.st.maxWard; m.flask = [3, 3]; } }
@@ -172,7 +174,7 @@ export class World {
   practise(sid, by) { if (this.fall || this.duel) return; const k = practise(this.ch, sid, by); if (!k) return; this.nums = {}; this.fx.push({ t: 'practice', sid, k }, { t: 'save' }); }
   cast(slot, ax, ay) {
     const sid = this.body.bar[slot], m = this.me; if (!sid || m.dead || m.act || m.dash || this.zone.def.town && !SKILLS[sid].tags.includes('travel') || this.duel && !this.duel.fighting) return false;
-    if ((m.cds[sid] || 0) > 0) return false;
+    if ((m.cds[sid] || 0) > 0) return false; this.view = null;
     if (!usable(sid, this.st)) { if (this.time - (this.nagT || -9) > 2) { this.nagT = this.time; this.say(SKILLS[sid].tags.includes('melee') ? `${SKILLS[sid].name} needs a melee weapon` : `${SKILLS[sid].name} needs a ranged weapon`, 'bad'); } return false; }
     const n = this.num(sid), sk = n.sk; if (sk.great && this.duel) { this.say('Not in the ring', 'bad'); return false; } if (sk.exec === 'haul' || sk.exec === 'string') { const want = sk.exec === 'haul' ? 1 : 2; if (hooksOf(this, m).length + (this.shots.some(s => s.hook === m) ? 2 : 0) < want) { if (this.time - (this.nagT || -9) > 2) { this.nagT = this.time; this.say(want > 1 ? 'Needs two hooks in the floor' : 'No hooks in the floor. Cast off first', 'bad'); } return false; } }
     if (this.st.bloodMagic) { if (m.life <= n.mana + 1) return false; m.life -= n.mana; }
@@ -465,7 +467,7 @@ export class World {
     for (let i = 0; i < this.timers.length; i++) { const t = this.timers[i]; if (t.at <= this.time) { this.timers.splice(i--, 1); t.fn(); if (this.zone !== z) return; } }
     for (const k of this.marks) { k.t += dt; if (k.k === 'whirl' && !m.dead && !m.dash && m.safe <= 0) { const q = dist(k.x, k.y, m.x, m.y); if (q < k.r && q > .3) z.move(m, (k.x - m.x) / q * 2.1 * dt, (k.y - m.y) / q * 2.1 * dt); } } this.marks = this.marks.filter(k => k.t < k.dur); for (const f of this.fields) { f.t += dt; if (f.src) { f.x = f.src.x; f.y = f.src.y; } } this.fields = this.fields.filter(f => f.t < f.dur);
     if (s.moonpull && !m.dead && (this.moonT = (this.moonT || 0) - dt) <= 0) { const near = this.near(m.x, m.y, 7).filter(o => o.awake); this.moonT = near.length ? 4 : .3; if (near.length) { this.fx.push({ t: 'ring', x: m.x, y: m.y, r: 7, el: 'cold', slow: true }); const n = { dmg: { phys: 0, fire: 0, cold: 5 + this.body.lvl, storm: 0 }, total: 5 + this.body.lvl, crit: 0, critMult: 1, el: 'cold', ailment: 0, bare: true }; for (const o of near) this.hit(o, n, { pull: 5, chill: true, fx: m.x, fy: m.y }); } }
-    this.stepParty(dt); this.flyShots(dt); this.stepMinions(dt); this.stepMate(dt); stepStrays(this, dt); if ((this.featT = (this.featT ?? 2) - dt) < 0) { this.featT = 3; checkFeats(this); } if (this.ch.grudge) stepGrudge(this); this.watch?.step(dt); this.fall?.step(dt); this.whale?.step(dt); if (this.zone !== z) return; this.stepTraps(dt); stepHooks(this, dt); this.stepLamps(dt); stepFinds(this); this.reveal();
+    this.stepParty(dt); stepView(this, dt); this.flyShots(dt); this.stepMinions(dt); this.stepMate(dt); stepStrays(this, dt); if ((this.featT = (this.featT ?? 2) - dt) < 0) { this.featT = 3; checkFeats(this); } if (this.ch.grudge) stepGrudge(this); this.watch?.step(dt); this.fall?.step(dt); this.whale?.step(dt); if (this.zone !== z) return; this.stepTraps(dt); stepHooks(this, dt); this.stepLamps(dt); stepFinds(this); this.reveal();
   }
   // The hired hand comes along only when no friend is here.
   stepMate(dt) {

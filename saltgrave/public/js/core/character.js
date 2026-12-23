@@ -6,6 +6,7 @@ import { safeGrudge } from './grudge.js';
 import { safeFoes } from './rematch.js';
 import { safeHand } from './hands.js';
 import { safeUnder } from './under.js';
+import { safeSights } from './sights.js';
 import { safePegs } from './sets.js';
 import { safeLarder, safeMeal, safeMenu, safeMugs } from './galley.js';
 import { safeFeats, safeTitle } from './feats.js';
@@ -58,7 +59,7 @@ export function loadCharacter(raw) {
   ZONE_ORDER.forEach((z, i) => { const q = QUESTS.find(q => q.zone === z), n = ZONE_ORDER[i + 1]; if (q && n && ch.quests.includes(q.id) && !ch.open.includes(n)) ch.open.push(n); });
   ch.one = raw.one === true || undefined; ch.fallen = ch.one && raw.fallen && typeof raw.fallen === 'object' ? { at: +raw.fallen.at || 0, z: String(raw.fallen.z || '').slice(0, 40) } : undefined;
   ch.runes = Object.fromEntries(Object.entries(ch.runes || {}).filter(([k]) => RUNES[k]));
-  ch.town = safeTown(raw.town); if (!ch.town) delete ch.town; ch.grudge = safeGrudge(raw.grudge); if (!ch.grudge) delete ch.grudge; ch.foes = safeFoes(raw.foes); if (!ch.foes) delete ch.foes; for (const [k, f] of [['larder', safeLarder], ['menu', safeMenu], ['meal', safeMeal], ['mugs', safeMugs], ['hand', safeHand], ['under', safeUnder], ['pegs', safePegs]]) { ch[k] = f(raw[k]); if (!ch[k]) delete ch[k]; } ch.feats = safeFeats(raw.feats); if (!ch.feats) delete ch.feats; ch.title = safeTitle(raw.title, ch); if (!ch.title) delete ch.title; ch.pet = safePet(raw.pet, ch.cats); if (ch.pet === undefined) delete ch.pet; ch.tally = safeTally(raw.tally); if (!ch.tally) delete ch.tally; ch.met = safeMet(raw.met); if (!ch.met) delete ch.met; ch.gift = safeGift(raw.gift); if (!ch.gift) delete ch.gift; { const d = safeDye(ch, raw.dye); if (d) ch.dye = d; else delete ch.dye; } return ch;
+  ch.town = safeTown(raw.town); if (!ch.town) delete ch.town; ch.grudge = safeGrudge(raw.grudge); if (!ch.grudge) delete ch.grudge; ch.foes = safeFoes(raw.foes); if (!ch.foes) delete ch.foes; for (const [k, f] of [['larder', safeLarder], ['menu', safeMenu], ['meal', safeMeal], ['mugs', safeMugs], ['hand', safeHand], ['under', safeUnder], ['pegs', safePegs], ['sights', safeSights]]) { ch[k] = f(raw[k]); if (!ch[k]) delete ch[k]; } ch.feats = safeFeats(raw.feats); if (!ch.feats) delete ch.feats; ch.title = safeTitle(raw.title, ch); if (!ch.title) delete ch.title; ch.pet = safePet(raw.pet, ch.cats); if (ch.pet === undefined) delete ch.pet; ch.tally = safeTally(raw.tally); if (!ch.tally) delete ch.tally; ch.met = safeMet(raw.met); if (!ch.met) delete ch.met; ch.gift = safeGift(raw.gift); if (!ch.gift) delete ch.gift; { const d = safeDye(ch, raw.dye); if (d) ch.dye = d; else delete ch.dye; } return ch;
 }
 export const startOf = ch => startNode(CLASSES[ch.cls].start);
 export const passivePoints = ch => ch.lvl - 1 + ch.extra - ch.tree.length;

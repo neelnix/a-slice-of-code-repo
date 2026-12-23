@@ -152,3 +152,7 @@ Work through this from the top. Tick items when they are done, tested and pushed
 ## Lines and hooks
 - [x] A sixth class, the Longliner: hooks that stay in the floor and come home through whatever is in between, lines strung between them, nets, and a dash along your own line. Two callings, three uniques, all skills with two ways.
 - [x] A random tapper (`node tools/monkey.mjs`) that looks for errors on every page. It found "What now?" breaking when a skill was ready to split.
+
+## Big things
+- [x] Eighteen sights, one enormous thing in every place, always beside the way through. Take in the view and the camera pulls out, the whole map fills in, and a picture postcard goes in the Logbook. Two feats.
+- [x] Random tapping in parties of two and three (`PAIR=2 node tools/monkey.mjs 60 5 save.json`).

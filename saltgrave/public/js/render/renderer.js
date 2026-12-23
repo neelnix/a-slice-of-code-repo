@@ -24,6 +24,7 @@ import { drawWhale, whaleShadow, whaleOrder } from './whale.js';
 import { GREAT, greatGround, greatAbove, surfAt } from './great.js';
 import { FLOOR, WALL, POOL } from '../core/zone.js';
 import { CATS, stoneAt } from '../core/finds.js';
+import { drawSight, viewAt, viewWords } from './sights.js';
 import { itemName, lookCode } from '../core/items.js';
 import { Pace } from './pace.js';
 
@@ -47,7 +48,7 @@ export class Renderer {
   settings(s) { this.calm = this.os || !!s.calm; this.big = s.big ? 1.32 : 1; this.strong = !!s.strong; if (this.pace.set(s.picture || 'auto')) this.resize(); }
   resize() {
     const w = this.cv.clientWidth || innerWidth, h = this.cv.clientHeight || innerHeight, d = Math.min(this.pace.now.dpr, devicePixelRatio || 1); this.W = w; this.H = h; this.d = d; this.cv.width = Math.round(w * d); this.cv.height = Math.round(h * d);
-    this.s = Math.max(.82, Math.min(1.5, Math.sqrt(w * h) / 640)); this.lm.width = Math.ceil(w / 5); this.lm.height = Math.ceil(h / 5);
+    this.s = this.s0 = Math.max(.82, Math.min(1.5, Math.sqrt(w * h) / 640)); this.lm.width = Math.ceil(w / 5); this.lm.height = Math.ceil(h / 5);
   }
   toWorld(px, py) { const X = (px - this.W / 2) / this.s + this.cam.x, Y = (py - this.H / 2) / this.s + this.cam.y; return { x: (X / 32 + Y / 16) / 2, y: (Y / 16 - X / 32) / 2 }; }
   toScreen(x, y, up = 0) { const [X, Y] = iso(x, y); return [(X - this.cam.x) * this.s + this.W / 2, (Y - up - this.cam.y) * this.s + this.H / 2]; }
@@ -56,7 +57,7 @@ export class Renderer {
     const k = cx + ',' + cy; let s = this.chunks.get(k); if (s) { this.chunks.delete(k); this.chunks.set(k, s); return s; }
     const q = 1.25, cv = document.createElement('canvas'), w = CH * 64 + 8, h = CH * 32 + 8; cv.width = w * q; cv.height = h * q; const c = cv.getContext('2d'); c.scale(q, q); c.translate(CH * 32 + 4 - (cx - cy) * CH * 32, 4 - (cx + cy) * CH * 16); let any = false; const base = z.base || z.t;
     for (let y = cy * CH; y < (cy + 1) * CH; y++) for (let x = cx * CH; x < (cx + 1) * CH; x++) { const v = z.at(x, y); if (v !== FLOOR && v !== POOL) continue; any = true; const pool = v === POOL && !z.propAt.has(x + y * z.w), n = (Math.imul(x, 73856093) ^ Math.imul(y, 19349663)) >>> 8; drawFloorTile(c, z.def.town && !z.tide ? 'quaydry' : z.def.set, x, y, n % 997, pool, pool ? (z.at(x - 1, y) === FLOOR ? 1 : 0) | (z.at(x, y - 1) === FLOOR ? 2 : 0) : 0); }
-    s = any ? { cv, w, h, x: (cx - cy) * CH * 32 - CH * 32 - 4, y: (cx + cy) * CH * 16 - 4 } : { none: true }; this.chunks.set(k, s); if (this.chunks.size > 34) this.chunks.delete(this.chunks.keys().next().value); return s;
+    s = any ? { cv, w, h, x: (cx - cy) * CH * 32 - CH * 32 - 4, y: (cx + cy) * CH * 16 - 4 } : { none: true }; this.chunks.set(k, s); if (this.chunks.size > (this.s < this.s0 ? 70 : 34)) this.chunks.delete(this.chunks.keys().next().value); return s;
   }
   // ---------- effects ----------
   stars(c) { const W = this.cv.width, H = this.cv.height, d = this.d; c.fillStyle = '#fff6cf'; for (let i = 0; i < 90; i++) { const dp = .12 + i % 5 * .05, x = ((i * 137.5 * d - this.cam.x * dp * d) % W + W) % W, y = ((i * 91.7 * d + i * i * 3 - this.cam.y * dp * d) % H + H) % H, s = (i % 7 === 0 ? 3 : 1.8) * d; c.globalAlpha = this.calm ? .6 : .45 + .35 * Math.sin(this.t * 1.7 + i); c.fillRect(x, y, s, s); } c.globalAlpha = 1; }
@@ -83,9 +84,9 @@ export class Renderer {
 
   draw(w, dt) { this.w = w;
     const c = this.c, z = w.zone, me = w.me, S = SETS[z.def.set], set = z.def.set; this.t += dt;
-    if (this.zone !== z) { this.zone = z; this.reset(); z.propAt = new Set([...z.props.filter(p => ['crate', 'lamp'].includes(p.k) || p.solid), ...z.npcs].map(p => (p.x | 0) + (p.y | 0) * z.w)); }
+    if (this.zone !== z) { this.zone = z; this.reset(); z.propAt = new Set([...z.props.filter(p => ['crate', 'lamp'].includes(p.k) || p.solid), ...z.npcs].map(p => (p.x | 0) + (p.y | 0) * z.w)); if (z.vista) for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) z.propAt.add((z.vista.x | 0) + i + ((z.vista.y | 0) + j) * z.w); }
     if (this.pace.step(dt)) this.resize(); const lite = this.lite = !!this.pace.now.lite;
-    let [tx, ty] = iso(me.x, me.y); ty -= 18; if (this.snap) { this.cam.x = tx; this.cam.y = ty; this.snap = false; } const k = 1 - Math.exp(-dt * 11); this.cam.x += (tx - this.cam.x) * k; this.cam.y += (ty - this.cam.y) * k; this.shake = Math.max(0, this.shake - dt * 2.6);
+    const far = viewAt(w.view); this.s = this.s0 * (1 - (lite ? .26 : .42) * (this.calm ? +(far > 0) : far * far * (3 - 2 * far))); let [tx, ty] = iso(me.x, me.y); ty -= 18; if (w.view) { const [ax, ay] = iso(z.vista.x, z.vista.y); tx += (ax - tx) * far; ty += (ay - 90 - ty) * far; } if (this.snap) { this.cam.x = tx; this.cam.y = ty; this.snap = false; } const k = 1 - Math.exp(-dt * 11); this.cam.x += (tx - this.cam.x) * k; this.cam.y += (ty - this.cam.y) * k; this.shake = Math.max(0, this.shake - dt * 2.6);
     const sh = this.calm ? 0 : this.shake * 9, ox = (Math.random() - .5) * sh, oy = (Math.random() - .5) * sh, sc = this.s * this.d;
     c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = z.def.town && !z.def.loft && !z.def.galley ? SETS[z.tide ? 'quay' : 'quaydry'].pool[0] : S.void; c.fillRect(0, 0, this.cv.width, this.cv.height); if (z.def.set === 'above') this.stars(c); c.setTransform(sc, 0, 0, sc, this.cv.width / 2 - (this.cam.x + ox) * sc, this.cv.height / 2 - (this.cam.y + oy) * sc);
     const vw = this.W / this.s / 2 + 70, vh = this.H / this.s / 2 + 90, L = this.cam.x - vw, R = this.cam.x + vw, T = this.cam.y - vh, B = this.cam.y + vh, vis = (x, y) => { const X = (x - y) * 32, Y = (x + y) * 16; return X > L && X < R && Y > T && Y < B + 60; };
@@ -97,6 +98,7 @@ export class Renderer {
     const x0 = Math.max(0, Math.floor((L / 32 + T / 16) / 2) - 1), x1 = Math.min(z.w - 1, Math.ceil((R / 32 + B / 16) / 2) + 3), y0 = Math.max(0, Math.floor((T / 16 - R / 32) / 2) - 1), y1 = Math.min(z.h - 1, Math.ceil((B / 16 - L / 32) / 2) + 3);
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (z.t[x + y * z.w] === WALL && vis(x, y)) list.push({ s: x + y + 1, k: 0, x, y });
     for (const p of z.props) if (!p.gone && vis(p.x, p.y)) list.push({ s: p.x + p.y, k: 1, o: p }); for (const q of z.smash || []) if (vis(q.x, q.y)) { if (q.broke) list.push({ s: q.x + q.y - 3, k: 1, o: { k: 'bits', x: q.x, y: q.y, v: q.v * 4 + q.id % 4 } }); else if (!q.prop) list.push({ s: q.x + q.y, k: 1, o: q }); } for (const h of z.chests) if (vis(h.x, h.y)) list.push({ s: h.x + h.y, k: 1, o: { k: 'chest', x: h.x, y: h.y, v: (h.open ? 1 : 0) + (h.big ? 2 : 0) + (h.cursed ? 4 : 0) } }); for (const h of z.shrines) if (vis(h.x, h.y)) list.push({ s: h.x + h.y, k: 1, o: { k: 'shrine', x: h.x, y: h.y, v: (h.used ? 1 : 0) + Object.keys(SHRINES).indexOf(h.k) * 2 } });
+    if (z.vista) { const [X, Y] = iso(z.vista.x, z.vista.y); if (X > L - 130 && X < R + 130 && Y > T && Y < B + 330) list.push({ s: z.vista.x + z.vista.y + 1, k: 22, o: z.vista }); }
     if (z.festive) for (const o of STRINGS) list.push({ s: Math.max(o.x + o.y, o.x2 + o.y2) - .5, k: 14, o });
     for (const f of [...w.fields, ...w.marks]) if (GREAT.has(f.k)) list.push({ s: f.k === 'greatbell' ? f.x + f.y + 90 : f.k === 'surf' ? surfAt(f) : f.x + f.y + (f.k === 'ship' ? 3 : 1), k: 12, o: f });
     for (const s of z.scenes || []) { const put = (k, v, x, y, d = x + y) => vis(x, y) && list.push({ s: d, k: 1, o: { k, x, y, v } });
@@ -121,6 +123,7 @@ export class Renderer {
       else if (e.k === 1) { if (o.k === 'fish') { this.rod(c, o); continue; } if (o.k === 'lighthouse') { this.beacon(c, o, e.s > ms && e.s < ms + 9 && Math.abs((o.x - o.y) - (me.x - me.y)) < 2.6); continue; } const s = prop(o.k, o.v || 0), [X, y0] = iso(o.x, o.y), Y = y0 + (z.tide && (o.k === 'boat' || o.k === 'mast') && !this.calm ? Math.sin(this.t * 1.3 + o.x * 2) * 2.4 : 0), tall = ['mast', 'pillar'].includes(o.k) && e.s > ms && e.s < ms + 5 && Math.abs((o.x - o.y) - (me.x - me.y)) < 1.6; if (tall) c.globalAlpha = .4; c.drawImage(s.cv, X - s.ox, Y - s.oy, s.w, s.h); c.globalAlpha = 1; }
       else if (e.k === 2) this.body(c, 'npc' + o.k + (o.who ?? ''), npcLook(o), o.x, o.y, 0, false, o.k === 'trader' || o.who === 0, o.who === 2 ? .72 : 1);
       else if (e.k === 14) festoon(this, c, o); else if (e.k === 15) drawHouse(this, c, o, ms < e.s && Math.abs((o.x - o.y) - (me.x - me.y)) < 3 && e.s - ms < 9);
+      else if (e.k === 22) drawSight(c, o.k, ...iso(o.x, o.y), this.t, this.calm, !w.view && ms < o.x + o.y && ms > o.x + o.y - 18 && Math.abs((o.x - o.y) - (me.x - me.y)) < 4.4);
       else if (e.k === 21) drawUnder(this, c, iso, o, this.t, this.calm, w); else if (e.k === 17) soloStand(c, iso, o, this.t, this.calm); else if (e.k === 18) drawStar(c, iso, o, this.t, this.calm); else if (e.k === 19) drawHole(c, ...iso(o.x, o.y), o.kind, this.t, this.calm); else if (e.k === 16) this.steed(c, o.x, o.y, o.shell, this.calm ? 0 : Math.max(0, Math.sin(this.t * .8)) ** 8 * .9 * 8, false);
       else if (e.k === 13) drawWhale(this, c, o);
       else if (e.k === 12) greatAbove(this, c, o);
@@ -131,7 +134,7 @@ export class Renderer {
       else if (e.k === 8) { const bob = Math.sin(this.t * 4 + o.x) * 1.5, end = o.t < 2 ? .35 + .3 * Math.abs(Math.sin(o.t * 6)) : .8; c.globalAlpha = end; this.body(c, 'drowned', DROWNED, o.x, o.y, o.swing > 0 ? 8 + Math.min(5, Math.floor((.35 - o.swing) / .35 * 6)) : o.moving ? Math.floor(o.walk * 4) % 8 : 0, false, o.left, .92, null, 2 + bob); c.globalAlpha = 1; }
       else this.shot(c, o);
     }
-    this.rain(c, w); this.light(c, w, z, S, sc); this.glowPass(c, w, dt); weather(this, c, w); if (z.def.jar) { c.save(); c.setTransform(this.d, 0, 0, this.d, 0, 0); insideGlass(c, this.W, this.H, z.def.jar, w.held); c.restore(); } this.labels(c, w, dt);
+    this.rain(c, w); this.light(c, w, z, S, sc); this.glowPass(c, w, dt); weather(this, c, w); if (z.def.jar) { c.save(); c.setTransform(this.d, 0, 0, this.d, 0, 0); insideGlass(c, this.W, this.H, z.def.jar, w.held); c.restore(); } if (w.view) { c.save(); c.setTransform(this.d, 0, 0, this.d, 0, 0); viewWords(c, w.view, this.W, this.H, FONT); c.restore(); } else this.labels(c, w, dt);
   }
   // The water or the lack of it: pier legs, and either ripples, moonlight and jumping fish, or crabs on dry mud.
   harbour(c, z, dt, vis) {
