@@ -1,0 +1,31 @@
+// Things worth telling people about. Reached once and kept; each one pays salt and gives you a name to go by.
+import { MONSTERS, UNIQUES, MAX_LEVEL } from './data.js';
+import { FISH, LETTERS } from './fish.js';
+const t = (ch, k) => ch.tally?.[k] || 0, q = (ch, id) => ch.quests.includes(id) ? 1 : 0;
+// [id, what you are called, what it took, how far you are, how far it is]
+export const FEATS = [
+  ['act1', 'the Unmoored', 'Finish the first act', ch => q(ch, 'q6'), 1], ['act2', 'the Glasswalker', 'Finish the second act', ch => q(ch, 'q9'), 1], ['act3', 'the Moonlit', 'Finish the third act', ch => q(ch, 'q12'), 1], ['act4', 'the Far Traveller', 'Finish the fourth act', ch => q(ch, 'q15'), 1],
+  ['dry', 'the Dry', 'Finish the first act without drowning once', ch => q(ch, 'q6') && !ch.deaths ? 1 : 0, 1], ['once', 'Who Went Once', 'Finish the first act on a single life', ch => ch.one && !ch.fallen ? q(ch, 'q6') : 0, 1], ['top', 'the Tidemaster', `Reach level ${MAX_LEVEL}`, ch => ch.lvl, MAX_LEVEL], ['drown', 'the Often Drowned', 'Drown twenty-five times and come back', ch => ch.deaths, 25],
+  ['kills', 'the Harbour Broom', 'Beat 2,500 creatures', ch => ch.kills, 2500], ['kills2', 'the Low Tide', 'Beat 20,000 creatures', ch => ch.kills, 20000], ['book', 'the Naturalist', 'Meet every creature in the Logbook', ch => Object.keys(MONSTERS).filter(k => ch.book[k]).length, Object.keys(MONSTERS).length],
+  ['streak1', 'the Undertow', 'Beat 25 in a row', ch => t(ch, 'streak'), 25], ['streak2', 'the Flood', 'Beat 100 in a row', ch => t(ch, 'streak'), 100],
+  ['smash1', 'the Clumsy', 'Break 100 things', ch => t(ch, 'smash'), 100], ['smash2', 'Terror of Jars', 'Break 2,000 things', ch => t(ch, 'smash'), 2000],
+  ['scene1', 'the Helpful', 'Finish 5 set pieces: bells, lost boys, sluices, winches, embers', ch => t(ch, 'scene'), 5], ['scene2', 'the Dependable', 'Finish 50 set pieces', ch => t(ch, 'scene'), 50], ['jobs', 'the Hired Hand', 'Finish 30 bounties', ch => ch.jobN, 30],
+  ['cats', 'the Cat Keeper', 'Find all fifteen harbour cats', ch => ch.cats.length, 15], ['fetch', 'Owned by a Cat', 'Have a cat fetch 500 things', ch => t(ch, 'fetch'), 500], ['met', 'Good Company', 'Meet all nine harbour visitors', ch => ch.met?.k.length || 0, 9],
+  ['fish', 'the Patient', 'Catch every kind of fish', ch => FISH.filter(f => ch.fish[f.id]).length, FISH.length], ['mail', 'the Well Read', 'Find every letter in a bottle', ch => ch.letters.length, LETTERS.length],
+  ['find1', 'the Beachcomber', 'Find ten unique items', ch => ch.found.length, 10], ['find2', 'the Hoarder', 'Find forty unique items', ch => ch.found.length, 40], ['findall', 'Who Has It All', 'Find every unique item', ch => ch.found.length, UNIQUES.length],
+  ['watch', 'the Lamplit', 'Keep the Long Watch for fifteen waves', ch => ch.watch, 15], ['deep1', 'the Sounder', 'Open Sounding 10', ch => ch.deep, 10], ['deep2', 'the Fathomless', 'Open Sounding 40', ch => ch.deep, 40], ['high', 'the High Water', 'Hold all twelve of High Water', ch => ch.high, 12],
+  ['whale', 'Who Sang Back', 'Hunt Old Lament', ch => ch.whales || 0, 1], ['whale2', 'the Whaler', 'Hunt Old Lament ten times', ch => ch.whales || 0, 10], ['gold', 'the Punctual', 'Earn three golds on the Tide Table', ch => ch.medals[2], 3], ['duel', 'the Quarrelsome', 'Win ten duels', ch => ch.duels, 10],
+].map(([id, title, text, have, need]) => ({ id, title, text, have, need }));
+const byId = new Map(FEATS.map(f => [f.id, f]));
+export const isDone = (ch, id) => !!ch.feats?.includes(id);
+export const safeFeats = v => { const l = [...new Set(Array.isArray(v) ? v : [])].filter(k => byId.has(k)); return l.length ? l : undefined; };
+export const safeTitle = (v, ch) => typeof v === 'string' && isDone(ch, v) ? v : undefined;
+export const titleOf = id => typeof id === 'string' && byId.get(id)?.title || '';
+export const fullName = ch => ch.title ? `${ch.name} ${titleOf(ch.title)}` : ch.name;
+export const featPay = ch => 60 + ch.lvl * 25;
+// A few times a minute is plenty. Anything reached before this page existed is counted quietly, all at once.
+export function checkFeats(w) {
+  const ch = w.ch, first = !ch.feats, fresh = FEATS.filter(f => !isDone(ch, f.id) && f.have(ch) >= f.need); if (!fresh.length) { if (first && ch.lvl > 1) ch.feats = []; return; }
+  ch.feats = (ch.feats || []).concat(fresh.map(f => f.id)); const pay = featPay(ch) * fresh.length; ch.salt += pay; w.fx.push({ t: 'save' }, { t: 'sfx', k: 'quest' });
+  if (fresh.length > 2) w.say(`${fresh.length} feats, from what you have already done. ${pay.toLocaleString('en')} salt. See the Logbook`, 'good'); else for (const f of fresh) w.say(`Feat: ${f.text}. You may be called "${f.title}". ${featPay(ch)} salt`, 'good');
+}

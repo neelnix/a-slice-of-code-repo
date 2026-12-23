@@ -5,6 +5,7 @@ export const DYES = [
   ['Coral', '#e8705a', 'Beat the Tidebound Bishop', ch => !!ch.book.bishop], ['Glass green', '#73e0b4', 'Beat the Glass Saint', ch => !!ch.book.saint], ['Moonlight', '#c9d4ff', 'Beat the Moon', ch => !!ch.book.moon], ['Whale grey', '#5f8a9c', 'Hunt Old Lament', ch => ch.whales > 0],
   ['Ginger cat', '#d98a3f', 'Find six harbour cats', ch => ch.cats.length >= 6], ['Lamplight', '#ffd77a', 'Keep the Long Watch for ten waves', ch => ch.watch >= 10], ['Deep water', '#163a5c', 'Open Sounding 10', ch => ch.deep >= 10], ['Gilt', '#e6bf4a', 'Hold all of High Water', ch => ch.high >= 12],
   ['Parrot', '#7fbf3f', 'Meet five visitors at the harbour', ch => ch.met?.k.length >= 5], ['Rose', '#f5a8c8', 'Meet all nine visitors at the harbour', ch => ch.met?.k.length >= 9],
+  ['Brass', '#b5651d', 'Reach ten feats', ch => ch.feats?.length >= 10], ['Aurora', '#49e6d8', 'Reach twenty feats', ch => ch.feats?.length >= 20],
 ];
 export const open = (ch, i) => !!DYES[i] && (!DYES[i][3] || !!DYES[i][3](ch));
 const one = (ch, v) => Number.isInteger(v) && open(ch, v) ? v : null;

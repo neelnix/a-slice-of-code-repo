@@ -114,7 +114,7 @@ export function done(w, s, n) {
   if (was === 1 && !w.me.dead && dist(w.me.x, w.me.y, s.x, s.y) < 16) won(w, s);
 }
 function won(w, s) {
-  s.phase = 2; const lvl = w.zone.def.lvl + 1, more = { rarity: w.st.rarity, bonus: 40 + (w.zone.def.eff?.bonus || 0) }, at = OWN.has(s.k) ? { x: s.gx, y: s.gy } : s.k === 'winch' ? { x: s.bx, y: s.by } : s, ranks = { bell: [2, 1, 1], walk: [2, 2], sluice: [2, 1], winch: [[1], [2], [2, 1], [2, 2, 1], [2, 2, 2, 1]][Math.max(1, Math.min(TOP, s.n)) - 1], ember: s.hp > 3 ? [2, 2, 1] : [2, 1] }[s.k]; w.xp((20 * lvl ** 1.5 + 30) * (s.k === 'winch' ? s.n / 3 : 1), lvl);
+  s.phase = 2; (w.ch.tally ||= {}).scene = (w.ch.tally.scene || 0) + 1; const lvl = w.zone.def.lvl + 1, more = { rarity: w.st.rarity, bonus: 40 + (w.zone.def.eff?.bonus || 0) }, at = OWN.has(s.k) ? { x: s.gx, y: s.gy } : s.k === 'winch' ? { x: s.bx, y: s.by } : s, ranks = { bell: [2, 1, 1], walk: [2, 2], sluice: [2, 1], winch: [[1], [2], [2, 1], [2, 2, 1], [2, 2, 2, 1]][Math.max(1, Math.min(TOP, s.n)) - 1], ember: s.hp > 3 ? [2, 2, 1] : [2, 1] }[s.k]; w.xp((20 * lvl ** 1.5 + 30) * (s.k === 'winch' ? s.n / 3 : 1), lvl);
   for (const rank of ranks) w.drop(rollLoot({ lvl, rank, ...more }), at.x, at.y); w.fx.push({ t: 'ring', x: at.x, y: at.y, r: s.k === 'bell' ? 9 : 3, el: 'heal', heavy: s.k === 'bell' }, { t: 'sfx', k: s.k === 'bell' ? 'peal' : 'shrine' }, { t: 'sfx', k: 'unique' });
   if (s.k === 'bell') w.say('The storm goes quiet to listen', 'good');
   if (s.k === 'ember') { w.zone.lights.push({ x: s.gx, y: s.gy, r: 7 }); w.say(s.hp === EMBER ? 'It never even flickered' : 'The beacon catches', 'good'); }
