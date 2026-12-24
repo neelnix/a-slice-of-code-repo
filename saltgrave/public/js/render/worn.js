@@ -4,11 +4,12 @@ export const METAL = ['#8d7a64', '#8d9aa0', '#c79a4c', '#8fc7cf'], HIDE = ['#7a5
 // The part of each weapon that catches the eye, from the plainest base to the best.
 export const HEADS = {
   cleaver: ['#a9a79d', '#c6d0d3', '#e0c98c', '#9fd6dc'], maul: ['#8a7a66', '#8d9aa0', '#c79a4c', '#7fb3c4'], launcher: ['#a9a79d', '#c6d0d3', '#e0c98c', '#9fd6dc'], pistol: ['#7d6a5a', '#59656c', '#b08a4a', '#e8dcd6'],
-  staff: ['#7f8b62', '#d97a62', '#c79a4c', '#4f8f8a'], wand: ['#e4d9bd', '#7ba06a', '#9aa6ea', '#5fb0b0'], lamp: ['#5d4a3a', '#6b6f72', '#8a3f35', '#3f6a72'], handbell: ['#b08a4a', '#c9554a', '#d9a441', '#6fb0a8'], reel: ['#8a6a42', '#a8553f', '#c79a4c', '#4f8f8a'], spade: ['#8b8f8c', '#c6d0d3', '#c79a4c', '#7fc0c8'], netknife: ['#a9a79d', '#d5dde0', '#c9e6f0', '#8fd8e6'],
+  staff: ['#7f8b62', '#d97a62', '#c79a4c', '#4f8f8a'], wand: ['#e4d9bd', '#7ba06a', '#9aa6ea', '#5fb0b0'], lamp: ['#5d4a3a', '#6b6f72', '#8a3f35', '#3f6a72'], handbell: ['#b08a4a', '#c9554a', '#d9a441', '#6fb0a8'], reel: ['#8a6a42', '#a8553f', '#c79a4c', '#4f8f8a'], spade: ['#8b8f8c', '#c6d0d3', '#c79a4c', '#7fc0c8'], netknife: ['#a9a79d', '#d5dde0', '#c9e6f0', '#8fd8e6'], deck: ['#d8c9a4', '#efe6cc', '#f0d38a', '#9fd6dc'],
 };
 // a: the head or blade, b: the handle, g: a glow, x: something extra on it
 export const HELD = {
   longway: { a: '#7d8a90', b: '#3a2a2a', g: '#ffb36a', x: 'crack' }, nomiss: { a: '#e9e2cc', b: '#3d6f5a', g: '#9fe0b0', x: 'spikes' }, longbreath: { a: '#bfe9f2', b: '#4a5f8a', g: '#dff8ff', x: 'drops' }, bothends: { a: '#8a2f2a', b: '#f0dcae', f: '#fff0b0', g: '#ff8a3c', x: 'sparks' }, nobodyrang: { a: '#cfd4d8', b: '#2b2f3a', g: '#cfe0ff', x: 'stars' }, fetch: { a: '#a8743f', b: '#c9403a', x: 'feather' },
+  houserules: { a: '#d9b98a', b: '#a3203b', x: 'crack' }, threequeens: { a: '#f3c6cf', b: '#a3203b', g: '#ffb8c8', x: 'stars' }, numbernine: { a: '#8fa58a', b: '#3a5a48', g: '#ffd77a', x: 'drops' }, fifthace: { a: '#2a2338', b: '#ffe08a', g: '#ffe08a', x: 'stars' },
   borrowed: { a: '#d9c9a0', b: '#7a3f4e', x: 'crack' }, buttonhook: { a: '#c6d0d3', b: '#c9a25a', g: '#ffe0a0', x: 'dial' }, homesick: { a: '#6fc4d8', b: '#2a4f6a', g: '#8fe8f2', x: 'drops' }, twoskins: { a: '#dfe7ea', b: '#3a4a56', g: '#cfe0ff', x: 'stars' },
   oldreliable: { a: '#b7bfc0', b: '#c9553a', x: 'crack' }, secondshift: { a: '#3f4c66', b: '#d9c48f', g: '#ffd77a', x: 'dial' }, nobodysgrave: { a: '#5f6f5a', b: '#2b2420', g: '#a9d6bb', x: 'drops' }, unpaid: { a: '#e6bf6a', b: '#2f3a34', g: '#b6f0c8', x: 'stars' },
   grandreel: { a: '#c98a9a', b: '#7a4a55', x: 'stars' }, gotaway: { a: '#3f6fa0', b: '#cfe6ea', g: '#6fa8ff', x: 'drops' }, lastcast: { a: '#2b2f3a', b: '#d9c08a', g: '#ffd77a', x: 'spikes' },

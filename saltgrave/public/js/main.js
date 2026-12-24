@@ -54,7 +54,7 @@ const $ = s => document.querySelector(s);
 const STUFF = { human: 'man', carousel: 'shell', bigclaw: 'glass', grabber: 'glass', floss: 'wet', sheet: 'ghost', teapot: 'glass', trunk: 'shell', deckchair: 'shell', castle: 'shell', cone: 'wet', punch: 'man', manager: 'ghost', august: 'man', monkey: 'man', sexton: 'man', turnkey: 'man', stoker: 'shell', chandelier: 'glass', robe: 'ghost', crab: 'shell', bird: 'shell', wisp: 'ghost', blob: 'wet', eel: 'wet', jelly: 'ghost', imp: 'man', urchin: 'shell', snail: 'shell', angler: 'wet', crystal: 'glass', wave: 'wet', serpent: 'wet', gear: 'glass', boiler: 'shell', ray: 'wet', star: 'glass', moon: 'ghost', rat: 'man', figure: 'shell', bottle: 'glass', parcel: 'shell', moth: 'ghost', lantern: 'glass', octo: 'wet', crane: 'ghost' };
 const SOFT = new Set(['gear', 'tree', 'calling', 'rune', 'sell', 'exit']); // hints that say their piece, step back, and come again a minute later
 const ELS = { fire: 'fire', cold: 'cold', storm: 'storm' };
-const BUFFS = { huddle: 'The colony', rage: 'Red tide', swell: 'Long breath', high: 'High tide, hit hard', low: 'Low tide, hard to hurt' };
+const BUFFS = { huddle: 'The colony', ante: 'On the table', watching: 'Watching the game', rage: 'Red tide', swell: 'Long breath', high: 'High tide, hit hard', low: 'Low tide, hard to hurt' };
 class Game {
   constructor() {
     this.pit = new Pit();

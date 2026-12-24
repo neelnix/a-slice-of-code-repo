@@ -1,5 +1,5 @@
 // The long bench. Once a story is over, whoever was at the end of it comes and sits at the harbour. Two of them at a time, a new
-// two every day, and they talk to each other. Counts every character on this phone, so eight stories make thirty-six conversations.
+// two every day, and they talk to each other. Counts every character on this phone, so nine stories make forty-five conversations.
 import { PASTS } from './pasts.js';
 import { today } from './jobs.js';
 export const BENCH = { x: 8.3, y: 19.9 }, CLS = Object.keys(PASTS);
@@ -13,6 +13,15 @@ export const TALK = {
   longliner: ['a: You could have written.', 'b: I did write!', 'a: You could have written something other than "do not tell anybody".'],
   dredger: ['a: You are sitting on my left again, Arthur.', 'b: Am I? I was aiming for the right.', 'a: Stay there. I have got used to it.'],
   selkie: ['b: Eoin.', 'a: Muirne.', 'b: I have decided only to bite you a little.', 'a: That is very good of you.'],
+  sharp: ['a: Is this seat taken?', 'b: What will you give me for it?', 'a: A bun.', 'b: Sit down, Percy.'],
+  'breaker+sharp': ['a: I do not hold with gambling.', 'b: You fought your own apprentice for a day off.', 'a: That was not a gamble. I knew I would lose.'],
+  'harpooner+sharp': ['b: Do you play, Captain?', 'a: I put a ship in the sky after some whales.', 'b: So you do play.'],
+  'tidecaller+sharp': ['a: The odds of three queens are about one in twenty.', 'b: Not with my sleeves.', 'a: I allowed for the sleeves.'],
+  'lamplighter+sharp': ['a: I watched your boat go by, all lit up, every Saturday for years.', 'b: You should have come aboard.', 'a: And who would have lit you home?'],
+  'bellringer+sharp': ['b: What have you got?', 'a: TWO FOURS AND A NINE.', 'b: You are not supposed to tell me.', 'a: I WAS WHISPERING.'],
+  'longliner+sharp': ['a: I faked being lost at sea to get out of a debt.', 'b: To whom?', 'a: Well. You.', 'b: I know, dear. Hearts are trumps.'],
+  'dredger+sharp': ['b: What do you do for money, down there?', 'a: Nobody asks for any. It is very restful.', 'b: I should hate it.'],
+  'selkie+sharp': ['a: What happens to the fish, if I win?', 'b: You keep the fish.', 'a: I have eaten the fish.', 'b: Then you had better win.'],
   'breaker+harpooner': ['a: The Constance? I would have had her in pieces in a fortnight.', 'b: You would have had to catch her.', 'a: I would have waited. They all come in, in the end.'],
   'breaker+tidecaller': ['b: What did you teach yours, Mr. Garrity?', 'a: To hit it when I said.', 'b: Yes. I had the same trouble.'],
   'breaker+lamplighter': ['b: I can hear you counting.', 'a: I can hear you checking that wick.', 'b: Shall we both stop?', 'a: On my word, then.'],

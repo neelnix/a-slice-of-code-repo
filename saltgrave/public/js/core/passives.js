@@ -75,7 +75,12 @@ export function buildTree() {
   // The selkie, straight down from the Breaker, where the land runs out.
   const low = { id: nodes.length, r: 0, ang: Math.PI / 2, x: 0, y: 150, sector: 7, kind: 'start', cls: 7, stats: {}, name: 'Selkie', links: [] }; nodes.push(low);
   for (const n of [...rings[1], ...rings[2]].sort((p, q) => Math.hypot(p.x - low.x, p.y - low.y) - Math.hypot(q.x - low.x, q.y - low.y)).slice(0, 3)) link(low, n);
-  growBranches(nodes, link); return nodes;
+  growBranches(nodes, link);
+  // The cardsharp came last and took the only empty chair, between the Harpooner and the Longliner.
+  const seat = { id: nodes.length, r: 0, ang: Math.atan2(32, -175), x: -175, y: 32, sector: 5, kind: 'start', cls: 8, stats: {}, name: 'Cardsharp', links: [] }; nodes.push(seat);
+  for (const n of [...rings[1], ...rings[2]].sort((p, q) => Math.hypot(p.x - seat.x, p.y - seat.y) - Math.hypot(q.x - seat.x, q.y - seat.y)).slice(0, 3)) link(seat, n);
+  growBranches(nodes, link, true);
+  return nodes;
 }
 export const TREE = buildTree();
 export const SETTINGS = TREE.filter(n => n.kind === 'setting').map(n => n.id);

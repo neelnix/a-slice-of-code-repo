@@ -27,6 +27,10 @@ export const CALLINGS = {
     ['Shallow work', { graveMore: 45 }], ['Grave goods', { graveHeal: 2.5 }], ['No rest', { raise: 25 }], ['Parting gift', { minionBurst: 320 }], ['Heavy clay', { areaSize: 18, armourInc: 25, resAll: 8 }]] },
   beach: { cls: 'selkie', name: 'Beachmaster', icon: 'colony', blurb: 'It is your beach. You have the scars to prove it, and so does everybody else.', perks: [
     ['Bull weight', { sealMore: 26 }], ['Blubber', { sealDr: 14, lifeInc: 10 }], ['Bigger family', { pups: 2 }], ['Teeth', { leech: 2, bossDmg: 22 }], ['Room to turn round', { areaSize: 20, areaInc: 25 }]] },
+  croupier: { cls: 'sharp', name: 'The House', icon: 'cardhouse', blurb: 'You are not lucky. You own the table.', perks: [
+    ['The house edge', { callMore: 24 }], ['Up the sleeve', { sleeve: 2 }], ['Drinks are free', { callHeal: 6, lifeInc: 10 }], ['A bigger table', { areaSize: 20, areaInc: 25 }], ['Nobody storms out', { dr: 8, bossDmg: 18 }]] },
+  mountebank: { cls: 'sharp', name: 'Mountebank', icon: 'riffle', blurb: 'Watch the hands. Not that one.', perks: [
+    ['Second deal', { drawTwo: 40 }], ['Flick of the wrist', { atkSpeed: 16 }], ['One behind the other', { proj: 1 }], ['Marked backs', { crit: 45, critMult: 20 }], ['Gone by morning', { evasionInc: 45, move: 7, cdr: 12 }]] },
   tears: { cls: 'selkie', name: 'Tidewalker', icon: 'pelt', blurb: 'You never could stay one thing for very long.', perks: [
     ['Still wet', { molt: 55 }], ['Cold comes off you', { moltWave: 130 }], ['In and out', { cdr: 22, moltHeal: 3 }], ['Quick on land', { feetMore: 18, atkSpeed: 8 }], ['Slippery', { evasionInc: 45, dr: 6, move: 6 }]] },
   carillon: { cls: 'bellringer', name: 'Carillonneur', icon: 'hang', blurb: 'One bell is a warning. Three is a conversation.', perks: [

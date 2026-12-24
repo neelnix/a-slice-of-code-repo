@@ -78,6 +78,8 @@ const BIG = {
 Object.assign(BIG, {
   // Three rows of graves open, each nearer than the last.
   dredger(w, m, p, D) { const a = Math.atan2(p.y - m.y, p.x - m.x); for (let r = 0; r < 3; r++) for (let i = -2; i < 3; i++) { const d = dist(m.x, m.y, p.x, p.y) + 2.4 - r * 2.4, x = m.x + Math.cos(a) * d - Math.sin(a) * i * 1.9, y = m.y + Math.sin(a) * d + Math.cos(a) * i * 1.9; w.attack(['a', R(x), R(y), .95, 650 + r * 480, D(1.05), m.lvl, 'phys']); } return 2; },
+  // A straight, all the way to you, and then a full house round where you ran to.
+  sharp(w, m, p, D) { const a = Math.atan2(p.y - m.y, p.x - m.x), far = dist(m.x, m.y, p.x, p.y) + 1.6; for (let i = 0; i < 5; i++) w.attack(['a', R(m.x + Math.cos(a) * far * (i + 1) / 5), R(m.y + Math.sin(a) * far * (i + 1) / 5), 1.15, 600 + i * 130, D(1.1), m.lvl, 'phys']); later(w, m, 1.15, () => { for (let i = 0; i < 5; i++) { const b = i * 1.257 + 1, r = i > 2 ? 0 : 0, k = r + 2.2; w.attack(['a', R(p.x + Math.cos(b) * k), R(p.y + Math.sin(b) * k), 1.2, 800, D(1.1), m.lvl, i % 2 ? 'fire' : 'cold']); } }); return 2.2; },
   // Through you, and back through you, and then the splash.
   selkie(w, m, p, D) { for (let i = 0; i < 2; i++) later(w, m, i * .95, () => { const a = Math.atan2(p.y - m.y, p.x - m.x), l = Math.min(8, dist(m.x, m.y, p.x, p.y) + 2.6), q = w.zone.nearestFree(m.x + Math.cos(a) * l, m.y + Math.sin(a) * l, .4); w.attack(['b', R(m.x), R(m.y), R(a), R(l), .95, 620, D(1.15), m.lvl, 'phys']); later(w, m, .6, () => w.attack(['j', m.id, R(q.x), R(q.y)])); }); later(w, m, 1.9, () => w.attack(['w', R(m.x), R(m.y), 3.4, 800, D(1.2), m.lvl, 'cold'])); return 2.8; },
 });
@@ -90,7 +92,7 @@ export function crewThink(b, m, p, d, dt, rate) {
   if (m.big <= 0 && see && d < 9) { m.big = 7.5 + Math.random() * 2; m.cd = Math.max(m.cd, .5); m.st = 2; m.act = null; m.t = BIG[k](w, m, p, D); return; }
   if (k === 'perpetua' && d < 2.4 && m.roll <= 1.5) { m.roll = 5; const q = z.nearestFree(m.x - Math.cos(ang) * 5, m.y - Math.sin(ang) * 5, .4); if (z.sight(m.x, m.y, q.x, q.y)) { w.attack(['j', m.id, R(q.x), R(q.y)]); return; } }
   if (far) {
-    if (m.cd <= 0 && see && d < def.range) { m.cd = { isla: 1.3, nettie: 1.7, perpetua: 1.7, wim: 1.6, dredger: 1.6 }[k]; m.st = 2; m.t = def.wind; const el = def.el || 'phys'; m.act = k === 'wim' ? () => w.attack(['a', R(p.x), R(p.y), 1.3, 750, D(.95), m.lvl, 'fire']) : () => w.attack(['p', R(m.x), R(m.y), R(Math.atan2(p.y - m.y, p.x - m.x)), k === 'isla' ? 1 : 3, k === 'isla' ? 0 : .5, k === 'isla' ? 11 : 7.5, D(k === 'isla' ? 1 : .7), m.lvl, el]); return; }
+    if (m.cd <= 0 && see && d < def.range) { m.cd = { isla: 1.3, nettie: 1.7, perpetua: 1.7, wim: 1.6, dredger: 1.6, sharp: 1.5 }[k]; m.st = 2; m.t = def.wind; const el = def.el || 'phys'; m.act = k === 'wim' ? () => w.attack(['a', R(p.x), R(p.y), 1.3, 750, D(.95), m.lvl, 'fire']) : () => w.attack(['p', R(m.x), R(m.y), R(Math.atan2(p.y - m.y, p.x - m.x)), k === 'isla' ? 1 : 3, k === 'isla' ? 0 : .5, k === 'isla' ? 11 : 7.5, D(k === 'isla' ? 1 : .7), m.lvl, el]); return; }
     if (d < 3.4) return b.walk(m, p, d, dt, true); if (!see || d > 6.2) return b.walk(m, p, d, dt);
     m.side ||= Math.random() < .5 ? 1 : -1; const x = m.x, y = m.y, s = m.spd * .55 * dt * (m.chill > 0 ? .62 : 1); z.move(m, -Math.sin(ang) * m.side * s, Math.cos(ang) * m.side * s, .38); m.st = 1; if (dist(x, y, m.x, m.y) < s * .3) m.side *= -1; return;
   }
