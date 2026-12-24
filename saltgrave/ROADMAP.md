@@ -247,8 +247,8 @@ Work through this from the top. Tick items when they are done, tested and pushed
 - [x] A story of your own for every class (core/pasts.js, core/past.js, render/past.js, ui/past.js, test/past.test.mjs): from level 8 somebody at the harbour knows you. Do the thing only your class does, follow a person nobody else can see (from level 20), and meet whoever taught you (from level 34). Two ways to end each, with a small gift that you can swap. `tools/past.mjs` measures the fights with bots.
 
 ## Next
-- [ ] Let a friend come through the door to the last fight of your own story, and see the end of it.
-- [ ] Two people from different classes' stories meet at the harbour once both are over, and have something to say to each other.
-- [ ] The practice yard: say what a change in gear did, skill by skill, beside the mark.
-- [ ] Look at the long pages on a wide screen: the text sits in a narrow column with a lot of empty panel beside it.
+- [x] A friend can come through the door to the last fight of your story: a door stands where you went in, they fight beside you, and they hear what you said (core/past.js `follow`, `aloud`, `heard`).
+- [x] The long bench (core/bench.js, test/bench.test.mjs): whoever was at the end of a finished story sits at the harbour, two a day, thirty-six conversations over all eight classes, counted across all your characters.
+- [x] The practice yard says what a change did, skill by skill, and what you changed since the mark.
+- [x] Pages where somebody talks are only as wide as the words on a wide screen.
 - [ ] Play the whole story again with bots of every class now that there are tree branches, stories and the yard.

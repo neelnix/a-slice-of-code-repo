@@ -3,6 +3,7 @@
 import { ZONES, ZONE_ORDER, SKILLS } from './data.js';
 import { makeMob } from './mobs.js';
 import { react } from './react.js';
+import { itemName } from './items.js';
 export const YARD = { name: 'The Practice Yard', yard: true, seed: 1, lvl: 1, top: 1, set: 'orchard', gen: 'yard', size: 30, packs: 0, mobs: [], boss: null, next: null, prev: 'quay', blurb: 'They have been hit before.', eff: null };
 export const GATE = { x: 23.2, y: 14.8 }, HERE = 15, REST = 3, SETS = {
   one: { name: 'One on its own', text: 'As tough as a rare monster your level.' },
@@ -49,11 +50,20 @@ export class Yard {
     if (this.bout && w.time - this.bout.last > REST) { if (this.bout.hits > 2) { this.last = tally(this.bout); w.ch.yard = 1; } this.bout = null; for (const m of this.men) { m.hp = 1; m.ign = m.chill = m.shock = 0; m.fell = 0; } }
   }
   get now() { return this.bout ? tally(this.bout) : null; }
-  keep() { const b = this.last || this.now; if (b) this.w.yardMark = b; return !!b; }
+  keep() { const b = this.last || this.now; if (b) this.w.yardMark = Object.assign(b, { with: wearing(this.w.ch) }); return !!b; }
+  // What you have changed since the mark was set, in words.
+  get since() { return this.mark?.with ? changes(this.mark.with, wearing(this.w.ch)) : []; }
   // How long that pace takes to put one of these down.
   toFell(b) { const m = this.men[0]; return m && b.dps > 0 ? this.w.mobMax(m) / b.dps * (this.set === 'crowd' ? this.men.length : 1) : 0; }
 }
 // The sums, once there is something to add up.
 export function tally(b) { const secs = Math.max(1, b.last - b.from), rows = Object.entries(b.by).sort((p, q) => q[1] - p[1]).map(([k, v]) => ({ k, name: k === 'burn' ? 'Burning' : k === 'combo' ? 'Steam, Shatter and Flashover' : SKILLS[k]?.name || 'Everything else', v, share: v / b.total })); return { dps: b.total / secs, total: b.total, secs, hits: b.hits, crits: b.crits, best: b.best, bestBy: SKILLS[b.bestBy]?.name || '', fell: b.fell, set: b.set, rows }; }
+const wearing = ch => ({ lvl: ch.lvl, gear: Object.fromEntries(Object.entries(ch.gear).map(([k, it]) => [k, it ? { id: JSON.stringify(it), name: itemName(it) } : null])), tree: ch.tree.length + ':' + ch.tree.reduce((n, t) => (n * 31 + t) % 1e9, 7), pts: ch.tree.length, runes: JSON.stringify(ch.sockets), bar: ch.bar.join() });
+export function changes(a, b) {
+  const l = []; if (b.lvl > a.lvl) l.push(`level ${b.lvl}`); for (const k of new Set([...Object.keys(a.gear), ...Object.keys(b.gear)])) { const p = a.gear[k], q = b.gear[k]; if (p?.id === q?.id) continue; l.push(!q ? `without ${p.name}` : p?.name === q.name ? `${q.name}, altered` : q.name); }
+  if (a.tree !== b.tree) { const n = b.pts - a.pts; l.push(n > 0 ? `${n} more point${n > 1 ? 's' : ''} in the tree` : 'a different tree'); } if (a.runes !== b.runes) l.push('different runes'); if (a.bar !== b.bar) l.push('different skills on the bar'); return l;
+}
+// Skill by skill, damage a second now against damage a second then. gone: in the mark, but not this time.
+export function bySkill(a, m) { if (against(a, m) === null) return { rows: a?.rows || [], gone: [] }; const per = (b, r) => r.v / b.secs, then = new Map(m.rows.map(r => [r.k, per(m, r)])); return { rows: a.rows.map(r => { const now = per(a, r), was = then.get(r.k); return { ...r, now, was, d: was === undefined ? null : Math.round((now / was - 1) * 100) }; }), gone: m.rows.filter(r => !a.rows.some(q => q.k === r.k)) }; }
 // How much better or worse than the mark, in hundredths. Null when they were not the same straw men, or there is no mark.
 export const against = (a, m) => a && m && a.set === m.set ? Math.round((a.dps / m.dps - 1) * 100) : null;

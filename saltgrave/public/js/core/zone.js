@@ -9,7 +9,7 @@ import { ZONES, MONSTERS, RARE_NAMES, DEEP_MODS, HIGH, SHRINES } from './data.js
 import { powersFor, howMany } from './powers.js';
 import { MID, RING, carveRing } from './duel.js';
 import { GATE, YARD, carveYard, dressYard } from './yard.js';
-import { ROOM, pastNpc, pastOpen, roomDef } from './past.js';
+import { ROOM, pastNpc, pastOpen, roomDef } from './past.js'; import { benchNpcs } from './bench.js';
 import { carveDerby, derbyDef, trackOf } from './derby.js';
 import { raceDef } from './race.js';
 import { steedNpc } from './steed.js';
@@ -242,7 +242,7 @@ export function makeZone(id, seed, { tide = false, ch = {} } = {}) {
   if (def.slot) return makeSlot(new Zone(id, def.size, def.size), def, seed, FLOOR, WALL, POOL); if (def.dine) return makeDine(new Zone(id, def.size, def.size), def, seed, FLOOR, WALL, POOL); if (def.last) return makeLast(new Zone(id, def.size, def.size), def, seed, FLOOR, WALL, POOL);
   if (def.cellar) return makeCellar(new Zone(id, def.size, def.size), def, FLOOR, WALL, VOID, POOL);
   if (def.under) return makeUnder(new Zone(id, def.size, def.size), def, seed, FLOOR, WALL, VOID, POOL); if (def.galley) return makeGalley(new Zone(id, 30, 30), ch, FLOOR, WALL, POOL); if (def.arcade) return makeArcade(new Zone(id, 30, 30), ch, FLOOR, WALL, POOL); if (def.loft) return makeLoft(new Zone(id, 30, 30), ch, FLOOR, WALL, POOL);
-  if (def.town) { const z = makeTown(id, def, tide, ch.quests?.includes('q15'), ch.quests?.includes('q18'), ch.quests?.includes('q21')); z.lights.push(...townLights(ch)); if ((ch.quests?.length || 0) >= HULL_AFTER) { z.npcs.push({ k: 'slip', name: 'The Whole Lot', ...BERTH }); z.props = z.props.filter(p => !(p.k === 'boat' && p.y < 3)); } if (cellarsOpen(ch)) z.npcs.push({ ...TRAP }); if ((ch.quests?.length || 0) >= CARD_FROM) z.npcs.push({ ...RACK }); if ((ch.quests?.length || 0) >= COAT_FROM) { z.npcs.push({ ...COATS }); z.set(COATS.x, COATS.y, POOL); } if ((ch.quests?.length || 0) >= STALL_FROM) { z.npcs.push({ ...STALL }); z.set(STALL.x, STALL.y, POOL); } if (ch.quests && isOpen(ch)) z.npcs.push({ k: 'stairs', name: 'The Penny Arcade', to: 'arcade', ...DOOR }); if (ch.quests && pastOpen(ch)) { const n = pastNpc(ch); z.npcs.push(n); z.set(n.x, n.y, POOL); } const s = steedNpc(ch); if (s) { z.npcs.push(s); z.set(s.x, s.y, POOL); } return z; }
+  if (def.town) { const z = makeTown(id, def, tide, ch.quests?.includes('q15'), ch.quests?.includes('q18'), ch.quests?.includes('q21')); z.lights.push(...townLights(ch)); if ((ch.quests?.length || 0) >= HULL_AFTER) { z.npcs.push({ k: 'slip', name: 'The Whole Lot', ...BERTH }); z.props = z.props.filter(p => !(p.k === 'boat' && p.y < 3)); } if (cellarsOpen(ch)) z.npcs.push({ ...TRAP }); if ((ch.quests?.length || 0) >= CARD_FROM) z.npcs.push({ ...RACK }); if ((ch.quests?.length || 0) >= COAT_FROM) { z.npcs.push({ ...COATS }); z.set(COATS.x, COATS.y, POOL); } if ((ch.quests?.length || 0) >= STALL_FROM) { z.npcs.push({ ...STALL }); z.set(STALL.x, STALL.y, POOL); } if (ch.quests && isOpen(ch)) z.npcs.push({ k: 'stairs', name: 'The Penny Arcade', to: 'arcade', ...DOOR }); if (ch.quests) { const two = benchNpcs(ch); if (two.length) { z.npcs.push(...two); for (const n of two) z.set(n.x, n.y, POOL); } if (pastOpen(ch) && !two.some(n => n.came === ch.cls)) { const n = pastNpc(ch); z.npcs.push(n); z.set(n.x, n.y, POOL); } } const s = steedNpc(ch); if (s) { z.npcs.push(s); z.set(s.x, s.y, POOL); } return z; }
   let z, spots, rng, dist, tries = 0;
   do { // reject the odd cramped roll
     rng = new Rng(hash(id + ':' + seed + ':' + tries++));
