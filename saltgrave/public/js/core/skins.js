@@ -16,7 +16,7 @@ export const isTwo = sk => !!sk.seal;
 const times = (n, k) => ({ ...n, total: n.total * k, dmg: Object.fromEntries(ELEMENTS.map(e => [e, n.dmg[e] * k])) });
 // ---------- changing ----------
 export function change(w, src, own, to = !src.seal) {
-  if (!!src.seal === to) return; src.seal = to; src.turned = w.time; w.fx.push({ t: 'splat', x: src.x, y: src.y, n: 9, up: 12, el: 'cold' }, { t: 'pop', x: src.x, y: src.y, el: 'cold', r: 1 }); if (!own) return;
+  if (!!src.seal === to) return; src.seal = to; src.turned = w.time; w.fx.push({ t: 'splat', x: src.x, y: src.y, n: 9, up: 12, el: 'cold' }, { t: 'pop', x: src.x, y: src.y, el: 'cold', r: 1 }); if (!own) return; if (w.near(src.x, src.y, 8).length) w.past?.deed('selkie');
   const m = w.me, st = w.st; w.refresh(); w.fx.push({ t: 'bar' }); m.wet = w.time; if (st.moltHeal && !m.dead) m.life = Math.min(w.st.maxLife, m.life + w.st.maxLife * st.moltHeal / 100);
   if (st.moltWave) { const n = w.num(w.body.bar[0] || 'cutbite'), x = m.x, y = m.y; w.fx.push({ t: 'ring', x, y, r: 3, el: 'cold', heavy: true }); if (n.total) for (const o of w.near(x, y, 3)) w.hit(o, n, { mult: st.moltWave / 100, chill: true, knock: .5, fx: x, fy: y }); }
   if (w.ch.tips && !w.ch.tips.skin) { w.ch.tips.skin = 1; w.say(to ? 'In the skin, every skill does something else. The first blow after a change hits harder' : 'On two feet again. Change often: the first blow after it hits harder', 'good'); }

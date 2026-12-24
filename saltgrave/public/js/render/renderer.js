@@ -41,6 +41,7 @@ import { shieldedBy, SHIELD } from '../core/powers.js';
 import { drawHouse, houses } from './town.js';
 import { shedAll } from './store.js';
 import { board as tallyBoard, gate } from './yard.js';
+import { drawPast, pastParts } from './past.js';
 import { weather } from './weather.js';
 import { HUES } from '../core/smash.js';
 import { HOLD } from '../core/scenes.js';
@@ -62,7 +63,7 @@ const CH = 10, FONT = '"Alegreya Sans", "Trebuchet MS", sans-serif';
 export const RAR = ['#d9d4c5', '#86b6ff', '#ffd65a', '#ff8a4c'];
 const iso = (x, y) => [(x - y) * 32, (x + y) * 16];
 const DROWNED = { body: 'human', col: ['#7fd0d6', '#2f7f8c', '#d8fbf6'], skin: '#a9ece6', head: null, weapon: 'cleaver' };
-const looks = new Map(); const look = m => { let l = looks.get(m.type); if (!l) looks.set(m.type, l = m.def.crew ? playerLook(CREW[m.def.crew].cls, CREW[m.def.crew].look, CREW[m.def.crew].code) : lookOf(m.type, m.def)); return l; };
+const looks = new Map(); const look = m => { let l = looks.get(m.type); if (!l) looks.set(m.type, l = m.def.guise ? playerLook(...m.def.guise) : m.def.crew ? playerLook(CREW[m.def.crew].cls, CREW[m.def.crew].look, CREW[m.def.crew].code) : lookOf(m.type, m.def)); return l; };
 
 const PIP = { coat: '#c8963a', trim: '#fff1cf', skin: '#8a5a3c' };
 const PEDLAR = { coat: '#7a6a3a', trim: '#e8dcc4', skin: '#b5835c' };
@@ -111,7 +112,7 @@ export class Renderer {
     else if (f.t === 'streak') { this.rings.push({ k: 'streak', ...f, l: .22, tt: 0, col }); for (let i = 1; i < f.len; i += 1.4) this.burst(f.x + Math.cos(f.a) * i, f.y + Math.sin(f.a) * i, col, 2, 2, 4); } else if (f.t === 'barb') this.rings.push({ k: 'barb', ...f, l: .3, tt: 0 });
     else if (f.t === 'trail') { if (f.k === 'under') { this.burst(f.x, f.y, '#92795a', 18, 2.4, 34); this.burst(f.tx, f.ty, '#92795a', 18, 2.4, 34); } else if (f.k === 'blink') { this.burst(f.x, f.y, EL.cold, 14, 2.6, 22); this.burst(f.tx, f.ty, EL.cold, 14, 2.6, 22); } else for (let i = 0; i < 6; i++) this.burst(f.x + (f.tx - f.x) * i / 6, f.y + (f.ty - f.y) * i / 6, '#e8e1d0', 2, 1, 3); }
     else if (f.t === 'die' && (f.m.def.part || f.m.def.whale || f.m.def.sail)) { this.burst(f.x, f.y, f.m.def.col[0], 40, 5, 30, 5); this.burst(f.x, f.y, f.m.def.col[2], 24, 4, 40, 4); this.shake = 1; }
-    else if (f.t === 'die') { const m = f.m, l = look(m); if (m.def.crew) { this.burst(f.x, f.y, '#e8e1d0', 26, 3, 16, 5); this.burst(f.x, f.y, m.def.col[0], 12, 2.6, 24, 4); } else { const dx = f.x - w.me.x, dy = f.y - w.me.y, dl = Math.hypot(dx, dy) || 1, v = m.def.boss ? 0 : .9; this.corpses.push({ m, l, x: f.x, y: f.y, t: 0, dx: dx / dl * v, dy: dy / dl * v }); if (m.def.body === 'crystal') { for (const col of m.def.col) this.burst(f.x, f.y, col, 9, 4.2, 26, 7); } if (m.def.body === 'wave') this.burst(f.x, f.y, '#effcff', 16, 3.4, 20, 4); } this.burst(f.x, f.y, m.def.col[0], m.def.boss ? 60 : 10, m.def.boss ? 5 : 2.6, 18, m.def.boss ? 5 : 3); this.burst(f.x, f.y, m.def.col[2], m.def.boss ? 30 : 4, 2.4, 18); if (m.def.boss) this.shake = 1; if (this.corpses.length > 40) this.corpses.shift(); }
+    else if (f.t === 'die') { const m = f.m, l = look(m); if (m.def.crew || m.def.guise) { this.burst(f.x, f.y, '#e8e1d0', 26, 3, 16, 5); this.burst(f.x, f.y, m.def.col[0], 12, 2.6, 24, 4); } else { const dx = f.x - w.me.x, dy = f.y - w.me.y, dl = Math.hypot(dx, dy) || 1, v = m.def.boss ? 0 : .9; this.corpses.push({ m, l, x: f.x, y: f.y, t: 0, dx: dx / dl * v, dy: dy / dl * v }); if (m.def.body === 'crystal') { for (const col of m.def.col) this.burst(f.x, f.y, col, 9, 4.2, 26, 7); } if (m.def.body === 'wave') this.burst(f.x, f.y, '#effcff', 16, 3.4, 20, 4); } this.burst(f.x, f.y, m.def.col[0], m.def.boss ? 60 : 10, m.def.boss ? 5 : 2.6, 18, m.def.boss ? 5 : 3); this.burst(f.x, f.y, m.def.col[2], m.def.boss ? 30 : 4, 2.4, 18); if (m.def.boss) this.shake = 1; if (this.corpses.length > 40) this.corpses.shift(); }
     else if (f.t === 'level') { this.rings.push({ k: 'level', x: f.x, y: f.y, l: 1.1, tt: 0 }); this.burst(f.x, f.y, '#ffe9a8', 40, 3.4, 10, 3.4); } else if (f.t === 'shake') this.shake = Math.max(this.shake, f.v);
   }
   decal(x, y, r) { this.decals.push({ x, y, r, t: 0 }); if (this.decals.length > 24) this.decals.shift(); }
@@ -138,9 +139,10 @@ export class Renderer {
     if (z.vista) { const [X, Y] = iso(z.vista.x, z.vista.y); if (X > L - 130 && X < R + 130 && Y > T && Y < B + 330) list.push({ s: z.vista.x + z.vista.y + 1, k: 22, o: z.vista }); }
     if (z.festive) for (const o of STRINGS) list.push({ s: Math.max(o.x + o.y, o.x2 + o.y2) - .5, k: 14, o });
     for (const f of [...w.fields, ...w.marks]) if (LATE_KINDS.has(f.k)) { if (f.k !== 'hush') list.push({ s: f.x + f.y + (f.k === 'fish' ? .9 : f.k === 'moths' ? .3 : 0), k: 30, o: f }); } else if (GREAT.has(f.k)) list.push({ s: f.k === 'greatbell' ? f.x + f.y + 90 : f.k === 'surf' ? surfAt(f) : f.x + f.y + (f.k === 'ship' ? 3 : 1), k: 12, o: f });
-    if (w.derby) for (const q of derbyParts(w)) if (vis(q.o.x, q.o.y)) list.push({ s: q.s, k: 36, o: q.o });
+    if (w.derby) for (const q of derbyParts(w)) if (vis(q.o.x, q.o.y)) list.push({ s: q.s, k: 41, o: q.o });
     if (w.last?.dine) for (const q of dineParts(w)) if (vis(q.o.x, q.o.y)) list.push({ s: q.s, k: 33, o: q.o });
     if (w.snow) for (const q of snowParts(w)) if (vis(q.o.x, q.o.y)) list.push({ s: q.s, k: 28, o: q.o });
+    if (w.past) for (const q of pastParts(w)) if (vis(q.o.x, q.o.y)) list.push({ s: q.s, k: 41, o: q.o });
     if (w.loose?.length) for (const q of looseParts(w)) if (vis(q.o.x, q.o.y)) list.push({ s: q.s, k: 27, o: q.o });
     for (const s of z.scenes || []) { const put = (k, v, x, y, d = x + y) => vis(x, y) && list.push({ s: d, k: 1, o: { k, x, y, v } });
       if (SOLO.has(s.k)) { if (vis(s.x, s.y) && !(s.k === 'stars' && s.phase)) list.push({ s: s.x + s.y, k: 17, o: s }); if (s.list) for (const q of s.list) if (!q.end) list.push({ s: q.x + q.y + .1, k: 18, o: q }); } else if (s.k === 'bell') put('stormbell', s.phase === 1 && !this.calm && w.time - (s.rungT ?? -9) < 1.6 ? 1 + (Math.floor(w.time * 5) & 1) : 0, s.x, s.y);
@@ -167,7 +169,7 @@ export class Renderer {
       else if (e.k === 14) festoon(this, c, o); else if (e.k === 15) drawHouse(this, c, o, ms < e.s && Math.abs((o.x - o.y) - (me.x - me.y)) < 3 && e.s - ms < 9);
       else if (e.k === 22) drawSight(c, o.k, ...iso(o.x, o.y), this.t, this.calm, !w.view && ms < o.x + o.y && ms > o.x + o.y - 18 && Math.abs((o.x - o.y) - (me.x - me.y)) < 4.4);
       else if (e.k === 32) this.shade(c, o, w); else if (e.k === 33) drawDine(this, c, o, w); else if (e.k === 36) drawDerby(this, c, o, w); else if (e.k === 35) drawStall(c, ...iso(o.x, o.y), w.stallLots, this.calm ? 0 : this.t); else if (e.k === 34) drawCoats(c, ...iso(o.x, o.y), w.coatCols, this.calm ? 0 : this.t); else if (e.k === 31) drawCards(c, ...iso(o.x, o.y)); else if (e.k === 30) lateStand(this, c, o, w); else if (e.k === 29) drawCellar(this, c, iso, o, this.t, this.calm, w); else if (e.k === 21) drawUnder(this, c, iso, o, this.t, this.calm, w); else if (e.k === 17) soloStand(c, iso, o, this.t, this.calm); else if (e.k === 18) drawStar(c, iso, o, this.t, this.calm); else if (e.k === 19) drawHole(c, ...iso(o.x, o.y), o.kind, this.t, this.calm); else if (e.k === 16) this.steed(c, o.x, o.y, o.shell, this.calm ? 0 : Math.max(0, Math.sin(this.t * .8)) ** 8 * .9 * 8, false);
-      else if (e.k === 28) drawSnow(c, iso, o, w, this.t, this.calm); else if (e.k === 27) drawLoose(c, iso, o, w, this.t, this.calm);
+      else if (e.k === 28) drawSnow(c, iso, o, w, this.t, this.calm); else if (e.k === 41) drawPast(c, iso, o, w, this.t, this.calm); else if (e.k === 27) drawLoose(c, iso, o, w, this.t, this.calm);
       else if (e.k === 26) (o.what === 'keep' ? keepsake(c, ...iso(o.x, o.y), o.i, this.t, this.calm) : o.what === 'post' ? bottle(c, ...iso(o.x, o.y), this.t, this.calm) : tuesday(c, ...iso(o.x, o.y), this.t, this.calm));
       else if (e.k === 24) standBack(c, this.calm ? 0 : this.t, !!w.band); else if (e.k === 25) standCrabs(c, w, w.time - w.band.t0, this.calm);
       else if (e.k === 13) drawWhale(this, c, o); else if (e.k === 23) { if (o.what === 'build') drawBuild(c, w.hullStep || 0, this.calm ? 0 : this.t, z.tide); else drawShip(this, c, o, w); }
@@ -232,7 +234,7 @@ export class Renderer {
   mob(c, m, w) {
     if (m.def.part || m.def.whale || m.def.sail) return; if (hidden(m)) return mound(c, ...iso(m.x, m.y), m, this.calm ? 0 : this.t, SETS[w.zone.def.set]);
     const l = look(m), big = (m.def.big || 1) * (m.rar === 2 ? 1.22 : 1) * (m.grow || 1), fly = m.def.fly || m.type === 'gull'; let f = m.st === 1 ? Math.floor(m.walk * 1.5 * 4) % 8 : fly || m.def.body === 'eel' ? Math.floor(this.t * 7 + m.id) % 8 : 0; if (m.swing) f = 8 + Math.min(5, Math.floor(m.swing.t / m.swing.dur * 5)); else if (m.st === 2) f = 9 + Math.floor(this.t * 6) % 3;
-    const tint = m.flash > 0 ? 'hit' : m.chill > 0 ? 'cold' : m.ign > 0 ? 'fire' : m.def.crew ? null : m.rar === 2 ? 'rare' : m.rar === 1 ? 'champ' : null; if (m.rar === 2 || m.def.boss) { const [X, Y] = iso(m.x, m.y); c.globalAlpha = .55; c.strokeStyle = m.def.boss ? '#ff6a55' : '#ffd65a'; c.lineWidth = 2; c.beginPath(); c.ellipse(X, Y, 18 * big, 9 * big, 0, 0, 7); c.stroke(); c.globalAlpha = 1; }
+    const tint = m.flash > 0 ? 'hit' : m.chill > 0 ? 'cold' : m.ign > 0 ? 'fire' : m.def.crew || m.def.guise ? null : m.rar === 2 ? 'rare' : m.rar === 1 ? 'champ' : null; if (m.rar === 2 || m.def.boss) { const [X, Y] = iso(m.x, m.y); c.globalAlpha = .55; c.strokeStyle = m.def.boss ? '#ff6a55' : '#ffd65a'; c.lineWidth = 2; c.beginPath(); c.ellipse(X, Y, 18 * big, 9 * big, 0, 0, 7); c.stroke(); c.globalAlpha = 1; }
     if (m.def.body === 'bigclaw') return theClaw(c, w, m, this.t, this.calm, (x, y, fr, up) => this.body(c, m.type, l, x, y, fr, false, false, big, tint, up));
     if (m.mods.includes('shielding') && m.awake) { const [X, Y] = iso(m.x, m.y); c.save(); c.strokeStyle = '#9fd8ff'; c.globalAlpha = .5; c.lineWidth = 2; c.setLineDash([9, 7]); c.lineDashOffset = this.calm ? 0 : -this.t * 14; c.beginPath(); c.ellipse(X, Y, SHIELD * 45.2, SHIELD * 22.6, 0, 0, 7); c.stroke(); c.restore(); }
     if (m.tag && m.awake) { const [X, Y] = iso(m.x, m.y), k = this.calm ? .5 : .5 + .5 * Math.sin(this.t * 4); c.save(); c.strokeStyle = '#ff6a55'; c.globalAlpha = .45 + k * .4; c.lineWidth = 2.5; for (let i = 0; i < m.fed; i++) { c.beginPath(); c.ellipse(X, Y, 25 + i * 5, 12.5 + i * 2.5, 0, 0, 7); c.stroke(); } c.restore(); }

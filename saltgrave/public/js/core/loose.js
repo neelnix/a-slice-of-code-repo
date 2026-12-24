@@ -49,7 +49,7 @@ export function placeLoose(w) {
     if (o) { o.k = d.k; o.i = i; o.sx = o.x; o.sy = o.y; o.gone = looseDone(w.ch, id, i); if (!o.gone) { w.loose.push(o); if (WIDE.has(o.k)) z.props = z.props.filter(q => q.solid || dist(q.x, q.y, o.x, o.y) > 2.7); } }
   });
 }
-function trail(z, f, b) { const l = [{ x: b.x, y: b.y }]; let c = (b.x | 0) + (b.y | 0) * z.w; while (f[c] > 0) { const n = [1, -1, z.w, -z.w].map(o => c + o).find(q => f[q] === f[c] - 1); if (n === undefined) break; c = n; l.push({ x: c % z.w + .5, y: (c / z.w | 0) + .5 }); } return l.reverse().filter((_, i, a) => i % 3 === 0 || i === a.length - 1); }
+export function trail(z, f, b) { const l = [{ x: b.x, y: b.y }]; let c = (b.x | 0) + (b.y | 0) * z.w; while (f[c] > 0) { const n = [1, -1, z.w, -z.w].map(o => c + o).find(q => f[q] === f[c] - 1); if (n === undefined) break; c = n; l.push({ x: c % z.w + .5, y: (c / z.w | 0) + .5 }); } return l.reverse().filter((_, i, a) => i % 3 === 0 || i === a.length - 1); }
 export const crateAt = (l, i) => { const a = l.base + i * 1.2566 + (i === l.live ? Math.sin(l.run) * .42 : 0); return { x: l.x + Math.cos(a) * 2.1, y: l.y + Math.sin(a) * 2.1 }; };
 export const candleAt = (l, i) => ({ x: l.x + (i - 2) * .75, y: l.y - (i - 2) * .75 });
 // ---------- what the button does ----------

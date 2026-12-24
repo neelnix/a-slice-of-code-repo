@@ -16,7 +16,7 @@ export function castOff(w, src, sk, a, far, n, own) {
 }
 // All of them, home. The same enemy feels each further hook a little less.
 export function haul(w, src, sk, n, own, list = hooksOf(w, src)) {
-  const tally = new Map(); w.haulN = (w.haulN || 0) + 1; list.sort((p, q) => H(p.x - src.x, p.y - src.y) - H(q.x - src.x, q.y - src.y)).forEach((q, i) => Object.assign(q, { back: true, from: [q.x, q.y], wait: Math.min(.22, i * .012), n, tally, sk, own, far: H(q.x - src.x, q.y - src.y), hit: new Set(), left: 0 })); return list.length;
+  const tally = new Map(); w.haulN = (w.haulN || 0) + 1; if (own && w.near(src.x, src.y, 9).length) w.past?.deed('longliner', list.length); list.sort((p, q) => H(p.x - src.x, p.y - src.y) - H(q.x - src.x, q.y - src.y)).forEach((q, i) => Object.assign(q, { back: true, from: [q.x, q.y], wait: Math.min(.22, i * .012), n, tally, sk, own, far: H(q.x - src.x, q.y - src.y), hit: new Set(), left: 0 })); return list.length;
 }
 // Lines between the hooks: round the outside, or every hook to every other.
 export function string(w, src, sk, n, own) {

@@ -75,16 +75,22 @@ const BIG = {
   // One, two, three, and the fourth is the big one. Stand off for it.
   audrey(w, m, p, D) { for (let i = 0; i < 4; i++) later(w, m, i * .5, () => w.attack(['a', R(m.x), R(m.y), i === 3 ? 4.3 : 1.7 + i * .25, i === 3 ? 850 : 480, D(i === 3 ? 1.6 : .8), m.lvl, 'storm'])); return 2.5; },
 };
+Object.assign(BIG, {
+  // Three rows of graves open, each nearer than the last.
+  dredger(w, m, p, D) { const a = Math.atan2(p.y - m.y, p.x - m.x); for (let r = 0; r < 3; r++) for (let i = -2; i < 3; i++) { const d = dist(m.x, m.y, p.x, p.y) + 2.4 - r * 2.4, x = m.x + Math.cos(a) * d - Math.sin(a) * i * 1.9, y = m.y + Math.sin(a) * d + Math.cos(a) * i * 1.9; w.attack(['a', R(x), R(y), .95, 650 + r * 480, D(1.05), m.lvl, 'phys']); } return 2; },
+  // Through you, and back through you, and then the splash.
+  selkie(w, m, p, D) { for (let i = 0; i < 2; i++) later(w, m, i * .95, () => { const a = Math.atan2(p.y - m.y, p.x - m.x), l = Math.min(8, dist(m.x, m.y, p.x, p.y) + 2.6), q = w.zone.nearestFree(m.x + Math.cos(a) * l, m.y + Math.sin(a) * l, .4); w.attack(['b', R(m.x), R(m.y), R(a), R(l), .95, 620, D(1.15), m.lvl, 'phys']); later(w, m, .6, () => w.attack(['j', m.id, R(q.x), R(q.y)])); }); later(w, m, 1.9, () => w.attack(['w', R(m.x), R(m.y), 3.4, 800, D(1.2), m.lvl, 'cold'])); return 2.8; },
+});
 function later(w, m, s, f) { if (s <= 0) f(); else w.after(s, () => { if (!m.dead && w.owner && m.awake) f(); }); }
 export function crewThink(b, m, p, d, dt, rate) {
-  const w = b.w, z = w.zone, def = m.def, k = def.crew, see = z.sight(m.x, m.y, p.x, p.y), ang = Math.atan2(p.y - m.y, p.x - m.x), D = q => Math.round(m.dmg * q), far = def.ai === 'ranged';
+  const w = b.w, z = w.zone, def = m.def, k = def.crew || def.as, see = z.sight(m.x, m.y, p.x, p.y), ang = Math.atan2(p.y - m.y, p.x - m.x), D = q => Math.round(m.dmg * q), far = def.ai === 'ranged';
   if (m.turn && watching(w, m, p, dt)) return; m.big = (m.big ?? 2.2) - dt * rate; m.cd = (m.cd ?? .6) - dt * rate; m.roll = (m.roll ?? 1) - dt; m.left = Math.cos(ang) - Math.sin(ang) < 0;
   if (m.hp < .4 && !m.drank) { m.drank = true; m.st = 2; m.t = .7; m.act = () => { m.hp = Math.min(1, m.hp + .22); w.attack(['u', R(m.x), R(m.y), R(m.x), R(m.y)]); }; return; }
   if (m.quiet < .15 && m.roll <= 0) { m.roll = 4 + Math.random() * 2; for (const s of Math.random() < .5 ? [1, -1] : [-1, 1]) { const a = ang + s * (far ? 1.9 : 1.2), x = m.x + Math.cos(a) * 2.6, y = m.y + Math.sin(a) * 2.6; if (z.clear(m.x, m.y, x, y, .4)) { m.dash = { t: .2, vx: Math.cos(a) * 13, vy: Math.sin(a) * 13 }; return; } } }
   if (m.big <= 0 && see && d < 9) { m.big = 7.5 + Math.random() * 2; m.cd = Math.max(m.cd, .5); m.st = 2; m.act = null; m.t = BIG[k](w, m, p, D); return; }
   if (k === 'perpetua' && d < 2.4 && m.roll <= 1.5) { m.roll = 5; const q = z.nearestFree(m.x - Math.cos(ang) * 5, m.y - Math.sin(ang) * 5, .4); if (z.sight(m.x, m.y, q.x, q.y)) { w.attack(['j', m.id, R(q.x), R(q.y)]); return; } }
   if (far) {
-    if (m.cd <= 0 && see && d < def.range) { m.cd = { isla: 1.3, nettie: 1.7, perpetua: 1.7, wim: 1.6 }[k]; m.st = 2; m.t = def.wind; const el = def.el || 'phys'; m.act = k === 'wim' ? () => w.attack(['a', R(p.x), R(p.y), 1.3, 750, D(.95), m.lvl, 'fire']) : () => w.attack(['p', R(m.x), R(m.y), R(Math.atan2(p.y - m.y, p.x - m.x)), k === 'isla' ? 1 : 3, k === 'isla' ? 0 : .5, k === 'isla' ? 11 : 7.5, D(k === 'isla' ? 1 : .7), m.lvl, el]); return; }
+    if (m.cd <= 0 && see && d < def.range) { m.cd = { isla: 1.3, nettie: 1.7, perpetua: 1.7, wim: 1.6, dredger: 1.6 }[k]; m.st = 2; m.t = def.wind; const el = def.el || 'phys'; m.act = k === 'wim' ? () => w.attack(['a', R(p.x), R(p.y), 1.3, 750, D(.95), m.lvl, 'fire']) : () => w.attack(['p', R(m.x), R(m.y), R(Math.atan2(p.y - m.y, p.x - m.x)), k === 'isla' ? 1 : 3, k === 'isla' ? 0 : .5, k === 'isla' ? 11 : 7.5, D(k === 'isla' ? 1 : .7), m.lvl, el]); return; }
     if (d < 3.4) return b.walk(m, p, d, dt, true); if (!see || d > 6.2) return b.walk(m, p, d, dt);
     m.side ||= Math.random() < .5 ? 1 : -1; const x = m.x, y = m.y, s = m.spd * .55 * dt * (m.chill > 0 ? .62 : 1); z.move(m, -Math.sin(ang) * m.side * s, Math.cos(ang) * m.side * s, .38); m.st = 1; if (dist(x, y, m.x, m.y) < s * .3) m.side *= -1; return;
   }

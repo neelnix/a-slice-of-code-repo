@@ -242,3 +242,6 @@ Work through this from the top. Tick items when they are done, tested and pushed
 
 ## Knowing how hard you hit
 - [x] The practice yard (core/yard.js, render/yard.js, test/yard.test.mjs): through a gate on the east side of the harbour. One straw man, a crowd, one on wheels or a big one, as tough as real monsters your level. Damage a second while you hit, which skill did what, how long a boss would last, and a mark to beat after changing something. Each player has their own.
+
+## Who you were
+- [x] A story of your own for every class (core/pasts.js, core/past.js, render/past.js, ui/past.js, test/past.test.mjs): from level 8 somebody at the harbour knows you. Do the thing only your class does, follow a person nobody else can see (from level 20), and meet whoever taught you (from level 34). Two ways to end each, with a small gift that you can swap. `tools/past.mjs` measures the fights with bots.

@@ -11,7 +11,7 @@ export function mound(w, x, y, src = null) { if (w.zone.def.town) return; const 
 export const moundsOf = (w, src) => w.graves.filter(g => !g.by.has(src) && (!g.src || g.src === src) && g.t < LIE);
 // The nearest ones to a spot, used up for whoever is asking.
 export function use(w, src, x, y, r, most) {
-  const l = moundsOf(w, src).filter(g => H(g.x - x, g.y - y) < r && w.zone.sight(x, y, g.x, g.y)).sort((a, b) => H(a.x - x, a.y - y) - H(b.x - x, b.y - y)).slice(0, most); for (const g of l) g.by.add(src);
+  const l = moundsOf(w, src).filter(g => H(g.x - x, g.y - y) < r && w.zone.sight(x, y, g.x, g.y)).sort((a, b) => H(a.x - x, a.y - y) - H(b.x - x, b.y - y)).slice(0, most); for (const g of l) g.by.add(src); if (src === w.me) w.past?.deed('dredger', l.length);
   if (src === w.me && l.length && w.st.graveHeal && !w.me.dead) w.me.life = Math.min(w.st.maxLife, w.me.life + w.st.maxLife * w.st.graveHeal * l.length / 100); return l;
 }
 // Every fourth spadeful turns something up.

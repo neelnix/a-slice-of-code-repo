@@ -1,4 +1,5 @@
 import { townStats } from './harbour.js';
+import { pastStats } from './past.js';
 import { seasonStats } from './season.js';
 import { CLASSES, SKILLS, RUNES, RUNE_SLOT_LEVELS, ELEMENTS, weaponDmg } from './data.js';
 import { itemStats, weaponInfo, setStats } from './items.js';
@@ -18,7 +19,7 @@ export function computeStats(ch, buffs = []) {
   for (const b of setStats(ch.gear)) add(b);
   for (const st of treeStats(ch)) add(st);
   if (ch.one) add({ rarity: 25, xpInc: 10 }); // see ONE_LIFE in character.js
-  for (const p of callingStats(ch)) add(p); add({ rarity: stars(ch) * STAR_RARITY }); add(townStats(ch)); if (ch.season) add(seasonStats(ch));
+  for (const p of callingStats(ch)) add(p); add({ rarity: stars(ch) * STAR_RARITY }); add(townStats(ch)); add(pastStats(ch)); if (ch.season) add(seasonStats(ch));
   for (const b of buffs) add(b.stats);
   const g = k => s[k] || 0;
   if (s.plain) s.moreDmg = g('moreDmg') + s.plain * plainly(ch.gear);

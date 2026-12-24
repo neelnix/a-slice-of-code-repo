@@ -13,6 +13,8 @@ Works with touch, or mouse and keyboard (WASD, mouse aim, 1 to 4, Space, E, F an
 
 Eight classes with two callings each, 72 skills that each split two ways, 24 runes, a 188-node passive tree with 17 keystones, eight outer branches and eight settings for sea glass, which changes the nodes round it, 25 item bases, 35 modifiers, 122 uniques (fifteen of them change a rule) and 4 item sets, 11 corks that change what a flask does, 6 crafting reagents, 91 kinds of creature (bosses included) and a quest line through 21 quests in six acts, with an endless endgame called the Soundings.
 
+Each class also has a story of its own in three chapters, about who you were before, with an ending you choose.
+
 Every month or two a season: a new character can join it, with a rule of its own, things to do, and prizes for all your characters.
 
 Round it, mostly at the harbour: a bandstand, a penny arcade, a galley, duels, races, a lamp room with a trophy for everything, a whale, a ship everybody builds together, a lighthouse to hold, a rope to climb down with nothing, hired help, a practice yard that counts how hard you hit, a rival crew, letters from somebody far away, trap cellars you lay out for other people, and postcards.

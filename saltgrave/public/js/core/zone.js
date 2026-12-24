@@ -9,6 +9,7 @@ import { ZONES, MONSTERS, RARE_NAMES, DEEP_MODS, HIGH, SHRINES } from './data.js
 import { powersFor, howMany } from './powers.js';
 import { MID, RING, carveRing } from './duel.js';
 import { GATE, YARD, carveYard, dressYard } from './yard.js';
+import { ROOM, pastNpc, pastOpen, roomDef } from './past.js';
 import { carveDerby, derbyDef, trackOf } from './derby.js';
 import { raceDef } from './race.js';
 import { steedNpc } from './steed.js';
@@ -38,7 +39,7 @@ import { whaleDef, placeWhale, MID as WMID } from './whale.js';
 
 export const VOID = 0, FLOOR = 1, WALL = 2, POOL = 3;
 export function zoneDef(id) {
-  if (id === 'loft') return LOFT; if (id === 'galley') return GALLEY; if (id === 'arcade') return ARCADE; if (id === 'ring') return RING; if (id === 'yard') return YARD; if (/^derby\./.test(id)) return derbyDef(id);
+  if (id === 'loft') return LOFT; if (id === 'galley') return GALLEY; if (id === 'arcade') return ARCADE; if (id === 'ring') return RING; if (id === 'yard') return YARD; if (id?.startsWith?.(ROOM)) return roomDef(id); if (/^derby\./.test(id)) return derbyDef(id);
   if (ZONES[id]) return ZONES[id];
   const r = /^([a-z]+)\+(\d{1,2})$/.exec(id), was = r && ZONES[r[1]]; if (r) return !was || was.town || r[1] === 'maw' ? null : { ...was, base: r[1], lvl: Math.max(was.lvl, +r[2]), top: Math.max(was.lvl, +r[2]) + 1, next: null, prev: 'quay', blurb: `${was.blurb} Level ${Math.max(was.lvl, +r[2])} now.` }; // <zone>+<level>, for bounties
   const h = /^high(\d{1,2})$/.exec(id); if (h) { // the second story: high1 to high12
@@ -241,15 +242,15 @@ export function makeZone(id, seed, { tide = false, ch = {} } = {}) {
   if (def.slot) return makeSlot(new Zone(id, def.size, def.size), def, seed, FLOOR, WALL, POOL); if (def.dine) return makeDine(new Zone(id, def.size, def.size), def, seed, FLOOR, WALL, POOL); if (def.last) return makeLast(new Zone(id, def.size, def.size), def, seed, FLOOR, WALL, POOL);
   if (def.cellar) return makeCellar(new Zone(id, def.size, def.size), def, FLOOR, WALL, VOID, POOL);
   if (def.under) return makeUnder(new Zone(id, def.size, def.size), def, seed, FLOOR, WALL, VOID, POOL); if (def.galley) return makeGalley(new Zone(id, 30, 30), ch, FLOOR, WALL, POOL); if (def.arcade) return makeArcade(new Zone(id, 30, 30), ch, FLOOR, WALL, POOL); if (def.loft) return makeLoft(new Zone(id, 30, 30), ch, FLOOR, WALL, POOL);
-  if (def.town) { const z = makeTown(id, def, tide, ch.quests?.includes('q15'), ch.quests?.includes('q18'), ch.quests?.includes('q21')); z.lights.push(...townLights(ch)); if ((ch.quests?.length || 0) >= HULL_AFTER) { z.npcs.push({ k: 'slip', name: 'The Whole Lot', ...BERTH }); z.props = z.props.filter(p => !(p.k === 'boat' && p.y < 3)); } if (cellarsOpen(ch)) z.npcs.push({ ...TRAP }); if ((ch.quests?.length || 0) >= CARD_FROM) z.npcs.push({ ...RACK }); if ((ch.quests?.length || 0) >= COAT_FROM) { z.npcs.push({ ...COATS }); z.set(COATS.x, COATS.y, POOL); } if ((ch.quests?.length || 0) >= STALL_FROM) { z.npcs.push({ ...STALL }); z.set(STALL.x, STALL.y, POOL); } if (ch.quests && isOpen(ch)) z.npcs.push({ k: 'stairs', name: 'The Penny Arcade', to: 'arcade', ...DOOR }); const s = steedNpc(ch); if (s) { z.npcs.push(s); z.set(s.x, s.y, POOL); } return z; }
+  if (def.town) { const z = makeTown(id, def, tide, ch.quests?.includes('q15'), ch.quests?.includes('q18'), ch.quests?.includes('q21')); z.lights.push(...townLights(ch)); if ((ch.quests?.length || 0) >= HULL_AFTER) { z.npcs.push({ k: 'slip', name: 'The Whole Lot', ...BERTH }); z.props = z.props.filter(p => !(p.k === 'boat' && p.y < 3)); } if (cellarsOpen(ch)) z.npcs.push({ ...TRAP }); if ((ch.quests?.length || 0) >= CARD_FROM) z.npcs.push({ ...RACK }); if ((ch.quests?.length || 0) >= COAT_FROM) { z.npcs.push({ ...COATS }); z.set(COATS.x, COATS.y, POOL); } if ((ch.quests?.length || 0) >= STALL_FROM) { z.npcs.push({ ...STALL }); z.set(STALL.x, STALL.y, POOL); } if (ch.quests && isOpen(ch)) z.npcs.push({ k: 'stairs', name: 'The Penny Arcade', to: 'arcade', ...DOOR }); if (ch.quests && pastOpen(ch)) { const n = pastNpc(ch); z.npcs.push(n); z.set(n.x, n.y, POOL); } const s = steedNpc(ch); if (s) { z.npcs.push(s); z.set(s.x, s.y, POOL); } return z; }
   let z, spots, rng, dist, tries = 0;
   do { // reject the odd cramped roll
     rng = new Rng(hash(id + ':' + seed + ':' + tries++));
     z = new Zone(id, def.size, def.size); z.def = def; z.seed = seed;
-    spots = def.fall ? carveFall(z, rng, disc, FLOOR, VOID) : def.gen === 'open' ? carveOpen(z, rng) : def.gen === 'ring' ? carveRing(z, disc, VOID) : def.yard ? carveYard(z, disc) : def.gen === 'derby' ? carveDerby(z, disc, def.derby) : def.gen === 'watch' ? carveWatch(z) : def.gen === 'arena' ? carveArena(z) : def.gen === 'spiral' ? carveSpiral(z, rng) : def.gen === 'isles' ? carveIsles(z, rng) : def.gen === 'raft' ? carveRaft(z, rng) : def.gen === 'stacks' ? carveStacks(z, rng) : def.gen === 'streets' ? carveStreets(z, rng) : def.gen === 'braid' ? carveBraid(z, rng) : def.gen === 'fields' ? carveFields(z, rng) : def.gen === 'terraces' ? carveTerraces(z, rng) : def.gen === 'pier' ? carvePier(z, rng, disc, FLOOR) : def.gen === 'hotel' ? carveHotel(z, rng, FLOOR) : def.gen === 'sands' ? carveSands(z, rng, disc, FLOOR, VOID) : def.gen === 'bottle' ? carveBottle(z, rng, FLOOR, VOID) : carveRooms(z, rng);
+    spots = def.fall ? carveFall(z, rng, disc, FLOOR, VOID) : def.gen === 'open' ? carveOpen(z, rng) : def.gen === 'ring' || def.past ? carveRing(z, disc, VOID) : def.yard ? carveYard(z, disc) : def.gen === 'derby' ? carveDerby(z, disc, def.derby) : def.gen === 'watch' ? carveWatch(z) : def.gen === 'arena' ? carveArena(z) : def.gen === 'spiral' ? carveSpiral(z, rng) : def.gen === 'isles' ? carveIsles(z, rng) : def.gen === 'raft' ? carveRaft(z, rng) : def.gen === 'stacks' ? carveStacks(z, rng) : def.gen === 'streets' ? carveStreets(z, rng) : def.gen === 'braid' ? carveBraid(z, rng) : def.gen === 'fields' ? carveFields(z, rng) : def.gen === 'terraces' ? carveTerraces(z, rng) : def.gen === 'pier' ? carvePier(z, rng, disc, FLOOR) : def.gen === 'hotel' ? carveHotel(z, rng, FLOOR) : def.gen === 'sands' ? carveSands(z, rng, disc, FLOOR, VOID) : def.gen === 'bottle' ? carveBottle(z, rng, FLOOR, VOID) : carveRooms(z, rng);
     dist = z.flood(spots.spawn.x, spots.spawn.y);
     z.area = dist.reduce((n, d) => n + (d >= 0), 0);
-  } while (tries < 12 && !def.ring && !def.yard && !def.fall && (z.area < (def.jar ? 700 : 850) || dist[(spots.boss.x | 0) + (spots.boss.y | 0) * z.w] < 25));
+  } while (tries < 12 && !def.ring && !def.yard && !def.past && !def.fall && (z.area < (def.jar ? 700 : 850) || dist[(spots.boss.x | 0) + (spots.boss.y | 0) * z.w] < 25));
   for (let i = 0; i < z.t.length; i++) if (z.t[i] === FLOOR && dist[i] < 0) z.t[i] = VOID;
   if (def.derby) { // the course stands in shallow water, with whatever washed up beside it
     for (let i = 0; i < z.t.length; i++) if (z.t[i] === VOID) z.t[i] = POOL; z.spawn = spots.spawn; z.bossAt = spots.boss; z.exit = null; z.finds = []; const T = trackOf(def.derby), kinds = PROPS[def.set].filter(k => k[1]); for (const q of [...T.pads, ...T.brine]) z.lights.push({ x: q.x, y: q.y, r: 4 });
@@ -262,7 +263,7 @@ export function makeZone(id, seed, { tide = false, ch = {} } = {}) {
   }
   z.spawn = spots.spawn; z.bossAt = spots.boss; z.exit = def.next || def.deep || def.high || def.jar ? { x: spots.boss.x, y: spots.boss.y } : null;
   if (def.yard) return dressYard(z, POOL);
-  if (def.ring) { z.finds = []; for (let i = 0; i < 8; i++) { const q = (i + .5) / 8 * 6.283, x = MID + Math.cos(q) * 9.6, y = MID + Math.sin(q) * 9.6; if (i % 2) z.lights.push({ x, y, r: 4.4, k: 'candles' }); z.props.push({ k: i % 2 ? 'candles' : i % 4 ? 'crate' : 'anchor', x, y, v: i % 4, solid: true }); z.set(x, y, POOL); } return z; }
+  if (def.ring || def.past) { z.finds = []; for (let i = 0; i < 8; i++) { const q = (i + .5) / 8 * 6.283, x = MID + Math.cos(q) * 9.6, y = MID + Math.sin(q) * 9.6; if (i % 2) z.lights.push({ x, y, r: 4.4, k: 'candles' }); z.props.push({ k: i % 2 ? 'candles' : i % 4 ? 'crate' : 'anchor', x, y, v: i % 4, solid: true }); z.set(x, y, POOL); } return z; }
   const tiles = []; for (let i = 0; i < dist.length; i++) if (dist[i] > 0 && z.t[i] === FLOOR) tiles.push(i);
   const far = (x, y, p, d) => Math.hypot(x - p.x, y - p.y) > d;
   const roomy = (x, y) => { for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) if (!z.open(x + i, y + j)) return false; return true; };
