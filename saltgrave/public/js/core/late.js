@@ -3,12 +3,13 @@
 import { hooksOf } from './hooks.js';
 import { crush } from './smash.js';
 import { FORTY } from './forty.js';
+import { GRAVES } from './graves.js';
 const H = Math.hypot, alive = (w, o) => !o.dead;
 const nearest = (w, x, y, r, ok = () => true) => { let b = null, bd = r; for (const m of w.near(x, y, r)) { const d = H(m.x - x, m.y - y); if (d < bd && ok(m)) { bd = d; b = m; } } return b; };
 const light = m => !m.def.boss && !m.def.part && !m.def.crew && !m.duel && m.rar !== 2;
 // Up in the air for show. Where it stands is settled by the blow that sent it.
 export const lift = (w, m, dur, h, from) => { m.air = { at: w.time, dur, h, x: from?.x ?? m.x, y: from?.y ?? m.y, over: !!from }; };
-export const LATE = { heave, strafe, spout, moths, hush, chum, ...FORTY };
+export const LATE = { heave, strafe, spout, moths, hush, chum, ...FORTY, ...GRAVES };
 export const lateCast = (w, e, ...a) => LATE[e] && (LATE[e](w, ...a), true);
 // Pick up whatever is nearest and throw it at the rest. Too heavy, or nobody about, and it is a lump of the floor.
 function heave(w, src, sk, ax, ay, n, own, r) {

@@ -21,6 +21,10 @@ export const CALLINGS = {
     ['Fine twine', { strungMore: 45 }], ['Left in the floor', { snag: 60 }], ['Full hold', { haulHeal: 1.5 }], ['Wide water', { areaSize: 20, areaInc: 25 }], ['Slack line', { dr: 7, evasionInc: 40 }]] },
   hooksmith: { cls: 'longliner', name: 'Hooksmith', icon: 'castoff', blurb: 'One good hook is worth ten. You have brought eleven.', perks: [
     ['One more', { hooks: 1 }], ['Barbs', { haulMore: 32 }], ['Long haul', { farHaul: 45 }], ['Quick hands', { atkSpeed: 15 }], ['Whetstone', { crit: 50, critMult: 20 }]] },
+  gang: { cls: 'dredger', name: 'Gangmaster', icon: 'getup', blurb: 'You have never lost a man. You know where every one of them is buried.', perks: [
+    ['One more pair', { minions: 2 }], ['Piece work', { minionMore: 45 }], ['Good boots', { handLife: 60 }], ['You go first', { sacrifice: 28 }], ['Shovels up', { castSpeed: 10, dr: 6, lifeInc: 8 }]] },
+  resurrect: { cls: 'dredger', name: 'Resurrectionist', icon: 'disturb', blurb: 'Strictly speaking it is not robbing if they come with you.', perks: [
+    ['Shallow work', { graveMore: 45 }], ['Grave goods', { graveHeal: 2.5 }], ['No rest', { raise: 25 }], ['Parting gift', { minionBurst: 320 }], ['Heavy clay', { areaSize: 18, armourInc: 25, resAll: 8 }]] },
   carillon: { cls: 'bellringer', name: 'Carillonneur', icon: 'hang', blurb: 'One bell is a warning. Three is a conversation.', perks: [
     ['Third voice', { bells: 1 }], ['Good bronze', { bellMore: 40 }], ['Under the bells', { nearBell: 22 }], ['Overtones', { repeat: 20 }], ['Long rope', { castSpeed: 10, lifeInc: 8, resAll: 8 }]] },
   sexton: { cls: 'bellringer', name: 'Sexton', icon: 'hours', blurb: 'Somebody has to count them out.', perks: [

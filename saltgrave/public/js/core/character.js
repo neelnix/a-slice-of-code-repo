@@ -136,4 +136,4 @@ export { SLOTS };
 // The sixth place on the bar is not yours to fill: it opens by itself.
 export const greatOf = cls => Object.keys(SKILLS).find(s => SKILLS[s].great === cls);
 export function fitGreat(ch) { ch.bar.length = 5; ch.bar[5] = ch.lvl >= 20 ? greatOf(ch.cls) : null; return ch; }
-export const ownSkill = (cls, s) => { const k = SKILLS[s], likes = CLASSES[cls].likes; if (k.great) return k.great === cls; return likes ? likes.includes(s) : k.tags.includes('hook') ? false : k.tags.includes('attack') || k.tags.includes('travel') || k.tags.includes('buff') && k.el === 'phys'; };
+export const ownSkill = (cls, s) => { const k = SKILLS[s], likes = CLASSES[cls].likes; if (k.great) return k.great === cls; return likes ? likes.includes(s) : k.tags.includes('hook') || k.tags.includes('grave') ? false : k.tags.includes('attack') || k.tags.includes('travel') || k.tags.includes('buff') && k.el === 'phys'; };

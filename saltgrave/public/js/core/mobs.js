@@ -58,7 +58,7 @@ export class MobBrain {
       if (!m.awake) {
         if (d < (m.def.boss ? 9 : z.def.jar === 'lullaby' ? 1.3 : m.near || noticeAt(m)) && z.sight(m.x, m.y, best.x, best.y)) this.wake(m); else { if (m.beat) stroll(this, m, dt); continue; }
       }
-      let td = d; for (const o of decoys) { const q = dist(m.x, m.y, o.x, o.y); if (q * (o.id === m.tgt ? 1 : 1.25) * (o.lamp ? m.def.boss ? 1.8 : m.id % 2 ? .3 : 1.2 : o.pull || 1) < td) { td = q; best = o; } }
+      let td = d; for (const o of decoys) { const q = dist(m.x, m.y, o.x, o.y); if (q * (o.id === m.tgt ? 1 : 1.25) * (o.lamp ? m.def.boss ? 1.8 : m.id % 2 ? .3 : 1.2 : o.kind ? m.def.boss && Math.floor(w.time / 4) % 2 ? 9 : 1.25 : o.pull || 1) < td) { td = q; best = o; } }
       m.tgt = best.id; live.push(m); if (m.rar === 2 && m.mods.length) usePowers(this, m, best, td, dt); this.think(m, best, best.lamp ? Math.max(.1, dist(m.x, m.y, best.x, best.y) - .7) : td, dt);
     }
     // keep bodies apart

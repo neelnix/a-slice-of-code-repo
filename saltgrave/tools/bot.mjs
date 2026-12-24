@@ -1,4 +1,5 @@
 // A simple player that can finish the game. Used by the co-op tests and the balance report.
+import { handsMax } from '../public/js/core/graves.js';
 import { GUNS } from '../public/js/core/voyage.js';
 import { potPos } from '../public/js/core/solos.js';
 import { World } from '../public/js/core/world.js';
@@ -14,7 +15,7 @@ import { takeWay, waiting } from '../public/js/core/hands.js';
 import { slotOf, itemReq, craft, baseOf } from '../public/js/core/items.js';
 
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
-const FAM = { breaker: 'melee', harpooner: 'ranged', tidecaller: 'caster', lamplighter: 'caster', bellringer: 'caster', longliner: 'ranged' };
+const FAM = { breaker: 'melee', harpooner: 'ranged', tidecaller: 'caster', lamplighter: 'caster', bellringer: 'caster', longliner: 'ranged', dredger: 'caster' };
 export class Bot {
   constructor(cls, room = soloRoom(), { reaction = .25, name = 'Bot', calling } = {}) { this.calling = calling ?? Object.keys(CALLINGS).filter(k => CALLINGS[k].cls === cls)[Math.random() * 2 | 0]; this.ch = newCharacter(name, cls); this.w = new World(this.ch, room); this.think = 0; this.reaction = reaction; this.log = []; this.stuck = 0; this.tune(); }
   power(ch) { const s = computeStats(ch), main = ch.bar[0], n = skillNumbers(main, ch, s); const ehp = (s.maxLife + s.maxWard) * (1 + s.armourT / 700) * (1 + s.evasionT / 900) * (1 + (s.rFire + s.rCold + s.rStorm) / 400); return (usable(main, s) ? n.dps : 0) ** .62 * ehp ** .5; }
@@ -82,7 +83,7 @@ export class Bot {
     if (!t) return; const melee = ch.cls === 'breaker' || ch.cls === 'bellringer', range = melee ? 1.6 : 5, d = dist(t, me), see = z.sight(me.x, me.y, t.x, t.y);
     if (d < range + (melee ? t.r : 1) && see) {
       if (st.barbs && t.brb > 5 && me.mana > 8 && w.cast(4, me.x * 2 - t.x, me.y * 2 - t.y)) return;
-      const opts = [1, 2, 3, 5].filter(i => ch.bar[i] && this.hooked(ch.bar[i], t) && !(i === 5 && t.hp < .3) && !(SKILLS[ch.bar[i]].exec === 'summon' && w.minions.length > 1) && !(SKILLS[ch.bar[i]].exec === 'bell' && w.lamps.filter(q => q.own && q.t < q.dur - 2 && dist(q, me) < 6).length > 1) && d < this.reach(ch.bar[i]) + t.r).sort((a, b) => (b === 5) - (a === 5) || this.worth(ch.bar[b]) - this.worth(ch.bar[a])); for (const i of opts) if (me.mana > w.num(ch.bar[i]).mana + st.maxMana * .1 && w.cast(i, t.x, t.y)) return; w.cast(0, t.x, t.y);
+      const opts = [1, 2, 3, 5].filter(i => ch.bar[i] && this.hooked(ch.bar[i], t) && !(i === 5 && t.hp < .3) && !(SKILLS[ch.bar[i]].exec === 'summon' && w.minions.length > 1) && !(SKILLS[ch.bar[i]].exec === 'getup' && w.minions.filter(o => o.kind === 1 && !o.extra && o.t > 5).length >= handsMax(ch.lvl, st, w.num('getup').sk.x)) && !(SKILLS[ch.bar[i]].exec === 'bell' && w.lamps.filter(q => q.own && q.t < q.dur - 2 && dist(q, me) < 6).length > 1) && d < this.reach(ch.bar[i]) + t.r).sort((a, b) => (b === 5) - (a === 5) || this.worth(ch.bar[b]) - this.worth(ch.bar[a])); for (const i of opts) if (me.mana > w.num(ch.bar[i]).mana + st.maxMana * .1 && w.cast(i, t.x, t.y)) return; w.cast(0, t.x, t.y);
       if (!melee && d < 3) { me.mx = me.x - t.x; me.my = me.y - t.y; }
     } else this.dest = t;
     const p = this.last || me; if (dist(p, me) < .05 && !me.act) { if (++this.stuck > 6) { me.mx = Math.random() - .5; me.my = Math.random() - .5; } } else this.stuck = 0; this.last = { x: me.x, y: me.y };

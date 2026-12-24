@@ -16,6 +16,8 @@ import { drawHole } from './hole.js';
 import { drawFish } from '../ui/fishing.js';
 import { lighthouse, sprite, lookOf, playerLook, npcLook, SETS, drawFloorTile, wallSprite, prop, EL, RES } from './sprites.js';
 import { LATE_KINDS, aloft, lateGround, lateStand } from './late.js';
+import { hand as graveHand, mounds } from './graves.js';
+import { LIE } from '../core/graves.js';
 import { cellarGround, cellarStand, drawCellar } from './cellar.js';
 import { drawUnder, underGround, underLabels, underStand } from './under.js';
 import { drawStar, soloGround, soloStand } from './solos.js';
@@ -96,7 +98,7 @@ export class Renderer {
     else if (f.t === 'pop') { this.rings.push({ k: 'boom', ...f, l: .2, tt: 0, col }); this.burst(f.x, f.y, col, 5, 2.4, 20); } else if (f.t === 'bolt') { this.rings.push({ k: 'bolt', ...f, l: .22, tt: 0, col, seed: Math.random() }); for (const p of f.pts.slice(1)) this.burst(p[0], p[1], col, 4, 2, 20); }
     else if (f.t === 'smash') { const h = HUES[f.v] || HUES[1]; this.burst(f.x, f.y, h[0], 9, 2.6, 12, 4.4); this.burst(f.x, f.y, h[1], 6, 2, 8, 3.6); this.burst(f.x, f.y, h[2], 3, 3, 16, 2.4); }
     else if (f.t === 'streak') { this.rings.push({ k: 'streak', ...f, l: .22, tt: 0, col }); for (let i = 1; i < f.len; i += 1.4) this.burst(f.x + Math.cos(f.a) * i, f.y + Math.sin(f.a) * i, col, 2, 2, 4); } else if (f.t === 'barb') this.rings.push({ k: 'barb', ...f, l: .3, tt: 0 });
-    else if (f.t === 'trail') { if (f.k === 'blink') { this.burst(f.x, f.y, EL.cold, 14, 2.6, 22); this.burst(f.tx, f.ty, EL.cold, 14, 2.6, 22); } else for (let i = 0; i < 6; i++) this.burst(f.x + (f.tx - f.x) * i / 6, f.y + (f.ty - f.y) * i / 6, '#e8e1d0', 2, 1, 3); }
+    else if (f.t === 'trail') { if (f.k === 'under') { this.burst(f.x, f.y, '#92795a', 18, 2.4, 34); this.burst(f.tx, f.ty, '#92795a', 18, 2.4, 34); } else if (f.k === 'blink') { this.burst(f.x, f.y, EL.cold, 14, 2.6, 22); this.burst(f.tx, f.ty, EL.cold, 14, 2.6, 22); } else for (let i = 0; i < 6; i++) this.burst(f.x + (f.tx - f.x) * i / 6, f.y + (f.ty - f.y) * i / 6, '#e8e1d0', 2, 1, 3); }
     else if (f.t === 'die' && (f.m.def.part || f.m.def.whale || f.m.def.sail)) { this.burst(f.x, f.y, f.m.def.col[0], 40, 5, 30, 5); this.burst(f.x, f.y, f.m.def.col[2], 24, 4, 40, 4); this.shake = 1; }
     else if (f.t === 'die') { const m = f.m, l = look(m); if (m.def.crew) { this.burst(f.x, f.y, '#e8e1d0', 26, 3, 16, 5); this.burst(f.x, f.y, m.def.col[0], 12, 2.6, 24, 4); } else { const dx = f.x - w.me.x, dy = f.y - w.me.y, dl = Math.hypot(dx, dy) || 1, v = m.def.boss ? 0 : .9; this.corpses.push({ m, l, x: f.x, y: f.y, t: 0, dx: dx / dl * v, dy: dy / dl * v }); if (m.def.body === 'crystal') { for (const col of m.def.col) this.burst(f.x, f.y, col, 9, 4.2, 26, 7); } if (m.def.body === 'wave') this.burst(f.x, f.y, '#effcff', 16, 3.4, 20, 4); } this.burst(f.x, f.y, m.def.col[0], m.def.boss ? 60 : 10, m.def.boss ? 5 : 2.6, 18, m.def.boss ? 5 : 3); this.burst(f.x, f.y, m.def.col[2], m.def.boss ? 30 : 4, 2.4, 18); if (m.def.boss) this.shake = 1; if (this.corpses.length > 40) this.corpses.shift(); }
     else if (f.t === 'level') { this.rings.push({ k: 'level', x: f.x, y: f.y, l: 1.1, tt: 0 }); this.burst(f.x, f.y, '#ffe9a8', 40, 3.4, 10, 3.4); } else if (f.t === 'shake') this.shake = Math.max(this.shake, f.v);
@@ -161,7 +163,7 @@ export class Renderer {
       else if (e.k === 3) this.mob(c, o, w); else if (e.k === 4) this.player(c, o, e.self, w);
       else if (e.k === 5) this.loot(c, o, w); else if (e.k === 6) { this.corpse(c, o); }
       else if (e.k === 9) this.hand(c, o); else if (e.k === 10) this.exhibit(c, o);
-      else if (e.k === 8 && o.src) this.leftBehind(c, o, w);
+      else if (e.k === 8 && o.src) this.leftBehind(c, o, w); else if (e.k === 8 && o.kind) graveHand(this, c, o);
       else if (e.k === 8) { const bob = Math.sin(this.t * 4 + o.x) * 1.5, end = o.t < 2 ? .35 + .3 * Math.abs(Math.sin(o.t * 6)) : .8; c.globalAlpha = end; this.body(c, 'drowned', DROWNED, o.x, o.y, o.swing > 0 ? 8 + Math.min(5, Math.floor((.35 - o.swing) / .35 * 6)) : o.moving ? Math.floor(o.walk * 4) % 8 : 0, false, o.left, .92, null, 2 + bob); c.globalAlpha = 1; }
       else this.shot(c, o);
     }
@@ -288,6 +290,7 @@ export class Renderer {
   marks(c, w) {
     for (const q of w.traps) { const [X, Y] = iso(q.x, q.y), k = Math.min(1, q.t * 5); c.globalAlpha = q.own ? .9 : .6; c.strokeStyle = '#141a1f'; c.fillStyle = '#8b9aa0'; c.lineWidth = 1.6; c.beginPath(); c.ellipse(X, Y, 13, 6.5, 0, 0, 7); c.fill(); c.stroke(); c.fillStyle = '#e8eeee'; for (let i = 0; i < 6; i++) { const b = i / 6 * 6.28, x = X + Math.cos(b) * 12, y = Y + Math.sin(b) * 6; c.beginPath(); c.moveTo(x - 3, y); c.lineTo(x, y - 11 * k); c.lineTo(x + 3, y); c.closePath(); c.fill(); c.stroke(); } c.globalAlpha = 1; }
     for (const s of w.zone.scenes || []) this.scene(c, s, w); if (w.hooks.length) floorHooks(this, c, w, iso, EL);
+    if (w.graves.length && w.body.cls === 'dredger') mounds(this, c, w.graves, w.me, () => true, LIE);
     for (const f of w.fields) { if (GREAT.has(f.k)) { greatGround(this, c, f); continue; } if (LATE_KINDS.has(f.k)) { lateGround(this, c, f, w); continue; } if (f.k === 'spill') { spillGround(this, c, f, iso); continue; } if (f.k === 'string') { strungLines(this, c, f, iso, EL); continue; } const k = Math.min(1, f.t * 4, (f.dur - f.t) * 4), [X, Y] = iso(f.x, f.y); c.globalAlpha = .3 * k; c.fillStyle = EL[f.el]; this.oval(c, f.x, f.y, f.r); c.fill(); c.globalAlpha = .75 * k; c.strokeStyle = EL[f.el]; c.lineWidth = 2.4; if (f.k === 'vortex') for (let i = 0; i < 3; i++) { const r = f.r * (1 - ((this.t * .7 + i / 3) % 1)); c.beginPath(); c.ellipse(X, Y, r * 45, r * 22.6, 0, this.t * 4 + i * 2, this.t * 4 + i * 2 + 4.2); c.stroke(); } else if (f.k === 'fire') this.flames(c, X, Y, f.r, k, f.x); else { this.oval(c, f.x, f.y, f.r); c.stroke(); } c.globalAlpha = 1; }
     for (const q of w.lamps) if (q.sun) { const [X, Y] = iso(q.x, q.y), k = Math.min(1, q.t * 5, (q.dur - q.t) * 5), R = q.r * 45 * k; c.globalAlpha = .28; c.fillStyle = '#ff9a4c'; c.beginPath(); c.ellipse(X, Y, R, R / 2, 0, 0, 7); c.fill(); c.globalAlpha = 1; const g = c.createRadialGradient(X, Y - 26, 3, X, Y - 26, 34 * k + 4); g.addColorStop(0, '#fffbe6'); g.addColorStop(.35, '#ffd266'); g.addColorStop(.6, '#ff8a3ccc'); g.addColorStop(1, 'transparent'); c.fillStyle = g; c.fillRect(X - 40, Y - 66, 80, 80); }
     if (w.whale) whaleShadow(this, c, w.whale);

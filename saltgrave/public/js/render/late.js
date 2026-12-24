@@ -1,13 +1,14 @@
 // How the six later skills look. 'ground' lies under everybody, 'stand' is sorted in among them.
 import { prop } from './sprites.js';
 import { FORTY_KINDS, fortyGround, fortyStand } from './forty.js';
+import { GRAVE_KINDS, graveGround, graveStand } from './graves.js';
 const iso = (x, y) => [(x - y) * 32, (x + y) * 16], INK = '#0a1a20', oval = (c, X, Y, a, b, col, w) => { c.beginPath(); c.ellipse(X, Y, a, b, 0, 0, 7); if (col) { c.fillStyle = col; c.fill(); } if (w) { c.strokeStyle = w; c.stroke(); } };
-export const LATE_KINDS = new Set(['spout', 'moths', 'hush', 'fish', 'chum', 'lump', ...FORTY_KINDS]);
+export const LATE_KINDS = new Set(['spout', 'moths', 'hush', 'fish', 'chum', 'lump', ...FORTY_KINDS, ...GRAVE_KINDS]);
 const fade = f => Math.max(0, Math.min(1, f.t * 5, (f.dur - f.t) * 4));
 // Somebody going through the air: [how far to move the drawing, how high].
 export function aloft(m, time) { const a = m.air; if (!a) return null; const k = (time - a.at) / a.dur; if (k < 0 || k >= 1) { m.air = null; return null; } const q = a.over ? 1 - k : 0, [X, Y] = iso(m.x, m.y), [U, V] = iso(a.x, a.y); return [(U - X) * q, (V - Y) * q - Math.sin(k * Math.PI) * a.h, a.over ? k * 6.283 : 0]; }
 export function lateGround(r, c, f, w) {
-  if (FORTY_KINDS.includes(f.k)) return fortyGround(r, c, f, w);
+  if (FORTY_KINDS.includes(f.k)) return fortyGround(r, c, f, w); if (GRAVE_KINDS.includes(f.k)) return graveGround(r, c, f);
   const [X, Y] = iso(f.x, f.y), k = f.dur && f.k !== 'chum' && f.k !== 'lump' ? fade(f) : 1, R = f.r * 45.25, q = f.t / f.dur, t = r.calm ? 0 : r.t; c.save(); c.lineCap = 'round';
   if (f.k === 'hush') { c.globalAlpha = .34 * k; oval(c, X, Y, R, R / 2, '#1c2238'); c.globalAlpha = .9 * k; c.lineWidth = 3; oval(c, X, Y, R, R / 2, null, '#cdbdf2'); for (let i = 0; i <= f.rung; i++) { const z = R * (1 - q) * (1 - i * .11); if (z < 6) break; c.lineWidth = i ? 2 : 4; oval(c, X, Y, z, z / 2, null, i ? '#f2cd77' : '#e9e2ff'); } }
   else if (f.k === 'chum') { c.globalAlpha = .25 + .4 * q; oval(c, X, Y, R * (.35 + .65 * q), R / 2 * (.35 + .65 * q), '#04141c'); c.globalAlpha = .8; c.strokeStyle = '#8fd8f2'; c.lineWidth = 2.5; oval(c, X, Y, R, R / 2, null, '#8fd8f2'); const a = -q * 7 + .5; c.globalAlpha = .55 * Math.min(1, q * 3); c.translate(X, Y); c.scale(1, .5); c.rotate(a); c.fillStyle = '#020a0f'; c.beginPath(); c.moveTo(R * .55 + 9, 26); c.quadraticCurveTo(R * .55 + 20, -14, R * .55, -34); c.quadraticCurveTo(R * .55 - 17, -8, R * .55 - 7, 26); c.lineTo(R * .55 - 14, 44); c.lineTo(R * .55 + 1, 36); c.lineTo(R * .55 + 16, 44); c.fill(); }
@@ -17,7 +18,7 @@ export function lateGround(r, c, f, w) {
   c.restore();
 }
 export function lateStand(r, c, f, w) {
-  if (FORTY_KINDS.includes(f.k)) return fortyStand(r, c, f, w);
+  if (FORTY_KINDS.includes(f.k)) return fortyStand(r, c, f, w); if (GRAVE_KINDS.includes(f.k)) return graveStand(r, c, f);
   const [X, Y] = iso(f.x, f.y), k = fade(f), t = r.calm ? f.t * .4 : r.t; c.save(); c.lineJoin = c.lineCap = 'round';
   if (f.k === 'spout') { // rings of water, each a little to one side of the one below
     const H = 118 * Math.min(1, f.t * 3) * (.75 + f.r * .18), W = f.r * 22; c.globalAlpha = .82 * k; const edge = s => Array.from({ length: 9 }, (_, i) => { const u = i / 8, wide = W * (.3 + u * u * .95), sway = Math.sin(t * 5 + u * 4) * 7 * u; return [X + sway + s * wide, Y - u * H]; }), L = edge(-1), Rr = edge(1).reverse(); c.beginPath(); [...L, ...Rr].forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath(); const g = c.createLinearGradient(0, Y, 0, Y - H); g.addColorStop(0, '#2b8fae'); g.addColorStop(1, '#9fe0ec'); c.fillStyle = g; c.fill(); c.strokeStyle = INK; c.lineWidth = 2.6; c.stroke();

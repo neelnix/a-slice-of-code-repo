@@ -68,6 +68,9 @@ export function buildTree() {
   const free = (x, y) => Math.min(...nodes.map(n => Math.hypot(n.x - x, n.y - y))), put = (x, y) => { const n = { id: nodes.length, r: 0, ang: Math.atan2(y, x), x, y, sector: 6, kind: 'setting', stats: {}, name: 'A setting', links: [] }, near = nodes.filter(q => q.kind === 'small').sort((p, q) => Math.hypot(p.x - x, p.y - y) - Math.hypot(q.x - x, q.y - y)).slice(0, 2); nodes.push(n); for (const q of near) link(n, q); };
   for (let i = 0; i < 3; i++) { let best = null; for (let u = -8; u <= 8; u++) for (let v = -2; v <= 2; v++) { const a = Math.PI / 6 + i * Math.PI * 2 / 3 + u * .03, r = 372 + v * 6, x = Math.cos(a) * r, y = Math.sin(a) * r, room = free(x, y); if (!best || room > best.room + .01) best = { x, y, room }; } put(best.x, best.y); }
   for (const name of ['Last stand', 'Glass eye', 'Heavy shot', 'Hollow vessel', 'Pearl engine']) { const k = nodes.find(n => n.name === name); let best = null; for (let a = 0; a < 6.28; a += .1) for (const d of [70, 82, 94]) { const x = k.x + Math.cos(a) * d, y = k.y + Math.sin(a) * d, room = Math.min(66, free(x, y)) - Math.max(0, Math.hypot(x, y) - 612); if (!best || room > best.room + .01) best = { x, y, room }; } put(best.x, best.y); }
+  // And after those the dredger, straight up, between the Harpooner and the Tidecaller.
+  const up = { id: nodes.length, r: 0, ang: -Math.PI / 2, x: 0, y: -198, sector: 7, kind: 'start', cls: 6, stats: {}, name: 'Dredger', links: [] }; nodes.push(up);
+  for (const n of [...rings[1], ...rings[2]].sort((p, q) => Math.hypot(p.x - up.x, p.y - up.y) - Math.hypot(q.x - up.x, q.y - up.y)).slice(0, 3)) link(up, n);
   return nodes;
 }
 export const TREE = buildTree();
