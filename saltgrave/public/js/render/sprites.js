@@ -8,7 +8,8 @@ import { HEADS, METAL, flourish, wornLook } from './worn.js';
 import { CATS } from '../core/finds.js';
 import { SHRINES } from '../core/data.js';
 // Every creature and object is drawn by code into small cached canvases. Feet sit at (0, 0).
-const INK = '#141a1f', cache = new Map();
+import { Store } from './store.js';
+const INK = '#141a1f', cache = new Store(60);
 export const RES = 2;
 export const EL = { phys: '#f2ead8', fire: '#ff8a4c', cold: '#8fd8f2', storm: '#d6a8ff', heal: '#9ff0b8' };
 export function shade(hex, k) { // k < 0 darker, > 0 lighter
@@ -258,7 +259,6 @@ export function sprite(key, look, frame, back, tint, big = 1) {
   const atk = frame >= 8, W = Math.ceil((atk && look.weapon || look.body === 'punch' ? 124 : ['seal', 'bigclaw', 'figure', 'crane', 'octo', 'rat', 'frog', 'heron', 'stag', 'goat', 'hedge', 'scarecrow', 'snowman', 'monkey', 'sexton', 'turnkey', 'stoker', 'chandelier', 'carousel', 'teapot', 'trunk', 'sheet', 'punch', 'manager', 'august', 'castle', 'deckchair'].includes(look.body) ? 104 : 76) * big), H = Math.ceil((look.body === 'stag' ? 108 : ['manager', 'august', 'punch'].includes(look.body) ? 104 : 86) * big), cv = document.createElement('canvas'); cv.width = W * RES; cv.height = H * RES; const c = cv.getContext('2d'); c.scale(RES, RES); c.translate(W / 2, H - 9 * big); c.scale(big, big); c.save();
   BODY[look.body](c, look, atk ? 0 : frame / 8, atk ? (frame - 7) / 6 : 0, back); c.restore();
   if (tint) { c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-atop'; c.fillStyle = { hit: 'rgba(255,255,255,.75)', cold: 'rgba(110,190,240,.42)', fire: 'rgba(255,120,50,.32)', rare: 'rgba(255,214,90,.2)', champ: 'rgba(120,160,255,.22)', shade: 'rgba(12,20,34,.86)' }[tint]; c.fillRect(0, 0, cv.width, cv.height); }
-  if (cache.size > 900) cache.delete(cache.keys().next().value);
   s = { cv, w: W, h: H, ox: W / 2, oy: H - 9 * big }; cache.set(k, s); return s;
 }
 
@@ -311,7 +311,7 @@ export function drawFloorTile(c, set, x, y, n, pool, edge) {
   c.globalAlpha = 1;
 }
 export function wallSprite(set, v) {
-  const k = `w|${set}|${v}`; if (cache.has(k)) return cache.get(k); const S = SETS[set], H = S.h + (v % 3) * (RAW.includes(set) ? 7 : 0), cv = document.createElement('canvas'); cv.width = 68 * RES; cv.height = (H + 36) * RES; const c = cv.getContext('2d'); c.scale(RES, RES); c.translate(34, 1); const raw = RAW.includes(set), j = raw ? (v * 5) % 6 - 3 : 0;
+  const k = `w|${set}|${v}`; const got = cache.get(k); if (got) return got; const S = SETS[set], H = S.h + (v % 3) * (RAW.includes(set) ? 7 : 0), cv = document.createElement('canvas'); cv.width = 68 * RES; cv.height = (H + 36) * RES; const c = cv.getContext('2d'); c.scale(RES, RES); c.translate(34, 1); const raw = RAW.includes(set), j = raw ? (v * 5) % 6 - 3 : 0;
   P(c, [[-32.5, 16], [0, 32.5], [0, 32.5 + H], [-32.5, 16 + H]]); fill(c, S.l, 0); P(c, [[32.5, 16], [0, 32.5], [0, 32.5 + H], [32.5, 16 + H]]); fill(c, S.r, 0); P(c, [[0, j * .3], [32.5, 16], [0, 32.5 + j * .4], [-32.5, 16]]); fill(c, S.top, 0); c.strokeStyle = '#0003'; c.lineWidth = 1; c.beginPath(); c.moveTo(0, 32); c.lineTo(0, 32 + H); c.stroke();
   c.strokeStyle = 'rgba(255,255,255,.22)'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(-32, 16); c.lineTo(0, 32); c.lineTo(32, 16); c.stroke(); c.strokeStyle = 'rgba(0,0,0,.26)'; c.lineWidth = 1.2; c.beginPath();
   if (UP.walls[set]) UP.walls[set](c, H, v); else if (set === 'wreck' || set === 'quay') for (let i = 1; i < 4; i++) { const x = i * 8; c.moveTo(-x, 32 - x / 2); c.lineTo(-x, 32 - x / 2 + H); c.moveTo(x, 32 - x / 2); c.lineTo(x, 32 - x / 2 + H); }
@@ -324,7 +324,7 @@ export function wallSprite(set, v) {
   const s = { cv, w: 68, h: H + 36, ox: 34, oy: H + 1, H }; cache.set(k, s); return s;
 }
 // The lamp of the Long Watch, taller than the ordinary props. f is how much light is left, in quarters.
-export function lighthouse(f) { const key = 'lh|' + f; if (cache.has(key)) return cache.get(key); const cv = document.createElement('canvas'); cv.width = 130 * RES; cv.height = 210 * RES; const c = cv.getContext('2d'); c.scale(RES, RES); c.translate(65, 188);
+export function lighthouse(f) { const key = 'lh|' + f, got = cache.get(key); if (got) return got; const cv = document.createElement('canvas'); cv.width = 130 * RES; cv.height = 210 * RES; const c = cv.getContext('2d'); c.scale(RES, RES); c.translate(65, 188);
   c.fillStyle = '#0c1a1f55'; c.beginPath(); c.ellipse(0, 2, 44, 21, 0, 0, 7); c.fill(); P(c, [[-34, 2], [-26, -14], [26, -14], [34, 2], [20, 13], [-20, 13]]); fill(c, '#7d8680');
   const at = (y, k) => (25 - (-14 - y) * .1) * k; for (let i = 0; i < 5; i++) { const y0 = -14 - i * 22, y1 = y0 - 22; P(c, [[at(y0, -1), y0], [at(y1, -1), y1], [at(y1, 1), y1], [at(y0, 1), y0]]); fill(c, i % 2 ? '#b5524a' : '#e9dfc9'); }
   c.fillStyle = '#0c1a1f33'; P(c, [[6, -14], [4, -124], [14, -124], [25, -14]]); c.fill(); P(c, [[-7, -14], [-7, -31], [0, -37], [7, -31], [7, -14]]); fill(c, '#3b2c25'); P(c, [[-20, -124], [-20, -130], [20, -130], [20, -124]]); fill(c, '#3c4a50');
@@ -412,4 +412,4 @@ const PD = { ...UP.props,
   lantern: (c) => { limb(c, -8, 3, 0, -12, 2.4, '#5b4030'); limb(c, 8, 3, 0, -12, 2.4, '#5b4030'); limb(c, 0, 5, 0, -12, 2.4, '#5b4030'); weapon(c, 'lamp', 0, -2, 0); },
   bench: (c) => { P(c, [[-24, -16], [16, -24], [24, -16], [-16, -8]]); fill(c, '#94704e'); limb(c, -15, -8, -15, 5, 4, '#5b4030'); limb(c, 21, -15, 21, -2, 4, '#5b4030'); weapon(c, 'maul', -4, -14, 1.2); dot(c, 12, -20, 4, 4, '#aef3ee'); }, stash: (c) => { P(c, [[-18, -40], [18, -40], [18, 3], [-18, 3]]); fill(c, '#40565f'); clipShade(c, -20, -42, 12, 48); c.fillStyle = '#ffd98a'; c.fillRect(8, -20, 4, 6); c.strokeStyle = INK; c.lineWidth = 1.4; c.strokeRect(-14, -36, 28, 34); }, way: (c) => { dot(c, 0, 0, 26, 13, '#2c4f55'); dot(c, 0, -1, 20, 10, '#73c9c2'); P(c, [[0, -9], [4, -1], [0, 7], [-4, -1]]); fill(c, '#efe9dc', 1); P(c, [[-15, -1], [0, -3.5], [15, -1], [0, 1.5]]); fill(c, '#ff6a55', 1); }, exit: (c) => { dot(c, 0, 0, 28, 14, '#0d2226'); P(c, [[-20, 0], [-22, -58, 0, -66], [22, -58, 20, 0], [0, 8]]); const g = c.createLinearGradient(0, -66, 0, 6); g.addColorStop(0, '#aef3ee'); g.addColorStop(1, '#2f8f8a'); c.globalAlpha = .82; fill(c, g); c.globalAlpha = 1; },
 };
-export function prop(k, v = 0) { const key = `p|${k}|${v}`; if (cache.has(key)) return cache.get(key); const cv = document.createElement('canvas'); cv.width = 90 * RES; cv.height = 126 * RES; const c = cv.getContext('2d'); c.scale(RES, RES); c.translate(45, 108); (PD[k] || PD.rock)(c, v); const s = { cv, w: 90, h: 126, ox: 45, oy: 108 }; cache.set(key, s); return s; }
+export function prop(k, v = 0) { const key = `p|${k}|${v}`, got = cache.get(key); if (got) return got; const cv = document.createElement('canvas'); cv.width = 90 * RES; cv.height = 126 * RES; const c = cv.getContext('2d'); c.scale(RES, RES); c.translate(45, 108); (PD[k] || PD.rock)(c, v); const s = { cv, w: 90, h: 126, ox: 45, oy: 108 }; cache.set(key, s); return s; }

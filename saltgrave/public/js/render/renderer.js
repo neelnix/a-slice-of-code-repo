@@ -39,6 +39,7 @@ import { BOTTLES } from '../core/bottles.js';
 import { CLASSES, SKILLS, CURRENCY, SHRINES, MONSTERS, RARE_MODS } from '../core/data.js';
 import { shieldedBy, SHIELD } from '../core/powers.js';
 import { drawHouse, houses } from './town.js';
+import { shedAll } from './store.js';
 import { weather } from './weather.js';
 import { HUES } from '../core/smash.js';
 import { HOLD } from '../core/scenes.js';
@@ -82,13 +83,13 @@ export class Renderer {
   }
   toWorld(px, py) { const X = (px - this.W / 2) / this.s + this.cam.x, Y = (py - this.H / 2) / this.s + this.cam.y; return { x: (X / 32 + Y / 16) / 2, y: (Y / 16 - X / 32) / 2 }; }
   toScreen(x, y, up = 0) { const [X, Y] = iso(x, y); return [(X - this.cam.x) * this.s + this.W / 2, (Y - up - this.cam.y) * this.s + this.H / 2]; }
-  reset() { this.chunks.clear(); this.parts = []; this.rings = []; this.decals = []; this.corpses = []; this.nums = []; this.snap = true; }
+  reset() { for (const s of this.chunks.values()) if (s.cv) s.cv.width = s.cv.height = 0; shedAll(90); this.chunks.clear(); this.parts = []; this.rings = []; this.decals = []; this.corpses = []; this.nums = []; this.snap = true; }
   chunk(z, cx, cy) {
     const k = cx + ',' + cy; let s = this.chunks.get(k); if (s) { this.chunks.delete(k); this.chunks.set(k, s); return s; }
     const q = 1.25, cv = document.createElement('canvas'), w = CH * 64 + 8, h = CH * 32 + 8; cv.width = w * q; cv.height = h * q; const c = cv.getContext('2d'); c.scale(q, q); c.translate(CH * 32 + 4 - (cx - cy) * CH * 32, 4 - (cx + cy) * CH * 16); let any = false; const base = z.base || z.t;
     for (let y = cy * CH; y < (cy + 1) * CH; y++) for (let x = cx * CH; x < (cx + 1) * CH; x++) { const v = z.at(x, y); if (v !== FLOOR && v !== POOL) continue; any = true; const pool = v === POOL && !z.dry && !z.propAt.has(x + y * z.w), n = (Math.imul(x, 73856093) ^ Math.imul(y, 19349663)) >>> 8; drawFloorTile(c, z.def.town && !z.tide ? 'quaydry' : z.def.set, x, y, n % 997, pool, pool ? (z.at(x - 1, y) === FLOOR ? 1 : 0) | (z.at(x, y - 1) === FLOOR ? 2 : 0) : 0); }
     if (z.festive) for (let y = cy * CH; y < (cy + 1) * CH; y++) for (let x = cx * CH; x < (cx + 1) * CH; x++) if (z.at(x, y) === FLOOR) drift(c, z, x, y, ((Math.imul(x, 73856093) ^ Math.imul(y, 19349663)) >>> 8) % 997);
-    s = any ? { cv, w, h, x: (cx - cy) * CH * 32 - CH * 32 - 4, y: (cx + cy) * CH * 16 - 4 } : { none: true }; this.chunks.set(k, s); if (this.chunks.size > (this.s < this.s0 ? 70 : 34)) this.chunks.delete(this.chunks.keys().next().value); return s;
+    s = any ? { cv, w, h, x: (cx - cy) * CH * 32 - CH * 32 - 4, y: (cx + cy) * CH * 16 - 4 } : { none: true }; this.chunks.set(k, s); if (this.chunks.size > (this.s < this.s0 ? 70 : 34)) { const k0 = this.chunks.keys().next().value, old = this.chunks.get(k0); if (old.cv) old.cv.width = old.cv.height = 0; this.chunks.delete(k0); } return s;
   }
   // ---------- effects ----------
   stars(c) { const W = this.cv.width, H = this.cv.height, d = this.d; c.fillStyle = '#fff6cf'; for (let i = 0; i < 90; i++) { const dp = .12 + i % 5 * .05, x = ((i * 137.5 * d - this.cam.x * dp * d) % W + W) % W, y = ((i * 91.7 * d + i * i * 3 - this.cam.y * dp * d) % H + H) % H, s = (i % 7 === 0 ? 3 : 1.8) * d; c.globalAlpha = this.calm ? .6 : .45 + .35 * Math.sin(this.t * 1.7 + i); c.fillRect(x, y, s, s); } c.globalAlpha = 1; }

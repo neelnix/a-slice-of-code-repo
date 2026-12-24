@@ -1,7 +1,8 @@
 // The six buildings of the harbour, each in three steps. Drawn once and kept.
 import { RES } from './sprites.js';
 import { BUILDS, SITES, stepOf } from '../core/harbour.js';
-const cache = new Map(), INK = '#141a1f', W = 200, H = 256, OX = 100, OY = 190;
+import { Store } from './store.js';
+const cache = new Store(16), INK = '#141a1f', W = 200, H = 256, OX = 100, OY = 190;
 const q = (x, y, z = 0) => [(x - y) * 32, (x + y) * 16 - z];
 function poly(c, col, ...pts) { c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(...p) : c.moveTo(...p)); c.closePath(); c.fillStyle = col; c.fill(); c.strokeStyle = INK; c.lineWidth = 1.5; c.lineJoin = 'round'; c.stroke(); }
 const line = (c, col, w, a, b) => { c.strokeStyle = col; c.lineWidth = w; c.lineCap = 'round'; c.beginPath(); c.moveTo(...a); c.lineTo(...b); c.stroke(); };
@@ -39,7 +40,7 @@ const DRAW = {
   stage: (c, n) => { const [d, l] = ['#5d4a7a', '#8a6fae']; if (n < 2) return frame(c, 36, [d, l]); const h = n > 2 ? 54 : 42; walls(c, -1.1, -1.15, .9, 1.15, 0, h, d, l, 0); winL(c, 1.15, -.8, .4, 18, 18, LIT); winL(c, 1.15, .05, .4, 18, 18, LIT); winR(c, .9, -.85, 1.7, 5, h - 16, '#2a1a2e'); winR(c, .9, -.85, .5, 5, h - 16, '#c22f45'); winR(c, .9, .35, .5, 5, h - 16, '#c22f45'); walls(c, .9, -1, 1.35, 1, 0, 6, '#6b4a2c', '#a07a4c'); flat(c, .9, -1, 1.35, 1, 6, '#c79a66');
     if (n < 3) { flat(c, -1.18, -1.23, .98, 1.23, h, '#4a3a63'); return; } hip(c, -1.1, -1.15, .9, 1.15, h, 26, '#3d3058', '#6a5592'); for (let i = 0; i < 6; i++) { const y = -1.15 + i * .383; poly(c, i % 2 ? '#fff1d6' : '#e5533f', q(.9, y, h), q(.9, y + .383, h), q(1.35, y + .383, h - 9), q(1.35, y, h - 9)); } const m = q(.98, 0, h + 13); for (const [x, col, up] of [[-9, '#fff6dc', 1], [9, '#f3c66b', -1]]) { c.fillStyle = col; c.strokeStyle = INK; c.lineWidth = 1.5; c.beginPath(); c.ellipse(m[0] + x, m[1], 8, 9.5, 0, 0, 7); c.fill(); c.stroke(); c.beginPath(); c.arc(m[0] + x, m[1] + (up > 0 ? 1 : 7), 4, up > 0 ? .3 : 3.4, up > 0 ? 2.8 : 6); c.stroke(); for (const e of [-3, 3]) { c.fillStyle = INK; c.beginPath(); c.arc(m[0] + x + e, m[1] - 2, 1.3, 0, 7); c.fill(); } } },
 };
-export function house(k, n) { const key = k + n; if (cache.has(key)) return cache.get(key); const cv = document.createElement('canvas'); cv.width = W * RES; cv.height = H * RES; const c = cv.getContext('2d'); c.scale(RES, RES); c.translate(OX, OY); deck(c); if (n) DRAW[k](c, n); const s = { cv, w: W, h: H, ox: OX, oy: OY }; cache.set(key, s); return s; }
+export function house(k, n) { const key = k + n, got = cache.get(key); if (got) return got; const cv = document.createElement('canvas'); cv.width = W * RES; cv.height = H * RES; const c = cv.getContext('2d'); c.scale(RES, RES); c.translate(OX, OY); deck(c); if (n) DRAW[k](c, n); const s = { cv, w: W, h: H, ox: OX, oy: OY }; cache.set(key, s); return s; }
 // What to put in the drawing order: only what has been started.
 export const houses = (w, iso) => SITES.filter(k => stepOf(w.ch, k)).map(k => ({ k: 'house', id: k, n: stepOf(w.ch, k), x: BUILDS[k].x, y: BUILDS[k].y }));
 const SMOKE = { bakery: [-.55, -.55, 94], yard: [-.7, -.3, 98] };

@@ -1,6 +1,7 @@
 // The one big thing in every place. Each is drawn once into a picture and reused; a few have a part that moves.
 import { SIGHTS, VIEW, OUT } from '../core/sights.js';
-const INK = '#10252b', W = 360, H = 400, OX = 180, OY = 350, Q = 2, cache = new Map();
+import { Store } from './store.js';
+const INK = '#10252b', W = 360, H = 400, OX = 180, OY = 350, Q = 2, cache = new Store(14, 3);
 // Points are [x, y] for a corner or [cx, cy, x, y] for a curve. Up is negative.
 function pen(c) {
   const path = pts => { c.beginPath(); pts.forEach((p, i) => p.length > 2 ? c.quadraticCurveTo(...p) : i ? c.lineTo(...p) : c.moveTo(...p)); };
@@ -146,7 +147,7 @@ const DRAW = {
   },
 };
 export function sightArt(k) {
-  let s = cache.get(k); if (s) return s; if (!DRAW[k]) return null; s = document.createElement('canvas'); s.width = W * Q; s.height = H * Q; const c = s.getContext('2d'); c.scale(Q, Q); c.translate(OX, OY); c.lineJoin = c.lineCap = 'round'; DRAW[k](pen(c)); cache.set(k, s); if (cache.size > 6) cache.delete(cache.keys().next().value); return s;
+  let s = cache.get(k); if (s) return s; if (!DRAW[k]) return null; s = document.createElement('canvas'); s.width = W * Q; s.height = H * Q; const c = s.getContext('2d'); c.scale(Q, Q); c.translate(OX, OY); c.lineJoin = c.lineCap = 'round'; DRAW[k](pen(c)); cache.set(k, s); return s;
 }
 // The parts that move, or would if the player lets them.
 function moving(c, k, t) {
