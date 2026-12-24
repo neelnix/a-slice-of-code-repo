@@ -25,6 +25,10 @@ export const CALLINGS = {
     ['One more pair', { minions: 2 }], ['Piece work', { minionMore: 45 }], ['Good boots', { handLife: 60 }], ['You go first', { sacrifice: 28 }], ['Shovels up', { castSpeed: 10, dr: 6, lifeInc: 8 }]] },
   resurrect: { cls: 'dredger', name: 'Resurrectionist', icon: 'disturb', blurb: 'Strictly speaking it is not robbing if they come with you.', perks: [
     ['Shallow work', { graveMore: 45 }], ['Grave goods', { graveHeal: 2.5 }], ['No rest', { raise: 25 }], ['Parting gift', { minionBurst: 320 }], ['Heavy clay', { areaSize: 18, armourInc: 25, resAll: 8 }]] },
+  beach: { cls: 'selkie', name: 'Beachmaster', icon: 'colony', blurb: 'It is your beach. You have the scars to prove it, and so does everybody else.', perks: [
+    ['Bull weight', { sealMore: 26 }], ['Blubber', { sealDr: 14, lifeInc: 10 }], ['Bigger family', { pups: 2 }], ['Teeth', { leech: 2, bossDmg: 22 }], ['Room to turn round', { areaSize: 20, areaInc: 25 }]] },
+  tears: { cls: 'selkie', name: 'Tidewalker', icon: 'pelt', blurb: 'You never could stay one thing for very long.', perks: [
+    ['Still wet', { molt: 55 }], ['Cold comes off you', { moltWave: 130 }], ['In and out', { cdr: 22, moltHeal: 3 }], ['Quick on land', { feetMore: 18, atkSpeed: 8 }], ['Slippery', { evasionInc: 45, dr: 6, move: 6 }]] },
   carillon: { cls: 'bellringer', name: 'Carillonneur', icon: 'hang', blurb: 'One bell is a warning. Three is a conversation.', perks: [
     ['Third voice', { bells: 1 }], ['Good bronze', { bellMore: 40 }], ['Under the bells', { nearBell: 22 }], ['Overtones', { repeat: 20 }], ['Long rope', { castSpeed: 10, lifeInc: 8, resAll: 8 }]] },
   sexton: { cls: 'bellringer', name: 'Sexton', icon: 'hours', blurb: 'Somebody has to count them out.', perks: [

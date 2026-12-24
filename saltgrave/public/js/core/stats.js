@@ -45,10 +45,10 @@ export function usable(sid, s) {
   return true;
 }
 // Resolves one skill with its runes into the numbers used in play.
-export function skillNumbers(sid, ch, s) {
-  const v = wayOf(ch, sid), sk = skillOf(sid, v), t = { ...s };
+export function skillNumbers(sid, ch, s, seal = false) {
+  const v = wayOf(ch, sid), sk = skillOf(sid, v, seal), t = { ...s };
   const runes = (ch.sockets?.[sid] || []).slice(0, runeSlots(ch.lvl)).filter(r => r && ch.runes[r] && runeFits(r, sid));
-  let more = 1 + (s.moreDmg || 0) / 100; const f = {};
+  let more = (1 + (s.moreDmg || 0) / 100) * (1 + (seal ? s.sealMore || 0 : s.feetMore || 0) / 100); const f = seal ? { seal: 1 } : {};
   for (const r of runes) {
     const def = RUNES[r], rank = ch.runes[r] - 1; if (def.way) f[def.way] = 1;
     for (const k of new Set([...Object.keys(def.stats), ...Object.keys(def.g)])) {

@@ -23,7 +23,7 @@ export function dismount(w) { if (!w.me.ride) return; w.me.ride = false; w.me.ri
 export function stepRide(w, dt) {
   if (w.derby) return; const m = w.me; if (!canRide(w)) { m.ride = false; m.rideT = 0; return; } if (m.hurt > 0) { dismount(w); m.rideT = -3; return; }
   if (m.ride) { if (m.moving) (w.ch.tally ||= {}).ride = (w.ch.tally.ride || 0) + w.st.moveT * PACE * dt; return; }
-  m.rideT = (m.rideT || 0) + dt; if (!m.moving || m.act || m.dash) { m.rideT = Math.min(m.rideT, .2); return; } if (m.rideT < .9) return;
+  m.rideT = (m.rideT || 0) + dt; if (!m.moving || m.act || m.dash) { m.rideT = Math.min(m.rideT, .2); return; } if (m.rideT < (m.seal ? 2.6 : .9)) return; // a seal is left to be one for a bit
   for (const o of w.mobs.values()) if (!o.dead && o.awake && dist(o.x, o.y, m.x, m.y) < 11) { m.rideT = .3; return; }
   m.ride = true; w.fx.push({ t: 'ring', x: m.x, y: m.y, r: 1, el: 'phys', slow: true }, { t: 'sfx', k: 'pick' });
 }

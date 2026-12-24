@@ -71,6 +71,9 @@ export function buildTree() {
   // And after those the dredger, straight up, between the Harpooner and the Tidecaller.
   const up = { id: nodes.length, r: 0, ang: -Math.PI / 2, x: 0, y: -198, sector: 7, kind: 'start', cls: 6, stats: {}, name: 'Dredger', links: [] }; nodes.push(up);
   for (const n of [...rings[1], ...rings[2]].sort((p, q) => Math.hypot(p.x - up.x, p.y - up.y) - Math.hypot(q.x - up.x, q.y - up.y)).slice(0, 3)) link(up, n);
+  // The selkie, straight down from the Breaker, where the land runs out.
+  const low = { id: nodes.length, r: 0, ang: Math.PI / 2, x: 0, y: 150, sector: 7, kind: 'start', cls: 7, stats: {}, name: 'Selkie', links: [] }; nodes.push(low);
+  for (const n of [...rings[1], ...rings[2]].sort((p, q) => Math.hypot(p.x - low.x, p.y - low.y) - Math.hypot(q.x - low.x, q.y - low.y)).slice(0, 3)) link(low, n);
   return nodes;
 }
 export const TREE = buildTree();

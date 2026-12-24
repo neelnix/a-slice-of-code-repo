@@ -28,7 +28,7 @@ import { safeJars } from './bottles.js'; import { safeRun, safeFall } from './fa
 import { safePet } from './stray.js';
 import { safeTally } from './smash.js';
 import { safeTwists } from './twist.js';
-import { CLASSES, SKILLS, QUESTS, HIGH, ZONES, ZONE_ORDER, MAX_LEVEL, RUNES, SLOTS, xpNeed } from './data.js';
+import { CLASSES, SKILLS, QUESTS, HIGH, ZONES, ZONE_ORDER, MAX_LEVEL, RUNES, SLOTS, xpNeed, kept } from './data.js';
 import { safeFish, safeLetters } from './fish.js';
 import { safeRace, safeMedals } from './race.js';
 import { safeChart } from './chart.js';
@@ -137,4 +137,4 @@ export { SLOTS };
 // The sixth place on the bar is not yours to fill: it opens by itself.
 export const greatOf = cls => Object.keys(SKILLS).find(s => SKILLS[s].great === cls);
 export function fitGreat(ch) { ch.bar.length = 5; ch.bar[5] = ch.lvl >= 20 ? greatOf(ch.cls) : null; return ch; }
-export const ownSkill = (cls, s) => { const k = SKILLS[s], likes = CLASSES[cls].likes; if (k.great) return k.great === cls; return likes ? likes.includes(s) : k.tags.includes('hook') || k.tags.includes('grave') ? false : k.tags.includes('attack') || k.tags.includes('travel') || k.tags.includes('buff') && k.el === 'phys'; };
+export const ownSkill = (cls, s) => { const k = SKILLS[s], likes = CLASSES[cls].likes; if (k.great) return k.great === cls; return likes ? likes.includes(s) : kept(k) ? false : k.tags.includes('attack') || k.tags.includes('travel') || k.tags.includes('buff') && k.el === 'phys'; };

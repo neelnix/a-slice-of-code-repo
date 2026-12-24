@@ -62,8 +62,17 @@ export const FORKS = {
   overtime: [F('Tea break', 'Everybody sits down for a second. It heals you, for longer.', { buff: { id: 'overtime', dur: 11, stats: { minionMore: 20, dr: 14, regenPct: 2.5 } } }), F('Double time', 'Five seconds of it, and no talking.', { buff: { id: 'overtime', dur: 5, stats: { minionMore: 95, speed: 18 } } })],
   disturb: [F('All of them', 'Ten mounds instead of five.', { x: 'all', cd: 1.7 }, M(-16)), F('Up you come', 'A hand is left standing in every hole, for a little while.', { x: 'rise' }, M(-28))],
   under: [F('Leave a man', 'Somebody gets up where you went down, and covers for you.', { x: 'man' }), F('The deep way', 'You come up a long way off.', { range: 8.5, cd: 4.6 })],
+  cutbite: [F('Longer knife', 'You reach further. As a seal you do too, which is worse for them.', { r: 2.8, seal: { r: 3 } }, M(-6)), F('Worry it', 'Quicker cuts. As a seal, three of them bitten instead of one.', { x: 'worry', time: .4, seal: { x: 'worry', time: .56 } }, M(-14))],
+  tailheel: [F('Twice round', 'Again, a moment later, and wider.', { x: 'after', cd: .8 }, M(4)), F('Your back into it', 'Slower. Much harder.', { time: .85, seal: { time: 1.05 } }, M(48))],
+  roughsea: [F('And back', 'A fourth cut. As a seal, you come back the way you went.', { ticks: 4, seal: { x: 'back', ticks: undefined } }, M(-8)), F('Long swell', 'Longer steps, and a longer roll.', { step: 1.3, r: 2.6, seal: { range: 9 } }, M(6))],
+  haulout: [F('All day', 'It lasts half as long again, and you are in no hurry.', { buff: { id: 'haulout', dur: 13, stats: { atkSpeed: 12, crit: 45, move: 5 } }, seal: { buff: { id: 'haulout', dur: 13, stats: { dr: 16, regenPct: 2.4 } } } }), F('Both sides', 'Some of each, whichever you happen to be.', { buff: { id: 'haulout', dur: 8, stats: { atkSpeed: 12, crit: 35, dr: 12, regenPct: 1.8 } }, seal: { buff: { id: 'haulout', dur: 8, stats: { atkSpeed: 12, crit: 35, dr: 12, regenPct: 1.8 } } } })],
+  selksong: [F('A cold verse', 'It chills them as well, and carries further.', { x: 'hush', r: 6.6, seal: { r: 6 } }, M(-8)), F('Short and loud', 'Ready again much sooner.', { cd: 1.9 }, M(-18))],
+  pelt: [F('Splash', 'Whatever is near when you change gets some of it.', { x: 'splash' }), F('Further out', 'You go half as far again.', { range: 7.4, cd: 3, seal: { range: 8 } })],
+  colony: [F('The old bull', 'One. He is enormous.', { x: 'old', count2: 1, r: 1.9, seal: { r: 3.1, x: 'pile' } }, M(45)), F('Cousins came too', 'Two more than you called.', { count2: 5 }, M(-24))],
+  ninth: [F('And the tenth', 'There is another one behind it.', { x: 'tenth' }, M(-8)), F('Spring tide', 'Wider, and it takes longer to come round.', { r: 4.3, cd: 8, seal: { r: 2.3 } }, M(16))],
   foreman: [F('Two of them', 'Smaller, and they do not get on.', { x: 'two' }, M(4)), F('A voice like that', 'Hands within earshot of him hit a third harder.', { x: 'shout' }, M(-15))],
   opengrave: [F('Family plot', 'Half as wide again.', { r: 4.3 }, M(-20)), F('No bottom', 'Small things that are nearly done for do not come out.', { x: 'gulp' }, M(4))],
+  bothskins: [F('A long cry', 'Four seconds more, and it heals you.', { x: 'long', buff: { id: 'bothskins', dur: 13, stats: { speed: 8, dr: 10 } } }, M(-30)), F('One big sob', 'The sea comes up a great deal harder. It does not stay as long.', { buff: { id: 'bothskins', dur: 6, stats: { speed: 16, dr: 10 } } }, M(70))],
   shift: [F('Management', 'Three foremen instead of eight hands.', { x: 'boss' }), F('Clocking off', 'Each of them goes off when the shift ends.', { x: 'goes' }, M(-14))],
   longline: [F('The whole box', 'Six rings of them.', { ticks: 6, r: 7.6 }, M(-46)), F('One with a name', 'Four hooks a ring, each meant for something you could describe.', { per: 4 }, M(60))],
   greatbell: [F('Twelve strokes', 'Midnight, all of it.', { ticks: 12 }, M(-42)), F('The cracked bell', 'Three strokes. You hear them for a week.', { ticks: 3, r: 7.5 }, M(95))],
@@ -73,7 +82,10 @@ export const steps = sid => { const sk = SKILLS[sid]; return sk.great ? [25, 200
 export const MASTER = 12; // percent more, or that much sooner for skills that deal none
 const made = {};
 // The skill as you do it.
-export const skillOf = (sid, v) => v && FORKS[sid]?.[v - 1] ? made[sid + v] ||= { ...SKILLS[sid], ...FORKS[sid][v - 1].sk } : SKILLS[sid];
+export const skillOf = (sid, v, seal) => {
+  const s = SKILLS[sid], w = v && FORKS[sid]?.[v - 1]; if (seal && s?.seal) return made[sid + (w ? v : 0) + 'seal'] ||= { ...s, ...w?.sk, ...s.seal, ...w?.sk?.seal }; // a few skills are something else again in a sealskin
+  return w ? made[sid + v] ||= { ...s, ...w.sk } : s;
+};
 export const wayOf = (ch, sid) => { const h = ch.hand?.[sid]; return h?.v && h.n >= steps(sid)[0] ? h.v : 0; };
 export const mastered = (ch, sid) => (ch.hand?.[sid]?.n || 0) >= steps(sid)[1];
 export const waiting = ch => Object.keys(ch.hand || {}).filter(k => ch.hand[k].n >= steps(k)[0] && !ch.hand[k].v);

@@ -1,5 +1,5 @@
 // First-steps hints. One at a time, only when it matters, and never again once done.
-import { SKILLS, CLASSES } from '../core/data.js';
+import { SKILLS, CLASSES, kept } from '../core/data.js';
 import { passivePoints, equip } from '../core/character.js';
 import { callingPoints } from '../core/callings.js';
 import { baseOf, itemReq, slotOf } from '../core/items.js';
@@ -15,11 +15,11 @@ export function isBetter(ch, st, it, score = scorer(ch), now = score(st)) {
 export function wearBest(ch) { let n = 0, st = computeStats(ch); const score = scorer(ch); for (let i = 0; i < 40; i++) { const now = score(st); let best = null; for (const it of ch.bag) { if (!isBetter(ch, st, it, score, now)) continue; for (const k of slotOf(it) === 'ring' ? ['ring1', 'ring2'] : [slotOf(it)]) { const v = score(computeStats({ ...ch, gear: { ...ch.gear, [k]: it } })) + (ch.gear[k] ? 0 : now * .002 * (1 + it.rar)); if (v > now * 1.0001 && (!best || v > best.v)) best = { v, it, k }; } } if (!best || equip(ch, best.it.id, best.k) !== 'ok') break; st = computeStats(ch); n++; } return n; }
 export const betterItem = (ch, st) => { const score = scorer(ch), now = score(st); return ch.bag.find(it => isBetter(ch, st, it, score, now)) || null; };
 export const betterIds = (ch, st) => { const score = scorer(ch), now = score(st); return new Set(ch.bag.filter(it => isBetter(ch, st, it, score, now)).map(it => it.id)); };
-export const likesSkill = (cls, sid) => { const l = CLASSES[cls].likes; return l ? l.includes(sid) : !SKILLS[sid].tags.includes('spell') && !SKILLS[sid].tags.includes('hook') && !SKILLS[sid].tags.includes('grave'); };
+export const likesSkill = (cls, sid) => { const l = CLASSES[cls].likes; return l ? l.includes(sid) : !SKILLS[sid].tags.includes('spell') && !kept(SKILLS[sid]); };
 // Skills a class would want on an empty slot the moment they open.
 export function autoSlot(ch, st, sid) {
   const sk = SKILLS[sid], i = [1, 2, 3].find(k => !ch.bar[k]); if (i === undefined || ch.bar.includes(sid) || sk.tags.includes('travel') || !usable(sid, st)) return -1;
-  const likes = CLASSES[ch.cls].likes; if (likes ? !likes.includes(sid) || sk.tags.includes('buff') && (ch.cls === 'longliner' || ch.cls === 'dredger') : sk.tags.includes('spell') || sk.tags.includes('hook') || sk.tags.includes('grave') || sid === 'saltward' || sid === 'beacon' || sid === 'vespers') return -1; ch.bar[i] = sid; return i;
+  const likes = CLASSES[ch.cls].likes; if (likes ? !likes.includes(sid) || sk.tags.includes('buff') && ['longliner', 'dredger', 'selkie'].includes(ch.cls) : sk.tags.includes('spell') || kept(sk) || sid === 'saltward' || sid === 'beacon' || sid === 'vespers') return -1; ch.bar[i] = sid; return i;
 }
 const STEPS = [
   { id: 'flask', pad: 'You are hurt. Press LB to drink.', any: true, when: w => !w.zone.def.town && w.me.life < w.st.maxLife * .45 && w.me.flask[0] >= 1, done: w => w.me.heal > 0, el: '.flask.f0', text: t => t ? 'You are hurt. Tap the red flask.' : 'You are hurt. Press F to drink.' },
