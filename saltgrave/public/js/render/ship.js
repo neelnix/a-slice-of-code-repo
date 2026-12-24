@@ -77,6 +77,8 @@ function head(r, c, w, v) {
   for (const s of [-1, 1]) { const x = X - 16 + s * 32, y = Y - 62 + s * 8; c.fillStyle = INK; c.beginPath(); c.ellipse(x, y, 21, 18, 0, 0, 7); c.fill(); c.fillStyle = dead ? '#8a8a7c' : mad ? '#ff9d5c' : '#ffe27a'; c.beginPath(); c.ellipse(x, y, 17, 14, 0, 0, 7); c.fill(); c.fillStyle = INK; const [px, py] = iso(w.me.x - HEAD.x, w.me.y - HEAD.y), l = Math.hypot(px, py) || 1; c.beginPath(); if (dead) c.rect(x - 12, y - 2, 24, 4); else c.ellipse(x + px / l * 6, y + py / l * 5, 9, 4.6, 0, 0, 7); c.fill(); line(c, INK, 5, [x - 20, y - 14 - s * 3], [x + 20, y - 14 + s * 6]); }
   shape(c, '#f3d9a8', 2.6, [X - 34, Y - 26], [X - 16, Y - 34, X + 2, Y - 22], [X - 8, Y - 10, X - 18, Y + 6], [X - 28, Y - 8, X - 34, Y - 26]); c.restore();
 }
+// the same head, standing still, for the logbook
+export function graspPicture(c, W, H) { const [X, Y] = iso(HEAD.x + 1.6, HEAD.y), k = W / 262; c.save(); c.translate(W * .5, H * .9); c.scale(k, k); c.translate(-X, -Y - 10); head({ calm: true }, c, { time: 0, me: { x: HEAD.x + 1, y: HEAD.y + 1 } }, { head: { hp: 1 }, up: true, t: 9 }); c.restore(); }
 // ---------- what goes in the drawing order ----------
 export function shipOrder(list, w) {
   const v = w.voyage; list.push({ s: MAST.x + MAST.y, k: 23, o: { what: 'mast' } }, { s: HELM.x + HELM.y, k: 23, o: { what: 'helm' } }); GUNS.forEach((g, i) => list.push({ s: g.x + g.y, k: 23, o: { what: 'gun', g, i } })); for (const m of w.mobs.values()) if (m.def.arm && !m.dead) list.push({ s: m.x + m.y + (m.y > MIDY ? 1.4 : -.6), k: 23, o: { what: 'arm', m } }); list.push({ s: 57.2, k: 23, o: { what: 'head' } }, { s: 98, k: 23, o: { what: 'front' } });

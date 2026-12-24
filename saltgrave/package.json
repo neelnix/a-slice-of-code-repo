@@ -11,6 +11,7 @@
     "test:monkey": "sh tools/monkey.sh",
     "test:pad": "node test/pad.mjs",
     "test:pair": "node test/pair.mjs",
+    "test:solo": "node test/solo.mjs",
     "balance": "node tools/balance.mjs"
   },
   "dependencies": { "ws": "^8.18.0" }
