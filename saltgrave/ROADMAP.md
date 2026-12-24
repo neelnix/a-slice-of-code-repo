@@ -203,3 +203,4 @@ Work through this from the top. Tick items when they are done, tested and pushed
 - [x] Sea glass: eleven kinds of piece that go in eight settings in the passive tree and change every node in reach. Three sizes, polish, a fish eye that needs no path. core/glass.js, test/glass.test.mjs.
 - [x] Finds that change a rule, from level 50: one for every place you can wear something, one weapon for each class. core/laws.js, test/laws.test.mjs.
 - [x] Corks: each flask takes one, and drinking then does something else as well. Eleven kinds, three ranks, found from level 6. core/corks.js, test/corks.test.mjs.
+- [x] Nine more loose ends (core/ends.js, render/ends.js, test/ends.test.mjs): the Weeping Shelf, the Glass Reef and the Brink have three each. A crab without a shell, five leaks, a statue that walks when nobody looks, three mirrors, a twin on the ice, a wrong reflection, a trombone in the mud, a tangle of ropes and a pile of stones.

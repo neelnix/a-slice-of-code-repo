@@ -1,6 +1,7 @@
 // The second lot of loose ends: the Catacombs, the Foundry and the Throne. Nine small things, no two done the same way.
 // loose.js puts them out, asks what the button does, moves them on, and says when one is finished.
 import { dist } from './rng.js';
+import { ENDS, endNear, placeEnd, stepEnd, useEnd } from './ends.js';
 export const ODDS = {
   crypt: [
     { k: 'warder', name: 'The night warder', hint: 'A warder is asleep on his feet, with a key on his belt. He looks round now and then. When he does, stand very still.', done: 'You have the key. He checks his belt, and sighs, and goes back to sleep.' },
@@ -17,11 +18,14 @@ export const ODDS = {
     { k: 'dance', name: 'The dance floor', hint: 'Nine tiles that light up when you step on them. Every one of them once, and none of them twice.', done: 'The whole floor lights. For eight bars you were very good.' },
     { k: 'bust', name: 'The bust that looks back', hint: 'There is a bust that always faces you. There is something on the back of its head.', done: 'It says: made in the Coral Foundry, second quality. It would like you not to tell anybody.' },
   ],
+  ...ENDS,
 };
+const LATE = new Set(Object.values(ENDS).flat().map(d => d.k));
 export const TILE = 1.15, FULL = 9, SLOP = 3, TAPS = [3, 4, 5], BEAT = .55, HOT = [.62, .86], KINDS = new Set(Object.values(ODDS).flat().map(d => d.k));
 const from = (m, p) => dist(m.x, m.y, p.x, p.y), say = (w, l, t) => { l.said = t; l.saidT = w.time; };
 // ---------- where they go ----------
-export function placeOdd(k, { z, rng, pick, cells, at, front, ring }) {
+export function placeOdd(k, how) {
+  if (LATE.has(k)) return placeEnd(k, how); const { z, rng, pick, cells, at, front, ring } = how;
   const pair = (lo, hi, test) => { for (let t = 0; t < 40; t++) { const a = pick(test || front); if (!a) return null; const f = z.flood(a.x, a.y), b = pick(front, cells.filter(c => f[c] >= lo && f[c] <= hi)); if (b) return { ...a, tx: b.x, ty: b.y }; } return null; };
   if (k === 'warder') { const p = pick(q => { if (!front(q)) return false; for (let i = 0; i < 12; i++) { const x = q.x + Math.cos(i * .524) * 7, y = q.y + Math.sin(i * .524) * 7; if (z.free(x, y, .5) && z.clear(q.x, q.y, x, y, .3)) return true; } return false; }) || pick(front); return p && { ...p, n: 0, next: 2, face: .785, ok: true }; }
   if (k === 'convict') { const p = pair(18, 30); return p && { ...p, gx: p.x, gy: p.y, walk: 0 }; }
@@ -42,6 +46,7 @@ export const heatOf = l => { const k = l.heat % 2; return k > 1 ? 2 - k : k; }; 
 const yellow = l => { const h = heatOf(l); return h >= HOT[0] && h <= HOT[1]; };
 // ---------- what the button does ----------
 export function oddNear(w, l) {
+  if (LATE.has(l.k)) return endNear(w, l);
   const m = w.me, d = from(m, l);
   if (l.k === 'warder') return d < 1.4 && l.ok && !l.up ? { label: 'Take the key' } : null;
   if (l.k === 'convict') return d < 1.8 && !l.on ? { label: 'Come on, then' } : null;
@@ -55,6 +60,7 @@ export function oddNear(w, l) {
 }
 export const behind = (l, m) => from(m, l) > .7 && Math.cos(Math.atan2(m.y - l.y, m.x - l.x) - l.face) < -.35;
 export function useOdd(w, l, j, finish) {
+  if (LATE.has(l.k)) return useEnd(w, l, j, finish);
   const fx = (...a) => w.fx.push(...a), play = () => { l.mode = 'play'; l.t = -.6; l.step = 0; };
   if (l.k === 'warder' || l.k === 'bust') return finish(w, l);
   if (l.k === 'convict') { l.on = true; say(w, l, 'You go first'); fx({ t: 'sfx', k: 'pick' }); w.say('He will follow. Lead him to the light', 'good'); return; }
@@ -72,6 +78,7 @@ export function useOdd(w, l, j, finish) {
 export function countUp(w, l, n, finish) { if (l.gone || l.wait > w.time) return false; if (n === l.l.length) { finish(w, l); return true; } l.wait = w.time + 4; w.fx.push({ t: 'sfx', k: 'crack' }); w.say('The ink runs off the page. Count them again'); return false; }
 // ---------- a moment at a time ----------
 export function stepOdd(w, l, dt, finish) {
+  if (LATE.has(l.k)) return stepEnd(w, l, dt, finish);
   const m = w.me, d = from(m, l), z = w.zone, fx = (...a) => w.fx.push(...a), busy = m.moving || m.dash || m.act && !m.act.recall;
   if (l.k === 'warder') {
     if (d > 9) { l.up = false; l.ok = true; return; } l.next -= dt; if (d > 5.5) l.ok = true;

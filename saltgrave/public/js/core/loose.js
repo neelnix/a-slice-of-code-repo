@@ -4,6 +4,7 @@
 import { Rng, dist } from './rng.js';
 import { QUESTS, RUNES, xpNeed } from './data.js';
 import { makeItem } from './items.js';
+import { WIDE } from './ends.js';
 import { KINDS, ODDS, oddNear, placeOdd, stepOdd, useOdd } from './odds.js';
 export const LOOSE = {
   flats: [
@@ -35,17 +36,17 @@ export function safeLoose(v) { const o = {}; for (const z of LOOSE_ZONES) { cons
 export function placeLoose(w) {
   const z = w.zone, id = z.id; w.loose = []; if (!looseLeft(w.ch, id)) return; const rng = new Rng(`loose:${id}:${z.seed}`), reach = z.flood(z.spawn.x, z.spawn.y), cells = []; for (let i = 0; i < reach.length; i++) if (reach[i] > 9 && z.free(i % z.w + .5, (i / z.w | 0) + .5, .5)) cells.push(i);
   const at = c => ({ x: c % z.w + .5, y: (c / z.w | 0) + .5 }), taken = [z.bossAt, ...z.chests, ...z.shrines, ...z.finds, ...(z.scenes || []), ...(z.exit ? [z.exit] : [])], front = p => z.free(p.x + 1, p.y + 1, .4);
-  const pick = (test, list = cells) => { let last = null; for (const gap of [7, 4, 2]) for (let i = 0; i < 260 && list.length; i++) { const c = rng.pick(list), p = at(c); if (taken.some(o => dist(p.x, p.y, o.x, o.y) < Math.min(gap, 4)) || w.loose.some(o => dist(p.x, p.y, o.x, o.y) < gap * 1.6)) continue; if (!test || test(p, c)) return p; last ||= p; } return test ? null : last || at(rng.pick(cells)); };
+  let roomy = false; const pick = (test, list = cells) => { let last = null; for (const gap of [7, 4, 2]) for (let i = 0; i < 260 && list.length; i++) { const c = rng.pick(list), p = at(c); if (z.vista && dist(p.x, p.y, z.vista.x, z.vista.y) < gap + .5 || taken.some(o => dist(p.x, p.y, o.x, o.y) < Math.min(gap, roomy ? 6.5 : 4)) || w.loose.some(o => dist(p.x, p.y, o.x, o.y) < gap * 1.6)) continue; if (!test || test(p, c)) return p; last ||= p; } return test ? null : last || at(rng.pick(cells)); };
   const ring = (p, r) => { for (let i = 0; i < 12; i++) if (!z.free(p.x + Math.cos(i * .524) * r, p.y + Math.sin(i * .524) * r, .4)) return false; return true; };
   LOOSE[id].forEach((d, i) => {
-    let o = null; if (KINDS.has(d.k)) o = placeOdd(d.k, { z, rng, pick, cells, at, front, ring }); else if (d.k === 'gull') { const p = pick(front); o = p && { ...p, hops: 0, up: 0 }; } else if (d.k === 'castle' || d.k === 'booth') { const p = pick(q => front(q) && ring(q, 1.2)) || pick(front); o = p && { ...p, still: 0 }; }
+    let o = null; roomy = WIDE.has(d.k); if (KINDS.has(d.k)) o = placeOdd(d.k, { z, rng, pick, cells, at, front, ring }); else if (d.k === 'gull') { const p = pick(front); o = p && { ...p, hops: 0, up: 0 }; } else if (d.k === 'castle' || d.k === 'booth') { const p = pick(q => front(q) && ring(q, 1.2)) || pick(front); o = p && { ...p, still: 0 }; }
     else if (d.k === 'prints') { for (let t = 0; t < 40 && !o; t++) { const a = pick(front); if (!a) break; const f = z.flood(a.x, a.y), b = pick(front, cells.filter(c => f[c] >= 26 && f[c] <= 40)); if (b) { const l = trail(z, f, b); o = { ...a, l, n: 0 }; } } }
     else if (d.k === 'parrot') { for (let t = 0; t < 40 && !o; t++) { const a = pick(front); if (!a) break; const f = z.flood(a.x, a.y), b = pick(front, cells.filter(c => f[c] >= 12 && f[c] <= 20)); if (b) o = { ...a, tx: b.x, ty: b.y, sayT: 0 }; } }
     else if (d.k === 'cannon') { for (let t = 0; t < 40 && !o; t++) { let hx = 0, hy = 0; const a = pick(q => { if (!front(q)) return false; const s = rng.int(0, 7); for (let j = 0; j < 8; j++) { const e = (j + s) % 8 * .7854, x = q.x + Math.cos(e) * 4.6, y = q.y + Math.sin(e) * 4.6; if (z.free(x, y, .7) && z.free(x + 1, y + 1, .3) && z.sight(q.x, q.y, x, y)) { hx = x; hy = y; return true; } } return false; }); if (!a) break; const f = z.flood(a.x, a.y), b = pick(front, cells.filter(c => f[c] >= 10 && f[c] <= 20)); if (b) o = { ...a, hx, hy, bx: b.x, by: b.y, has: false, fuse: 0 }; } }
     else if (d.k === 'crates') { const p = pick(q => ring(q, 2.6)) || pick(q => ring(q, 2.1)) || pick(front); o = p && { ...p, live: rng.int(0, 4), run: 0, base: rng.range(0, 6.28) }; }
     else if (d.k === 'candles') { const p = pick(q => ring(q, 2)) || pick(front); o = p && { ...p, h: rng.shuffle([0, 1, 2, 3, 4]), lit: 0, on: [false, false, false, false, false] }; }
     else if (d.k === 'hide') { for (let t = 0; t < 60 && !o; t++) { const a = pick(front); if (!a) break; const f = z.flood(a.x, a.y), n = cells.filter(c => { if (f[c] < 0 || f[c] > 12) return false; const p = at(c); return !z.sight(a.x, a.y, p.x, p.y); }).length; if (n > 6) o = { ...a, t: 0 }; } }
-    if (o) { o.k = d.k; o.i = i; o.sx = o.x; o.sy = o.y; o.gone = looseDone(w.ch, id, i); if (!o.gone) w.loose.push(o); }
+    if (o) { o.k = d.k; o.i = i; o.sx = o.x; o.sy = o.y; o.gone = looseDone(w.ch, id, i); if (!o.gone) { w.loose.push(o); if (WIDE.has(o.k)) z.props = z.props.filter(q => q.solid || dist(q.x, q.y, o.x, o.y) > 2.7); } }
   });
 }
 function trail(z, f, b) { const l = [{ x: b.x, y: b.y }]; let c = (b.x | 0) + (b.y | 0) * z.w; while (f[c] > 0) { const n = [1, -1, z.w, -z.w].map(o => c + o).find(q => f[q] === f[c] - 1); if (n === undefined) break; c = n; l.push({ x: c % z.w + .5, y: (c / z.w | 0) + .5 }); } return l.reverse().filter((_, i, a) => i % 3 === 0 || i === a.length - 1); }
@@ -90,7 +91,7 @@ export function stepLoose(w, dt) {
   }
 }
 export function finish(w, l) {
-  if (l.gone) return; l.gone = true; if (l.k === 'cup') Object.assign(l, { has: false }); l.goneT = w.time; const ch = w.ch, id = w.zone.id, d = LOOSE[id][l.i], end = l.k === 'prints' ? l.l.at(-1) : l.k === 'cannon' ? { x: l.hx, y: l.hy } : l.k === 'parrot' || l.k === 'cup' ? { x: l.tx, y: l.ty } : l.k === 'crates' ? crateAt(l, l.live) : l, lvl = Math.max(w.zone.def.lvl, ch.lvl), left = Object.keys(RUNES).filter(r => !ch.runes[r]);
+  if (l.gone) return; l.gone = true; if (l.k === 'cup') Object.assign(l, { has: false }); l.goneT = w.time; const ch = w.ch, id = w.zone.id, d = LOOSE[id][l.i], end = l.k === 'prints' ? l.l.at(-1) : l.k === 'cannon' ? { x: l.hx, y: l.hy } : l.k === 'parrot' || l.k === 'cup' || l.k === 'weeper' ? { x: l.tx, y: l.ty } : l.k === 'crates' ? crateAt(l, l.live) : l, lvl = Math.max(w.zone.def.lvl, ch.lvl), left = Object.keys(RUNES).filter(r => !ch.runes[r]);
   (ch.loose ||= {})[id] = (ch.loose[id] || 0) | 1 << l.i; const all = ch.loose[id] === ALL; w.fx.push({ t: 'pop', x: end.x, y: end.y, el: 'heal', r: .9 }, { t: 'sfx', k: all ? 'unique' : 'quest' }, { t: 'save' }); w.say(d.done, 'good'); w.xp(xpNeed(ch.lvl) * .045, ch.lvl);
   const at = w.zone.nearestFree(end.x, end.y), items = [{ k: 'salt', n: 40 + lvl * 16 }, { k: 'item', item: makeItem({ lvl, rar: 2 }) }]; if (all) { ch.extra++; w.refresh(); items.push(left.length ? { k: 'rune', id: left[Math.random() * left.length | 0] } : { k: 'item', item: makeItem({ lvl, rar: 3 }) }); w.after(2.2, () => w.say(`Nothing left undone in ${w.zone.def.name.replace(/^The /, 'the ')}. One passive point`, 'good')); } w.drop(items, at.x, at.y);
 }
