@@ -1,6 +1,6 @@
 // Turns keys, mouse and touch into the same few intents: move, aim, hold skill n.
 import { hidden } from '../core/habits.js';
-import { UI } from './icons.js'; import { autoOf, oneThumb, sips } from '../core/onethumb.js'; import { store } from '../save.js';
+import { UI } from './icons.js'; import { autoOf, handsOf, oneThumb, sips } from '../core/onethumb.js'; import { REST, WHY, mayRoam, ownWay } from '../core/ownway.js'; import { store } from '../save.js';
 const GRACE = 380; // a tap while the last blow is still landing is kept this long, in ms
 import { Pad } from './pad.js';
 // Now and then a browser swallows the click of a tap that comes right after a swipe, taking it for the end of a scroll.
@@ -45,9 +45,11 @@ export class Input {
     const l = Math.hypot(sx, sy); if (l > .14) { // screen direction to world direction, at full speed whatever the angle
       const wx = sx / 32 + sy / 16, wy = sy / 16 - sx / 32, n = Math.hypot(wx, wy) || 1, m = Math.min(1, l * 1.15); w.me.mx = wx / n * m; w.me.my = wy / n * m; } else w.me.mx = w.me.my = 0;
     const now = performance.now(); for (const [q, h] of this.held) if (h.until && h.until < now) this.held.delete(q); const list = [...this.held.values()].sort((a, b) => b.slot - a.slot); for (const h of list) { if (l <= .14 && h.btn && this.stepIn(w, h)) continue; const aim = this.aim(w, r, h); if (w.cast(h.slot, aim.x, aim.y)) { h.done = true; if (h.until) for (const [q, o] of this.held) if (o === h) this.held.delete(q); break; } }
-    const mode = autoOf(store.set.auto); if (mode) this.alone(w, mode, list.length, l, now);
+    const mode = handsOf(store.set.auto), own = autoOf(store.set.auto) === 'own'; if (list.length || l > .14 || this.flick) { this.mine = now; w.ownStop = null; } if (own && !w.ownStop && now - (this.mine || 0) > REST * 1000 && !this.g.ui.open && !w.errand && mayRoam(w)) this.walks(w, now); else if (mode) this.alone(w, mode, list.length, l, now); this.ownT = now;
     if (this.pad.on) { const q = this.pad.look; if (q.l && !w.me.act) w.me.face = Math.atan2(q.y / 16 - q.x / 32, q.x / 32 + q.y / 16); } else if (!this.touch && !w.me.act && w.me.mx === 0 && w.me.my === 0) { const p = r.toWorld(this.mouse.x, this.mouse.y); w.me.face = Math.atan2(p.y - w.me.y, p.x - w.me.x); }
   }
+  // Nobody is touching anything: they see to it all, until something is left for you to decide.
+  walks(w, now) { const q = ownWay(w, Math.min(.1, Math.max(.001, (now - (this.ownT || now)) / 1000))); this.ownT = now; if (q?.use) this.g.use(q.use); else if (q?.stop) { w.ownStop = q.stop; w.me.mx = w.me.my = 0; const k = w.zone.id + q.stop; if (w.ownSaid !== k) { w.ownSaid = k; w.say(WHY[q.stop], 'chat'); } } }
   // One thumb: a flick dodges, and with nothing else held your hero sees to the fighting.
   alone(w, mode, busy, l, now) {
     const f = this.flick, me = w.me; if (f) { if (f.until < now) this.flick = null; else { const wx = f.x / 32 + f.y / 16, wy = f.y / 16 - f.x / 32, n = Math.hypot(wx, wy) || 1; if (w.cast(4, me.x + wx / n * 6, me.y + wy / n * 6)) this.flick = null; else return; } }

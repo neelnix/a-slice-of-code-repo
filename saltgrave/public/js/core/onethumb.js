@@ -1,7 +1,7 @@
 // One-thumb play. You walk; your hero fights whatever you walk up to. The dodge and the big one stay yours.
 // Walk away from something and the hands come down at once, because swinging slows the feet.
 import { SKILLS } from './data.js'; import { handOf, rankOf } from './cards.js'; import { handsMax } from './graves.js'; import { hooksOf } from './hooks.js'; import { hidden } from './habits.js';
-export const AUTO = { '': 'You press everything', swing: 'The plain blow goes by itself', all: 'All but the dodge and the big one' }, autoOf = v => v === 'swing' || v === 'all' ? v : '';
+export const AUTO = { '': 'You press everything', swing: 'The plain blow goes by itself', all: 'All but the dodge and the big one', own: 'They walk as well, where you have beaten the boss' }, autoOf = v => v === 'swing' || v === 'all' || v === 'own' ? v : '', handsOf = v => autoOf(v) === 'own' ? 'all' : autoOf(v);
 const H = Math.hypot, dist = (a, b) => H(a.x - b.x, a.y - b.y), CLOSE = ['nova', 'spin', 'arc', 'hours', 'hush'];
 // How far off a skill still lands, and what it is worth.
 export function reachOf(w, k) { const n = w.num(k), s = n.sk, a = n.area || 1; return s.exec === 'proj' ? s.speed * s.life * .9 : CLOSE.includes(s.exec) ? s.r * a * .9 : s.exec === 'strafe' ? s.speed * s.life * .8 : s.exec === 'moths' ? 6 : s.great ? s.exec === 'dawn' || s.exec === 'great' ? s.r * .8 : 8 : s.exec === 'slam' ? s.reach + s.r * a * .7 : s.range || 99; }

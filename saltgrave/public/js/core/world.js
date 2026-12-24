@@ -545,7 +545,7 @@ export class World {
       if (m.act) { const a = m.act; a.t -= dt; if (a.recall) { if (m.moving) m.act = null; else if (a.t <= 0) { m.act = null; this.enter('quay'); return; } } else { if (!a.done && a.t <= a.dur - a.at) this.fire(a); if (a.t <= 0) m.act = null; } }
       m.moving = false;
       if (!m.dash && z.def.jar === 'ice') skid(this, dt); else if (!m.dash && !this.derby && !this.ball) { let l = Math.hypot(m.mx, m.my); if (l > .12) { l = Math.max(1, l); const v = s.moveT * rideSpeed(this) * (m.act && !m.act.free ? .45 : 1) * dt; m.side = z.slip(m, m.mx / l * v, m.my / l * v, m.side); m.moving = true; m.walk += v; if (!m.act || m.act.free) m.face = Math.atan2(m.my, m.mx); } }
-      for (const g of this.ground) if (!g.taken && g.t > .45 && dist(g.x, g.y, m.x, m.y) < (g.k === 'item' ? 1 : 2.1)) this.pickup(g);
+      for (const g of this.ground) if (!g.taken && g.t > .45 && !this.leaves?.(g) && dist(g.x, g.y, m.x, m.y) < (g.k === 'item' ? 1 : 2.1)) this.pickup(g);
     }
     stepMeal(this, dt); stepRide(this, dt); m.still = m.moving || m.dash ? 0 : (m.still || 0) + dt; this.dash(m, dt);
     for (const g of this.ground) g.t += dt; if (this.ground.some(g => g.taken || g.t > 240)) this.ground = this.ground.filter(g => !g.taken && g.t <= 240);

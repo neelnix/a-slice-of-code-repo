@@ -3,6 +3,7 @@ import { SKILLS, CLASSES, kept } from '../core/data.js';
 import { passivePoints, equip } from '../core/character.js';
 import { callingPoints } from '../core/callings.js';
 import { baseOf, itemReq, slotOf } from '../core/items.js';
+import { mayRoam } from '../core/ownway.js';
 import { computeStats, skillNumbers, runeSlots, usable } from '../core/stats.js';
 
 const scorer = ch => { const sid = ch.bar[0]; return s => (sid && usable(sid, s) ? skillNumbers(sid, ch, s).dps : 0) * 3 + s.maxLife + s.maxWard + s.armourT * .3 + s.evasionT * .3; };
@@ -31,6 +32,7 @@ const STEPS = [
   { id: 'calling', slow: true, when: w => !w.fall && callingPoints(w.ch) > 0, done: w => !!w.ch.calling?.perks.length, el: '#b-tree', text: () => 'You can choose a calling now. Open the passive tree.' },
   { id: 'rune', slow: true, when: w => !w.fall && runeSlots(w.ch.lvl) > 0 && Object.keys(w.ch.runes).length > 0, done: w => Object.values(w.ch.sockets).some(s => s.some(Boolean)), el: '#b-skills', text: () => 'You have a rune. Put it into a skill to change it.' },
   { id: 'auto', slow: true, when: (w, touch) => touch && !w.fall && w.ch.kills >= 40 && !w.zone.def.town, done: w => w.ch.kills > 110, el: '#auto', text: () => 'Only one thumb free? Tap Auto. You walk, they fight.' },
+  { id: 'alone', slow: true, when: w => w.ch.kills >= 150 && mayRoam(w) && !w.exitOpen(), done: w => w.ch.kills > 9000, el: '#auto', text: t => `You have beaten this place. ${t ? 'Tap Auto' : 'Press Z'} twice and they go alone.` },
   { id: 'exit', when: w => !w.zone.def.town && w.exitOpen(), done: w => w.ch.open.length > 2, text: () => 'The way onward is open. Follow the arrow.' },
   { id: 'sell', slow: true, when: w => !w.fall && w.ch.bag.length >= 28 && !w.zone.def.town, done: w => w.zone.def.town && w.ch.bag.length >= 20, el: '#home', text: () => 'Your bag is filling up. Go home and sell to Odile.' },
 ];
