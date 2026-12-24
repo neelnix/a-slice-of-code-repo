@@ -267,3 +267,4 @@ Work through this from the top. Tick items when they are done, tested and pushed
 - [x] Dares in three groups with a picture each (ui/dares.js, render/darepics.js, test/dares.test.mjs): the ones you have never tried say New, the shut ones go last, and once you know a place it says less.
 - [x] Lamps that light while the game loads, with a percentage on slow connections; a file lost on the way is asked for again up to four times instead of leaving you at the door.
 - [x] The hunters of the Red Hour always find a way to you (about one time in sixty they had a wall in the way and never came).
+- [x] Blows look like what they are (render/blast.js): dust and cracks, flame and smoke, splinters of ice, sparks, and a swing with a bright edge. Several on one spot share their light, so a fight no longer goes white.

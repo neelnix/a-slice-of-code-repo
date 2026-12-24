@@ -1,0 +1,11 @@
+// Makes the heroes you can borrow: a bot plays each class through the first nine places, and what it was at the end is kept. node tools/lend.mjs [class,class]
+// Writes public/js/core/lent.js. Run it again when the passive tree, the skills or how things drop have changed a great deal.
+import { writeFileSync } from 'node:fs'; import { playthrough } from './bot.mjs'; import { CLASSES } from '../public/js/core/data.js'; import { toCode } from '../public/js/core/code.js'; import { passivePoints } from '../public/js/core/character.js'; import { slotOf } from '../public/js/core/items.js';
+const out = new URL('../public/js/core/lent.js', import.meta.url), only = process.argv[2]?.split(','), kept = only ? (await import(out)).LENT : {}, zones = ['flats', 'wreck', 'chapel', 'crypt', 'foundry', 'throne', 'shelf', 'glass', 'brink'];
+for (const cls of only || Object.keys(CLASSES)) {
+  let ch = null, left = 99; for (let i = 0; i < 6 && (!ch || left > 2); i++) { const keep = {}, rows = playthrough(cls, { zones, keep, limit: 1500 }); if (rows.length < 9 || rows.some(r => r.boss !== 'dead')) continue; const d = rows.reduce((n, r) => n + r.deaths, 0); if (d < left) { left = d; ch = keep.bot.ch; } } if (!ch) { console.log(cls, 'never got there'); continue; }
+  const slots = new Set(); ch.bag = ch.bag.filter(i => i.rar >= 2 || i.u).sort((a, b) => b.rar - a.rar).filter(i => { const s = slotOf(i); if (slots.has(s)) return false; slots.add(s); return true; }).slice(0, 5); // something to look at, no more
+  Object.assign(ch, { name: CLASSES[cls].name, salt: 3000, deaths: 0, kills: 0, played: 0, jobs: [], lent: 1 }); for (const k of ['grudge', 'grudges', 'season', 'hon', 'mate', 'last', 'logs']) delete ch[k]; ch.tips = Object.fromEntries(['flask', 'move', 'pier', 'attack', 'gear', 'tree', 'rune', 'exit', 'sell', 'gift', 'intro', 'wore', 'calling', 'boss', 'dodge', 'season'].map(k => [k, 1]));
+  kept[cls] = await toCode(ch); console.log(cls, 'level', ch.lvl, 'drowned', left, 'points left', passivePoints(ch), 'bar', ch.bar.join(' '), 'code', kept[cls].length);
+}
+writeFileSync(out, `// Heroes to borrow, one of each class, as save codes. Written by: node tools/lend.mjs\nexport const LENT = ${JSON.stringify(kept, null, 1)};\n`);
