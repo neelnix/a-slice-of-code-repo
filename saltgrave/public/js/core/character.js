@@ -1,6 +1,7 @@
 import { safeDine } from './dine.js';
 import { safeDye } from './dyes.js';
 import { safeLooks } from './looks.js';
+import { join, safeSeason } from './season.js'; import { safeHon } from './honour.js';
 import { safeGift } from './almanac.js';
 import { safeMet } from './visitors.js';
 import { safeTown } from './harbour.js';
@@ -46,14 +47,14 @@ import { safeJobs, safeBook } from './jobs.js';
 
 export const BAG = 40, STASH = 120, VERSION = 1;
 export const ONE_LIFE = { rarity: 25, xpInc: 10 }; // what a one-life character gets for the risk
-export function newCharacter(name, cls, one = false) {
+export function newCharacter(name, cls, one = false, season = false) {
   const c = CLASSES[cls];
   const ch = {
     v: VERSION, id: Date.now().toString(36) + Math.floor(Math.random() * 46656).toString(36), name: cleanName(name), cls, lvl: 1, xp: 0, salt: 0,
     gear: {}, bag: [], tree: [], extra: 0, bar: [c.skills[0], null, null, null, 'slip'], sockets: {}, runes: {}, cur: { turning: 2 },
     open: ['quay', 'flats'], quests: [], deep: 0, teeth: 0, kills: 0, deaths: 0, played: 0, filter: 0, tips: {}, calling: null, jobs: [], jobN: 0, book: {}, day: '', found: [], fish: {}, letters: [], mate: { now: null, hired: [] }, watch: 0, high: 0, cats: [], map: null, chart: [], race: null, medals: [0, 0, 0], duels: 0,
   };
-  if (one) ch.one = true;
+  if (one) ch.one = true; if (season) join(ch);
   if (cls === 'tidecaller') ch.bar[4] = 'blink'; if (c.travel) ch.bar[4] = c.travel;
   ch.gear.weapon = makeItem({ lvl: 1, base: c.weapon, seed: 7 });
   ch.gear.body = makeItem({ lvl: 1, base: c.body || ['bodyA', 'bodyE', 'bodyW'][c.start] || 'bodyW', seed: 8 });
@@ -72,6 +73,7 @@ export function loadCharacter(raw) {
   ch.high = Math.max(0, Math.min(HIGH.length, raw.high | 0)); ch.watch = Math.max(0, Math.min(999, raw.watch | 0)); if (raw.whales > 0) ch.whales = Math.min(9999, raw.whales | 0); if (raw.sails > 0) ch.sails = Math.min(9999, raw.sails | 0); else delete ch.sails; if (raw.last > 0) ch.last = Math.min(9999, raw.last | 0); else delete ch.last; { const d = safeDine(raw.dine); if (d?.n) ch.dine = d; else delete ch.dine; } ch.mate = safeMate(raw.mate); ch.fish = safeFish(raw.fish); ch.jars = safeJars(raw.jars); ch.crab = safeCrab(raw.crab); { const d = safeDerby(raw.derby); if (d) ch.derby = d; else delete ch.derby; } safeHeir(ch); ch.fall = safeFall(raw.fall); if (!ch.fall) delete ch.fall; ch.run = safeRun(raw.run, raw.cls); if (!ch.run) delete ch.run; ch.shells = safeShells(raw.shells); ch.letters = safeLetters(raw.letters); ch.cats = safeCats(raw.cats); ch.map = safeMap(raw.map); ch.duels = Math.max(0, Math.min(99999, raw.duels | 0)); ch.race = safeRace(raw.race); ch.medals = safeMedals(raw.medals); ch.chart = safeChart(raw.chart, ch.deep);
   ch.jobs = safeJobs(raw.jobs); ch.day = raw.day || ''; ch.jobN = raw.jobN | 0; ch.book = safeBook(raw.book); ch.calling = safeCalling(raw.calling, raw.cls, ch.lvl);
   ZONE_ORDER.forEach((z, i) => { const q = QUESTS.find(q => q.zone === z), n = ZONE_ORDER[i + 1]; if (q && n && ch.quests.includes(q.id) && !ch.open.includes(n)) ch.open.push(n); });
+  ch.season = safeSeason(raw.season); if (!ch.season) delete ch.season; ch.hon = safeHon(raw.hon); if (!ch.hon) delete ch.hon; if (raw.crust === 1) ch.crust = 1; else delete ch.crust;
   ch.one = raw.one === true || undefined; ch.fallen = ch.one && raw.fallen && typeof raw.fallen === 'object' ? { at: +raw.fallen.at || 0, z: String(raw.fallen.z || '').slice(0, 40) } : undefined;
   ch.runes = Object.fromEntries(Object.entries(ch.runes || {}).filter(([k]) => RUNES[k]));
   ch.town = safeTown(raw.town); if (!ch.town) delete ch.town; ch.grudge = safeGrudge(raw.grudge); if (!ch.grudge) delete ch.grudge; ch.foes = safeFoes(raw.foes); if (!ch.foes) delete ch.foes; for (const [k, f] of [['larder', safeLarder], ['menu', safeMenu], ['meal', safeMeal], ['mugs', safeMugs], ['hand', safeHand], ['under', safeUnder], ['pegs', safePegs], ['sights', safeSights], ['crew', safeCrew], ['sky', safeSky], ['hold', safeHold], ['arcade', safeArcade], ['band', safeBand], ['pen', safePen], ['loose', safeLoose], ['snow', safeSnow], ['cellar', safeCellar], ['twists', safeTwists], ['glass', safeGlass], ['corks', safeCorks], ['coat', safeCoat], ['got', safeGot], ['after', safeAfter], ['pats', safePats]]) { ch[k] = f(raw[k]); if (!ch[k]) delete ch[k]; } { const n = Math.floor(raw.coatXp); if (n > 0) ch.coatXp = Math.min(1e9, n); else delete ch.coatXp; const s = Math.floor(raw.sold); if (s > 0) ch.sold = Math.min(9999, s); else delete ch.sold; const p = Math.floor(raw.stamps); if (p > 0) ch.stamps = Math.min(9999, p); else delete ch.stamps; } const sent = Math.floor(raw.sent); if (sent > 0) ch.sent = Math.min(9999, sent); else delete ch.sent; ch.feats = safeFeats(raw.feats); if (!ch.feats) delete ch.feats; ch.title = safeTitle(raw.title, ch); if (!ch.title) delete ch.title; ch.pet = safePet(raw.pet, ch.cats); if (ch.pet === undefined) delete ch.pet; ch.tally = safeTally(raw.tally); if (!ch.tally) delete ch.tally; ch.met = safeMet(raw.met); if (!ch.met) delete ch.met; ch.gift = safeGift(raw.gift); if (!ch.gift) delete ch.gift; { const d = safeDye(ch, raw.dye); if (d) ch.dye = d; else delete ch.dye; } return ch;

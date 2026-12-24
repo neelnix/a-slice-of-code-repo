@@ -13,12 +13,13 @@ import { SKILLS, CLASSES, RUNES, ZONES, CURRENCY } from '../public/js/core/data.
 import { hooksOf } from '../public/js/core/hooks.js';
 import { takeWay, waiting } from '../public/js/core/hands.js';
 import { slotOf, itemReq, craft, baseOf } from '../public/js/core/items.js';
+import { join, take } from '../public/js/core/season.js';
 import { PATTERN_FROM, fitting, learn, lessons, stamp, stampCost } from '../public/js/core/patterns.js';
 
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const FAM = { breaker: 'melee', harpooner: 'ranged', tidecaller: 'caster', lamplighter: 'caster', bellringer: 'caster', longliner: 'ranged', dredger: 'caster', selkie: 'melee' };
 export class Bot {
-  constructor(cls, room = soloRoom(), { reaction = .25, name = 'Bot', calling } = {}) { this.calling = calling ?? Object.keys(CALLINGS).filter(k => CALLINGS[k].cls === cls)[Math.random() * 2 | 0]; this.ch = newCharacter(name, cls); this.w = new World(this.ch, room); this.think = 0; this.reaction = reaction; this.log = []; this.stuck = 0; this.tune(); }
+  constructor(cls, room = soloRoom(), { reaction = .25, name = 'Bot', calling } = {}) { this.calling = calling ?? Object.keys(CALLINGS).filter(k => CALLINGS[k].cls === cls)[Math.random() * 2 | 0]; this.ch = newCharacter(name, cls); if (process.env.SEASON) join(this.ch); this.w = new World(this.ch, room); this.think = 0; this.reaction = reaction; this.log = []; this.stuck = 0; this.tune(); }
   power(ch) { const s = computeStats(ch), main = ch.bar[0], n = skillNumbers(main, ch, s); const ehp = (s.maxLife + s.maxWard) * (1 + s.armourT / 700) * (1 + s.evasionT / 900) * (1 + (s.rFire + s.rCold + s.rStorm) / 400); return (usable(main, s) ? n.dps : 0) ** .62 * ehp ** .5; }
   tune() {
     const ch = this.ch; let again = true;
@@ -45,8 +46,10 @@ export class Bot {
   // Hauling is worth it once enough lines run through something; stringing once there are corners to string.
   hooked(k, t) { const e = SKILLS[k].exec, w = this.w, me = w.me; if (e !== 'haul' && e !== 'string') return true; const l = hooksOf(w, me); if (e === 'string') return l.filter(q => dist(q, t) < 5).length >= 3; const foes = [...w.mobs.values()].filter(m => !m.dead && dist(m, me) < 9); let n = 0; for (const q of l) { const L = dist(q, me) || 1, ux = (q.x - me.x) / L, uy = (q.y - me.y) / L; for (const m of foes) { const f = (m.x - me.x) * ux + (m.y - me.y) * uy, s = Math.abs((m.x - me.x) * uy - (m.y - me.y) * ux); if (f > 0 && f < L && s < .45 + m.r) n++; } } return n >= 4; }
   worth(k) { const n = this.w.num(k); return n.dps * (n.sk.tags.includes('area') ? 2 : 1); }
+  // SEASON=best takes whichever makes it strongest, anything else takes what comes.
+  barnacle() { const ch = this.ch, l = ch.season.pick, now = id => this.power({ ...ch, season: { ...ch.season, barn: { ...ch.season.barn, [id]: (ch.season.barn[id] || 0) + 1 } } }); take(ch, process.env.SEASON === 'best' ? [...l].sort((a, b) => now(b) - now(a))[0] : l[0]); this.w.refresh(); }
   step(dt) {
-    const w = this.w, me = w.me; this.think -= dt; w.fx.length = 0;
+    const w = this.w, me = w.me; this.think -= dt; w.fx.length = 0; if (this.ch.season?.pick) this.barnacle();
     if (me.dead) { this.deadT = (this.deadT || 0) + dt; if (this.deadT > 2) { this.deadT = 0; w.respawn(); this.tune(); } w.tick(dt); return; }
     if (this.think <= 0) { this.think = this.reaction; this.dest = null; this.plan(); } if (this.dest) this.toward(this.dest);
     w.tick(dt);

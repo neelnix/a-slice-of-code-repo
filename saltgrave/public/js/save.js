@@ -2,6 +2,7 @@
 import { loadCharacter } from './core/character.js';
 import { myLines, safeLine, weekNow } from './core/race.js';
 import { gladFor, safeChalk } from './core/chalk.js';
+import { byGoals, safeSeasonLine, seasonAt, seasonLine } from './core/season.js';
 import { keyOf, overview, safeRow } from './core/cellar.js';
 import { PINNED, onRack, safeRack } from './core/card.js';
 import { safeCoats, tollOf } from './core/coats.js';
@@ -35,6 +36,19 @@ export async function postBoard() {
   try { await db.doc(`${boardPath(w)}/${uid}`).set(v); sent = key; board.denied = false; await readBoard(true); return true; } catch (e) { console.warn('could not write to the board', e); board.denied = true; return false; }
 }
 export async function leaveBoard() { sent = ''; if (!db) return; try { await db.doc(`${boardPath(weekNow())}/${uid}`).delete(); await readBoard(true); } catch (e) { console.warn('could not leave the board', e); } }
+// ---------- the season's board, the same way ----------
+export const seasonBoard = { n: -1, rows: null, state: '', denied: false }; let snAt = 0, snSent = '';
+const snPath = n => `seasons/s${n}/lines`;
+export async function readSeason(force) {
+  const s = seasonAt(); if (!s) return seasonBoard; if (!db) { seasonBoard.state = 'off'; return seasonBoard; } if (!force && seasonBoard.n === s.n && Date.now() - snAt < 20000) return seasonBoard; snAt = Date.now(); if (seasonBoard.n !== s.n) seasonBoard.rows = null;
+  try { const snap = await db.collection(snPath(s.n)).get(), rows = []; for (const doc of snap.docs.slice(0, 200)) { const l = safeSeasonLine(doc.data()); if (l) rows.push({ ...l, me: doc.id === uid }); } Object.assign(seasonBoard, { n: s.n, rows: rows.sort(byGoals), state: 'on' }); } catch (e) { console.warn('the season board is unavailable', e); seasonBoard.state = 'fail'; }
+  return seasonBoard;
+}
+export async function postSeason() {
+  const s = seasonAt(); if (!db || !s || !store.set.sboard) return false; const l = seasonLine(store.chars, s.n); if (!l) return true; const key = s.n + JSON.stringify(l); if (key === snSent) return true;
+  try { await db.doc(`${snPath(s.n)}/${uid}`).set(l); snSent = key; seasonBoard.denied = false; await readSeason(true); return true; } catch (e) { console.warn('could not write on the season board', e); seasonBoard.denied = true; return false; }
+}
+export async function leaveSeason() { snSent = ''; const s = seasonAt(); if (!db || !s) return; try { await db.doc(`${snPath(s.n)}/${uid}`).delete(); await readSeason(true); } catch (e) { console.warn('could not leave the season board', e); } }
 // ---------- chalk marks: one paper per person, in set words, seen by whoever can open this game ----------
 export const chalk = { rows: [], state: '', me: null, denied: false }; let chalkAt = 0, writing = Promise.resolve();
 export async function readChalk(force) {

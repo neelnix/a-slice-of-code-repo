@@ -1,5 +1,6 @@
 // Things worth telling people about. Reached once and kept; each one pays salt and gives you a name to go by.
 import { golds } from './derby.js';
+import { mayBe, seasonTitle } from './honour.js';
 import { folkDone } from './cellar.js';
 import { looseCount } from './loose.js';
 import { allStars, played } from './band.js';
@@ -58,8 +59,8 @@ export const FEATS = [
 const byId = new Map(FEATS.map(f => [f.id, f]));
 export const isDone = (ch, id) => !!ch.feats?.includes(id);
 export const safeFeats = v => { const l = [...new Set(Array.isArray(v) ? v : [])].filter(k => byId.has(k)); return l.length ? l : undefined; };
-export const safeTitle = (v, ch) => typeof v === 'string' && isDone(ch, v) ? v : undefined;
-export const titleOf = id => typeof id === 'string' && byId.get(id)?.title || '';
+export const safeTitle = (v, ch) => typeof v === 'string' && (isDone(ch, v) || mayBe(ch, v)) ? v : undefined;
+export const titleOf = id => typeof id === 'string' && byId.get(id)?.title || seasonTitle(id);
 export const fullName = ch => ch.title ? `${ch.name} ${titleOf(ch.title)}` : ch.name;
 export const featPay = ch => 60 + ch.lvl * 25;
 // A few times a minute is plenty. Anything reached before this page existed is counted quietly, all at once.

@@ -28,6 +28,7 @@ import { drawCoats } from './coats.js';
 import { drawStall } from './stall.js';
 const star = (c, X, Y, r) => { c.beginPath(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, q = i % 2 ? r * .45 : r; c.lineTo(X + Math.cos(a) * q, Y + Math.sin(a) * q); } c.closePath(); c.lineWidth = 2.6; c.strokeStyle = '#0b1318d9'; c.stroke(); c.fillStyle = '#8ff5e6'; c.fill(); };
 import { SHELLS } from '../core/steed.js';
+import { rings } from '../core/season.js';
 import { cloth, derbyGround, derbyParts, derbySky, drawDerby, halo } from './derby.js';
 import { paint } from '../core/derby.js';
 import { drawBottle, drawRack, insideGlass, TINT, drawPebble } from './glass.js';
@@ -249,7 +250,7 @@ export class Renderer {
     c.restore();
   }
   cracks(c, m, big, age) { const [X, Y] = iso(m.x, m.y); c.save(); c.translate(X, Y - 25 * big); c.lineCap = c.lineJoin = 'round'; c.globalAlpha = Math.min(1, (4.5 - age) * 1.2); for (const [w, col] of [[4, '#1a1012'], [1.8, m.crk > 7 ? '#ffb36a' : '#ffe9c4']]) { c.lineWidth = w; c.strokeStyle = col; c.beginPath(); for (let i = 0; i < m.crk; i++) { const a = i * 2.4 + m.id, l = (7 + i * 1.1) * big; c.moveTo(Math.cos(a) * 2 * big, Math.sin(a) * 2.4 * big); c.lineTo(Math.cos(a + .35) * l * .55, Math.sin(a + .35) * l * .75); c.lineTo(Math.cos(a) * l, Math.sin(a) * l * 1.3); } c.stroke(); } c.restore(); }
-  code(ch) { const g = ch.gear, k = this.gk ||= {}; let same = !!this.gc && this.gd === ch.dye && this.gl === ch.looks && this.gh === ch.arcade?.hat; this.gd = ch.dye; this.gl = ch.looks; this.gh = ch.arcade?.hat; for (const s of ['weapon', 'body', 'helm', 'gloves', 'boots', 'belt', 'amulet']) if (k[s] !== g[s]) { k[s] = g[s]; same = false; } return same ? this.gc : this.gc = lookCode(ch); }
+  code(ch) { const g = ch.gear, k = this.gk ||= {}; let same = !!this.gc && this.gd === ch.dye && this.gl === ch.looks && this.gh === ch.arcade?.hat && this.gb === (ch.season?.barn ? rings(ch) : ch.crust); this.gd = ch.dye; this.gl = ch.looks; this.gb = ch.season?.barn ? rings(ch) : ch.crust; this.gh = ch.arcade?.hat; for (const s of ['weapon', 'body', 'helm', 'gloves', 'boots', 'belt', 'amulet']) if (k[s] !== g[s]) { k[s] = g[s]; same = false; } return same ? this.gc : this.gc = lookCode(ch); }
   // Cartwright. Frames 8 and up are his claws going.
   steed(c, x, y, shell, f, left) { this.body(c, 'steed' + shell, { body: 'crab', col: SHELLS[shell][1] }, x, y, Math.floor(f), false, left, 1.55); }
   // How somebody looks in one skin or the other: a name for the picture, and what is in it.

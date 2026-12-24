@@ -12,6 +12,7 @@ export const TOYS = [...SMALL, ...ZONE_ORDER.slice(1).map(z => ZONES[z].boss)];
 export const HATS = [
   { id: 'paper', name: 'A paper crown', cost: 25, text: 'It was in a cracker. So was the joke.' }, { id: 'straw', name: 'A straw boater', cost: 50, text: 'For days that are not going to be like that.' }, { id: 'pillbox', name: 'A bellhop\'s cap', cost: 80, text: 'People will hand you their bags.' },
   { id: 'jester', name: 'Mr. Punch\'s other hat', cost: 120, text: 'He has two. He had two.' }, { id: 'crab', name: 'A crab', cost: 170, text: 'It was asleep. It has decided to stay.' }, { id: 'rays', name: 'A piece of August', cost: 240, text: 'Warm. Slightly smug.' }, { id: 'claw', name: 'The Claw\'s own hook', cost: 0, only: true, text: 'It still tries to pick people up.' }, { id: 'bobble', name: 'Tuesday\'s wool', cost: 0, only: true, text: 'Warm, and a little bit disapproving.' }, { id: 'muffs', name: 'Wick\'s earmuffs', cost: 0, only: true, text: 'For your own safety. You threw something at everybody.' },
+  { id: 'barnacle', name: 'A crown nobody made', cost: 0, only: true, text: 'It grew like that.' },
 ];
 export const hatOf = i => HATS[i - 1]?.id || null; // 0 is no hat
 const int = (v, hi) => Math.max(0, Math.min(hi, Math.floor(+v) || 0)), ids = (l, has) => [...new Set(Array.isArray(l) ? l : [])].filter(has);

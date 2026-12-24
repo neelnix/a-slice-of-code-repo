@@ -1,6 +1,6 @@
 // What now? Looks at a character and says what is worth doing next: things ready to be used, the story, whoever has it in
 // for you, and then whatever is open and has never been tried. The first line is always the best one.
-import { AFTER_FROM } from './after.js'; import { PATTERN_FROM } from './patterns.js';
+import { inSeason } from './season.js'; import { AFTER_FROM } from './after.js'; import { PATTERN_FROM } from './patterns.js';
 import { FROM } from './cellar.js';
 import { SIZES, beaten } from './dine.js';
 import { waiting } from './hands.js';
@@ -15,6 +15,7 @@ export const looseRune = ch => { for (const sid of ch.bar) { if (!sid) continue;
 export function whatNow(ch, { day = null, better = 0, keep = new Set() } = {}) {
   const l = [], n = ch.quests.length, q = nextQuest(ch), h = nextHigh(ch), pts = passivePoints(ch), call = callingPoints(ch), rune = looseRune(ch), heir = heirloom(ch);
   // ready to use
+  if (inSeason(ch) && ch.season.pick) l.push(it('barn', 'Something is growing on you', 'Three of them, and room for one. Each is a gift with a price.', ['show', 'season'], true));
   if (giftReady(ch, day)) l.push(it('gift', 'There is a parcel for you', 'On the pier, with your name on it. One a day until 2 January.', null));
   if (day?.festival && /-12-31$/.test(day.date)) l.push(it('eve', 'Tonight is the last night of the year', 'Be on the pier at midnight, by your own clock. Bring whoever you like.', null));
   if (day?.festival && !ch.snow?.man) l.push(it('snow', 'Roll a salt-man', 'There is a heap of salt on the pier, by the wayfinder. It throws well, too. Until 2 January.', null));

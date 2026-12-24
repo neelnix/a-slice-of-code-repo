@@ -78,7 +78,7 @@ function human(c, o, p, a, back) {
   else if (h === 'helm') { P(c, [[-8, 6], [-9, -10, 0, -11], [9, -10, 8, 6]]); fill(c, o.metal || coat); if (o.metal) { c.fillStyle = '#fff5'; c.fillRect(-5, -9, 3, 5); } if (!back) { c.fillStyle = INK; c.fillRect(-5, -3, 10, 3); c.fillStyle = o.eyes || '#ffd27d'; c.fillRect(-3, -2.4, 2, 1.8); c.fillRect(2, -2.4, 2, 1.8); } P(c, [[-2, -10], [0, -18], [3, -10]]); fill(c, trim); }
   else if (h === 'rot') { c.fillStyle = dark; c.fillRect(-7, -9, 6, 4); c.fillRect(1, -10, 4, 3); if (!back) { c.fillStyle = INK; c.fillRect(-3, 3, 6, 2); } }
   else { P(c, [[-8, -1], [-8, -10, 0, -10], [8, -10, 8, -1], [0, -6]]); fill(c, o.hair || '#3a2a22', 1.2); }
-  c.restore();
+  c.restore(); if (o.crust) barnacles(c, o.crust, ON_COAT);
   if (!back) { limb(c, 9, -31, hx, hy, 4.6, coat); if (w) weapon(c, w, hx, hy, armA + .5, o.glow, o.shine, o.held, o.wt); dot(c, hx, hy, o.gloves ? 3.6 : 2.8, o.gloves ? 3.6 : 2.8, o.gloves || skin, 1.2); } else { limb(c, 9, -31, hx, hy, 4.6, coat); if (o.gloves) dot(c, hx, hy, 3.6, 3.6, o.gloves, 1.2); }
 }
 function robe(c, o, p, a, back) {
@@ -91,11 +91,15 @@ function robe(c, o, p, a, back) {
   if (o.mitre) { P(c, [[-8, -44], [-9, -58, 0, -68], [9, -58, 8, -44], [0, -47]]); fill(c, trim); c.fillStyle = coat; c.fillRect(-1.6, -62, 3.2, 14); c.fillRect(-5, -57, 10, 3); }
   else { P(c, [[-9, -32], [-12, -48, 0, -53], [12, -48, 9, -32], ...(back ? [] : [[6, -38], [6, -46, 0, -46], [-6, -46, -6, -38]])]); fill(c, shade(coat, -.1)); }
 }
+// Barnacles: x, y, size, in the order they turn up.
+const ON_COAT = [[-8, -29, 1.15], [-3.5, -32, .8], [5, -13, 1], [-9, -21, .75], [8, -32, .95], [-6, -10, .9], [2.5, -18.5, .7], [-11.5, -26, .7]], ON_SEAL = [[-6, -19, 1.3], [-14, -16, 1], [-1, -21, .8], [-20, -11, .9], [6, -30, 1], [-10, -10, .8], [11, -42, .9], [-17, -5, .7]];
+function barnacles(c, n, at) { for (let i = 0; i < n; i++) { const [x, y, k] = at[i]; P(c, [[x - 4.2 * k, y + 2.2 * k], [x - 2 * k, y - 3.4 * k], [x + 2 * k, y - 3.4 * k], [x + 4.2 * k, y + 2.2 * k], [x, y + 4 * k, x - 4.2 * k, y + 2.2 * k]]); fill(c, i % 3 ? '#d9dccb' : '#c3cbb9', 1.1); c.strokeStyle = '#8b9583'; c.lineWidth = .7; c.beginPath(); c.moveTo(x - .9 * k, y - 2.6 * k); c.lineTo(x - 1.9 * k, y + 2.4 * k); c.moveTo(x + .9 * k, y - 2.6 * k); c.lineTo(x + 1.9 * k, y + 2.4 * k); c.stroke(); dot(c, x, y - 3.4 * k, 1.9 * k, 1 * k, '#3b4a4a', .8); } }
 function seal(c, o, p, a, back) {
   const [m, d, h] = o.col, s = Math.sin(p * 6.283), k = a > 0 ? Math.sin(Math.min(1, a) * Math.PI) : 0, up = Math.max(0, s) * 3; c.translate(k * 5 - 3, -up);
   P(c, [[-21, -7], [-34, -14 - s * 3], [-31, -6], [-36, 1 + s * 2], [-21, -1]]); fill(c, d); P(c, [[-26, -4 + up * .4], [-23, -18, -6, -19], [4 + k * 3, -20, 7 + k * 8, -32 + k * 5], [23 + k * 6, -33 + k * 6], [22, -14, 15, -2], [-6, 3, -26, -4 + up * .4]]); fill(c, m); clipShade(c, -28, -9, 52, 14, .16);
   if (!back) { P(c, [[14, -30], [22, -29], [20, -13, 13, -3], [6, -2, 4, -2], [13, -12, 14, -30]]); fill(c, h, 0); } c.fillStyle = d; for (const [x, y, r] of [[-17, -11, 1.8], [-10, -15, 2.2], [-5, -9, 1.7], [2, -14, 1.9], [6, -21, 1.6], [-13, -6, 1.4], [9, -27, 1.4]]) { c.beginPath(); c.ellipse(x, y, r * 1.2, r, 0, 0, 7); c.fill(); }
   P(c, [[3, -10], [10, -7, 11, 1 - s * 3], [4, 4 - s * 2, -4, 1 - s * 2], [0, -4, 3, -10]]); fill(c, d); if (o.neck) { P(c, [[7, -27], [15, -23, 22, -27], [22, -24], [15, -20, 7, -24]]); fill(c, '#e6dfcc', 1); if (!back) dot(c, 16, -21.4, 2.6, 2.8, o.neck, 1); }
+  if (o.crust) barnacles(c, o.crust, ON_SEAL);
   c.save(); c.translate(15 + k * 7, -36 + k * 5); dot(c, 0, 0, 10.4, 9.2, m);
   if (!back) { if (k > .15) { P(c, [[4, 3], [17, 4 + k * 5], [12, 9 + k * 4], [3, 8]]); fill(c, '#7a2f3a'); c.fillStyle = '#fff'; c.fillRect(13, 4 + k * 3, 1.8, 3); } dot(c, 8.4, 2.6, 5.6, 4.4, h, 1.3); dot(c, 12.6, 0, 2, 1.6, INK, 0); dot(c, 3, -2, 2.7, 3.2, INK, 0); dot(c, -5.4, -1.4, 2, 2.7, INK, 0); c.fillStyle = '#fff'; c.fillRect(3.2, -4, 1.6, 1.6); c.fillRect(-5.2, -3.2, 1.2, 1.2); c.strokeStyle = '#f4f8f7'; c.lineWidth = .8; c.beginPath(); for (const y of [2, 4, 6]) { c.moveTo(9, y); c.lineTo(17, y + (y - 3) * .9); } c.stroke(); } else { c.fillStyle = d; for (const [x, y] of [[-3, -3], [3, 1], [-2, 4]]) { c.beginPath(); c.arc(x, y, 1.5, 0, 7); c.fill(); } }
   if (o.cap && UP.hats[o.cap]) { c.translate(-1, -1); c.scale(1.1, 1.1); UP.hats[o.cap](c, back); } c.restore();
@@ -237,10 +241,10 @@ const HEAD = { breaker: 'beard', harpooner: 'tricorn', tidecaller: 'hood', lampl
 const GLOW = [null, '#86b6ff', '#ffd65a', '#ff8a4c'];
 // code comes from gearCode() in items.js, or is just a weapon name
 export function playerLook(cls, look, code) {
-  if (String(code).endsWith('~')) { const bare = String(code).slice(0, -1), o = playerLook(cls, look, bare), top = o.coat; return { body: 'seal', col: [top, hexShade(top, -.52), hexShade(top, .66)], neck: o.neck, cap: hatOf(+bare.split('.')[13] || 0) }; } // in the sealskin
+  if (String(code).endsWith('~')) { const bare = String(code).slice(0, -1), o = playerLook(cls, look, bare), top = o.coat; return { body: 'seal', col: [top, hexShade(top, -.52), hexShade(top, .66)], neck: o.neck, cap: hatOf(+bare.split('.')[13] || 0), crust: o.crust }; } // in the sealskin
   const f = String(code || '').split('.'), [wep, rar, body, bt, helm, ht] = f, [dc, dt] = readDye(f[12]), u = wornLook(code), q = u.body || {}, h = u.hat || {}, coat = dc || q.coat || (body === 'bodyE' ? hexShade(look.coat, -.18) : look.coat);
   return { body: 'human', coat, col: [coat, dc || q.coat ? hexShade(coat, -.5) : shade(coat, -.5), dt || q.trim || look.trim], skin: look.skin, head: hatOf(+f[13] || 0) || h.head || (helm === 'helmA' ? 'helm' : helm === 'helmW' ? 'hood' : HEAD[cls]), metal: h.metal || (helm === 'helmA' ? METAL[ht] || METAL[1] : null), gem: h.gem || (helm === 'helmW' ? METAL[ht] || METAL[1] : null), hat: h.hat, hatX: h.x, hood: h.hood, dome: h.dome, brass: h.brass, eyes: h.eyes,
-    weapon: /^[a-z]+$/.test(wep) ? wep : null, shine: u.held?.g || GLOW[rar] || null, held: u.held, wt: u.wt, gloves: u.gloves, boots: u.boots, bootX: u.bootX, belt: u.belt, buckle: u.buckle, neck: u.neck, chest: q.x || null,
+    weapon: /^[a-z]+$/.test(wep) ? wep : null, shine: u.held?.g || GLOW[rar] || null, held: u.held, wt: u.wt, gloves: u.gloves, boots: u.boots, bootX: u.bootX, belt: u.belt, buckle: u.buckle, neck: u.neck, chest: q.x || null, crust: Math.max(0, Math.min(8, f[14] | 0)),
     plate: q.plate || (body === 'bodyA' ? METAL[bt] || METAL[1] : null), strap: q.strap || (body === 'bodyE' ? METAL[bt] || METAL[0] : null), skirt: body === 'bodyW', armor: q.plate || (body === 'bodyA' ? METAL[bt] || METAL[1] : cls === 'breaker' && !body ? '#7f8d94' : null) };
 }
 const hexShade = (hex, k) => { const n = parseInt(hex.slice(1), 16), f = v => Math.max(0, Math.min(255, Math.round(k < 0 ? v * (1 + k) : v + (255 - v) * k))); return '#' + [n >> 16, n >> 8 & 255, n & 255].map(v => f(v).toString(16).padStart(2, '0')).join(''); };

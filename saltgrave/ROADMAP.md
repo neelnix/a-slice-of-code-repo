@@ -227,3 +227,5 @@ Work through this from the top. Tick items when they are done, tested and pushed
 - [x] What did it (core/recap.js): when you drown, who hit you in the last seconds, with what, and one thing that would have helped. Every blow now knows whose it is, also on a friend's screen.
 - [x] Phone buttons on the left for left-handers, and in three sizes.
 - [x] `tools/film.mjs`: a bot plays the real page and takes pictures, so a whole place can be looked over in a minute.
+- [x] Seasons (core/season.js, core/honour.js, ui/season.js, test/season.test.mjs): somebody new can join one when they are made. The first is the Barnacle Winter, until 31 January: twenty barnacles, each a gift with a price, chosen one of three, up to three rings each. Twenty-four things to do, and six things they open for all your characters. A shared board for those who want it. Bots with barnacles finish about a fifth sooner and drown as often.
+- [ ] A second kind of season, for February and March, so the Barnacle Winter does not come round again at once.
