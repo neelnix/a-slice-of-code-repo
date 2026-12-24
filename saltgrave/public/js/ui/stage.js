@@ -30,6 +30,8 @@ export class Stage {
   // One picture. Quiet for long, drowned or finished: somewhere else in the same place.
   frame(dt) {
     const w = this.world; if (!w || !this.el.isConnected || this.off && !this.first || document.hidden) return; const box = this.cv.getBoundingClientRect(); if (box.bottom < 0 || box.top > innerHeight) return;
+    // Too much for this phone: simpler first, then a still picture. The page comes before the show.
+    if (this.age > 1) { this.lag = (this.lag || 0) * .96 + (dt > .06 ? .04 : 0); if (this.lag > .6) { this.lag = 0; if (this.r.pace.level < 3) { this.r.pace.level = 3; this.r.resize(); } else { this.off = true; this.label(); return; } } }
     if (this.first) { this.first--; if (!this.first) this.el.classList.add('on'); } this.age += dt; const q = ownWay(w, dt); if (q?.use && q.use.k !== 'exit') w.interact(q.use); w.tick(dt); for (const f of w.fx.splice(0)) this.r.handle(f, w); w.bubbles.clear(); this.r.draw(w, dt);
     this.idle = w.own?.to?.k === 'foe' ? 0 : this.idle + dt; if (q?.stop || q?.use?.k === 'exit' || this.age > 100) { const c = w.ch; this.start(c, w.zone.id); } else if (this.idle > 2.2) { this.idle = 0; crowd(w); this.r.snap = true; }
   }
