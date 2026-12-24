@@ -69,6 +69,8 @@ export const safeTitle = (v, ch) => typeof v === 'string' && (isDone(ch, v) || m
 export const titleOf = id => typeof id === 'string' && byId.get(id)?.title || seasonTitle(id);
 export const fullName = ch => ch.title ? `${ch.name} ${titleOf(ch.title)}` : ch.name;
 export const featPay = ch => 60 + ch.lvl * 25;
+// What somebody else did before you borrowed them: theirs already, and nobody is paid for it.
+export const settleFeats = ch => { ch.feats = [...new Set([...(ch.feats || []), ...FEATS.filter(f => f.have(ch) >= f.need).map(f => f.id)])]; };
 // A few times a minute is plenty. Anything reached before this page existed is counted quietly, all at once.
 export function checkFeats(w) {
   const ch = w.ch, first = !ch.feats, fresh = FEATS.filter(f => !isDone(ch, f.id) && f.have(ch) >= f.need); if (!fresh.length) { if (first && ch.lvl > 1) ch.feats = []; return; }

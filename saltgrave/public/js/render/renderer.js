@@ -1,3 +1,4 @@
+import { lampPools } from './lamplit.js';
 import { embers, hang } from './within.js';
 import { floorHooks, flyingHook, netFlight, strungLines } from './hooks.js';
 import { asleep, hidden } from '../core/habits.js';
@@ -327,6 +328,7 @@ export class Renderer {
     for (const s of w.zone.scenes || []) this.scene(c, s, w); if (w.hooks.length) floorHooks(this, c, w, iso, EL);
     if (w.graves.length && w.body.cls === 'dredger') mounds(this, c, w.graves, w.me, () => true, LIE);
     for (const f of w.fields) { if (GREAT.has(f.k)) { greatGround(this, c, f); continue; } if (LATE_KINDS.has(f.k)) { lateGround(this, c, f, w); continue; } if (f.k === 'spill') { spillGround(this, c, f, iso); continue; } if (f.k === 'string') { strungLines(this, c, f, iso, EL); continue; } const k = Math.min(1, f.t * 4, (f.dur - f.t) * 4), [X, Y] = iso(f.x, f.y); c.globalAlpha = .3 * k; c.fillStyle = EL[f.el]; this.oval(c, f.x, f.y, f.r); c.fill(); c.globalAlpha = .75 * k; c.strokeStyle = EL[f.el]; c.lineWidth = 2.4; if (f.k === 'vortex') for (let i = 0; i < 3; i++) { const r = f.r * (1 - ((this.t * .7 + i / 3) % 1)); c.beginPath(); c.ellipse(X, Y, r * 45, r * 22.6, 0, this.t * 4 + i * 2, this.t * 4 + i * 2 + 4.2); c.stroke(); } else if (f.k === 'fire') this.flames(c, X, Y, f.r, k, f.x); else { this.oval(c, f.x, f.y, f.r); c.stroke(); } c.globalAlpha = 1; }
+    if (w.lamps.length) lampPools(this, c, w);
     for (const q of w.lamps) if (q.sun) { const [X, Y] = iso(q.x, q.y), k = Math.min(1, q.t * 5, (q.dur - q.t) * 5), R = q.r * 45 * k; c.globalAlpha = .28; c.fillStyle = '#ff9a4c'; c.beginPath(); c.ellipse(X, Y, R, R / 2, 0, 0, 7); c.fill(); c.globalAlpha = 1; const g = c.createRadialGradient(X, Y - 26, 3, X, Y - 26, 34 * k + 4); g.addColorStop(0, '#fffbe6'); g.addColorStop(.35, '#ffd266'); g.addColorStop(.6, '#ff8a3ccc'); g.addColorStop(1, 'transparent'); c.fillStyle = g; c.fillRect(X - 40, Y - 66, 80, 80); }
     if (w.whale) whaleShadow(this, c, w.whale);
     for (const m of w.marks) { const k = m.t / m.dur; if (m.k === 'ship') { const [X, Y] = iso(m.x, m.y); c.globalAlpha = .2 + .35 * k; c.fillStyle = '#05090c'; c.beginPath(); c.ellipse(X, Y, m.r * 45 * (.4 + .6 * k), m.r * 22.6 * (.4 + .6 * k), 0, 0, 7); c.fill(); c.globalAlpha = 1; continue; }
