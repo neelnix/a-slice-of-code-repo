@@ -1,4 +1,4 @@
-import { uplandArt, UPSETS } from './upland.js';
+import { uplandArt, UPSETS } from './upland.js'; import { dressWall } from './dress.js';
 import { resortArt, RSETS } from './resort.js';
 import { redArt } from './red.js';
 import { BANKSET, bankArt, checkFloor } from './bank.js';
@@ -316,8 +316,8 @@ export function drawFloorTile(c, set, x, y, n, pool, edge, S = SETS[set]) {
   else { c.globalAlpha = .7; c.strokeStyle = n % 2 ? '#78875f' : S.line; for (let i = 0; i < 3; i++) { const o = (n * 13 + i * 17) % 34 - 17, q = 9 + (n * 5 + i * 7) % 14; c.beginPath(); c.moveTo(X + o, Y + q + 4); c.lineTo(X + o + 1, Y + q); c.moveTo(X + o + 3, Y + q + 4); c.lineTo(X + o + 5, Y + q); c.stroke(); } }
   c.globalAlpha = 1;
 }
-export function wallSprite(set, v) {
-  const k = `w|${set}|${v}`; const got = cache.get(k); if (got) return got; const S = SETS[set], H = S.h + (v % 3) * (RAW.includes(set) ? 7 : 0), cv = document.createElement('canvas'); cv.width = 68 * RES; cv.height = (H + 36) * RES; const c = cv.getContext('2d'); c.scale(RES, RES); c.translate(34, 1); const raw = RAW.includes(set), j = raw ? (v * 5) % 6 - 3 : 0;
+export function wallSprite(set, V) {
+  const v = V % 6, k = `w|${set}|${V}`; const got = cache.get(k); if (got) return got; const S = SETS[set], H = S.h + (v % 3) * (RAW.includes(set) ? 7 : 0), cv = document.createElement('canvas'); cv.width = 68 * RES; cv.height = (H + 36) * RES; const c = cv.getContext('2d'); c.scale(RES, RES); c.translate(34, 1); const raw = RAW.includes(set), j = raw ? (v * 5) % 6 - 3 : 0;
   P(c, [[-32.5, 16], [0, 32.5], [0, 32.5 + H], [-32.5, 16 + H]]); fill(c, S.l, 0); P(c, [[32.5, 16], [0, 32.5], [0, 32.5 + H], [32.5, 16 + H]]); fill(c, S.r, 0); P(c, [[0, j * .3], [32.5, 16], [0, 32.5 + j * .4], [-32.5, 16]]); fill(c, S.top, 0); c.strokeStyle = '#0003'; c.lineWidth = 1; c.beginPath(); c.moveTo(0, 32); c.lineTo(0, 32 + H); c.stroke();
   c.strokeStyle = 'rgba(255,255,255,.22)'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(-32, 16); c.lineTo(0, 32); c.lineTo(32, 16); c.stroke(); c.strokeStyle = 'rgba(0,0,0,.26)'; c.lineWidth = 1.2; c.beginPath();
   if (UP.walls[set]) UP.walls[set](c, H, v); else if (set === 'wreck' || set === 'quay') for (let i = 1; i < 4; i++) { const x = i * 8; c.moveTo(-x, 32 - x / 2); c.lineTo(-x, 32 - x / 2 + H); c.moveTo(x, 32 - x / 2); c.lineTo(x, 32 - x / 2 + H); }
@@ -326,7 +326,7 @@ export function wallSprite(set, v) {
   else if (set === 'farquay') { for (const s of [-1, 1]) for (const [x, y] of [[8, 12], [21, 12], [8, 36], [21, 36]]) { const lit = v === 1 && x === 8 && y === 12 && s > 0, Y = 32 - x / 2 + y - 6; c.fillStyle = lit ? '#ffd98a' : '#0b1020'; P(c, [[x * s - 3.5, Y + 1.7 * s], [x * s + 3.5, Y - 1.7 * s], [x * s + 3.5, Y + 11 - 1.7 * s], [x * s - 3.5, Y + 11 + 1.7 * s]]); c.fill(); c.stroke(); } c.beginPath(); c.moveTo(-32, 18 + H - 6); c.lineTo(0, 34 + H - 6); c.lineTo(32, 18 + H - 6); }
   else if (raw) { c.moveTo(-26, 24); c.lineTo(-18, 24 + H * .4); c.lineTo(-22, 20 + H); c.moveTo(20, 24); c.lineTo(12, 30 + H * .5); c.lineTo(17, 24 + H); }
   else for (let i = 1; i * 13 < H; i++) { const y = i * 13; c.moveTo(-32, 16 + y); c.lineTo(0, 32 + y); c.lineTo(32, 16 + y); const o = i % 2 ? 11 : 21; c.moveTo(-o, 32 - o / 2 + y); c.lineTo(-o, 32 - o / 2 + y - 13); c.moveTo(o, 32 - o / 2 + y); c.lineTo(o, 32 - o / 2 + y - 13); }
-  c.stroke(); if (v === 2 && !raw && !UP.walls[set] && !['raft', 'post', 'farquay'].includes(set)) { c.globalAlpha = .8; P(c, [[8, 34], [22, 27], [22, 38], [18, 52, 14, 44], [11, 58, 8, 40]]); fill(c, { chapel: '#8c1f36', crypt: '#4c8a4d', foundry: '#ff8a4c', throne: '#c9d4ff', brink: '#58b8cf', drain: '#7a4a2c', works: '#ff9a4a' }[set] || '#555', 0); }
+  c.stroke(); dressWall(c, set, S, H, V, raw); if (V === 2 && !raw && !UP.walls[set] && !['raft', 'post', 'farquay'].includes(set)) { c.globalAlpha = .8; P(c, [[8, 34], [22, 27], [22, 38], [18, 52, 14, 44], [11, 58, 8, 40]]); fill(c, { chapel: '#8c1f36', crypt: '#4c8a4d', foundry: '#ff8a4c', throne: '#c9d4ff', brink: '#58b8cf', drain: '#7a4a2c', works: '#ff9a4a' }[set] || '#555', 0); }
   const s = { cv, w: 68, h: H + 36, ox: 34, oy: H + 1, H }; cache.set(k, s); return s;
 }
 // The lamp of the Long Watch, taller than the ordinary props. f is how much light is left, in quarters.
