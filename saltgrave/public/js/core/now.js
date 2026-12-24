@@ -2,7 +2,7 @@
 // for you, and then whatever is open and has never been tried. The first line is always the best one.
 import { inSeason } from './season.js'; import { AFTER_FROM } from './after.js'; import { PATTERN_FROM } from './patterns.js';
 import { FROM } from './cellar.js';
-import { SIZES, beaten } from './dine.js';
+import { SIZES, beaten } from './dine.js'; import { TUB_AFTER, eaten } from './tub.js';
 import { waiting } from './hands.js';
 import { held } from './galley.js';
 import { pastGoal, pastOf, pastReady } from './past.js'; import { PASTS } from './pasts.js';
@@ -46,6 +46,7 @@ export function whatNow(ch, { day = null, better = 0, keep = new Set() } = {}) {
   if (n >= STEED_AFTER && !ch.derby) fresh.push(it('derby', 'Race a crab', 'Three laps, five rivals and a bucket of ink. They lend you the crab.', ['show', 'derby']));
   if (n >= HIRE_AFTER && !ch.mate.hired.length) fresh.push(it('mate', 'You could hire some help', 'Ruda knows people who will come along and fight.', ['show', 'crew']));
   if (n >= HIRE_AFTER && ch.mate.hired.length && !ch.coat && !ch.tips?.coat) fresh.push(it('coat', 'Somebody left a coat on the rack', 'It gets up and fights the way its owner did. A different one every day, and your other characters hang theirs there too.', ['show', 'coats']));
+  if (n >= TUB_AFTER && !(ch.tub && eaten(ch.tub))) fresh.push(it('tub', 'Something lives in a bucket on the pier', 'Feed it what you do not need. What it eats decides what it grows into, and then it comes along and fights.', ['show', 'tub']));
   if (n >= 2 && ch.bag.length > 24 && !ch.sold) fresh.push(it('stall', 'Leave something at the Honesty Stall', 'Your bag is filling up. Put a thing out for your friends, at a price or for nothing. Two things are left out for you every day.', ['show', 'stall']));
   if (ch.lvl >= PATTERN_FROM && !ch.pats) fresh.push(it('pats', 'Learn a pattern at the tinker\'s bench', 'Break up a find to keep one of its modifiers for good, then stamp it on what you wear.', ['show', 'gear', 'bench']));
   if (ch.lvl >= AFTER_FROM && !ch.after) fresh.push(it('after', 'Say what you are after', 'Pick the modifiers you want on your gear, and finds that have them get a star and a chime.', ['show', 'after']));

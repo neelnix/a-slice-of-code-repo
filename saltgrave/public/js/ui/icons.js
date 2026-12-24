@@ -1,5 +1,6 @@
 const I = (d, extra = '') => `<svg viewBox="0 0 32 32" aria-hidden="true" ${extra}>${d}</svg>`, p = (d, a = '') => `<path d="${d}" ${a}/>`, L = d => `<path d="${d}" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>`;
 export const SLOT_ICON = {
+  netknife: p('M4 27l12-12 4 4-12 12-2-1-2-1zM17 14C18 7 23 3 30 2c0 8-3 14-9 16z') + p('M22 11l4-4 1 1-4 4z', 'fill="#081c21"'),
   deck: p('M3 11l7-4 7 18-7 3zM12 6l8-2 2 21-8 1zM23 5l6 3-4 18-3-1z'),
   spade: p('M12 2h8v3h-2.500v9h5v8q0 6-6.500 9-6.500-3-6.500-9v-8h5V5H12z'),
   reel: p('M8 3h16v4h-3v11h3v4h-6v8h-4v-8H8v-4h3V7H8zM13.4 8.5h5.2v2h-5.2zM13.4 12h5.2v2h-5.2z', 'fill-rule="evenodd"'),

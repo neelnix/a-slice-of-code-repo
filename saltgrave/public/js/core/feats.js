@@ -1,5 +1,5 @@
 // Things worth telling people about. Reached once and kept; each one pays salt and gives you a name to go by.
-import { golds } from './derby.js';
+import { golds } from './derby.js'; import { raised } from './tub.js';
 import { mayBe, seasonTitle } from './honour.js';
 import { folkDone } from './cellar.js';
 import { looseCount } from './loose.js';
@@ -52,6 +52,7 @@ export const FEATS = [
   ['sail', 'Able Seaman', 'Bring the Whole Lot home', ch => ch.sails || 0, 1], ['sail2', 'the Captain', 'Bring the Whole Lot home ten times', ch => ch.sails || 0, 10],
   ['last', 'of the Second Chance', 'Beat all six of the crew in one evening', ch => ch.last || 0, 1],
   ['dine', 'the Well Fed', 'Sit out ten dinners at the Long Table', ch => ch.dine?.n || 0, 10], ['dine2', 'Whom They All Know', 'Put the whole table down in one evening', ch => ch.dine?.won[2] || 0, 1], ['dine3', 'the Spotless', 'Finish a dinner of six or more without using a napkin', ch => ch.dine?.clean || 0, 2],
+  ['tub1', 'Bucket Keeper', 'Raise something out of the bucket', ch => Math.max(raised(ch), ch.tub?.g !== undefined ? 1 : 0), 1], ['tub2', 'the Aquarium', 'Raise all twelve things the bucket can grow', ch => raised(ch), 12],
   ['bank1', 'Light-fingered', 'Carry something out of the Countinghouse', ch => ch.bank?.n || 0, 1], ['bank2', 'the Withdrawal', 'Open the vault and get out with it', ch => ch.bank?.v || 0, 1], ['bank3', 'Overdrawn', 'Carry out 60 in one night', ch => ch.bank?.best || 0, 60],
   ['line1', 'the Sapper', 'Bring up 15 things with one line of powder', ch => ch.line?.best || 0, 15], ['line2', 'Shipraiser', 'Dig a whole ship out of the Low Field', ch => ch.line?.b || 0, 1], ['line3', 'the Unburier', 'Dig up 200 things in the Low Field', ch => ch.line?.n || 0, 200],
   ['red1', 'Red-handed', 'Open ten clams in the Red Hour', ch => ch.red?.o || 0, 10], ['red2', 'the Heartless', 'Give Scarlet her hearts back', ch => ch.red?.n || 0, 1], ['red3', 'the Spring Tide', 'Take 1,000 red pearls in one hour', ch => ch.red?.best || 0, 1000],

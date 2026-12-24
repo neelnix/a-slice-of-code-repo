@@ -556,7 +556,7 @@ export class World {
   }
   // The hired hand comes along only when no friend is here.
   stepMate(dt) {
-    const now = this.guest || this.ch.mate.now, k = now === 'coat' && !this.ch.coat ? null : now, alone = !this.inZone().length && !this.duel && !this.yard && !this.derby && !this.fall; if (this.mate && (!k || !alone || this.mate.k !== k)) { if (k && !alone && !this.duel && !this.derby) this.say(`${this.mate.def.name} waits at the quay. You have company.`); this.mate = null; }
+    const now = this.guest || this.ch.mate.now, k = now === 'coat' && !this.ch.coat || now === 'tub' && !this.ch.tub ? null : now, alone = !this.inZone().length && !this.duel && !this.yard && !this.derby && !this.fall; if (this.mate && (!k || !alone || this.mate.k !== k)) { if (k && !alone && !this.duel && !this.derby) this.say(`${this.mate.def.name} waits at the quay. You have company.`); this.mate = null; }
     if (k && alone && !this.mate && !this.me.dead && this.time - this.enteredAt > .3) { this.mate = new Mate(this, k); this.fx.push({ t: 'ring', x: this.mate.x, y: this.mate.y, r: .9, el: 'heal' }); if (!this.zone.def.town) this.mate.bark('enter', Math.random() < .6); }
     const m = this.mate; if (!m) return; m.step(dt); const b = this.mobs.get(0); if (b?.def.boss && b.awake && !b.dead && !m.met) { m.met = true; m.bark('boss', true); }
   }
