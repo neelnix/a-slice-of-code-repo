@@ -22,7 +22,7 @@ export function autoSlot(ch, st, sid) {
   const likes = CLASSES[ch.cls].likes; if (likes ? !likes.includes(sid) || sk.tags.includes('buff') && ['longliner', 'dredger', 'selkie'].includes(ch.cls) : sk.tags.includes('spell') || kept(sk) || sid === 'saltward' || sid === 'beacon' || sid === 'vespers') return -1; ch.bar[i] = sid; return i;
 }
 const STEPS = [
-  { id: 'flask', pad: 'You are hurt. Press LB to drink.', any: true, when: w => !w.zone.def.town && w.me.life < w.st.maxLife * .45 && w.me.flask[0] >= 1, done: w => w.me.heal > 0, el: '.flask.f0', text: t => t ? 'You are hurt. Tap the red flask.' : 'You are hurt. Press F to drink.' },
+  { id: 'flask', pad: 'You are hurt. Press LB to drink.', any: true, when: w => !w.zone.def.town && !(w.bet && !w.bet.done && (w.bet.id === 'dry' || w.bet.id === 'shot')) && w.me.life < w.st.maxLife * .45 && w.me.flask[0] >= 1, done: w => w.me.heal > 0, el: '.flask.f0', text: t => t ? 'You are hurt. Tap the red flask.' : 'You are hurt. Press F to drink.' },
   { id: 'move', pad: 'Walk with the left stick.', when: () => true, done: w => w.me.walk > 3, text: t => t ? 'Drag anywhere on the screen to walk.' : 'Walk with W, A, S and D.' },
   { id: 'pier', when: w => w.zone.def.town && w.ch.kills === 0, done: w => !w.zone.def.town, text: () => 'Follow the arrow to the east pier.' },
   { id: 'attack', pad: 'Hold RT to attack. It aims for you, or use the right stick.', any: true, when: w => !w.zone.def.town && [...w.mobs.values()].some(m => !m.dead && m.awake), done: w => w.ch.kills > 0, el: '.skill.k0', text: t => t ? 'Hold the big button to attack. It aims for you.' : 'Aim with the mouse and hold the left button.' },

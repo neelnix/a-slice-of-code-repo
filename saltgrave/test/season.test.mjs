@@ -1,7 +1,8 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { BARN, BARN_IDS, GOALS, MOST, PRIZES, TOP, barnText, byGoals, canGrow, checkGoals, crusted, daysLeft, grow, inSeason, need, offer, refuse, rings, safeSeason, safeSeasonLine, saltFor, scrape, scrapeCost, seasonAt, seasonLine, seasonStats, take } from '../public/js/core/season.js';
+import { BARN, BARN_IDS, GOALS as PAGES, MOST, PRIZES as OPENS, TOP, barnText, byGoals, canGrow, checkGoals, crusted, daysLeft, grow, inSeason, need, offer, refuse, rings, safeSeason, safeSeasonLine, saltFor, scrape, scrapeCost, seasonAt, seasonLine, seasonStats, setClock, take } from '../public/js/core/season.js';
 import { GOAL_COUNT, TITLES, crustOf, honour, honours, mayBe, safeHon } from '../public/js/core/honour.js';
 import { loadCharacter, newCharacter } from '../public/js/core/character.js'; import { computeStats } from '../public/js/core/stats.js'; import { lookCode } from '../public/js/core/items.js'; import { CLASSES, STATS } from '../public/js/core/data.js'; import { titleOf } from '../public/js/core/feats.js';
+setClock(() => Date.UTC(2027, 0, 5)); const GOALS = PAGES.barnacle, PRIZES = OPENS.barnacle;
 const fresh = (cls = 'breaker') => newCharacter('A', cls, false, true), day = (y, m, d) => Date.UTC(y, m - 1, d), copy = o => JSON.parse(JSON.stringify(o));
 test('seasons follow each other with no gap, and always say how long is left', () => {
   assert.equal(seasonAt(day(2026, 12, 23)), null); let s = seasonAt(day(2026, 12, 24)); assert.equal(s.n, 0); assert.equal(daysLeft(s, day(2027, 1, 31)), 1);
@@ -24,6 +25,7 @@ test('they change what you can do, and stop when the season does', () => {
   for (const id of BARN_IDS) { const c = fresh(); c.season.barn = { [id]: 3 }; for (const k of ['maxLife', 'maxMana', 'moveT']) assert.ok(computeStats(c)[k] > 0, `${id} ${k}`); }
 });
 test('there are twenty-four things to do in four pages, and what is done stays done', () => {
+  for (const k in PAGES) { assert.equal(PAGES[k].length, GOAL_COUNT); assert.equal(new Set(PAGES[k].map(g => g.id)).size, GOAL_COUNT); assert.ok(PAGES[k].every(g => g.text && g.of > 0)); assert.deepEqual(OPENS[k].map(p => p.at), [4, 8, 12, 16, 20, 24]); for (const p of OPENS[k]) if (p.k === 'title') { assert.equal(TITLES[p.id][0], p.name); assert.deepEqual(TITLES[p.id].slice(1), [k, p.at]); } }
   assert.equal(GOALS.length, GOAL_COUNT); assert.equal(new Set(GOALS.map(g => g.id)).size, GOAL_COUNT); for (let p = 0; p < 4; p++) assert.equal(GOALS.filter(g => g.page === p).length, 6);
   const ch = fresh(); assert.deepEqual(checkGoals(ch), []); for (const g of GOALS) assert.equal(typeof g.now(ch), 'number'); ch.lvl = 10; ch.season.barn = { lid: 3 }; assert.deepEqual(checkGoals(ch).map(g => g.id), ['lv10', 'b3', 'ring3']); ch.season.barn = {}; assert.deepEqual(checkGoals(ch), []); assert.equal(ch.season.g.length, 3); ch.season.n = 7; ch.lvl = 60; assert.deepEqual(checkGoals(ch), []);
 });

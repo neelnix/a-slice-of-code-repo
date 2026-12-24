@@ -8,6 +8,7 @@ export const DYES = [
   ['Parrot', '#7fbf3f', 'Meet five visitors at the harbour', ch => ch.met?.k.length >= 5], ['Rose', '#f5a8c8', 'Meet all nine visitors at the harbour', ch => ch.met?.k.length >= 9],
   ['Brass', '#b5651d', 'Reach ten feats', ch => ch.feats?.length >= 10], ['Aurora', '#49e6d8', 'Reach twenty feats', ch => ch.feats?.length >= 20],
   ['Barnacle grey', '#8f9a86', 'Do four things on a Barnacle Winter\'s page', ch => honour(ch, 'barnacle') >= 4], ['Winter sea', '#2a5a6b', 'Do twenty things on a Barnacle Winter\'s page', ch => honour(ch, 'barnacle') >= 20],
+  ['Slate', '#4d5a66', 'Do four things on a Long Odds page', ch => honour(ch, 'odds') >= 4], ['Paying-out green', '#3f8f5a', 'Do twenty things on a Long Odds page', ch => honour(ch, 'odds') >= 20],
 ];
 export const open = (ch, i) => !!DYES[i] && (!DYES[i][3] || !!DYES[i][3](ch));
 const one = (ch, v) => Number.isInteger(v) && open(ch, v) ? v : null;

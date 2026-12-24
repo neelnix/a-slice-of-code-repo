@@ -1,6 +1,6 @@
 import { FROM, TWISTS, TWIST_IDS, byLetter, twistsOf, twistsSeen } from '../core/twist.js';
 import { looksPage, looksDo } from './looks.js';
-import { seasonAfter, seasonDo, seasonPage } from './season.js'; import { inSeason, seasonAt } from '../core/season.js'; import { TITLES, mayBe } from '../core/honour.js';
+import { bookiePage, seasonAfter, seasonDo, seasonPage } from './season.js'; import { BOOKIE } from '../core/wagers.js'; import { inSeason, seasonAt } from '../core/season.js'; import { TITLES, mayBe } from '../core/honour.js';
 import { whalePicture } from '../render/whale.js';
 import { VISITORS, canSwap, giveText, swap, swapped } from '../core/visitors.js';
 import { WHALE_AFTER } from '../core/whale.js';
@@ -136,6 +136,8 @@ export class GameUI {
   v_dyes() { return looksPage(this); }
   v_season() { return seasonPage(this); }
   after_season() { seasonAfter(this); }
+  v_bookie() { return bookiePage(this); }
+  after_bookie() { const cv = this.body.querySelector('[data-bookie]'), s = sprite('npcbookie', npcLook(BOOKIE), 0, false, null, 1), x = cv.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(s.cv, 4, -6, 142, 142 * s.h / s.w); }
   after_dyes() { this.figure(this.ch.cls, lookCode(this.ch)); }
   after_gear() { this.figure(this.ch.cls, lookCode(this.ch)); }
   after_look() { const p = this.w.peers.get(this.who); if (p) this.figure(p.cls, p.wep); }
@@ -500,7 +502,7 @@ export class GameUI {
     if (k === 'raise') { if (build(ch, d.k)) { const b = BUILDS[d.k]; sfx('boom'); w.after(.25, () => sfx('quest')); w.zone.lights = w.zone.lights.filter(l => !l.built).concat(townLights(ch)); w.fx.push({ t: 'save' }, { t: 'boom', x: b.x, y: b.y, r: 1.6, el: 'phys' }); this.g.toast(`${b.name}: ${b.help(b.by[stepOf(ch, d.k) - 1])}`, 'good'); } return this.changed(); }
     if (k === 'pet') { bring(w, +d.i); return this.render(); }
     if (k === 'pegs') { this.sure = null; return this.show('pegs'); } if (k === 'hang') { const i = +d.i; if (ch.pegs?.[i] && this.sure !== 'peg' + i) { this.sure = 'peg' + i; return this.render(); } this.sure = null; hangUp(ch, i); sfx('equip'); w.fx.push({ t: 'save' }); return this.changed(); } if (k === 'puton') { if (!w.zone.def.town) return; this.sure = null; const r = putOn(ch, +d.i, startOf(ch)); if (r) { w.nums = {}; w.minions = []; w.lamps = []; w.traps = []; w.dress?.(); sfx('unique'); w.say(r.points ? `Changed over. ${r.points} passive point${r.points > 1 ? 's' : ''} to spend` : 'Changed over', 'good'); w.fx.push({ t: 'save' }); this.g.buildBar(); } return this.changed(); }
-    if (k === 'season') return this.show('season'); if (/^sn(new|pick|scrape|prize|board)$/.test(k)) return seasonDo(this, k, d); if (k === 'dyes') return this.show('dyes'); if (k === 'dye' || k.startsWith('wd')) return looksDo(this, k, d); if (k === 'boon') { w.watch?.pick(d.k); return this.close(); } if (k === 'hire') { if (hire(ch, d.k)) { sfx('quest'); w.after(.8, () => w.mate?.bark('hired', true)); } return this.changed(); } if (k === 'mate') { ch.mate.now = d.k || null; return this.changed(); }
+    if (k === 'season') return this.show('season'); if (/^sn(new|pick|scrape|prize|board|bet)$/.test(k)) return seasonDo(this, k, d); if (k === 'dyes') return this.show('dyes'); if (k === 'dye' || k.startsWith('wd')) return looksDo(this, k, d); if (k === 'boon') { w.watch?.pick(d.k); return this.close(); } if (k === 'hire') { if (hire(ch, d.k)) { sfx('quest'); w.after(.8, () => w.mate?.bark('hired', true)); } return this.changed(); } if (k === 'mate') { ch.mate.now = d.k || null; return this.changed(); }
     if (k === 'trade') { this.lookAt = null; if (w.startTrade(w.peers.get(d.p))) this.show('trade'); return; } if (k === 'tlook') { this.lookAt = this.lookAt === d.id ? null : d.id || null; return this.render(); }
     if (k === 'tput' || k === 'tsalt' || k === 'tagree') { const t = w.trade; if (!t) return this.render(); if (k === 'tput') { const x = ch.bag.find(x => x.id === this.lookAt); if (x) t.toggle(x); this.lookAt = null; } else if (k === 'tsalt') t.setSalt(+d.v ? t.salt + +d.v : 0); else t.agree(); return this.changed(); }
     if (k === 'gojob') { const z = jobZone(ch.jobs[+d.i]); this.close(); return g.travel(z); } if (k === 'swapjob') { swapJob(ch, +d.i); return this.changed(); }
