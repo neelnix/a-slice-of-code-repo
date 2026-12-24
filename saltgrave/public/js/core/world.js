@@ -79,7 +79,7 @@ import { Mate } from './mate.js'; import { helped, learnt } from './coats.js';
 import { Watch } from './watch.js';
 import { SIGNALS, heardSignal } from './signals.js';
 import { Outbox, Inbox, packMobs, unpackMobs, packBits, unpackBits } from '../net/link.js';
-import { clamp, dist, angDiff, randomSeed, Rng } from './rng.js';
+import { clamp, dist, fan, angDiff, randomSeed, Rng } from './rng.js';
 
 const R = v => Math.round(v * 100) / 100, num = v => typeof v === 'number' && isFinite(v) ? v : 0;
 const NET = 1 / 15;
@@ -294,11 +294,11 @@ export class World {
       case 'slam': { const d = Math.min(sk.reach, dist(x, y, ax, ay)), bx = x + Math.cos(a) * d, by = y + Math.sin(a) * d; this.fx.push({ t: 'ring', x: bx, y: by, r, el, heavy: true }); blast(bx, by, r, { knock: sk.knock }); if (sk.x === 'after') this.after(.38, () => { this.fx.push({ t: 'ring', x: bx, y: by, r: r * 1.55, el, slow: true }); if (own) for (const m of this.near(bx, by, r * 1.55)) this.hit(m, n, { mult: .42, fx: bx, fy: by }); }); break; }
       case 'spin': for (let i = 0; i < sk.ticks; i++) this.after(i * (n.time || .7) / sk.ticks, () => { this.fx.push({ t: 'slash', x: src.x, y: src.y, a: i * 1.6, r, arc: 3.1, el }); blast(src.x, src.y, r); }); break;
       case 'leap': case 'dash': case 'blink': this.travel(src, sk, a, dist(x, y, ax, ay), own, () => { if (sk.exec === 'leap') { this.fx.push({ t: 'ring', x: src.x, y: src.y, r, el, heavy: true }); blast(src.x, src.y, r, { knock: .5 }); if (f.glow) this.glow(src, src.x, src.y, r * .9, n, own); } if (f.wake) this.coldWake(src.x, src.y, own); if (own && sk.then) this.buff(sk.then); }); if (f.wake) this.coldWake(x, y, own); break;
-      case 'proj': for (let i = 0; i < n.n; i++) {
-        const spread = n.n > 1 ? (sk.spread || .12 * n.n) : 0, b = a + (n.n > 1 ? (i / (n.n - 1) - .5) * spread : 0);
+      case 'proj': for (const off of fan(n.n, sk.spread || .12 * n.n, seed)) {
+        const b = a + off;
         this.shots.push({ x, y, vx: Math.cos(b) * sk.speed, vy: Math.sin(b) * sk.speed, life: sk.life, r: sk.size * (sk.size > 1 ? n.area : 1), pierce: n.pierce, el, kind: sk.sprite, own, n, splash: sk.splash && sk.splash * n.area, knock: sk.knock, hitSet: new Set() });
       } break;
-      case 'castoff': castOff(this, src, sk, a, dist(x, y, ax, ay), n, own); break;
+      case 'castoff': castOff(this, src, sk, a, dist(x, y, ax, ay), n, own, seed); break;
       case 'haul': haulHooks(this, src, sk, n, own); break;
       case 'string': string(this, src, sk, n, own); break;
       case 'net': net(this, src, sk, ax, ay, n, own, r); break;
@@ -582,7 +582,7 @@ export class World {
       q.t += dt; q.cd -= dt; if (q.sun) { const nx = q.x + q.vx * dt, ny = q.y + q.vy * dt; if ([WALL, VOID].includes(z.at(nx, ny))) q.vx = q.vy = 0; else { q.x = nx; q.y = ny; } } if (q.n.f?.leash && !q.sun) { const i = this.lamps.indexOf(q), a = i * 2.1, tx = q.src.x + Math.cos(a) * 1.5, ty = q.src.y + Math.sin(a) * 1.5, d = dist(tx, ty, q.x, q.y); if (d > .4) z.move(q, (tx - q.x) / d * Math.min(5.5, d * 3) * dt, (ty - q.y) / d * Math.min(5.5, d * 3) * dt, .2); } byItself(this, q, dt); if (q.bell || q.cd > 0 || q.t > q.dur) continue;
       if (q.sun) { q.cd = q.every; if (q.own) for (const m of this.near(q.x, q.y, q.r)) this.hit(m, q.n); continue; }
       let best = null, bk = 1e9; for (const m of this.mobs.values()) if (!m.dead && (m.awake || asleep(m))) { const d = dist(m.x, m.y, q.x, q.y), k = m.awake ? d : d + 99; if (d < q.sk.reach && k < bk && z.sight(q.x, q.y, m.x, m.y)) { bk = k; best = m; } } if (!best) { q.cd = .1; continue; } q.cd = q.every;
-      const a = Math.atan2(best.y - q.y, best.x - q.x); for (let i = 0; i < q.n.n; i++) { const b = a + (i - (q.n.n - 1) / 2) * .16; this.shots.push({ x: q.x, y: q.y, vx: Math.cos(b) * q.sk.speed, vy: Math.sin(b) * q.sk.speed, life: q.sk.life, r: q.sk.size, pierce: q.n.pierce, el: q.el, kind: 'bolt', own: q.own, n: q.n, hitSet: new Set() }); }
+      const a = Math.atan2(best.y - q.y, best.x - q.x); for (const off of fan(q.n.n, .16 * (q.n.n - 1), q.turn = (q.turn || 0) + 1)) { const b = a + off; this.shots.push({ x: q.x, y: q.y, vx: Math.cos(b) * q.sk.speed, vy: Math.sin(b) * q.sk.speed, life: q.sk.life, r: q.sk.size, pierce: q.n.pierce, el: q.el, kind: 'bolt', own: q.own, n: q.n, hitSet: new Set() }); }
     }
     if (this.lamps.some(q => q.t > q.dur)) { for (const q of this.lamps) if (q.t > q.dur && q.t < 1e8) this.fx.push({ t: 'pop', x: q.x, y: q.y, el: q.el, r: .6 }); for (const q of this.lamps) if (q.t > q.dur) wentOut(this, q); this.lamps = this.lamps.filter(q => q.t <= q.dur); }
   }

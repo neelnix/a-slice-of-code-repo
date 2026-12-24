@@ -1,0 +1,10 @@
+// However many shots you have, one of them goes where you point. One shot more must never mean missing.
+import test from 'node:test'; import assert from 'node:assert/strict'; import { fan } from '../public/js/core/rng.js'; import { World } from '../public/js/core/world.js'; import { soloRoom } from '../public/js/net/transports.js'; import { newCharacter } from '../public/js/core/character.js'; import { steps } from '../public/js/core/hands.js';
+test('a fan is as wide as before, evenly spaced, and always has one dead ahead', () => { for (let n = 1; n < 14; n++) for (const turn of [0, 1, 87123]) { const l = fan(n, .8, turn); assert.equal(l.length, n); assert.equal(l.filter(a => Math.abs(a) < 1e-9).length, 1, `${n}`); if (n > 1) assert.ok(Math.abs(l.at(-1) - l[0] - .8) < 1e-9); } assert.notDeepEqual(fan(4, 1, 0), fan(4, 1, 1)); assert.ok(fan(7, 6.283, 0, true).some(a => a === 0)); });
+test('whatever you point at gets hit, at any distance, with any number of shots, either way', () => {
+  const own = { castoff: 'longliner', harpoon: 'harpooner', broadside: 'harpooner', brine: 'tidecaller', tide: 'tidecaller', dealt: 'sharp', riffle: 'sharp' };
+  for (const k in own) for (const way of [0, 1, 2]) for (const extra of [0, 1, 2, 3]) for (const d of [2, 4, 6]) for (const ang of [.3, 3.6]) {
+    const ch = newCharacter('T', own[k]); ch.lvl = 30; if (way) ch.hand = { [k]: { n: steps(k)[0], v: way } }; ch.bar = [k, null, null, null, null]; const w = new World(ch, soloRoom()); w.enter('flats'); w.mobs.clear(); w.zone.t.fill(1); w.zone.smash = []; w.me.x = w.me.y = 30.5; w.st.proj = (w.st.proj || 0) + extra; w.nums = {}; w.nextAdd = 5000; w.summon('gull', 30.5 + Math.cos(ang) * d, 30.5 + Math.sin(ang) * d, 1, 0);
+    const m = w.mobs.get(5000), x = m.x, y = m.y; m.base = 1e9; let hit = false; const h = w.hit.bind(w); w.hit = (o, ...r) => { if (o === m) hit = true; return h(o, ...r); }; w.cast(0, x, y); for (let i = 0; i < 45 && !hit; i++) { m.x = x; m.y = y; m.awake = false; w.tick(.04); w.fx.length = 0; } assert.ok(hit, `${k}, way ${way}, ${extra} more, ${d} away`);
+  }
+});

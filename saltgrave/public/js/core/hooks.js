@@ -1,5 +1,6 @@
 // The Longliner's hooks. Thrown, they stay in the floor where they land; hauled, they come back through whatever is in between.
 // Everybody plays the same throws and hauls from the same messages, so everybody sees the hooks; only your own do harm on your screen.
+import { fan } from './rng.js';
 import { WALL, VOID } from './zone.js';
 import { crush } from './smash.js';
 import { fetches } from './laws.js';
@@ -10,9 +11,9 @@ export function lay(w, src, x, y, n, own, extra) {
   const v = w.zone.at(x, y); if (v === WALL || v === VOID) return; const mine = hooksOf(w, src), max = (extra ? 60 : HOLD + (own ? (w.st.hooks || 0) * 3 : 6)); if (mine.length >= max) mine[0].t = 1e9;
   w.hooks.push({ x, y, src, own, n, t: 0, dur: 14, cd: .3 + Math.random() * .3, a: Math.atan2(y - src.y, x - src.x), el: n.el });
 }
-export function castOff(w, src, sk, a, far, n, own) {
+export function castOff(w, src, sk, a, far, n, own, turn = 0) {
   const reach = sk.reach || 6.5, len = clamp(far + 1.6, 3.2, reach);
-  for (let i = 0; i < n.n; i++) { const b = a + (n.n > 1 ? (i / (n.n - 1) - .5) * (sk.spread + .06 * Math.max(0, n.n - (sk.n || 3))) : 0), d = len * (n.n > 2 && i % 2 ? .84 : 1); w.shots.push({ x: src.x, y: src.y, vx: Math.cos(b) * sk.speed, vy: Math.sin(b) * sk.speed, life: d / sk.speed, r: sk.size, pierce: 99, el: n.el, kind: 'hook', own, n, hook: src, hitSet: new Set() }); }
+  const to = fan(n.n, sk.spread + .06 * Math.max(0, n.n - (sk.n || 3)), turn); for (let i = 0; i < n.n; i++) { const b = a + to[i], d = len * (n.n > 2 && i % 2 ? .84 : 1); w.shots.push({ x: src.x, y: src.y, vx: Math.cos(b) * sk.speed, vy: Math.sin(b) * sk.speed, life: d / sk.speed, r: sk.size, pierce: 99, el: n.el, kind: 'hook', own, n, hook: src, hitSet: new Set() }); }
 }
 // All of them, home. The same enemy feels each further hook a little less.
 export function haul(w, src, sk, n, own, list = hooksOf(w, src)) {

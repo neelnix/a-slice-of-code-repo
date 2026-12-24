@@ -89,10 +89,10 @@ export class Bot {
       t = this.goal; if (t) bd = dist(t, me);
     }
     if (bd > 9) {
-      if (!this.loot || this.loot.taken || !w.ground.includes(this.loot) || w.time > this.lootBy) { this.loot = w.ground.find(g => (g.k !== 'item' || ch.bag.length < 38) && dist(g, me) < 9 && z.flood(me.x, me.y)[(g.x | 0) + (g.y | 0) * z.w] >= 0 && !g.skip); this.lootBy = w.time + 8; if (this.loot) this.loot.skip = true; }
+      if (!this.loot || this.loot.taken || !w.ground.includes(this.loot) || w.time > this.lootBy) { if (this.loot && !this.loot.taken && w.time > this.lootBy) for (const g of w.ground) if (dist(g, this.loot) < 3) g.skip = true; /* could not get there: nor to the rest of the pile */ this.loot = w.ground.find(g => (g.k !== 'item' || ch.bag.length < 38) && dist(g, me) < 9 && z.flood(me.x, me.y)[(g.x | 0) + (g.y | 0) * z.w] >= 0 && !g.skip); this.lootBy = w.time + 8; if (this.loot) this.loot.skip = true; }
       if (this.loot) { this.dest = this.loot; return; }
       if (ch.bag.length > 25) this.tune(); if (passivePoints(ch) > 0) this.tune(); }
-    if (!t) return; const melee = ['breaker', 'bellringer', 'selkie'].includes(ch.cls), range = melee ? 1.6 : 5, d = dist(t, me), see = z.sight(me.x, me.y, t.x, t.y);
+    if (!t) return; const melee = ['breaker', 'bellringer', 'selkie'].includes(ch.cls), range = melee ? 1.6 : Math.min(5, this.reach(ch.bar[0]) - 1), d = dist(t, me), see = z.sight(me.x, me.y, t.x, t.y);
     if (d < range + (melee ? t.r : 1) && see) {
       if (st.barbs && t.brb > 5 && me.mana > 8 && w.cast(4, me.x * 2 - t.x, me.y * 2 - t.y)) return;
       if (ch.cls === 'selkie' && w.time - (me.turned ?? -9) > 2.4 && d < 3 && w.cast(4, t.x, t.y)) return; // in and out

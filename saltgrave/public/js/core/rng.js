@@ -38,3 +38,6 @@ export const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 export const lerp = (a, b, t) => a + (b - a) * t;
 export const dist = (ax, ay, bx, by) => Math.hypot(ax - bx, ay - by);
 export const angDiff = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
+// A fan of n shots, as angles either side of where you point. One of them always goes exactly there: with an even number the
+// odd one out is on the left or the right by turns, so that one shot more never means missing what you aimed at.
+export const fan = (n, wide, turn = 0, round = false) => { const step = n > 1 ? wide / (round ? n : n - 1) : 0, mid = n & 1 ? (n - 1) / 2 : n / 2 - (turn & 1); return Array.from({ length: n }, (_, i) => (i - mid) * step); };

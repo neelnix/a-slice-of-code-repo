@@ -2,6 +2,7 @@
 // keeps getting better: a sixth card only stays if it helps. Calling spends the lot, and how hard that lands, and how it looks,
 // is up to the hand. Waiting always makes a better hand, and there is always something with teeth that would rather you did not.
 // Only the one holding the cards knows them. Friends hear the hand when it is called, in the place where a storm arc says how far it jumps.
+import { fan } from './rng.js';
 import { ELEMENTS } from './data.js';
 import { crush } from './smash.js';
 import { WALL, VOID } from './zone.js';
@@ -71,7 +72,7 @@ function callit(w, src, sk, ax, ay, n, own, r) {
 }
 // A fan of them, one of each suit and then round again.
 function riffle(w, src, sk, ax, ay, n, own, r, seed = 0) {
-  const a = Math.atan2(ay - src.y, ax - src.x), wide = sk.spread, N = n.n; for (let i = 0; i < N; i++) { const b = a + (N > 1 ? (i / (wide > 5 ? N : N - 1) - .5) * wide : 0), el = SUIT_EL[(Math.abs(seed | 0) + i) % 4]; flick(w, src, b, sk.speed, sk.life, own ? suited(n, el) : { ...n, el }, own, n.pierce); }
+  const a = Math.atan2(ay - src.y, ax - src.x), N = n.n, to = fan(N, sk.spread, seed, sk.spread > 5); for (let i = 0; i < N; i++) { const b = a + to[i], el = SUIT_EL[(Math.abs(seed | 0) + i) % 4]; flick(w, src, b, sk.speed, sk.life, own ? suited(n, el) : { ...n, el }, own, n.pierce); }
 }
 // Something of yours goes on the table. Whoever is with you likes to watch.
 function ante(w, src, sk, ax, ay, n, own) {
