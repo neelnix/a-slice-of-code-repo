@@ -5,7 +5,7 @@ import { gladFor, safeChalk } from './core/chalk.js';
 import { keyOf, overview, safeRow } from './core/cellar.js';
 import { PINNED, onRack, safeRack } from './core/card.js';
 import { safeCoats, tollOf } from './core/coats.js';
-import { LOTS, keyFor, mineOut, newLot, safeStall, tidy, whoHas } from './core/stall.js';
+import { LOTS, keyFor, newLot, safeStall, tidy, whoHas } from './core/stall.js';
 import { addLoads, countLoads, mostOf, safeHand, safeLoads, totalOf } from './core/hull.js';
 const KEY = 'saltgrave.v1'; let db = null, uid = null, timer = {}; export const store = { chars: [], stash: [], at: 0, set: { sound: true, vol: .5, music: .6, picture: 'auto', big: false, strong: false, calm: false, board: false } }; export let cloud = 'local';
 const read = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
@@ -111,12 +111,19 @@ export async function readStall(force) {
   return stall;
 }
 // One thing at a time, always on top of what is really there. change says what came of it, or false to write nothing.
-function stallUp(change) { return stallW = stallW.then(async () => { if (!db) return false; try { await readStall(true); if (stall.state !== 'on') return false; const at = db.doc('stall/' + uid), snap = await at.get(); if (snap.metadata?.fromCache) return false; const v = safeStall(snap.exists ? snap.data() : null); v.b = tidy(v.b, stall.rows); const r = change(v); if (!r) return false; if (!r.keep) await at.set(JSON.parse(JSON.stringify(v))); stall.denied = false; await readStall(true); return r; } catch (e) { console.warn('could not write at the stall', e); stall.denied = true; return false; } }); }
+function stallUp(change) { return stallW = stallW.then(async () => { if (!db) return false; try { await readStall(true); if (stall.state !== 'on') return false; const at = db.doc('stall/' + uid), snap = await at.get(); if (snap.metadata?.fromCache) return false; const v = safeStall(snap.exists ? snap.data() : null); v.b = tidy(v.b, stall.rows); const r = change(v); if (!r) return false; if (!r.keep) { await at.set(JSON.parse(JSON.stringify(v))); stall.wrote = Date.now(); } stall.denied = false; await readStall(true); return r; } catch (e) { console.warn('could not write at the stall', e); stall.denied = true; return false; } }); }
 export const putOut = (item, p, note, who) => { const { lock, ...i } = item; return stallUp(v => { if (v.l.length >= LOTS) return false; v.n = who; v.l.push(newLot(i, p, note)); return { ok: 1 }; }); };
-export async function takeIn(k) { const r = await stallUp(v => { const q = v.l.find(q => q.k === k); if (!q) return false; if (whoHas(stall.rows.filter(r => r.id !== uid), keyFor(uid, k))) return { keep: 1, sold: 1 }; v.l = v.l.filter(x => x !== q); return q; }); return r?.sold ? 'sold' : r; }
-export async function takeLot(by, k, who) {
-  const key = keyFor(by, k), r = await stallUp(v => { if (!stall.rows.find(r => r.id === by)?.l.some(q => q.k === k) || whoHas(stall.rows, key)) return { keep: 1, gone: 1 }; v.n = who; v.b[key] = Date.now(); return { ok: 1 }; }); if (!r) return 'stuck'; if (r.gone) return 'gone'; if (stall.state !== 'on') return 'mine';
-  if (whoHas(stall.rows, key) === uid) return 'mine'; await stallUp(v => { delete v.b[key]; return { ok: 1 }; }); return 'gone';
+// To have a thing is to have marked it first. A mark that took long to arrive does not count, and nobody is sure until any
+// earlier mark must have arrived as well: so write, wait, look. Gone from the shelf means the owner was first and has tidied up. The owner taking a thing back does the same as anybody else.
+export const settle = { write: 1500, wait: 2600, tin: 12000 };
+async function claim(by, k, who) {
+  const key = keyFor(by, k); let t = 0; const drop = () => stallUp(v => { delete v.b[key]; return { ok: 1 }; });
+  const r = await stallUp(v => { const has = whoHas(stall.rows, key); if (!stall.rows.find(r => r.id === by)?.l.some(q => q.k === k) || has && has !== uid) return { keep: 1, gone: 1 }; if (who) v.n = who; v.b[key] ??= Date.now(); t = v.b[key]; return { ok: 1, at: Date.now() }; }); if (!r) return 'stuck'; if (r.gone) return 'gone';
+  if (stall.wrote - r.at > settle.write) { await drop(); return 'stuck'; } await new Promise(f => setTimeout(f, Math.max(0, t + settle.wait - Date.now()))); await readStall(true); if (stall.state !== 'on') { await drop(); return 'stuck'; }
+  if (whoHas(stall.rows, key) === uid && stall.rows.find(r => r.id === by)?.l.some(q => q.k === k)) return 'mine'; await drop(); return 'gone';
 }
+export const takeLot = claim;
+export async function takeIn(k) { const c = await claim(uid, k); if (c !== 'mine') return c === 'gone' ? 'sold' : false; return stallUp(v => { const q = v.l.find(q => q.k === k); if (!q) return false; v.l = v.l.filter(x => x !== q); delete v.b[keyFor(uid, k)]; return q; }); }
 // What has been taken from your shelf since: it comes off, and the salt is yours. Gives the things that went.
-export async function emptyTin() { let went = []; if (stall.state !== 'on' || !mineOut(stall.rows, uid).some(q => q.to)) return went; const r = await stallUp(v => { went = v.l.filter(q => whoHas(stall.rows.filter(r => r.id !== uid), keyFor(uid, q.k))); if (!went.length) return false; v.l = v.l.filter(q => !went.includes(q)); return { ok: 1 }; }); return r ? went : []; }
+const sold = q => { const key = keyFor(uid, q.k), who = whoHas(stall.rows, key); return who && who !== uid && Date.now() - stall.rows.find(r => r.id === who).b[key] > settle.tin; };
+export async function emptyTin() { let went = []; if (stall.state !== 'on' || !stall.rows.find(r => r.id === uid)?.l.some(sold)) return went; const r = await stallUp(v => { went = v.l.filter(sold); if (!went.length) return false; v.l = v.l.filter(q => !went.includes(q)); return { ok: 1 }; }); return r ? went : []; }
