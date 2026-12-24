@@ -88,7 +88,7 @@ export class RedHour {
     const w = this.w, me = w.me; this.heat = 0; this.calm = w.time + 24; this.callT = w.time; w.say('It has noticed you. Somebody is coming', 'bad'); w.fx.push({ t: 'sfx', k: 'curse' }, { t: 'shake', v: .4 });
     if (w.owner) this.hunt(me.x, me.y); else w.send(['rd', 'h', R(me.x), R(me.y)]);
   }
-  ring(x, y, n, from, f) { const z = this.w.zone, turn = Math.random() * 6.283; for (let i = 0; i < n; i++) { const a = turn + i / n * 6.283; let p = null; for (let d = from; d > 1.5 && !p; d -= .7) { const q = { x: x + Math.cos(a) * d, y: y + Math.sin(a) * d }; if (z.free(q.x, q.y, .4) && z.sight(x, y, q.x, q.y)) p = q; } if (p) f(p, i); } }
+  ring(x, y, n, from, f) { const z = this.w.zone, turn = Math.random() * 6.283; for (let i = 0; i < n; i++) { let p = null; for (let k = 0; k < 12 && !p; k++) for (let a = turn + i / n * 6.283 + k * 2.4, d = from; d > 1.5 && !p; d -= .7) { const q = { x: x + Math.cos(a) * d, y: y + Math.sin(a) * d }; if (z.free(q.x, q.y, .4) && z.sight(x, y, q.x, q.y)) p = q; } f(p || { x, y }, i); } }
   hunt(x, y) {
     const w = this.w, z = w.zone, lvl = z.def.lvl, kinds = z.def.mobs, many = 5 + w.inZone().length * 2, here = () => w.zone === z && w.owner && w.red === this && this.phase === 'on';
     const send = (type, p, rar) => { w.attack(['a', R(p.x), R(p.y), .9, 700, Math.round(mobDmg(lvl) * .6), lvl, 'fire']); w.after(.7, () => here() && w.summon(type, p.x, p.y, lvl, rar)); };
