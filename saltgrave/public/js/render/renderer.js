@@ -159,6 +159,7 @@ export class Renderer {
       else if (e.k === 3) this.mob(c, o, w); else if (e.k === 4) this.player(c, o, e.self, w);
       else if (e.k === 5) this.loot(c, o, w); else if (e.k === 6) { this.corpse(c, o); }
       else if (e.k === 9) this.hand(c, o); else if (e.k === 10) this.exhibit(c, o);
+      else if (e.k === 8 && o.src) this.leftBehind(c, o, w);
       else if (e.k === 8) { const bob = Math.sin(this.t * 4 + o.x) * 1.5, end = o.t < 2 ? .35 + .3 * Math.abs(Math.sin(o.t * 6)) : .8; c.globalAlpha = end; this.body(c, 'drowned', DROWNED, o.x, o.y, o.swing > 0 ? 8 + Math.min(5, Math.floor((.35 - o.swing) / .35 * 6)) : o.moving ? Math.floor(o.walk * 4) % 8 : 0, false, o.left, .92, null, 2 + bob); c.globalAlpha = 1; }
       else this.shot(c, o);
     }
@@ -247,6 +248,8 @@ export class Renderer {
     if (d && !d.leap) { c.globalAlpha = .3; this.body(c, cls + base, l, p.x - (d.tx - d.sx) * .16, p.y - (d.ty - d.sy) * .16, f, fy < -.3, fx < 0, 1); c.globalAlpha = 1; }
     if (out) c.globalAlpha = .35; this.body(c, cls + base, l, p.x, p.y, f, fy < -.3, fx < 0, 1, self ? p.hurt > .12 ? 'hit' : null : D && w.mobs.get('duel:' + p.id)?.flash > 0 ? 'hit' : null, up); c.globalAlpha = 1; if (w.snow && (self ? w.time < w.snow.cold : p.sn?.cold)) { const [X, Y] = iso(p.x, p.y); capOf(c, X, Y - up); } { const i = self ? w.part : p.part; if (i >= 0 && w.zone.def.town) { const [X, Y] = iso(p.x, p.y); instrument(pen(c), i, X, Y - 20, .85, w.band ? struck(w.band.song, i, w.time - w.band.t0) : 0); } } const ward = self ? p.ward > 1 : 0; if (ward) { const [X, Y] = iso(p.x, p.y); c.globalAlpha = .12 + .22 * p.ward / w.st.maxWard; c.strokeStyle = '#bfe3ff'; c.lineWidth = 2; c.beginPath(); c.ellipse(X, Y - 24, 19, 30, 0, 0, 7); c.stroke(); c.globalAlpha = 1; }
   }
+  // Whoever has the boots for it, still standing where they were.
+  leftBehind(c, o, w) { const p = o.own ? w.me : o.src, cls = o.own ? w.ch.cls : p.cls, base = o.own ? this.code(w.ch) : p.wep, fx = Math.cos(o.face) - Math.sin(o.face), fy = Math.cos(o.face) + Math.sin(o.face), k = Math.min(1, o.t * 6, (o.dur - o.t) * 3), [X, Y] = iso(o.x, o.y); c.globalAlpha = .62 * Math.max(0, k); this.body(c, cls + base, playerLook(cls, CLASSES[cls].look, base), o.x, o.y, 0, fy < -.3, fx < 0, 1); c.strokeStyle = '#8fd8f2'; c.lineWidth = 2; c.setLineDash([5, 5]); c.beginPath(); c.ellipse(X, Y, 17, 8.5, 0, 0, 7); c.stroke(); c.setLineDash([]); c.globalAlpha = 1; }
   // Whoever is walking where you walked: you, in the dark.
   shade(c, e, w) { const cls = w.ch.cls, base = this.code(w.ch), l = playerLook(cls, CLASSES[cls].look, base), fx = Math.cos(e.face) - Math.sin(e.face), fy = Math.cos(e.face) + Math.sin(e.face), [X, Y] = iso(e.x, e.y); c.strokeStyle = '#ff8a70'; c.lineWidth = 3; c.beginPath(); c.ellipse(X, Y, 20, 10, 0, 0, 7); c.stroke(); this.body(c, cls + base, l, e.x, e.y, e.moving ? Math.floor(e.walk * 4) % 8 : 0, fy < -.3, fx < 0, 1, 'shade'); }
   // The count to the next peal, laid round your feet: one arc for each ring.

@@ -41,7 +41,7 @@ claude-share{align-self:flex-end;--claude-background:#0f2b31;--claude-color:#efe
 #v-lvl{flex:none;width:42px;height:42px;display:grid;place-items:center;font:700 23px Grenze,serif;background:var(--panel);border:2px solid var(--sand);border-radius:50%}
 .vitals>div{flex:1}#v-name{display:block;font-size:15px;line-height:1.1;margin-bottom:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .meter{position:relative;height:17px;margin-bottom:3px;background:#06161ad9;border-radius:3px;overflow:hidden}.meter i{position:absolute;inset:0;transform-origin:left;background:var(--mana)}.meter.life i{background:var(--life)}.meter #v-ward{background:#bfe3ff;top:auto;height:5px}.meter.xp{height:5px}.meter.xp i{background:var(--sand)}.meter span{position:absolute;inset:0;font-size:13px;font-weight:700;line-height:17px;text-align:center}
-#buffs{display:flex;gap:6px;font-size:13px;color:var(--sand)}
+#buffs{display:flex;flex-wrap:wrap;gap:6px;font-size:13px;color:var(--sand)}#buffs .owed{color:#ff9d8a}
 #party{position:absolute;left:10px;top:100px;width:136px;display:grid;gap:6px;font-size:14px;line-height:1.15}#party i{display:block;height:5px;background:#06161a;border-radius:2px;overflow:hidden}#party s{display:block;height:100%;background:var(--life);transform-origin:left}#party small{color:var(--dim);font-size:13px}#party .down b{color:var(--coral)}
 nav{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;align-items:flex-end;gap:8px}
 #minimap{width:112px;height:112px;border-radius:50%;background:#06161ab8;border:2px solid var(--line)}

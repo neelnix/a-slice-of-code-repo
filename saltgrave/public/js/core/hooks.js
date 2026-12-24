@@ -2,6 +2,7 @@
 // Everybody plays the same throws and hauls from the same messages, so everybody sees the hooks; only your own do harm on your screen.
 import { WALL, VOID } from './zone.js';
 import { crush } from './smash.js';
+import { fetches } from './laws.js';
 export const HOLD = 18, SPEED = 19, LONG = 10; // hooks in the floor at once, how fast they come home, the longest line that will hold
 const H = Math.hypot, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const hooksOf = (w, src) => w.hooks.filter(q => q.src === src && !q.back && q.t < q.dur);
@@ -15,7 +16,7 @@ export function castOff(w, src, sk, a, far, n, own) {
 }
 // All of them, home. The same enemy feels each further hook a little less.
 export function haul(w, src, sk, n, own, list = hooksOf(w, src)) {
-  const tally = new Map(); w.haulN = (w.haulN || 0) + 1; list.sort((p, q) => H(p.x - src.x, p.y - src.y) - H(q.x - src.x, q.y - src.y)).forEach((q, i) => Object.assign(q, { back: true, wait: Math.min(.22, i * .012), n, tally, sk, own, far: H(q.x - src.x, q.y - src.y), hit: new Set(), left: 0 })); return list.length;
+  const tally = new Map(); w.haulN = (w.haulN || 0) + 1; list.sort((p, q) => H(p.x - src.x, p.y - src.y) - H(q.x - src.x, q.y - src.y)).forEach((q, i) => Object.assign(q, { back: true, from: [q.x, q.y], wait: Math.min(.22, i * .012), n, tally, sk, own, far: H(q.x - src.x, q.y - src.y), hit: new Set(), left: 0 })); return list.length;
 }
 // Lines between the hooks: round the outside, or every hook to every other.
 export function string(w, src, sk, n, own) {
@@ -48,5 +49,6 @@ export function stepHooks(w, dt) {
       w.hit(m, q.n, { mult, fx: s.x, fy: s.y }); if (!k && st.haulHeal && q.tally.size <= 8) w.me.life = Math.min(st.maxLife, w.me.life + st.maxLife * st.haulHeal / 100); } }
     if (d - step < .45 || (q.left += dt) > 2 || s.dead) q.done = true;
   }
+  for (const q of w.hooks.slice()) if (q.done && q.from && !q.src.dead && fetches(w, q)) { const had = w.hooks.length; lay(w, q.src, ...q.from, q.n, q.own); if (w.hooks.length > had) w.hooks.at(-1).fetched = true; }
   w.hooks = w.hooks.filter(q => !q.done && q.t < q.dur && !(q.src !== w.me && q.src.zone !== undefined && q.src.zone !== w.zone.id));
 }

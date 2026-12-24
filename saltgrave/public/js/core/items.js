@@ -4,7 +4,7 @@ import { Rng, clamp, randomSeed } from './rng.js';
 import { heirStats } from './heirloom.js';
 import { AFFIXES, BASES, UNIQUES, STATS, CURRENCY, RUNES, weaponDmg, SETS } from './data.js';
 
-const FIXED = ['proj', 'chain', 'pierce', 'wardToDmg', 'dashKeg', 'minions', 'returning', 'fifth', 'lamps', 'bells', 'quick', 'spread', 'moonpull', 'undying', 'rage']; // never scaled by a unique's quality
+const FIXED = ['proj', 'chain', 'pierce', 'wardToDmg', 'dashKeg', 'minions', 'returning', 'fifth', 'lamps', 'bells', 'quick', 'spread', 'moonpull', 'undying', 'rage', 'toast', 'double', 'swell', 'selfring', 'stayput']; // never scaled by a unique's quality
 const baseById = Object.fromEntries(BASES.map(b => [b.id, b]));
 export const uniqueById = Object.fromEntries(UNIQUES.map(u => [u.id, u]));
 export const baseOf = it => baseById[it.base];

@@ -201,3 +201,4 @@ Work through this from the top. Tick items when they are done, tested and pushed
 - [x] The Long Table: every boss you have beaten, asked to dinner. Supper (3), dinner (6) or the whole table, courses of one, two and three at once, three napkins, a dish between courses, three uniques. Bots measured at five stages of the story (tools/dine.mjs).
 - [x] One more skill for every class at level 40, each about what that class does already: Stand fast, Swing shot, Black ice, The sweep, Change ringing, Splice.
 - [x] Sea glass: eleven kinds of piece that go in eight settings in the passive tree and change every node in reach. Three sizes, polish, a fish eye that needs no path. core/glass.js, test/glass.test.mjs.
+- [x] Finds that change a rule, from level 50: one for every place you can wear something, one weapon for each class. core/laws.js, test/laws.test.mjs.
