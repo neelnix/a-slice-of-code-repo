@@ -58,7 +58,7 @@ import { RedHour } from './red.js';
 import { Powder, findKeg } from './powder.js';
 import { Bank } from './bank.js';
 import { Quilt, findPatch } from './quilt.js';
-import { Ball, heardLegs } from './ball.js';
+import { Ball, heardLegs } from './ball.js'; import { LENT_WORDS, isLent } from './lend.js';
 import { findPenny } from './arcade.js';
 import { haul, takeUp, snapped, shaken, smelled, sceneNear, useScene, begin, done, pipSays, stepScenes, sceneState, followScenes } from './scenes.js';
 import { shieldedBy, SHIELDED, grieve, split } from './powers.js';
@@ -493,7 +493,7 @@ export class World {
   giveSalt(p, salt, key) { const id = 'salt' + Math.random().toString(36).slice(2, 10); this.ch.salt -= salt; this.gifts.set(id, { salt, name: p.name, t: this.time }); this.send(['g', p.id, { id, salt }, key]); }
   takeBack(g) { if (g.salt) this.ch.salt += g.salt; else this.ch.bag.push(g.item); }
   // ask someone to trade, or sit down at the table they have set
-  startTrade(p) { if (!p || !p.fresh) return false; if (this.trade?.id === p.id) return true; this.endTrade(); const q = this.asked?.id === p.id ? this.asked : null; this.asked = null; this.trade = new Trade(this, p); if (q) this.trade.heard(q.rev, q.items, q.salt); this.trade.say(); return true; }
+  startTrade(p) { if (!p || !p.fresh) return false; if (isLent(this.ch)) { this.say(LENT_WORDS, 'chat'); return false; } if (this.trade?.id === p.id) return true; this.endTrade(); const q = this.asked?.id === p.id ? this.asked : null; this.asked = null; this.trade = new Trade(this, p); if (q) this.trade.heard(q.rev, q.items, q.salt); this.trade.say(); return true; }
   endTrade(why) { const t = this.trade; if (!t) return; this.trade = null; this.send(['tr-', t.id]); if (why) this.say(why, 'bad'); this.fx.push({ t: 'party' }); }
   look(p) { this.looks.set(p.id, {}); this.send(['i?', p.id]); }
   ping(x, y) { this.pings = this.pings.filter(q => q.name !== 'You').concat({ x, y, t: 0, name: 'You' }); this.send(['pi', R(x), R(y)]); this.fx.push({ t: 'sfx', k: 'ping' }); }
@@ -508,7 +508,7 @@ export class World {
   }
   hearTrade(p, m) {
     const k = m[0], t = this.trade?.id === p.id ? this.trade : null, rev = num(m[2]);
-    if (k === 'tr') { if (!t) { if (!this.asked || this.asked.id !== p.id) { this.say(`${p.name} wants to trade`, 'good'); this.fx.push({ t: 'sfx', k: 'ping' }); } this.asked = { id: p.id, name: p.name, rev, items: m[3], salt: m[4], t: this.time }; } else if (rev > t.theirRev) { const first = !t.theirRev; t.heard(rev, m[3], m[4]); this.fx.push({ t: 'party' }); if (first) t.say(); } }
+    if (k === 'tr' && isLent(this.ch)) return; if (k === 'tr') { if (!t) { if (!this.asked || this.asked.id !== p.id) { this.say(`${p.name} wants to trade`, 'good'); this.fx.push({ t: 'sfx', k: 'ping' }); } this.asked = { id: p.id, name: p.name, rev, items: m[3], salt: m[4], t: this.time }; } else if (rev > t.theirRev) { const first = !t.theirRev; t.heard(rev, m[3], m[4]); this.fx.push({ t: 'party' }); if (first) t.say(); } }
     else if (k === 'tr+') { if (t && rev === t.theirRev && m[3] === t.rev && !t.theirOk) { t.theirOk = true; if (!t.settle()) this.fx.push({ t: 'party' }); } }
     else if (k === 'tr$') this.lateDeal(p, m[2]);
     else if (k === 'tr-') { if (this.asked?.id === p.id) this.asked = null; if (t) { this.trade = null; this.say(`${p.name} left the table`, 'bad'); this.fx.push({ t: 'party' }); } }
