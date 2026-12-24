@@ -20,10 +20,10 @@ export const HELD = {
 };
 // coat and trim, or a plate, and something on the chest
 export const WORN = {
-  lament3: { coat: '#e9e2cc', trim: '#456b7e', x: 'lines' }, hymn: { coat: '#e6dec6', trim: '#3d4f8f', x: 'lines' }, calm: { coat: '#bfe0e2', trim: '#ffffff', g: '#bff3ff' }, tide: { coat: '#1f6f7a', trim: '#bff3ea', strap: '#e6dfcc' }, foundry: { plate: '#4a3a3a', x: 'heart', g: '#ff8a4c' }, keel: { plate: '#8a5f3a', x: 'planks' },
+  dine3: { coat: '#f7f3e8', trim: '#d9483b', x: 'lines' }, lament3: { coat: '#e9e2cc', trim: '#456b7e', x: 'lines' }, hymn: { coat: '#e6dec6', trim: '#3d4f8f', x: 'lines' }, calm: { coat: '#bfe0e2', trim: '#ffffff', g: '#bff3ff' }, tide: { coat: '#1f6f7a', trim: '#bff3ea', strap: '#e6dfcc' }, foundry: { plate: '#4a3a3a', x: 'heart', g: '#ff8a4c' }, keel: { plate: '#8a5f3a', x: 'planks' },
 };
 export const HATS = {
-  skep: { head: 'skep' }, lastsun: { head: 'straw' }, bell: { head: 'ringer', brass: '#7fa89a' }, watch1: { head: 'tricorn', hat: '#1f3a5a', x: 'glass' }, keel1: { head: 'helm', metal: '#8a5f3a' }, choir1: { head: 'hood', hood: '#3a3f6e', gem: '#e6bf6a' }, halloran: { head: 'dome', dome: '#c79a4c' }, tenth: { head: 'dome', dome: '#33465c', eyes: '#ffd77a' }, crown: { head: 'crown', brass: '#8fc7cf', gem: '#73e0d6' }, verse: { head: 'crown', brass: '#e6bf6a', gem: '#c0392b' },
+  dine2: { head: 'crown', brass: '#e5617e', gem: '#ffe27a' }, skep: { head: 'skep' }, lastsun: { head: 'straw' }, bell: { head: 'ringer', brass: '#7fa89a' }, watch1: { head: 'tricorn', hat: '#1f3a5a', x: 'glass' }, keel1: { head: 'helm', metal: '#8a5f3a' }, choir1: { head: 'hood', hood: '#3a3f6e', gem: '#e6bf6a' }, halloran: { head: 'dome', dome: '#c79a4c' }, tenth: { head: 'dome', dome: '#33465c', eyes: '#ffd77a' }, crown: { head: 'crown', brass: '#8fc7cf', gem: '#73e0d6' }, verse: { head: 'crown', brass: '#e6bf6a', gem: '#c0392b' },
 };
 export const HANDS = { slot2: '#ffd65a', under2: '#8a5d3d', thirst: '#a3203b', watch2: '#1f3a5a', keel2: '#8a5f3a', choir2: '#3a3f6e', handshake: '#e5614f' };
 export const FEET = { last3: ['#8a3f3a', 'wing'], gulls: ['#f7f3e8', 'wing'], sorry: ['#3a2a2a', 'ember'], watch3: ['#1f3a5a'], keel3: ['#8a5f3a'], wader: ['#e8c33a', 'tall'], prints: ['#2f7480', 'tall'], flipflop: ['#3fa0c8'], fuse: ['#c9553a', 'ember'] };

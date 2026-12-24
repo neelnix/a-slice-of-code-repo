@@ -1,6 +1,7 @@
 // What now? Looks at a character and says what is worth doing next: things ready to be used, the story, whoever has it in
 // for you, and then whatever is open and has never been tried. The first line is always the best one.
 import { FROM } from './cellar.js';
+import { SIZES, beaten } from './dine.js';
 import { waiting } from './hands.js';
 import { held } from './galley.js';
 import { LOOSE_ZONES, looseCount, looseLeft } from './loose.js';
@@ -45,6 +46,7 @@ export function whatNow(ch, { day = null, better = 0, keep = new Set() } = {}) {
   if (n >= WATCH_AFTER && !ch.watch) fresh.push(it('watch', 'Keep the far lamp lit', 'The Long Watch: hold a lighthouse against waves, and pick some help between them.', ['show', 'map', 'dares']));
   if (countLoads(ch.hold) >= 6) fresh.unshift(it('hull', 'Marn is waiting for those loads', `You are carrying ${countLoads(ch.hold)} for the ship. Take them to the end of the north pier.`, ['show', 'hull']));
   if (canLast(ch) && !ch.last) fresh.unshift(it('last', 'One last go', 'All six of the Second Chance want to fight you in one evening. Then they are on your side.', ['show', 'map', 'dares']));
+  if (beaten(ch).length >= SIZES[0].need && n >= 4 && !ch.dine) fresh.push(it('dine', 'You are invited to dinner', 'By the bosses you have beaten. They fight you a course at a time, and the first dinner always finds a unique.', ['show', 'map', 'dares']));
   if (n >= WHALE_AFTER && !ch.whales) fresh.push(it('whale', 'Hunt the whale', 'The Lament. The first hunt always finds a unique.', ['show', 'map', 'dares']));
   if (ch.quests.includes('q12') && !Object.keys(ch.fish || {}).length) fresh.push(it('fish', 'The sea is back, so is the fishing', 'At the end of the pier.', ['show', 'fish']));
   if (n >= 6 && !ch.race) fresh.push(it('race', 'Race the tide', 'The Tide Table: the same run for everybody, new each week, with medals.', ['show', 'tide']));

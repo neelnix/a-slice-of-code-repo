@@ -29,10 +29,11 @@ export const TUNES = {
   spring:  { key: 64, mode: 'lydian', beat: .4, bar: 6, chords: [0, 1, 4, 0], lead: 'bell', arp: [0, 7, 4, 9, 7, 11], a: '7 - - - - 4 6 - - - . . 5 - - - - 2 4 - - - . .', b: '9 - - 8 - 7 11 - - - . . 8 - 7 5 - 6 7 - - - . .' },
   pier:    { key: 60, mode: 'major', beat: .2, bar: 6, chords: [0, 4, 3, 4], lead: 'reed', arp: [0, 4, 7, 0, 4, 7], a: '7 - 6 7 - 9 8 - 7 6 - 4 5 - 4 5 - 7 6 - 5 4 - .', b: '11 - 10 9 - 7 8 - 9 8 - 6 7 - 5 3 - 5 6 - 8 7 - .' },
   hotel:   { key: 53, mode: 'harmonic', beat: .33, bar: 8, chords: [0, 3, 0, 4], lead: 'pluck', arp: [0, 4, 2, 7, 4, 2, 7, 4], tick: true, a: '4 - . 3 4 - 7 - 5 - - 4 3 - . . 4 - . 2 0 - 2 - 1 - - - - - . .', b: '9 - . 8 7 - 4 - 7 - - 5 3 - . . 2 - 4 - 7 - 6 - 4 - - - - - . .' },
+  hall:    { key: 57, mode: 'harmonic', beat: .22, bar: 6, chords: [0, 3, 4, 0], lead: 'reed', arp: [0, 4, 7, 0, 4, 7], a: '7 - 6 7 - 9 8 - 7 5 - - 6 - 8 6 - 4 7 - - - 4 6', b: '9 - 8 9 - 11 10 - 9 7 - - 8 - 6 4 - 6 7 - - 7 . .' },
   sands:   { key: 59, mode: 'lydian', beat: .37, bar: 8, chords: [0, 1, 0, 1], lead: 'pluck', arp: [0, 4, 9, 7, 4, 7, 9, 4], a: '4 - - - 6 - 4 - 5 - - - - - . . 4 - - - 2 - 0 - 1 - - - - - . .', b: '9 - - - 7 - 6 - 8 - - - 5 - . . 7 - 6 - 4 - 2 - 1 - - - - - . .' },
 };
 // Some tunes are thinner than others. Written by: node tools/listen.mjs tune
-export const LEVEL = { quay: 0.94, tide: 0.91, galley: 1.08, arcade: 0.94, slot: 0.94, flats: 1.09, wreck: 1.07, chapel: 1, crypt: 1.51, foundry: 1.27, throne: 0.98, shelf: 1.2, glass: 1.09, brink: 1.57, drain: 1.44, works: 1.35, above: 0.78, raft: 1.09, post: 1.05, farquay: 1.78, reeds: 1.06, orchard: 1.17, spring: 1.12, pier: 0.91, hotel: 1.43, sands: 1.36 };
+export const LEVEL = { quay: 0.94, tide: 0.91, galley: 1.08, arcade: 0.94, slot: 0.94, flats: 1.09, wreck: 1.07, chapel: 1, crypt: 1.51, foundry: 1.27, throne: 0.98, shelf: 1.2, glass: 1.09, brink: 1.57, drain: 1.44, works: 1.35, above: 0.78, raft: 1.09, post: 1.05, farquay: 1.78, reeds: 1.06, orchard: 1.17, spring: 1.12, pier: 0.91, hotel: 1.43, sands: 1.36, hall: 1 };
 export const parse = s => { const t = s.trim().split(/\s+/), out = []; for (let i = 0; i < t.length; i++) { if (t[i] === '.' || t[i] === '-') { out.push(null); continue; } let n = 1; while (t[i + n] === '-') n++; out.push({ step: +t[i], n }); } return out; };
 export const hz = (tune, step) => { const m = MODE[tune.mode], o = Math.floor(step / 7); return 440 * 2 ** ((tune.key + o * 12 + m[step - o * 7] - 69) / 12); };
 
