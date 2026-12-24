@@ -50,6 +50,12 @@ export const FORKS = {
   moths: [F('A cloud of them', 'Twenty, and rather small.', { count: 20, every2: .17, r: 1 }, M(-36)), F('Hawkmoths', 'Five. You can hear them.', { count: 5, r: 1.7, every2: .55 }, M(95))],
   hush: [F('The long quiet', 'It lasts almost twice as long, so there is more to put by.', { dur: 4.2 }, M(-6)), F('Library', 'The quiet goes where you go.', { x: 'walk', r: 3.4 }, M(12))],
   chum: [F('Twice', 'It comes back for the bucket.', { x: 'twice' }, M(-36)), F('A bigger one', 'Slower to arrive. You will know.', { r: 3.7, delay: 1.5, cd: 6.5 }, M(26))],
+  brace: [F('Parry', 'Barely a moment. But if something does land in it, it comes back doubled.', { x: 'parry', dur: .65, cd: 3.6 }, M(-12)), F('Bulkhead', 'Three seconds, and friends near you are half covered too.', { x: 'all', dur: 3, cd: 9 }, M(-8))],
+  swinger: [F('All the way round', 'A whole turn, and twice as many shots.', { turn: 2, ticks: 18, time: 1.8, cd: 8 }, M(-18)), F('Short line', 'A quarter turn, and ready again soon.', { turn: .5, ticks: 6, time: .5, cd: 3.2 }, M(4))],
+  ice: [F('Thin ice', 'It breaks after carrying ten blows, and there is more under it.', { x: 'thin', cd: 6 }, M(42)), F('The rink', 'Half as wide again, for nine seconds.', { r: 5, dur: 9, cd: 10 }, M(-20))],
+  sweep: [F('Two lights', 'One beam each way.', { x: 'two' }, M(-38)), F('It has seen you', 'It finds somebody and stays on them.', { x: 'stay' }, M(-4))],
+  carillon: [F('Full peal', 'Fourteen of them, a little lighter.', { ticks: 14, every2: .13 }, M(-42)), F('All for one', 'Every bell on the same head, for as long as it is there.', { x: 'one' }, M(-6))],
+  splice: [F('Daisy chain', 'Everybody on one line, up to twelve. They all meet in the middle.', { x: 'all' }, M(-10)), F('And again', 'Half a second later, whoever is left gets tied to somebody else.', { x: 'again' }, M(-34))],
   longline: [F('The whole box', 'Six rings of them.', { ticks: 6, r: 7.6 }, M(-46)), F('One with a name', 'Four hooks a ring, each meant for something you could describe.', { per: 4 }, M(60))],
   greatbell: [F('Twelve strokes', 'Midnight, all of it.', { ticks: 12 }, M(-42)), F('The cracked bell', 'Three strokes. You hear them for a week.', { ticks: 3, r: 7.5 }, M(95))],
 };

@@ -5,6 +5,7 @@
 //   - your hits are worked out on your screen and sent to the owner as claims
 import { heated } from './within.js';
 import { lateCast, ringsBy, stepLate } from './late.js';
+import { braced, iced, stepForty } from './forty.js';
 import { castOff, haul as haulHooks, hooksOf, lay, longline, net, reelTo, stepHooks, string } from './hooks.js';
 import { hearShells, leave, stepTable } from './shells.js';
 import { tend, witness } from './heirloom.js';
@@ -65,7 +66,7 @@ import { clamp, dist, angDiff, randomSeed, Rng } from './rng.js';
 const R = v => Math.round(v * 100) / 100, num = v => typeof v === 'number' && isFinite(v) ? v : 0;
 const NET = 1 / 15;
 const utf8 = typeof TextEncoder !== 'undefined' ? new TextEncoder() : null;
-export const PROTOCOL = 50; // goes up whenever zones or messages change, so mixed versions do not meet
+export const PROTOCOL = 51; // goes up whenever zones or messages change, so mixed versions do not meet
 
 // The Breaker's own: what you keep hitting comes apart. Yours alone, and it closes up if you leave it.
 export const CRACKS = 8;
@@ -333,7 +334,7 @@ export class World {
     if (z0(this) === 'lullaby' && !m.awake) v *= 3; else if (asleep(m)) { v *= SOUNDLY; if (this.ch.tips && !this.ch.tips.nap) { this.ch.tips.nap = 1; this.say('Fast asleep. The first blow counts double', 'good'); } } if (this.whale) v *= this.whale.soften(m); if (this.st.lowDmg && this.me.life < this.st.maxLife / 2) v *= 1 + this.st.lowDmg / 100;
     if (st.cracks && !m.duel && !n.bare && n.sk?.tags.includes('melee')) v *= crack(this, m, st.cracks);
     v *= mult * (.88 + Math.random() * .24); if (st.finish && !m.def.boss && m.hp - v / this.mobMax(m) < st.finish / 100) v = Math.max(v, m.hp * this.mobMax(m) * 1.01);
-    if (this.twist && !m.duel) v = this.twist.struck(m, v, n);
+    if (this.twist && !m.duel) v = this.twist.struck(m, v, n); iced(this, m, v, n);
     if (crit && st.critBlast && Math.random() * 100 < st.critBlast) { const x = m.x, y = m.y, d = v * .6; this.after(.06, () => this.blast(x, y, 1.9, d, 'fire', m)); }
     if (st.barbs && !m.duel && !n.bare && n.sk?.tags.includes('proj')) lodge(this, m, v, st.barbs, n.el);
     if (m.duel) { const kx = knock || pull ? m.x - fx : 0, ky = knock || pull ? m.y - fy : 0, l = Math.hypot(kx, ky) || 1, d = knock ? knock * 1.6 : -Math.min(pull, Math.max(0, l - 1)); return this.duel.strike(m, v, kx / l * d, ky / l * d, crit, n.el); }
@@ -415,7 +416,7 @@ export class World {
     const m = this.me, s = this.st; if (m.dead || m.safe > 0) return;
     if (canEvade && Math.random() < evadeChance(s, mlvl)) { if (this.time - (this.slipT ?? -9) > .9) { this.slipT = this.time; this.fx.push({ t: 'num', x: m.x, y: m.y, v: 'Evaded', me: true, slip: true }); } if (s.riposte) this.sure = true; return; }
     // The first few levels are gentler while you learn.
-    let v = mitigate(amount * (.9 + Math.random() * .2), el, s); if (this.body.lvl < 8) v *= .44 + this.body.lvl * .07; v *= 1 - this.learned * .1; v *= skyTake(this); if (this.twist) v = this.twist.taken(v); if (s.thick) v *= 1 - Math.min(5, this.near(m.x, m.y, 2.6).reduce((n, o) => n + (o.def.boss ? 3 : 1), 0)) * s.thick / 100; if (s.nearBell && this.lamps.some(q => q.bell && q.own && dist(q.x, q.y, m.x, m.y) < 3.2)) v *= 1 - s.nearBell / 100; if (s.nearLamp && this.lamps.some(q => q.own && !q.bell && dist(q.x, q.y, m.x, m.y) < 3)) v *= 1 - s.nearLamp / 100; if (s.rooted && m.still > .35) v *= 1 - s.rooted / 100; if (s.sacrifice && this.minions.length) { const o = this.minions[Math.random() * this.minions.length | 0]; o.t -= v * s.sacrifice / 100 / s.maxLife * 40; v *= 1 - s.sacrifice / 100; }
+    let v = mitigate(amount * (.9 + Math.random() * .2), el, s); if (this.body.lvl < 8) v *= .44 + this.body.lvl * .07; v *= 1 - this.learned * .1; v *= skyTake(this); if (this.twist) v = this.twist.taken(v); v = braced(this, v); if (s.thick) v *= 1 - Math.min(5, this.near(m.x, m.y, 2.6).reduce((n, o) => n + (o.def.boss ? 3 : 1), 0)) * s.thick / 100; if (s.nearBell && this.lamps.some(q => q.bell && q.own && dist(q.x, q.y, m.x, m.y) < 3.2)) v *= 1 - s.nearBell / 100; if (s.nearLamp && this.lamps.some(q => q.own && !q.bell && dist(q.x, q.y, m.x, m.y) < 3)) v *= 1 - s.nearLamp / 100; if (s.rooted && m.still > .35) v *= 1 - s.rooted / 100; if (s.sacrifice && this.minions.length) { const o = this.minions[Math.random() * this.minions.length | 0]; o.t -= v * s.sacrifice / 100 / s.maxLife * 40; v *= 1 - s.sacrifice / 100; }
     // A whole pack landing in the same instant should hurt, not erase you: each further heavy blow within .35 s counts for less.
     if (v > s.maxLife * .12) { if (this.time - (m.blowT ?? -9) > .35) { m.blows = 0; m.blowT = this.time; } v *= [1, .5, .3][m.blows++] ?? .2; } m.wardT = 3; m.hurt = .25;
     // And no single blow takes anybody from well to drowned: it leaves a breath to do something about it.
@@ -520,7 +521,7 @@ export class World {
     if (this.under) { this.under.step(dt); if (this.zone !== z) return; } if (this.streak) stepStreak(this, dt); this.race?.step(dt); this.duel?.step(dt); if (z.scenes?.length) stepScenes(this, dt); if (this.loose?.length) stepLoose(this, dt); this.snow?.step(dt); if (this.owner && !z.def.town && !this.duel) { this.brain.step(dt); this.callFriend(); const e = this.event; if (e && this.time - e.t > 1.2 && ![...this.mobs.values()].some(m => m.add && !m.dead)) { if (e.wave < 3) { this.send(['cu', e.id, e.wave + 1]); this.curse(e.id, e.wave + 1); } else { this.send(['cd', e.id]); this.lifted(e.id); } } }
     for (const o of this.mobs.values()) { if (o.dead) continue; if (o.habit === 'lurk' && o.awake && !o.rose) { o.rose = true; if (dist(o.x, o.y, m.x, m.y) < 14) this.fx.push({ t: 'rise', x: o.x, y: o.y }); } o.flash -= dt; if (o.swing) { o.swing.t += dt; if (o.swing.t > o.swing.dur + .15) o.swing = null; } if (!this.owner) { const ox = o.x, k = Math.min(1, dt * 11); if (dist(o.x, o.y, o.tx, o.ty) > 4) { o.x = o.tx; o.y = o.ty; } o.x += (o.tx - o.x) * k; o.y += (o.ty - o.y) * k; } if (o.st === 1) o.walk += dt * o.spd; }
     for (let i = 0; i < this.timers.length; i++) { const t = this.timers[i]; if (t.at <= this.time) { this.timers.splice(i--, 1); t.fn(); if (this.zone !== z) return; } }
-    for (const k of this.marks) { k.t += dt; if (k.k === 'whirl' && !m.dead && !m.dash && m.safe <= 0) { const q = dist(k.x, k.y, m.x, m.y); if (q < k.r && q > .3) z.move(m, (k.x - m.x) / q * 2.1 * dt, (k.y - m.y) / q * 2.1 * dt); } } this.marks = this.marks.filter(k => k.t < k.dur); for (const f of this.fields) { f.t += dt; if (f.src) { f.x = f.src.x; f.y = f.src.y; } } stepLate(this, dt); this.fields = this.fields.filter(f => f.t < f.dur);
+    for (const k of this.marks) { k.t += dt; if (k.k === 'whirl' && !m.dead && !m.dash && m.safe <= 0) { const q = dist(k.x, k.y, m.x, m.y); if (q < k.r && q > .3) z.move(m, (k.x - m.x) / q * 2.1 * dt, (k.y - m.y) / q * 2.1 * dt); } } this.marks = this.marks.filter(k => k.t < k.dur); for (const f of this.fields) { f.t += dt; if (f.src) { f.x = f.src.x; f.y = f.src.y; } } stepLate(this, dt); stepForty(this, dt); this.fields = this.fields.filter(f => f.t < f.dur);
     if (s.moonpull && !m.dead && (this.moonT = (this.moonT || 0) - dt) <= 0) { const near = this.near(m.x, m.y, 7).filter(o => o.awake); this.moonT = near.length ? 4 : .3; if (near.length) { this.fx.push({ t: 'ring', x: m.x, y: m.y, r: 7, el: 'cold', slow: true }); const n = { dmg: { phys: 0, fire: 0, cold: 5 + this.body.lvl, storm: 0 }, total: 5 + this.body.lvl, crit: 0, critMult: 1, el: 'cold', ailment: 0, bare: true }; for (const o of near) this.hit(o, n, { pull: 5, chill: true, fx: m.x, fy: m.y }); } }
     this.stepParty(dt); stepView(this, dt); stepCrew(this); stepBand(this); stepSky(this, dt); this.flyShots(dt); this.stepMinions(dt); this.stepMate(dt); stepStrays(this, dt); if ((this.featT = (this.featT ?? 2) - dt) < 0) { this.featT = 3; checkFeats(this); } if (this.ch.grudge) stepGrudge(this); this.watch?.step(dt); this.fall?.step(dt); this.whale?.step(dt); this.voyage?.step(dt); this.last?.step(dt); if (this.zone !== z) return; this.twist?.step(dt); this.stepTraps(dt); stepHooks(this, dt); this.stepLamps(dt); stepFinds(this); this.reveal();
   }
