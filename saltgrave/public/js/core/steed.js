@@ -21,7 +21,7 @@ export const rideSpeed = w => w.me.ride ? PACE : 1;
 export function dismount(w) { if (!w.me.ride) return; w.me.ride = false; w.me.rideT = -2.5; w.fx.push({ t: 'ring', x: w.me.x, y: w.me.y, r: .8, el: 'phys', slow: true }); }
 // Nothing awake near you, nothing hurting, and a little way walked: up you get.
 export function stepRide(w, dt) {
-  const m = w.me; if (!canRide(w)) { m.ride = false; m.rideT = 0; return; } if (m.hurt > 0) { dismount(w); m.rideT = -3; return; }
+  if (w.derby) return; const m = w.me; if (!canRide(w)) { m.ride = false; m.rideT = 0; return; } if (m.hurt > 0) { dismount(w); m.rideT = -3; return; }
   if (m.ride) { if (m.moving) (w.ch.tally ||= {}).ride = (w.ch.tally.ride || 0) + w.st.moveT * PACE * dt; return; }
   m.rideT = (m.rideT || 0) + dt; if (!m.moving || m.act || m.dash) { m.rideT = Math.min(m.rideT, .2); return; } if (m.rideT < .9) return;
   for (const o of w.mobs.values()) if (!o.dead && o.awake && dist(o.x, o.y, m.x, m.y) < 11) { m.rideT = .3; return; }

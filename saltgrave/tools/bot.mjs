@@ -13,6 +13,7 @@ import { SKILLS, CLASSES, RUNES, ZONES, CURRENCY } from '../public/js/core/data.
 import { hooksOf } from '../public/js/core/hooks.js';
 import { takeWay, waiting } from '../public/js/core/hands.js';
 import { slotOf, itemReq, craft, baseOf } from '../public/js/core/items.js';
+import { PATTERN_FROM, fitting, learn, lessons, stamp, stampCost } from '../public/js/core/patterns.js';
 
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const FAM = { breaker: 'melee', harpooner: 'ranged', tidecaller: 'caster', lamplighter: 'caster', bellringer: 'caster', longliner: 'ranged', dredger: 'caster' };
@@ -22,6 +23,11 @@ export class Bot {
   tune() {
     const ch = this.ch; let again = true;
     while (again) { again = false; const now = this.power(ch); for (const it of [...ch.bag]) { if (itemReq(it) > ch.lvl) continue; const slot = slotOf(it); if (slot === 'weapon' && baseOf(it).fam !== FAM[ch.cls]) continue; for (const k of slot === 'ring' ? ['ring1', 'ring2'] : [slot]) if (this.power({ ...ch, gear: { ...ch.gear, [k]: it } }) > now * 1.01) { equip(ch, it.id, k); again = true; break; } if (again) break; } }
+    // What is about to be sold teaches first, and what helps most is stamped on what is worn. BOOK=0 leaves the pattern book shut.
+    if (process.env.BOOK !== '0' && ch.lvl >= PATTERN_FROM) {
+      for (const it of ch.bag.filter(i => itemReq(i) <= ch.lvl)) { const l = lessons(ch, it).filter(q => q.news).sort((p, q) => q.v / (ch.pats?.[q.a] || .1) - p.v / (ch.pats?.[p.a] || .1))[0]; if (l) learn(ch, it, l.i); }
+      for (let go = 0; go < 4; go++) { const now = this.power(ch); let best = null; for (const k in ch.gear) for (const q of fitting(ch, ch.gear[k])) { if (stampCost(ch.gear[k]) > ch.salt) continue; const n = stamp({ ...ch }, ch.gear[k], q.id), v = this.power({ ...ch, gear: { ...ch.gear, [k]: n } }) / now; if (v > 1.03 && (!best || v > best.v)) best = { v, k, id: q.id }; } if (!best) break; ch.gear[best.k] = stamp(ch, ch.gear[best.k], best.id); this.stamps = (this.stamps || 0) + 1; }
+    }
     sell(ch, ch.bag.filter(i => itemReq(i) <= ch.lvl).map(i => i.id));
     for (const c of ['turning', 'making', 'chaos']) for (const k in ch.gear) if (ch.cur[c] > 0 && CURRENCY[c].from.includes(ch.gear[k].rar) && c !== 'chaos') { ch.cur[c]--; const n = craft(ch.gear[k], c); if (n && this.power({ ...ch, gear: { ...ch.gear, [k]: n } }) > this.power(ch) * .98) ch.gear[k] = n; }
     if (ch.corks) for (const i of [0, 1]) { const l = Object.keys(ch.corks.have); putCork(ch, i, l[Math.random() * l.length | 0]); }
@@ -49,7 +55,7 @@ export class Bot {
     const key = (t.x | 0) + (t.y | 0) * z.w; if (this.fk !== key || this.fz !== z) { this.fk = key; this.fz = z; this.f = z.flood(t.x, t.y); } const cx = me.x | 0, cy = me.y | 0; let bv = this.f[cx + cy * z.w]; if (bv < 0) bv = 1e4; let bx = 0, by = 0; for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const v = this.f[cx + i + (cy + j) * z.w]; if (v >= 0 && v < bv) { bv = v; bx = cx + i + .5 - me.x; by = cy + j + .5 - me.y; } } const l = Math.hypot(bx, by) || 1; me.mx = bx / l; me.my = by / l; }
   // Set pieces: take them on when nothing is about, and see them through. Two tries each.
   errand(t) {
-    const w = this.w, me = w.me, z = w.zone, log = this.jobs ||= {}, now = z.scenes.find(s => s.phase === 1), note = (s, k) => { const l = log[s.k] ||= { tried: 0, done: 0, drowned: 0 }; l[k]++; };
+    const w = this.w, me = w.me, z = w.zone, log = this.jobs ||= {}, now = z.scenes.find(s => s.phase === 1 && !(s.k === 'walk' && w.time - (s.saidT ?? w.time) > 90)), /* a bot can dither for ever between Pip and something just out of reach */ note = (s, k) => { const l = log[s.k] ||= { tried: 0, done: 0, drowned: 0 }; l[k]++; };
     for (const s of z.scenes) if (s.phase === 2 && s.mine) { s.mine = false; note(s, 'done'); }
     if (now?.k === 'pots') { if (now.stage !== 'pick') { if (dist(now, me) > 1.6) this.dest = now; return !t; } const j = Math.random() < .75 ? now.pearl : (now.pearl + 1) % 3, p = potPos(now, j); if (dist(p, me) > 1.2) { this.dest = p; return true; } w.interact({ k: 'scene', s: now, take: j + 1 }); return true; }
     if (now?.k === 'stars') { const q = now.list.find(q => !q.end); this.dest = q || now; return true; }

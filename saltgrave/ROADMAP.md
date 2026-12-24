@@ -219,3 +219,6 @@ Work through this from the top. Tick items when they are done, tested and pushed
 - [x] A bottle opened after a visit to the Maw could lead nowhere: it was used up and nothing happened. Fixed.
 - [x] Two people after one thing at the stall, or its owner taking it back at that moment, could both end up with it on a slow line. Now a claim is written, waited on and looked at again. Tested under load.
 - [x] The pattern book (core/patterns.js, ui/patterns.js, test/patterns.test.mjs): break up a find at the bench to learn one of its modifiers for good, then stamp it on something else. One stamp an item, up to 90% of the best there is.
+- [x] The Crab Derby: four courses, three speeds, five rivals with their own habits, floats that hold a trick, slack water behind another crab, a flying start, medals, cloths for your crab, and the same race for a whole party.
+- [x] The pattern book measured with bots: about eight parts in a hundred more life at the end of a story, no fewer deaths, no faster bosses. Left as it is.
+- [x] A transfer code left things behind: the pattern book, what you are after, the coat, the crab, bottles, dinners, the Plumb Line and a few counts. It carries all of it now, and a test compares the two lists.
