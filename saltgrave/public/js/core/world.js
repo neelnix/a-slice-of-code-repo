@@ -8,6 +8,7 @@ import { lateCast, ringsBy, stepLate } from './late.js';
 import { braced, iced, stepForty } from './forty.js';
 import { rested, before, after as afterCast, ricochet, wentOut, byItself, leaveBehind, chalked, strike, stepLaws, broken, toast, forget } from './laws.js';
 import { gainGlass, glassName, rollGlass } from './glass.js';
+import { CORKS, corkText, gainCork, heardSpill, rollCork, stepCorks, throughBrine, uncork } from './corks.js';
 import { castOff, haul as haulHooks, hooksOf, lay, longline, net, reelTo, stepHooks, string } from './hooks.js';
 import { hearShells, leave, stepTable } from './shells.js';
 import { tend, witness } from './heirloom.js';
@@ -68,7 +69,7 @@ import { clamp, dist, angDiff, randomSeed, Rng } from './rng.js';
 const R = v => Math.round(v * 100) / 100, num = v => typeof v === 'number' && isFinite(v) ? v : 0;
 const NET = 1 / 15;
 const utf8 = typeof TextEncoder !== 'undefined' ? new TextEncoder() : null;
-export const PROTOCOL = 52; // goes up whenever zones or messages change, so mixed versions do not meet
+export const PROTOCOL = 53; // goes up whenever zones or messages change, so mixed versions do not meet
 
 // The Breaker's own: what you keep hitting comes apart. Yours alone, and it closes up if you leave it.
 export const CRACKS = 8;
@@ -379,7 +380,7 @@ export class World {
     if (!self.dead) witness(this, m, by === this.id); if (m.def.part) { this.whale?.broke(m); this.voyage?.cut(m); } if (!self.dead && !m.def.part && !m.def.crew && !m.def.secret) { const had = ch.book[m.type] || 0; ch.book[m.type] = had + 1; if (starsOf(m.type, had + 1) > starsOf(m.type, had)) { this.say(had ? `Logbook: ${m.def.name}, ${had + 1} beaten` : `New in the logbook: ${m.def.name}`, 'good'); this.refresh(); } }
     if (m.add && m.rar === 3 && this.zone.def.chart?.includes('T') && by !== null) this.drop(rollLoot({ lvl: m.lvl, rank: 3, rarity: st.rarity, bossLoot: m.def.loot, bonus: this.zone.def.eff?.bonus }), m.x, m.y);
     if (this.fall) { if (!m.add) this.fall.killed(m); return; }
-    if (m.tag) { this.xp(mobXp(m.lvl) * 8, m.lvl); if (m.def.crew) { if (by !== null) crewBeaten(this, m); } else settle(this, m); return; } if (m.add) { if (this.last?.dine && m.def.boss) this.last.beat(m); if (this.watch || this.last?.slot && !m.def.boss || this.voyage && !m.def.arm) { this.xp(mobXp(m.lvl) * .45, m.lvl); if (m.rar === 2 || Math.random() < .05) this.drop(rollLoot({ lvl: m.lvl, rank: m.rar === 2 ? 1 : 0, rarity: st.rarity }), m.x, m.y); } return; } this.job('slay', m.type); if (!self.dead && (m.rar === 2 || m.def.boss)) { maybeMap(this, m); maybeJar(this, m); } if (!self.dead && !m.def.part) { const g = rollGlass(ch, m.lvl, m.def.boss ? 3 : m.rar, Math.random, this.zone.def.deep || 0); if (g) this.drop([{ k: 'glass', g }], m.x, m.y); } forage(this, m); gainLoads(this, m); if (m.rar === 2) this.job('lead'); if (m.def.boss) this.job('boss');
+    if (m.tag) { this.xp(mobXp(m.lvl) * 8, m.lvl); if (m.def.crew) { if (by !== null) crewBeaten(this, m); } else settle(this, m); return; } if (m.add) { if (this.last?.dine && m.def.boss) this.last.beat(m); if (this.watch || this.last?.slot && !m.def.boss || this.voyage && !m.def.arm) { this.xp(mobXp(m.lvl) * .45, m.lvl); if (m.rar === 2 || Math.random() < .05) this.drop(rollLoot({ lvl: m.lvl, rank: m.rar === 2 ? 1 : 0, rarity: st.rarity }), m.x, m.y); } return; } this.job('slay', m.type); if (!self.dead && (m.rar === 2 || m.def.boss)) { maybeMap(this, m); maybeJar(this, m); } if (!self.dead && !m.def.part) { const g = rollGlass(ch, m.lvl, m.def.boss ? 3 : m.rar, Math.random, this.zone.def.deep || 0); if (g) this.drop([{ k: 'glass', g }], m.x, m.y); const q = rollCork(ch, m.lvl, m.def.boss ? 3 : m.rar); if (q && !this.fall) this.drop([{ k: 'cork', id: q }], m.x, m.y); } forage(this, m); gainLoads(this, m); if (m.rar === 2) this.job('lead'); if (m.def.boss) this.job('boss');
     if (ch.tips && !ch.tips.gift && ch.kills >= 5) { ch.tips.gift = 1; this.drop([{ k: 'item', item: makeItem({ lvl: 2, rar: 1, base: CLASSES[ch.cls].weapon }) }], m.x, m.y); } // a sure first upgrade
     this.xp(mobXp(m.lvl) * [1, 1.8, 5, 24][m.rar] * (this.zone.def.eff?.xp || 1), m.lvl); if (m.def.treasure) for (const rank of [2, 2, 2]) this.drop(rollLoot({ lvl: m.lvl, rank, rarity: st.rarity, bonus: 80 }), m.x, m.y);
     if (m.mods.includes('gilded')) { this.drop(rollLoot({ lvl: m.lvl, rank: 2, rarity: st.rarity + 60, bonus: 60 }), m.x, m.y); this.drop([{ k: 'salt', n: Math.round(20 + m.lvl * 14) }], m.x, m.y); this.fx.push({ t: 'sfx', k: 'unique' }); }
@@ -410,12 +411,13 @@ export class World {
     else if (g.k === 'cur') { ch.cur[g.id] = (ch.cur[g.id] || 0) + g.n; this.fx.push({ t: 'got', text: CURRENCY[g.id].name, cur: true }); }
     else if (g.k === 'salt') { if (this.today?.salt && !g.dayd) { g.n *= this.today.salt; g.dayd = true; } ch.salt += g.n; this.fx.push({ t: 'got', text: `${g.n} salt`, salt: g.n }); }
     else if (g.k === 'food') gainFood(this, g.id);
+    else if (g.k === 'cork') { const first = !ch.corks, r = gainCork(ch, g.id); this.fx.push({ t: 'got', text: r ? `${CORKS[g.id].name}${r > 1 ? `, better: ${r} of 3` : ''}. ${corkText(g.id, r)}` : 'A cork you have three of already', rune: true }); if (first) this.say('A cork for your flask. It is in already: drink, and see. You can change it from your bag', 'good'); }
     else if (g.k === 'glass') { const s = gainGlass(ch, g.g); this.fx.push({ t: 'got', text: s ? `${glassName(g.g)}, ground down for ${s} salt` : `Sea glass: ${glassName(g.g)}`, rune: true }); if (!ch.tips.glass) { ch.tips.glass = 1; this.say('Sea glass. Set it in the passive tree and it changes everything round it', 'good'); } }
     else if (g.k === 'jar') { gainJar(ch, g.id); this.fx.push({ t: 'got', text: `A bottle: ${BOTTLES[g.id].name}`, rune: true }); if (!ch.tips.jar) { ch.tips.jar = 1; this.say('There is a sea in this bottle. Uncork it from the Map, at the harbour', 'good'); } }
     else if (g.k === 'rune') { ch.runes[g.id] = Math.min(10, (ch.runes[g.id] || 0) + 1); this.fx.push({ t: 'got', text: `Rune: ${RUNES[g.id].name}${ch.runes[g.id] > 1 ? ` rank ${ch.runes[g.id]}` : ''}`, rune: true }); this.refresh(); }
     this.fx.push({ t: 'sfx', k: 'pick' }); g.taken = true; return true;
   }
-  drink(i) { const m = this.me; if (m.dead || m.flask[i] < 1) return; m.flask[i]--; const v = (i ? this.st.maxMana : this.st.maxLife) * .5 * (1 + (this.st.flask || 0) / 100); if (i) m.healM = v; else m.heal = v; this.fx.push({ t: 'sfx', k: 'drink' }); toast(this); }
+  drink(i) { const m = this.me; if (m.dead || m.flask[i] < 1) return; m.flask[i]--; const v = (i ? this.st.maxMana : this.st.maxLife) * .5 * (1 + (this.st.flask || 0) / 100); if (i) m.healM = v; else m.heal = v; this.fx.push({ t: 'sfx', k: 'drink' }); toast(this); uncork(this, i); }
   hurt(amount, el, mlvl, canEvade) {
     const m = this.me, s = this.st; if (m.dead || m.safe > 0) return;
     if (canEvade && Math.random() < evadeChance(s, mlvl)) { if (this.time - (this.slipT ?? -9) > .9) { this.slipT = this.time; this.fx.push({ t: 'num', x: m.x, y: m.y, v: 'Evaded', me: true, slip: true }); } if (s.riposte) this.sure = true; return; }
@@ -425,7 +427,7 @@ export class World {
     if (v > s.maxLife * .12) { if (this.time - (m.blowT ?? -9) > .35) { m.blows = 0; m.blowT = this.time; } v *= [1, .5, .3][m.blows++] ?? .2; } m.wardT = 3; m.hurt = .25;
     // And no single blow takes anybody from well to drowned: it leaves a breath to do something about it.
     if (v >= m.life + m.ward && m.life + m.ward >= s.maxLife * .8) v = m.life + m.ward - s.maxLife * .08;
-    let spill = v - Math.min(m.ward, v); if (s.surge && spill > 0 && m.ward > 0 && this.time >= (this.surgeT || 0)) { spill *= .4; v = m.ward + spill; surge(this); }
+    v = throughBrine(this, v); let spill = v - Math.min(m.ward, v); if (s.surge && spill > 0 && m.ward > 0 && this.time >= (this.surgeT || 0)) { spill *= .4; v = m.ward + spill; surge(this); }
     m.ward = spill > 0 ? 0 : m.ward - v; m.life -= spill; if (v > s.maxLife * .02) { shaken(this); broken(this); } this.fx.push({ t: 'num', x: m.x, y: m.y, v: Math.round(v), me: true, el }, { t: 'sfx', k: 'hurt' });
     if (v > s.maxLife * .2) this.fx.push({ t: 'shake', v: Math.min(1, v / s.maxLife) });
     const thorn = (s.thorns || 0) * (1 + this.body.lvl * .05) + s.maxLife * (s.thornsLife || 0) / 100; if (thorn) for (const o of this.near(m.x, m.y, 1.6).slice(0, 3)) this.hit(o, { dmg: { phys: thorn, fire: 0, cold: 0, storm: 0 }, total: thorn, crit: 0, critMult: 1, el: 'phys', ailment: 0, bare: true });
@@ -528,7 +530,7 @@ export class World {
     if (this.under) { this.under.step(dt); if (this.zone !== z) return; } if (this.streak) stepStreak(this, dt); this.race?.step(dt); this.duel?.step(dt); if (z.scenes?.length) stepScenes(this, dt); if (this.loose?.length) stepLoose(this, dt); this.snow?.step(dt); if (this.owner && !z.def.town && !this.duel) { this.brain.step(dt); this.callFriend(); const e = this.event; if (e && this.time - e.t > 1.2 && ![...this.mobs.values()].some(m => m.add && !m.dead)) { if (e.wave < 3) { this.send(['cu', e.id, e.wave + 1]); this.curse(e.id, e.wave + 1); } else { this.send(['cd', e.id]); this.lifted(e.id); } } }
     for (const o of this.mobs.values()) { if (o.dead) continue; if (o.habit === 'lurk' && o.awake && !o.rose) { o.rose = true; if (dist(o.x, o.y, m.x, m.y) < 14) this.fx.push({ t: 'rise', x: o.x, y: o.y }); } o.flash -= dt; if (o.swing) { o.swing.t += dt; if (o.swing.t > o.swing.dur + .15) o.swing = null; } if (!this.owner) { const ox = o.x, k = Math.min(1, dt * 11); if (dist(o.x, o.y, o.tx, o.ty) > 4) { o.x = o.tx; o.y = o.ty; } o.x += (o.tx - o.x) * k; o.y += (o.ty - o.y) * k; } if (o.st === 1) o.walk += dt * o.spd; }
     for (let i = 0; i < this.timers.length; i++) { const t = this.timers[i]; if (t.at <= this.time) { this.timers.splice(i--, 1); t.fn(); if (this.zone !== z) return; } }
-    for (const k of this.marks) { k.t += dt; if (k.k === 'whirl' && !m.dead && !m.dash && m.safe <= 0) { const q = dist(k.x, k.y, m.x, m.y); if (q < k.r && q > .3) z.move(m, (k.x - m.x) / q * 2.1 * dt, (k.y - m.y) / q * 2.1 * dt); } } this.marks = this.marks.filter(k => k.t < k.dur); for (const f of this.fields) { f.t += dt; if (f.src) { f.x = f.src.x; f.y = f.src.y; } } stepLate(this, dt); stepForty(this, dt); stepLaws(this, dt); if (this.zone !== z) return; this.fields = this.fields.filter(f => f.t < f.dur);
+    for (const k of this.marks) { k.t += dt; if (k.k === 'whirl' && !m.dead && !m.dash && m.safe <= 0) { const q = dist(k.x, k.y, m.x, m.y); if (q < k.r && q > .3) z.move(m, (k.x - m.x) / q * 2.1 * dt, (k.y - m.y) / q * 2.1 * dt); } } this.marks = this.marks.filter(k => k.t < k.dur); for (const f of this.fields) { f.t += dt; if (f.src) { f.x = f.src.x; f.y = f.src.y; } } stepLate(this, dt); stepForty(this, dt); stepLaws(this, dt); stepCorks(this, dt); if (this.zone !== z) return; this.fields = this.fields.filter(f => f.t < f.dur);
     if (s.moonpull && !m.dead && (this.moonT = (this.moonT || 0) - dt) <= 0) { const near = this.near(m.x, m.y, 7).filter(o => o.awake); this.moonT = near.length ? 4 : .3; if (near.length) { this.fx.push({ t: 'ring', x: m.x, y: m.y, r: 7, el: 'cold', slow: true }); const n = { dmg: { phys: 0, fire: 0, cold: 5 + this.body.lvl, storm: 0 }, total: 5 + this.body.lvl, crit: 0, critMult: 1, el: 'cold', ailment: 0, bare: true }; for (const o of near) this.hit(o, n, { pull: 5, chill: true, fx: m.x, fy: m.y }); } }
     this.stepParty(dt); stepView(this, dt); stepCrew(this); stepBand(this); stepSky(this, dt); this.flyShots(dt); this.stepMinions(dt); this.stepMate(dt); stepStrays(this, dt); if ((this.featT = (this.featT ?? 2) - dt) < 0) { this.featT = 3; checkFeats(this); } if (this.ch.grudge) stepGrudge(this); this.watch?.step(dt); this.fall?.step(dt); this.whale?.step(dt); this.voyage?.step(dt); this.last?.step(dt); if (this.zone !== z) return; this.twist?.step(dt); this.stepTraps(dt); stepHooks(this, dt); this.stepLamps(dt); stepFinds(this); this.reveal();
   }
@@ -612,6 +614,7 @@ export class World {
   hear(p, m) {
     const k = m[0];
     if ('mpabzwjuy'.includes(k)) { if (p.ow) this.onAttack(m); }
+    else if (k === 'ck') heardSpill(this, m);
     else if (k === 'c') { const sk = SKILLS[m[1]]; if (!sk) return; p.act = { sid: m[1], t: .3, dur: .3 }; p.face = Math.atan2(num(m[5]) - num(m[3]), num(m[4]) - num(m[2])); if (dist(p.x, p.y, num(m[2]), num(m[3])) > .3) { p.x = num(m[2]); p.y = num(m[3]); } this.exec(p, m[1], num(m[4]), num(m[5]), { n: clamp(num(m[6]), 1, 24), area: clamp(num(m[7]), .2, 4), el: ELEMENTS[m[8]] || 'phys', chains: clamp(num(m[9]), 0, 14), pierce: num(m[11]), time: .7, total: 0, v: [0, 1, 2].includes(m[13]) ? m[13] : 0, f: Object.fromEntries(WAYS.map((k, i) => [k, num(m[12]) >> i & 1])) }, false, num(m[10])); }
     else if (k === 'h' && this.owner) for (let i = 1; i + 4 < m.length + 0; i += 5) { const o = this.mobs.get(m[i]); if (o) this.applyHit(o, Math.max(0, num(m[i + 1])), m[i + 2] | 0, p.id, num(m[i + 3]), num(m[i + 4])); }
     else if (k === 'k') { const o = this.mobs.get(m[1]); if (o) this.onKill(o, m[2]); }

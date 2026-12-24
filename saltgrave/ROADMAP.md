@@ -202,3 +202,4 @@ Work through this from the top. Tick items when they are done, tested and pushed
 - [x] One more skill for every class at level 40, each about what that class does already: Stand fast, Swing shot, Black ice, The sweep, Change ringing, Splice.
 - [x] Sea glass: eleven kinds of piece that go in eight settings in the passive tree and change every node in reach. Three sizes, polish, a fish eye that needs no path. core/glass.js, test/glass.test.mjs.
 - [x] Finds that change a rule, from level 50: one for every place you can wear something, one weapon for each class. core/laws.js, test/laws.test.mjs.
+- [x] Corks: each flask takes one, and drinking then does something else as well. Eleven kinds, three ranks, found from level 6. core/corks.js, test/corks.test.mjs.

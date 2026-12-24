@@ -26,6 +26,7 @@ export const FEATS = [
   ['streak1', 'the Undertow', 'Beat 25 in a row', ch => t(ch, 'streak'), 25], ['streak2', 'the Flood', 'Beat 100 in a row', ch => t(ch, 'streak'), 100],
   ['smash1', 'the Clumsy', 'Break 100 things', ch => t(ch, 'smash'), 100], ['smash2', 'Terror of Jars', 'Break 2,000 things', ch => t(ch, 'smash'), 2000],
   ['scene1', 'the Helpful', 'Finish 5 set pieces: bells, lost boys, sluices, winches, embers', ch => t(ch, 'scene'), 5], ['scene2', 'the Dependable', 'Finish 50 set pieces', ch => t(ch, 'scene'), 50], ['jobs', 'the Hired Hand', 'Finish 30 bounties', ch => ch.jobN, 30],
+  ['cork1', 'the Cork Collector', 'Find eight different corks', ch => Object.keys(ch.corks?.have || {}).length, 8],
   ['glass1', 'the Glass Picker', 'Find 20 pieces of sea glass', ch => ch.glass?.n || 0, 20], ['glass2', 'the Window', 'Have sea glass at work in six settings', ch => working(ch).length, 6],
   ['twist1', 'the Contrary', 'Beat a Sounding with a twist', ch => twistsSeen(ch), 1], ['twist8', 'Who Reads the Rules', 'Beat a Sounding with each of the eight twists', ch => twistsSeen(ch), 8],
   ['grudge1', 'the Unforgiving', 'Settle a grudge', ch => t(ch, 'grudge'), 1], ['grudge2', 'Who Keeps a List', 'Settle fifteen grudges', ch => t(ch, 'grudge'), 15],

@@ -6,7 +6,7 @@ import { soloRoom } from '../public/js/net/transports.js';
 import { CALLINGS, callingPoints, chooseCalling, takePerk } from '../public/js/core/callings.js';
 import { newCharacter, equip, sell, passivePoints, startOf, looseFrom, takeNode, setSkill, socket } from '../public/js/core/character.js';
 import { SETTINGS, TREE, pathTo } from '../public/js/core/passives.js';
-import { eyesOf, setGlass } from '../public/js/core/glass.js';
+import { eyesOf, setGlass } from '../public/js/core/glass.js'; import { putCork } from '../public/js/core/corks.js';
 import { computeStats, skillNumbers, usable, runeFits, runeSlots } from '../public/js/core/stats.js';
 import { SKILLS, CLASSES, RUNES, ZONES, CURRENCY } from '../public/js/core/data.js';
 import { hooksOf } from '../public/js/core/hooks.js';
@@ -23,6 +23,7 @@ export class Bot {
     while (again) { again = false; const now = this.power(ch); for (const it of [...ch.bag]) { if (itemReq(it) > ch.lvl) continue; const slot = slotOf(it); if (slot === 'weapon' && baseOf(it).fam !== FAM[ch.cls]) continue; for (const k of slot === 'ring' ? ['ring1', 'ring2'] : [slot]) if (this.power({ ...ch, gear: { ...ch.gear, [k]: it } }) > now * 1.01) { equip(ch, it.id, k); again = true; break; } if (again) break; } }
     sell(ch, ch.bag.filter(i => itemReq(i) <= ch.lvl).map(i => i.id));
     for (const c of ['turning', 'making', 'chaos']) for (const k in ch.gear) if (ch.cur[c] > 0 && CURRENCY[c].from.includes(ch.gear[k].rar) && c !== 'chaos') { ch.cur[c]--; const n = craft(ch.gear[k], c); if (n && this.power({ ...ch, gear: { ...ch.gear, [k]: n } }) > this.power(ch) * .98) ch.gear[k] = n; }
+    if (ch.corks) for (const i of [0, 1]) { const l = Object.keys(ch.corks.have); putCork(ch, i, l[Math.random() * l.length | 0]); }
     if (ch.glass?.have.length) { // put each piece where it does most, walking to a setting if there are points for it
       for (let go = true; go;) { go = false; let best = null; const now = this.power(ch); for (const at of SETTINGS) { const path = pathTo(ch.tree, startOf(ch), at, eyesOf(ch)); if (!path || path.length > passivePoints(ch)) continue; ch.glass.have.forEach((g, i) => { if (g.k === 'fish') return; const v = (this.power({ ...ch, tree: [...ch.tree, ...path], glass: { ...ch.glass, in: { ...ch.glass.in, [at]: g } } }) / now - 1) / (1 + path.length * .5); if (v > .004 && (!best || v > best.v)) best = { v, at, i, path }; }); } if (best && best.path.every(id => takeNode(ch, id)) && setGlass(ch, best.at, best.i, looseFrom(ch))) go = !!ch.glass.have.length; this.set = (this.set || 0) + (best ? 1 : 0); if (this.set > 60) break; }
     }
