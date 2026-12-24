@@ -4,6 +4,7 @@ import { myLines, safeLine, weekNow } from './core/race.js';
 import { gladFor, safeChalk } from './core/chalk.js';
 import { keyOf, overview, safeRow } from './core/cellar.js';
 import { PINNED, onRack, safeRack } from './core/card.js';
+import { safeCoats, tollOf } from './core/coats.js';
 import { addLoads, countLoads, mostOf, safeHand, safeLoads, totalOf } from './core/hull.js';
 const KEY = 'saltgrave.v1'; let db = null, uid = null, timer = {}; export const store = { chars: [], stash: [], at: 0, set: { sound: true, vol: .5, music: .6, picture: 'auto', big: false, strong: false, calm: false, board: false } }; export let cloud = 'local';
 const read = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
@@ -88,3 +89,16 @@ export const hangCard = c => rackUp(v => { v.l.push({ ...c, at: Date.now() }); }
 export const takeDown = i => rackUp(v => { v.l.splice(i, 1); });
 // Cards from other people since you last looked.
 export function newCards() { if (rack.state !== 'on') return null; const l = onRack(rack.rows).filter(c => c.id !== rack.me && c.at > (store.set.rackAt || 0)); return l.length ? { n: l.length, by: l[0].n } : null; }
+// ---------- coats: one paper per person, with the one they lend and whose they have had out ----------
+export const coats = { rows: [], state: '', me: null, denied: false }; let coatAt = 0, coatW = Promise.resolve();
+export async function readCoats(force) {
+  if (!db) { coats.state = 'off'; return coats; } if (!force && coats.state === 'on' && Date.now() - coatAt < 15000) return coats; coatAt = Date.now();
+  try { const snap = await db.collection('coats').get(); coats.rows = snap.docs.slice(0, 200).map(d => ({ id: d.id, ...safeCoats(d.data()) })); coats.me = uid; coats.state = snap.metadata?.fromCache ? 'old' : 'on'; } catch (e) { console.warn('the coat rack cannot be read', e); coats.state = 'fail'; }
+  return coats;
+}
+function coatUp(change) { return coatW = coatW.then(async () => { if (!db) return false; try { const at = db.doc('coats/' + uid), snap = await at.get(); if (snap.metadata?.fromCache) return false; const v = safeCoats(snap.exists ? snap.data() : null); change(v); await at.set(v); coats.denied = false; await readCoats(true); return true; } catch (e) { console.warn('could not hang the coat', e); coats.denied = true; return false; } }); }
+export const hangCoat = r => coatUp(v => { if (r) v.v = r; else delete v.v; });
+// A friend's coat has been out: one more trip, and the bosses it helped with.
+export const noteCoat = (id, o, b) => coatUp(v => { const e = v.t[id] || [0, 0]; v.t[id] = [e[0] + o, e[1] + b]; });
+// Trips and bosses with your coat since this was last asked on this device.
+export function newCoats() { if (coats.state !== 'on') return null; const n = tollOf(coats.rows, uid), was = store.set.coat || { o: 0, b: 0 }, r = { o: Math.max(0, n.o - was.o), b: Math.max(0, n.b - was.b) }; if (n.o !== was.o || n.b !== was.b) { store.set.coat = n; write(); } return r.o || r.b ? r : null; }

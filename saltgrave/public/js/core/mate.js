@@ -2,6 +2,7 @@
 // so the hand waits at the quay while anyone else is in the zone and nothing about them needs sending.
 import { ELEMENTS } from './data.js';
 import { GUESTS } from './crew.js';
+import { coatDef, trick } from './coats.js';
 export const MATES = {
   bran: { name: 'Bran', job: 'Deckhand', cost: 600, look: ['breaker', { coat: '#4a6b57', trim: '#e2c48a', skin: '#a86f4c' }, 'maul.1.bodyA.1'], life: 1.6, share: .22, every: 1.1, reach: 1.1, pull: .72, blurb: 'Stands in front. Things tend to go for him first, and he does not seem to mind.', does: 'Draws monsters away from you. Hits everything next to him.',
     say: { hired: ['Right. Which way is the trouble?'], enter: ['I had a cousin who came out here. He came back. Said not to.', 'Stay behind me. No, the other behind.', 'Smells like low tide and bad decisions.'], boss: ['That one is bigger than you said.', 'I will take the front. You take all the other sides.'], won: ['Is it dead? Hit it again. For manners.', 'Good. My feet hurt.'], rare: ['Ha! That one had a name.'], down: ['Just resting. On my face.', 'Oof. Carry on, carry on.'], up: ['Up again. Nobody saw that.'], low: ['You are leaking. Drink something red.'], idle: ['Do you ever think about soup?', 'My mother wanted me to be a cooper. Barrels do not bite.', 'If we find a boat, I am having the boat.'] } },
@@ -10,15 +11,15 @@ export const MATES = {
   oake: { name: 'Mother Oake', job: 'Ship\'s surgeon', cost: 1200, look: ['tidecaller', { coat: '#d8d0bc', trim: '#a8433f', skin: '#7a4b33' }, 'staff.1.bodyW.1'], life: 1, share: .13, every: 1.3, reach: 5.5, heal: .2, blurb: 'Forty years sewing sailors back together. Disappointed in all of them.', does: 'Heals a fifth of your life every seven seconds when you are hurt.',
     say: { hired: ['Show me your tongue. Hm. Well, we shall do what we can.'], enter: ['I packed bandages. I always pack too few.', 'Try to be hurt in one place this time.', 'Breathe through your nose in here.'], boss: ['Oh, that will leave a mark.', 'I have treated bites from smaller.'], won: ['Sit. Let me look at that arm.', 'Alive. Both of us. I shall write it down.'], rare: ['That one was not well. You could tell by the glowing.'], down: ['Physician, heal thyself. Yes, very funny.'], up: ['I have had worse from a ladder.'], low: ['Hold still. HOLD STILL.', 'You bleed like a man with somewhere to be.'], idle: ['Eat something green. Not that. That is moving.', 'I set Wick\'s nose, you know. Both times.', 'In my day the sea took your leg and you said thank you.'] } },
 };
-export const handOf = k => Object.hasOwn(MATES, k || '') ? MATES[k] : Object.hasOwn(GUESTS, k || '') ? GUESTS[k] : null;
+export const handOf = (k, ch) => k === 'coat' ? ch?.coat ? coatDef(ch.coat) : null : Object.hasOwn(MATES, k || '') ? MATES[k] : Object.hasOwn(GUESTS, k || '') ? GUESTS[k] : null;
 export const HIRE_AFTER = 2; // quests done before anyone will work for you
-export const safeMate = raw => { const hired = [...new Set(Array.isArray(raw?.hired) ? raw.hired : [])].filter(handOf); return { hired, now: hired.includes(raw?.now) ? raw.now : null }; };
+export const safeMate = raw => { const hired = [...new Set(Array.isArray(raw?.hired) ? raw.hired : [])].filter(k => handOf(k)); return { hired, now: hired.includes(raw?.now) || raw?.now === 'coat' ? raw.now : null }; };
 export const hireCost = (ch, k) => !MATES[k] ? 0 : Math.round(MATES[k].cost * (1 + ch.lvl * .12));
 export function hire(ch, k) { if (!handOf(k) || !MATES[k] && !ch.last || ch.mate.hired.includes(k) || ch.quests.length < HIRE_AFTER || ch.salt < hireCost(ch, k)) return false; ch.salt -= hireCost(ch, k); ch.mate.hired.push(k); ch.mate.now = k; return true; }
 
 const dist = (a, b, c, d) => Math.hypot(a - c, b - d), l0 = Math.hypot, one = a => a[Math.random() * a.length | 0];
 export class Mate {
-  constructor(w, k) { this.w = w; this.k = k; this.def = handOf(k); this.id = 'mate'; this.pull = this.def.pull || 1.15; this.x = w.me.x; this.y = w.me.y; this.life = 1; this.down = 0; this.cd = 1; this.healT = 3; this.swing = 0; this.walk = 0; this.moving = this.left = false; this.stuck = 0; this.said = w.time - 14; this.idle = w.time + 40; this.beside(); }
+  constructor(w, k) { this.w = w; this.k = k; this.def = handOf(k, w.ch); this.key = k === 'coat' ? `coat:${this.def.name}${this.def.look[2]}${this.def.look[1].coat}` : k; this.id = 'mate'; this.pull = this.def.pull || 1.15; this.x = w.me.x; this.y = w.me.y; this.life = 1; this.down = 0; this.cd = 1; this.healT = 3; this.swing = 0; this.walk = 0; this.moving = this.left = false; this.stuck = 0; this.said = w.time - 14; this.idle = w.time + 40; this.beside(); }
   get max() { return (70 + this.w.ch.lvl * 24) * this.def.life; }
   get up() { return !this.down; }
   beside() { Object.assign(this, this.w.zone.nearestFree(this.w.me.x + Math.random() * 1.6 - .8, this.w.me.y + Math.random() * 1.6 - .8)); this.stuck = 0; }
@@ -32,7 +33,8 @@ export class Mate {
     this.life = Math.min(1, this.life + dt * .02); if (me.dead) return; const home = dist(this.x, this.y, me.x, me.y); if (home > (w.voyage ? 30 : 12) || this.stuck > 1.3) { this.beside(); return; }
     if (def.heal && (this.healT -= dt) <= 0 && me.life < w.st.maxLife * .75 && home < 9) { this.healT = 7; this.swing = .35; me.life = Math.min(w.st.maxLife, me.life + w.st.maxLife * def.heal); w.fx.push({ t: 'ring', x: me.x, y: me.y, r: 1.5, el: 'heal' }, { t: 'sfx', k: 'shrine' }); }
     if (me.life < w.st.maxLife * .3) this.bark('low'); if (w.time > this.idle && !z.def.town) this.bark('idle');
-    let t = null, bd = 9; if (!z.def.town) for (const m of w.mobs.values()) if (!m.dead && m.awake) { const d = dist(m.x, m.y, this.x, this.y) + (def.pull ? dist(m.x, m.y, me.x, me.y) * .5 : 0) - (m === this.foe ? 2.5 : 0); if (d < bd && (z.sight(this.x, this.y, m.x, m.y) || dist(m.x, m.y, me.x, me.y) < 7 && z.sight(me.x, me.y, m.x, m.y))) { bd = d; t = m; } } // or whoever has you in sight this.foe = t;
+    let t = null, bd = 9; if (!z.def.town) for (const m of w.mobs.values()) if (!m.dead && m.awake) { const d = dist(m.x, m.y, this.x, this.y) + (def.pull ? dist(m.x, m.y, me.x, me.y) * .5 : 0) - (m === this.foe ? 2.5 : 0); if (d < bd && (z.sight(this.x, this.y, m.x, m.y) || dist(m.x, m.y, me.x, me.y) < 7 && z.sight(me.x, me.y, m.x, m.y))) { bd = d; t = m; } } // or whoever has you in sight
+    this.foe = t; trick(this, t, dt);
     // aboard ship they see to the leaks, unless something is right on top of them
     const v0 = this.w.voyage, job = v0?.leaks.length && !(t && dist(t.x, t.y, this.x, this.y) < 2) ? v0.leaks.reduce((a, l) => dist(l.x, l.y, this.x, this.y) - (l === this.job ? 2 : 0) < dist(a.x, a.y, this.x, this.y) - (a === this.job ? 2 : 0) ? l : a) : null; this.job = job; if (job) { t = null; if (Math.random() < dt * .1) this.stuck = 0; }
     const run = this.flee(); let gx = 0, gy = 0;

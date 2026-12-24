@@ -61,7 +61,7 @@ import { rollLoot, itemName, makeItem, safeItem, lookCode, uniqueById } from './
 import { gainXp, xpFactor, finishQuest, finishHigh, findUnique, BAG } from './character.js';
 import { MobBrain, makeMob, RANK_LIFE } from './mobs.js';
 import { Trade, giftName } from './trade.js';
-import { Mate } from './mate.js';
+import { Mate } from './mate.js'; import { helped, learnt } from './coats.js';
 import { Watch } from './watch.js';
 import { SIGNALS, heardSignal } from './signals.js';
 import { Outbox, Inbox, packMobs, unpackMobs, packBits, unpackBits } from '../net/link.js';
@@ -214,7 +214,7 @@ export class World {
     const c = this.zone.chests[id]; this.event = null; if (!c || c.open) return; c.open = true; this.job('chest'); const lvl = this.mobs.get(0).lvl, bonus = 60 + (this.zone.def.eff?.bonus || 0); this.fx.push({ t: 'sfx', k: 'unique' }); this.say('The curse is broken', 'good');
     this.xp(mobXp(lvl) * 14, lvl); for (const rank of charted(this, 'curse') ? [2, 2, 2, 1] : [2, 2, 1]) this.drop(rollLoot({ lvl, rank, rarity: this.st.rarity, bonus }), c.x, c.y);
   }
-  xp(v, lvl) { if (this.fall) return; const m = this.me, ups = gainXp(this.ch, v * xpFactor(this.ch.lvl, lvl) * (1 + (this.st.xpInc || 0) / 100)); if (ups) { tend(this.ch); this.refresh(); m.life = this.st.maxLife; m.mana = this.st.maxMana; this.fx.push({ t: 'level', lvl: this.ch.lvl, x: m.x, y: m.y }); } }
+  xp(v, lvl) { if (this.fall) return; learnt(this, v); const m = this.me, ups = gainXp(this.ch, v * xpFactor(this.ch.lvl, lvl) * (1 + (this.st.xpInc || 0) / 100)); if (ups) { tend(this.ch); this.refresh(); m.life = this.st.maxLife; m.mana = this.st.maxMana; this.fx.push({ t: 'level', lvl: this.ch.lvl, x: m.x, y: m.y }); } }
   job(k, type) { if (this.me.dead) return; const d = this.zone.def; for (const j of progress(this.ch, d.base ? d : { ...d, id: this.zone.id }, k, type)) if (j.got >= j.n) { this.say('Bounty done. Collect it at the board in Lantern Quay.', 'good'); this.fx.push({ t: 'sfx', k: 'quest' }, { t: 'save' }); } }
   escape(m) { if (m.dead) return; m.dead = m.gone = true; m.hp = 0; this.fx.push({ t: 'pop', x: m.x, y: m.y, el: 'storm', r: 1 }); if (dist(m.x, m.y, this.me.x, this.me.y) < 25) this.say('The snail got away', 'bad'); }
   recall() { const m = this.me; if (m.dead || m.act || this.zone.def.town) return; m.act = { recall: true, t: 1.5, dur: 1.5 }; this.fx.push({ t: 'sfx', k: 'recall' }); }
@@ -367,7 +367,7 @@ export class World {
   }
   kill(m, by) { if (m.dead) return; this.send(['k', m.id, by]); this.onKill(m, by); }
   onKill(m, by) {
-    if (m.dead) return; m.dead = true; m.hp = 0; m.deadT = this.time; this.fx.push({ t: 'die', m, x: m.x, y: m.y }); if (this.mate?.up && by !== null) { if (m.def.boss && !m.add) this.mate.bark('won', true); else if (m.rar === 2 && Math.random() < .4) this.mate.bark('rare'); }
+    if (m.dead) return; m.dead = true; m.hp = 0; m.deadT = this.time; this.fx.push({ t: 'die', m, x: m.x, y: m.y }); if (this.mate?.up && by !== null) { if (m.def.boss && !m.add) { helped(this); this.mate.bark('won', true); } else if (m.rar === 2 && Math.random() < .4) this.mate.bark('rare'); }
     this.twist?.fell(m, by); buried(this, m, by);
     if (m.def.thorn && this.owner && by !== null) this.after(.25, () => this.attack(['p', R(m.x), R(m.y), R(m.id), 6, 6.283, 4.5, Math.round(m.dmg * .5), m.lvl, 'phys'])); // urchins let go of their spines
     if (m.burst && this.owner) this.attack(['a', R(m.x), R(m.y), 2.2, 800, Math.round(m.dmg * 1.3), m.lvl, 'fire']);
@@ -537,7 +537,7 @@ export class World {
   }
   // The hired hand comes along only when no friend is here.
   stepMate(dt) {
-    const k = this.guest || this.ch.mate.now, alone = !this.inZone().length && !this.duel && !this.fall; if (this.mate && (!k || !alone || this.mate.k !== k)) { if (k && !alone && !this.duel) this.say(`${this.mate.def.name} waits at the quay. You have company.`); this.mate = null; }
+    const now = this.guest || this.ch.mate.now, k = now === 'coat' && !this.ch.coat ? null : now, alone = !this.inZone().length && !this.duel && !this.fall; if (this.mate && (!k || !alone || this.mate.k !== k)) { if (k && !alone && !this.duel) this.say(`${this.mate.def.name} waits at the quay. You have company.`); this.mate = null; }
     if (k && alone && !this.mate && !this.me.dead && this.time - this.enteredAt > .3) { this.mate = new Mate(this, k); this.fx.push({ t: 'ring', x: this.mate.x, y: this.mate.y, r: .9, el: 'heal' }); if (!this.zone.def.town) this.mate.bark('enter', Math.random() < .6); }
     const m = this.mate; if (!m) return; m.step(dt); const b = this.mobs.get(0); if (b?.def.boss && b.awake && !b.dead && !m.met) { m.met = true; m.bark('boss', true); }
   }

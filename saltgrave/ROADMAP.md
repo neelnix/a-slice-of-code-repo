@@ -211,3 +211,6 @@ Work through this from the top. Tick items when they are done, tested and pushed
 - [x] The map's button that takes you to a friend works again. The workbench had a button of the same name. test/names2.test.mjs now looks for doubled names, and the browser test travels by the button.
 - [x] A check that plays with two people by pressing the buttons (`npm run test:pair`): party, chat, signals, gear, trade, gifts, shells, travel, map marks, picking up, the ring, races, the whale, the plumb line, a voyage, the light, deep places, High Water, dinner, the second chance, cellars and the bandstand. It found that Call for help also got you up at the entrance. Friends are now listed on every tab of the map.
 - [x] The same for one player (`npm run test:solo`): every menu on a phone screen, by its buttons. It found that the creatures page of the logbook broke for anyone who had beaten the Undertow; it has a portrait there now.
+
+## While you were out
+- [x] The coat rack (core/coats.js, ui/coats.js, render/coats.js, test/coats.test.mjs): a coat remembers how its owner fights, and an empty one comes along when you play alone. Your other characters', a friend's who lends it, or one left behind that day. Every class has a trick and something bigger. Your own characters learn from it; friends are paid when theirs helps.
