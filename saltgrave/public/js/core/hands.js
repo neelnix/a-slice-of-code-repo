@@ -20,7 +20,7 @@ export const FORKS = {
   maelstrom: [F('Twins', 'Two pools, side by side.', { x: 'twins', r: 2.3 }, M(-4)), F('The deep one', 'Wide, long and slow to come back.', { r: 4.1, dur: 5.6, cd: 5 }, M(22))],
   blink: [F('Far mirror', 'The mirror is a good deal further off.', { range: 9.5 }), F('Broken mirror', 'Cold glass bursts where you leave and where you land.', {}, {}, 'wake')],
   saltward: [F('Crust', 'Most of it goes into your ward.', { buff: { id: 'saltward', dur: 7, stats: { dr: 10, resAll: 15 }, ward: .8 } }), F('Stand fast', 'Shorter, and very nearly a wall.', { buff: { id: 'saltward', dur: 5, stats: { dr: 42, resAll: 25 }, ward: .3 } })],
-  drowned: [F('Full crew', 'Six of them, none very good.', { count: 6 }, M(-42)), F('The bosun', 'One, and he is worth it.', { count: 1 }, M(210))],
+  drowned: [F('Full crew', 'Six of them, none very good.', { count: 6 }, M(-42)), F('The bosun', 'One, and he is worth it. More crew make him stronger.', { count: 1, x: 'bosun' }, M(210))],
   drag: [F('Two anchors', 'One each way.', {}, M(-6), 'mirror'), F('Long chain', 'Further and wider.', { range: 11.5, width: 2.5 }, M(22))],
   trap: [F('Minefield', 'Eight at once, quicker to set.', { max: 8, cd: .25, time: .28 }, M(-46)), F('Bear trap', 'Two at once. What it catches stays caught for three seconds.', { max: 2, x: 'pin' }, M(42))],
   flare: [F('Sheet', 'Twice as wide.', { arc: 1.25 }, M(-8)), F('Jet', 'A thin line of fire that reaches a long way.', { arc: .3, r: 5.8 }, M(18))],
