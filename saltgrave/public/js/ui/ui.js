@@ -136,7 +136,7 @@ export class GameUI {
   // On the card of a unique at the bench: what in your bag it goes with.
   joins(it) {
     if (it.rar !== 3 || this.pick.where !== 'bag') return ''; const ch = this.ch, seen = new Set(), rows = [];
-    for (const x of ch.bag) { const n = together(it, x); if (!n || seen.has(x.u)) continue; seen.add(x.u); const sure = this.pick.sure === 'join' + x.id, known = ch.found.includes(n.u); rows.push(`<button class="btn ${n.u === it.u ? '' : 'main'}" data-do="join" data-b="${esc(x.id)}">${sure ? `Yes, use up both` : n.u === it.u ? `Weld to your other one, ${n.q}% strength` : `Join with ${esc(itemName(x))}${known ? ` for ${esc(itemName(n))}` : ''}`}</button>`); }
+    for (const x of ch.bag) { const n = together(it, x); if (!n || seen.has(x.u)) continue; seen.add(x.u); const sure = this.pick.sure === 'join' + x.id, known = ch.found.includes(n.u); rows.push(`<button class="btn ${n.u === it.u ? '' : 'main'}" data-do="joinup" data-b="${esc(x.id)}">${sure ? `Yes, use up both` : n.u === it.u ? `Weld to your other one, ${n.q}% strength` : `Join with ${esc(itemName(x))}${known ? ` for ${esc(itemName(n))}` : ''}`}</button>`); }
     const hint = recipesWith(it.u).filter(u => !ch.found.includes(u.id) && !seen.has(other(u, it.u))); return rows.length || hint.length ? `<div class="joins">${rows.join('')}${hint.map(u => `<p class="flav">In pencil: ${esc(u.note)}</p>`).join('')}</div>` : '';
   }
   runeCost() { return 60 + this.ch.lvl * 25; }
@@ -472,7 +472,7 @@ export class GameUI {
   async act(k, d) {
     const ch = this.ch, w = this.w, g = this.g, it = this.find();
     if (k === 'mystery') { const x = mystery(ch, d.s); if (x) { this.pick = { id: x.id, where: 'bag' }; sfx(x.rar === 3 ? 'unique' : x.rar === 2 ? 'rare' : 'pick'); } return this.changed(); }
-    if (k === 'join') { const tag = 'join' + d.b; if (this.pick.sure !== tag) { this.pick.sure = tag; return this.render(); } const n = join(ch, it.id, d.b); if (!n) return; const fresh = findUnique(ch, n); this.pick = { where: 'bag', id: n.id }; sfx('unique'); this.g.toast(`${itemName(n)}${fresh ? ', found for the first time' : ''}`, 'good'); this.g.persist(); return this.changed(); }
+    if (k === 'joinup') { const tag = 'join' + d.b; if (this.pick.sure !== tag) { this.pick.sure = tag; return this.render(); } const n = join(ch, it.id, d.b); if (!n) return; const fresh = findUnique(ch, n); this.pick = { where: 'bag', id: n.id }; sfx('unique'); this.g.toast(`${itemName(n)}${fresh ? ', found for the first time' : ''}`, 'good'); this.g.persist(); return this.changed(); }
     if (k === 'temper') { const c = temperCost(it); if (ch.salt < c || (it.t || 0) >= TEMPER) return; ch.salt -= c; it.t = (it.t || 0) + 1; sfx('equip'); return this.changed(); }
     if (k === 'swap') { const r = swap(ch, w.today); if (r) { sfx('quest'); w.drop(r.out, w.me.x, w.me.y); if (r.xp) w.xp(r.xp, ch.lvl); w.fx.push({ t: 'save' }); } return this.changed(); }
     if (k === 'feats' || k === 'book') return this.show(k); if (k === 'title') { if (ch.title === d.k) delete ch.title; else ch.title = d.k; w.fx.push({ t: 'save' }); g.hud(true); return this.render(); }

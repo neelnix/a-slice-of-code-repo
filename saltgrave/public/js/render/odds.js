@@ -1,13 +1,14 @@
 // The second lot of loose ends, drawn: a warder, a prisoner, bowls and a book, anvils, a forge, scales, a cup, a dance floor and a bust.
 import { TILE, anvilAt, heatOf, HOT, tileAt, weightAt } from '../core/odds.js';
 import { DRAWN, drawEnd, endParts } from './ends.js';
+import { DRAWN as FAR, drawFar, farParts } from './farends.js';
 import { sprite } from './sprites.js';
 import { pen } from './arcade.js';
 const INK = '#10252b', WARDER = { body: 'human', col: ['#4a6a5c', '#2c443c', '#c9b26a'], skin: '#8fae9c', head: 'helm', metal: '#8a9a94' }, CON = { body: 'human', col: ['#d8d2bd', '#8d8874', '#5f7f86'], skin: '#c2c8b0' }, BRASS = '#d8a84a', NOTE = ['#7cc4d6', '#ffd65a', '#ff8a6a'];
 const mix = (a, b, k) => '#' + [1, 3, 5].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - k) + parseInt(b.slice(i, i + 2), 16) * k).toString(16).padStart(2, '0')).join('');
 const HEAT = [[0, '#4a3a3a'], [.3, '#a83226'], [.52, '#f07a2c'], [.7, '#ffd23c'], [.84, '#ffe88a'], [1, '#ffffff']], colour = h => { let i = 1; while (i < HEAT.length - 1 && HEAT[i][0] < h) i++; const [a, x] = HEAT[i - 1], [b, y] = HEAT[i]; return mix(x, y, Math.max(0, Math.min(1, (h - a) / (b - a)))); };
 export function oddParts(w, l, add) {
-  if (DRAWN.has(l.k)) return endParts(w, l, add);
+  if (FAR.has(l.k)) return farParts(w, l, add); if (DRAWN.has(l.k)) return endParts(w, l, add);
   const late = l.gone ? w.time - l.goneT : 0;
   if (l.k === 'warder') add('warder', l.x, l.y); else if (l.k === 'convict') { add('light', l.tx, l.ty, 0, -1e6); if (!l.gone || late < 4) add('convict', l.x, l.y); }
   else if (l.k === 'bowls') { add('book', l.x, l.y); l.l.forEach((p, i) => add('bowl', p.x, p.y, i)); } else if (l.k === 'anvils') for (let i = 0; i < 3; i++) { const p = anvilAt(l, i); add('anvil', p.x, p.y, i); }
@@ -18,7 +19,7 @@ const man = (c, key, look, X, Y, f, left, back = false, z = 1) => { const s = sp
 const WEIGHT = { 1: 7, 2: 9, 4: 12, 8: 15.5 };
 function lump(p, v, X, Y) { const r = WEIGHT[v]; p.poly('#5d6b74', [[X - r, Y], [X - r * .72, Y - r * 1.25], [X + r * .72, Y - r * 1.25], [X + r, Y]], 2); p.line(INK, 4.4, [[X - r * .3, Y - r * 1.25], [X - r * .3, Y - r * 1.6], [X + r * .3, Y - r * 1.6], [X + r * .3, Y - r * 1.25]]); p.line('#8fa3ad', 2, [[X - r * .5, Y - r * .95], [X - r * .62, Y - r * .3]]); }
 export function drawOdd(c, iso, o, w, t, calm) {
-  if (DRAWN.has(o.l.k)) return drawEnd(c, iso, o, w, t, calm);
+  if (FAR.has(o.l.k)) return drawFar(c, iso, o, w, t, calm); if (DRAWN.has(o.l.k)) return drawEnd(c, iso, o, w, t, calm);
   const { l, i } = o, [X, Y] = iso(o.x, o.y), p = pen(c), T = calm ? 0 : t, late = l.gone ? w.time - l.goneT : 0, shade = (a, b) => p.oval('#0b131855', X, Y + 1, a, b, 0), at = l2 => l2.map(([x, y]) => [X + x, Y + y]), near = Math.hypot(w.me.x - l.x, w.me.y - l.y);
   if (o.what === 'warder') {
     shade(14, 6); const fx = Math.cos(l.face) - Math.sin(l.face), up = l.up && !l.gone, nod = up ? 0 : 2 + Math.sin(T * 1.6) * 1.4; man(c, 'odd-warder', WARDER, X, Y + nod * .4, 0, fx < 0); if (!l.gone) { const s = fx < 0 ? 1 : -1; p.oval(null, X + s * 9, Y - 17, 4, 4, 2.6); c.strokeStyle = '#ffd65a'; c.lineWidth = 2; c.stroke(); p.line('#ffd65a', 2.4, [[X + s * 9, Y - 13], [X + s * 9, Y - 5], [X + s * 12.5, Y - 5]]); if (near < 6) p.glow(X + s * 9, Y - 12, 18, '#ffe2a366'); }

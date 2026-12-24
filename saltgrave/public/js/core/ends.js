@@ -1,6 +1,7 @@
 // The third lot of loose ends: the Weeping Shelf, the Glass Reef and the Brink. Nine more, and again no two done the same way.
 // odds.js passes these on when it is asked for one that is not its own.
 import { dist } from './rng.js';
+import { FARWIDE } from './farends.js';
 export const ENDS = {
   shelf: [
     { k: 'hermit', name: 'A crab with nothing on', hint: 'A hermit crab has outgrown its shell and is trying not to be seen. There are four about. One of them will be right.', done: 'It turned round twice in there. Then it went in, and shut the door.' },
@@ -18,7 +19,7 @@ export const ENDS = {
     { k: 'cairn', name: 'The pile of stones', hint: 'Everybody who got this far put a stone on. The wind has had it down. Build it six high.', done: 'Six. The next one along can put on the seventh.' },
   ],
 };
-export const WIDE = new Set(['leaks', 'beam', 'twin', 'panes', 'mud', 'moor', 'cairn']); // these want a clear floor
+export const WIDE = new Set(['leaks', 'beam', 'twin', 'panes', 'mud', 'moor', 'cairn', ...FARWIDE]); // these want a clear floor
 export const PLUG = 5.2, HIGH = 6, PULLS = 10, REACH = .5, SIDE = 1.7, OWN = 1.25, MARK = .42, GRID = 1.7, WET = { dry: 3.4, rise: .5, stay: 1.5, fall: .8 }, CYCLE = WET.dry + WET.rise + WET.stay + WET.fall;
 const from = (m, p) => dist(m.x, m.y, p.x, p.y), say = (w, l, t) => { l.said = t; l.saidT = w.time; };
 const EIGHT = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]];

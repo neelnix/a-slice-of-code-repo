@@ -18,7 +18,7 @@ export function endParts(w, l, add) {
   else if (l.k === 'cairn') add('cairn', l.x, l.y);
 }
 const shellAt = (p, X, Y, k, col) => { const r = 7 + k * 4.4; p.oval(col, X, Y - r * .72, r, r * .78, 2); p.oval(INK + '33', X + r * .1, Y - r * .7, r * .62, r * .5, 0); p.oval(col, X + r * .12, Y - r * .74, r * .5, r * .42, 1.5); p.oval('#fff5', X - r * .4, Y - r * 1.05, r * .24, r * .14, 0); p.oval('#3a2420', X + r * .72, Y - r * .28, r * .3, r * .24, 1.5); };
-function me(c, w, X, Y, left, f, z = 1) { const ch = w.ch, code = lookCode(ch), s = sprite(ch.cls + code, playerLook(ch.cls, CLASSES[ch.cls].look, code), f, false, null, 1); c.save(); c.translate(X, Y); c.scale(left ? -z : z, z); c.drawImage(s.cv, -s.ox, -s.oy, s.w, s.h); c.restore(); }
+export function me(c, w, X, Y, left, f, z = 1) { const ch = w.ch, code = lookCode(ch), s = sprite(ch.cls + code, playerLook(ch.cls, CLASSES[ch.cls].look, code), f, false, null, 1); c.save(); c.translate(X, Y); c.scale(left ? -z : z, z); c.drawImage(s.cv, -s.ox, -s.oy, s.w, s.h); c.restore(); }
 export function drawEnd(c, iso, o, w, t, calm) {
   const { l, i } = o, [X, Y] = iso(o.x, o.y), p = pen(c), T = calm ? 0 : t, late = l.gone ? w.time - l.goneT : 0, shade = (a, b) => p.oval('#0b131855', X, Y + 1, a, b, 0), at = q => q.map(([x, y]) => [X + x, Y + y]), near = Math.hypot(w.me.x - l.x, w.me.y - l.y), flat = (x, y) => iso(o.x + x, o.y + y);
   if (o.what === 'bare') {
