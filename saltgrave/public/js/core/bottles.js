@@ -25,7 +25,7 @@ export function carveBottle(z, rng, FLOOR, VOID) {
   for (let i = 0; i < 9; i++) { const x = rng.int(23, 43), y = mid + rng.int(-10, 10), w = rng.int(1, 3), h = rng.int(1, 3); for (let a = 0; a < w; a++) for (let b = 0; b < h; b++) z.set(x + a, y + b, VOID); }
   return { spawn: { x: 7.5, y: mid }, boss: { x: 48.5, y: mid } };
 }
-export const jarId = (kind, ch, rnd = Math.random) => { const open = ch.open.filter(z => ZONES[z] && !ZONES[z].town); return `jar.${kind}.${open[Math.floor(rnd() * open.length)] || 'flats'}.${Math.min(99, Math.max(5, ch.lvl))}`; };
+export const jarId = (kind, ch, rnd = Math.random) => { const open = ch.open.filter(z => ZONE_ORDER.includes(z) && !ZONES[z].town); return `jar.${kind}.${open[Math.floor(rnd() * open.length)] || 'flats'}.${Math.min(99, Math.max(5, ch.lvl))}`; };
 export const jarsHeld = ch => KINDS.filter(k => ch.jars?.have[k] > 0);
 export const safeJars = v => { if (!v || typeof v !== 'object') return undefined; const pick = (o, top) => Object.fromEntries(KINDS.filter(k => o?.[k] > 0).map(k => [k, Math.min(top, o[k] | 0) || 1])); return { have: pick(v.have, JAR_MOST), done: pick(v.done, 9999) }; };
 export function gainJar(ch, k) { if (!BOTTLES[k]) return; const j = ch.jars ||= { have: {}, done: {} }; j.have[k] = Math.min(JAR_MOST, (j.have[k] || 0) + 1); }

@@ -3,6 +3,7 @@
 //   - you own your character: position, life, dodging, loot
 //   - the zone owner (whoever has been there longest) owns the monsters
 //   - your hits are worked out on your screen and sent to the owner as claims
+import { starred } from './after.js';
 import { heated } from './within.js';
 import { lateCast, ringsBy, stepLate } from './late.js';
 import { HAND, SHOWN, blow as handBlow, buried, busy, crowd, dig, done as handDone, mound, raise as raiseHand, stepGraves, stepHand, wear } from './graves.js';
@@ -123,7 +124,7 @@ export class World {
   // ---------- zones ----------
   inZone() { return [...this.peers.values()].filter(p => p.zone === this.zone.id && p.zs === this.zone.seed); }
   enter(id, { resume = false, near = null } = {}) {
-    this.view = null;
+    if (!zoneDef(id)) return; this.view = null;
     const deep = zoneDef(id)?.fall; if (deep) { if (this.ch.run && this.ch.run.s !== deep.s) { const p = settleRun(this.ch, this.ch.run); this.say(`Your other rope is pulled up. It paid ${p.salt.toLocaleString('en')} salt`, 'good'); } if (this.fall?.run.s !== deep.s || this.fall.over) this.fall = new Fall(this, deep, this.ch.run); this.fall.land(deep); this.minions = []; } else if (this.fall) { if (this.me.dead) this.fall.end(); this.fall = null; this.minions = []; this.me.dead = false; this.me.cds = {}; this.me.buffs = []; this.fx.push({ t: 'bar' }); }
     if (this.zone && !this.zone.def.town && !this.zone.def.under && !this.zone.def.fall && !this.zone.def.watch && !this.zone.def.whale && !this.zone.def.sail && !this.zone.def.last && !this.zone.def.ring) this.lastInst = { id: this.zone.id, seed: this.zone.seed, dead: [...this.mobs.values()].filter(m => m.dead && !m.add).map(m => m.id), chests: this.zone.chests.filter(c => c.open).map(c => c.id), shrines: this.zone.shrines.filter(c => c.used).map(c => c.id), x: this.me.x, y: this.me.y, at: this.time, rt: this.race?.t, ro: this.race?.over };
     const friend = [...this.peers.values()].find(p => p.zone === id && p.fresh), li = this.lastInst;
@@ -405,10 +406,10 @@ export class World {
     if (m.rar === 2) { if (charted(this, 'spoils')) more(2); if (charted(this, 'teeth') && Math.random() < 1 / 30) { this.ch.teeth = (this.ch.teeth || 0) + 1; this.say(`You found a black tooth. You have ${this.ch.teeth}.`, 'good'); this.fx.push({ t: 'sfx', k: 'unique' }); } }
     if (m.def.boss) { if (charted(this, 'spare')) more(2); if (charted(this, 'maps')) maybeMap(this, m, true); }
   }
-  drop(list, x, y) { list.forEach((d, i) => { const a = i * 2.4 + Math.random(), q = Math.min(1.9, .4 + i * .16), p = this.zone.nearestFree(x + Math.cos(a) * q, y + Math.sin(a) * q, .2); this.ground.push({ ...d, x: p.x, y: p.y, fx: x, fy: y, t: 0, uid: Math.random() }); if (d.k === 'item' && d.item.rar >= 2) this.fx.push({ t: 'sfx', k: d.item.rar === 3 ? 'unique' : 'rare' }); }); }
+  drop(list, x, y) { list.forEach((d, i) => { const a = i * 2.4 + Math.random(), q = Math.min(1.9, .4 + i * .16), p = this.zone.nearestFree(x + Math.cos(a) * q, y + Math.sin(a) * q, .2); this.ground.push({ ...d, x: p.x, y: p.y, fx: x, fy: y, t: 0, uid: Math.random(), ...(d.k === 'item' && starred(this.ch, d.item) ? { star: true } : {}) }); if (d.k === 'item' && this.ground.at(-1).star) this.fx.push({ t: 'sfx', k: 'wished' }); else if (d.k === 'item' && d.item.rar >= 2) this.fx.push({ t: 'sfx', k: d.item.rar === 3 ? 'unique' : 'rare' }); }); }
   pickup(g, forced) {
     const ch = this.ch;
-    if (g.k === 'item') { if (!forced && g.item.rar < ch.filter) return false; if (ch.bag.length >= BAG) { if (this.time - (this.fullT || -9) > 4) { this.fullT = this.time; this.say('Your bag is full', 'bad'); } return false; } ch.bag.push(g.item); if (findUnique(ch, g.item)) this.say(`New unique: ${uniqueById[g.item.u].name}`, 'good'); this.fx.push({ t: 'got', text: itemName(g.item), rar: g.item.rar }); }
+    if (g.k === 'item') { if (!forced && g.item.rar < ch.filter && !g.star) return false; if (ch.bag.length >= BAG) { if (this.time - (this.fullT || -9) > 4) { this.fullT = this.time; this.say('Your bag is full', 'bad'); } return false; } ch.bag.push(g.item); if (findUnique(ch, g.item)) this.say(`New unique: ${uniqueById[g.item.u].name}`, 'good'); this.fx.push({ t: 'got', text: itemName(g.item), rar: g.item.rar, star: g.star }); }
     else if (g.k === 'cur') { ch.cur[g.id] = (ch.cur[g.id] || 0) + g.n; this.fx.push({ t: 'got', text: CURRENCY[g.id].name, cur: true }); }
     else if (g.k === 'salt') { if (this.today?.salt && !g.dayd) { g.n *= this.today.salt; g.dayd = true; } ch.salt += g.n; this.fx.push({ t: 'got', text: `${g.n} salt`, salt: g.n }); }
     else if (g.k === 'food') gainFood(this, g.id);
