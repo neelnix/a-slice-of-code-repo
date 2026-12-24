@@ -66,6 +66,8 @@ export function makeItem({ lvl, rar = 0, slot, base, unique, seed = randomSeed()
   return it;
 }
 export const itemName = it => plainName(it) + (it.t ? ` +${it.t}` : '');
+// Only what sort of thing it is, for when there is little room.
+export const kindName = it => baseOf(it).names[band(it.lvl)];
 function plainName(it) {
   const b = baseOf(it), base = b.names[band(it.lvl)]; if (it.h) return it.h.n;
   if (it.rar === 3) return uniqueById[it.u].name;
