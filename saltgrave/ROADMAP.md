@@ -214,3 +214,4 @@ Work through this from the top. Tick items when they are done, tested and pushed
 
 ## While you were out
 - [x] The coat rack (core/coats.js, ui/coats.js, render/coats.js, test/coats.test.mjs): a coat remembers how its owner fights, and an empty one comes along when you play alone. Your other characters', a friend's who lends it, or one left behind that day. Every class has a trick and something bigger. Your own characters learn from it; friends are paid when theirs helps.
+- [x] The Honesty Stall (core/stall.js, ui/stall.js, render/stall.js, test/stall.test.mjs): leave up to four things out for friends, at a price or for nothing, and find the salt in the tin later. Nobody has to be there at the same time. Two people after one thing: the first by the clock has it. Two things are left out for everybody every day.

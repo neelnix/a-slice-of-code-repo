@@ -5,6 +5,7 @@ import { gladFor, safeChalk } from './core/chalk.js';
 import { keyOf, overview, safeRow } from './core/cellar.js';
 import { PINNED, onRack, safeRack } from './core/card.js';
 import { safeCoats, tollOf } from './core/coats.js';
+import { LOTS, keyFor, mineOut, newLot, safeStall, tidy, whoHas } from './core/stall.js';
 import { addLoads, countLoads, mostOf, safeHand, safeLoads, totalOf } from './core/hull.js';
 const KEY = 'saltgrave.v1'; let db = null, uid = null, timer = {}; export const store = { chars: [], stash: [], at: 0, set: { sound: true, vol: .5, music: .6, picture: 'auto', big: false, strong: false, calm: false, board: false } }; export let cloud = 'local';
 const read = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
@@ -102,3 +103,20 @@ export const hangCoat = r => coatUp(v => { if (r) v.v = r; else delete v.v; });
 export const noteCoat = (id, o, b) => coatUp(v => { const e = v.t[id] || [0, 0]; v.t[id] = [e[0] + o, e[1] + b]; });
 // Trips and bosses with your coat since this was last asked on this device.
 export function newCoats() { if (coats.state !== 'on') return null; const n = tollOf(coats.rows, uid), was = store.set.coat || { o: 0, b: 0 }, r = { o: Math.max(0, n.o - was.o), b: Math.max(0, n.b - was.b) }; if (n.o !== was.o || n.b !== was.b) { store.set.coat = n; write(); } return r.o || r.b ? r : null; }
+// ---------- the Honesty Stall: one paper per person, with what they have out and what they have taken ----------
+export const stall = { rows: [], state: '', me: null, denied: false, at: 0 }; let stallAt = 0, stallW = Promise.resolve();
+export async function readStall(force) {
+  if (!db) { stall.state = 'off'; return stall; } if (!force && stall.state === 'on' && Date.now() - stallAt < 5000) return stall; stallAt = Date.now();
+  try { const snap = await db.collection('stall').get(), raw = JSON.stringify(snap.docs.slice(0, 200).map(d => [d.id, d.data()])); if (raw !== stall.raw) { stall.raw = raw; stall.rows = JSON.parse(raw).map(([id, v]) => ({ id, ...safeStall(v) })); stall.at++; } stall.me = uid; stall.state = snap.metadata?.fromCache ? 'old' : 'on'; } catch (e) { console.warn('the stall cannot be reached', e); stall.state = 'fail'; }
+  return stall;
+}
+// One thing at a time, always on top of what is really there. change says what came of it, or false to write nothing.
+function stallUp(change) { return stallW = stallW.then(async () => { if (!db) return false; try { await readStall(true); if (stall.state !== 'on') return false; const at = db.doc('stall/' + uid), snap = await at.get(); if (snap.metadata?.fromCache) return false; const v = safeStall(snap.exists ? snap.data() : null); v.b = tidy(v.b, stall.rows); const r = change(v); if (!r) return false; if (!r.keep) await at.set(JSON.parse(JSON.stringify(v))); stall.denied = false; await readStall(true); return r; } catch (e) { console.warn('could not write at the stall', e); stall.denied = true; return false; } }); }
+export const putOut = (item, p, note, who) => { const { lock, ...i } = item; return stallUp(v => { if (v.l.length >= LOTS) return false; v.n = who; v.l.push(newLot(i, p, note)); return { ok: 1 }; }); };
+export async function takeIn(k) { const r = await stallUp(v => { const q = v.l.find(q => q.k === k); if (!q) return false; if (whoHas(stall.rows.filter(r => r.id !== uid), keyFor(uid, k))) return { keep: 1, sold: 1 }; v.l = v.l.filter(x => x !== q); return q; }); return r?.sold ? 'sold' : r; }
+export async function takeLot(by, k, who) {
+  const key = keyFor(by, k), r = await stallUp(v => { if (!stall.rows.find(r => r.id === by)?.l.some(q => q.k === k) || whoHas(stall.rows, key)) return { keep: 1, gone: 1 }; v.n = who; v.b[key] = Date.now(); return { ok: 1 }; }); if (!r) return 'stuck'; if (r.gone) return 'gone'; if (stall.state !== 'on') return 'mine';
+  if (whoHas(stall.rows, key) === uid) return 'mine'; await stallUp(v => { delete v.b[key]; return { ok: 1 }; }); return 'gone';
+}
+// What has been taken from your shelf since: it comes off, and the salt is yours. Gives the things that went.
+export async function emptyTin() { let went = []; if (stall.state !== 'on' || !mineOut(stall.rows, uid).some(q => q.to)) return went; const r = await stallUp(v => { went = v.l.filter(q => whoHas(stall.rows.filter(r => r.id !== uid), keyFor(uid, q.k))); if (!went.length) return false; v.l = v.l.filter(q => !went.includes(q)); return { ok: 1 }; }); return r ? went : []; }

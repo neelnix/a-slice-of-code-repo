@@ -61,6 +61,7 @@ import { drawMan, manPage, snowDo } from './snow.js';
 import { afterCellar, cellarDo, cellarPage } from './cellar.js';
 import { afterCard, afterRack, cardDo, cardPage, openCard, rackPage } from './card.js';
 import { afterCoats, coatDo, coatPage } from './coats.js';
+import { afterStall, stallDo, stallPage } from './stall.js';
 import { drawDoodles, keepPage, mailBook, mailPage, penDo } from './pen.js';
 import { MACHINES } from '../core/arcade.js';
 import { WICK, ODILE } from '../core/story.js';
@@ -448,6 +449,8 @@ export class GameUI {
   after_rack() { afterRack(this); }
   v_coats() { return coatPage(this); }
   after_coats() { afterCoats(this); }
+  v_stall() { return stallPage(this); }
+  after_stall() { afterStall(this); }
   v_cellars() { return cellarPage(this); }
   after_cellars() { afterCellar(this); }
   v_saltman() { return manPage(this); }
@@ -516,7 +519,7 @@ export class GameUI {
     if (k === 'wager') { this.wager = this.wager.includes(d.k) ? this.wager.filter(x => x !== d.k) : this.wager.concat(d.k); return this.render(); }
     if (k === 'way') { if (!this.calmNow()) return this.render(); const sel = this.sel && SKILLS[this.sel] ? this.sel : this.ch.bar.find(Boolean); if (takeWay(this.ch, sel, +d.k)) { w.nums = {}; w.refresh(); this.g.buildBar(); sfx('equip'); this.g.persist(); } return this.render(); }
     if (k === 'topot') { if (this.pot.length < 3) this.pot.push(d.k); this.dished = null; return this.render(); } if (k === 'unpot') { this.pot.splice(+d.k, 1); return this.render(); } if (k === 'fillpot') { this.pot = [...DISHES.find(q => q.id === d.k).of]; this.dished = null; this.render(); this.body.scrollTop = 0; return; }
-    if (k.startsWith('arc')) return arcadeDo(this, k, d); if (k.startsWith('band')) return bandDo(this, k, d); if (k === 'penreply') return penDo(this, k, d); if (k.startsWith('snow')) return snowDo(this, k, d); if (k.startsWith('cel')) return cellarDo(this, k, d); if (k === 'postcard') { if (!openCard(this)) { this.mail = this.shown = null; this.show('postcard'); } return; } if (k.startsWith('coat')) return coatDo(this, k, d); if (k.startsWith('card')) return cardDo(this, k, d); if (k === 'bowls') { const l = w.loose?.find(q => q.k === 'bowls'); if (l) countUp(w, l, +d.k, finish); this.g.persist(); return this.close(); } if (k === 'ownup') { const l = w.loose?.find(q => q.k === 'booth'); this.owned = +d.k; if (l) finish(w, l); this.g.persist(); return this.render(); }
+    if (k.startsWith('arc')) return arcadeDo(this, k, d); if (k.startsWith('band')) return bandDo(this, k, d); if (k === 'penreply') return penDo(this, k, d); if (k.startsWith('snow')) return snowDo(this, k, d); if (k.startsWith('cel')) return cellarDo(this, k, d); if (k === 'postcard') { if (!openCard(this)) { this.mail = this.shown = null; this.show('postcard'); } return; } if (k.startsWith('coat')) return coatDo(this, k, d); if (k.startsWith('stall')) return stallDo(this, k, d); if (k.startsWith('card')) return cardDo(this, k, d); if (k === 'bowls') { const l = w.loose?.find(q => q.k === 'bowls'); if (l) countUp(w, l, +d.k, finish); this.g.persist(); return this.close(); } if (k === 'ownup') { const l = w.loose?.find(q => q.k === 'booth'); this.owned = +d.k; if (l) finish(w, l); this.g.persist(); return this.render(); }
     if (k === 'cook') { const pot = [...this.pot], r = cook(w, pot); if (!r) return; this.pot = []; this.dished = { ...r, pot }; sfx(r.fresh ? 'quest' : 'drink'); this.render(); this.body.scrollTop = 0; return; }
     if (k === 'tab') { this.tabs[d.p] = d.k; this.render(); this.body.scrollTop = 0; return; } if (k === 'fold') { this.folds.has(d.k) ? this.folds.delete(d.k) : this.folds.add(d.k); return this.render(); }
     if (k === 'power') { const f = w.fall; if (d.k === '*') { f?.shuffle(); return this.render(); } f?.pick(d.k); return f?.cards ? this.render() : this.close(); }
