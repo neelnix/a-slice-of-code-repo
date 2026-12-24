@@ -251,4 +251,7 @@ Work through this from the top. Tick items when they are done, tested and pushed
 - [x] The long bench (core/bench.js, test/bench.test.mjs): whoever was at the end of a finished story sits at the harbour, two a day, thirty-six conversations over all eight classes, counted across all your characters.
 - [x] The practice yard says what a change did, skill by skill, and what you changed since the mark.
 - [x] Pages where somebody talks are only as wide as the words on a wide screen.
-- [ ] Play the whole story again with bots of every class now that there are tree branches, stories and the yard.
+- [x] The whole story again with bots of every class. Everything added since the last time had made everybody stronger: careful bots never drowned, clumsy ones about once a story, and Rough weather was no rougher than Fair used to be. Creatures now hit harder from level 17 on (up to 56% over the plain curve at 44 to 62), Rough hurts 60% more. After: clumsy bots 1 to 17 drownings in Fair, careful ones 2 to 18 in Rough and 1 to 44 in a Storm. Measure again after anything that makes people stronger: `tools/clumsy.mjs`, `tools/sky.mjs`.
+- [x] High Water keeps up with you (`high3.60`). Its levels stopped at 55 while the story now ends at 60, so its two bosses fell in ten seconds. About forty now.
+- [ ] The Selkie and the Lamplighter drown far more than the rest in a storm. Find out what gets them.
+- [ ] Soundings, the watch, the whale and the voyage with bots at 60, now that creatures hit harder.

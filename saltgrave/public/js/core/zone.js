@@ -5,7 +5,7 @@ import { GALLEY, HATCH, makeGalley } from './galley.js';
 import { ARCADE, DOOR, isOpen, makeArcade } from './arcade.js';
 import { Rng, hash } from './rng.js';
 import { TWISTS, byLetter, twistsOf } from './twist.js';
-import { ZONES, MONSTERS, RARE_NAMES, DEEP_MODS, HIGH, SHRINES } from './data.js';
+import { ZONES, MONSTERS, RARE_NAMES, DEEP_MODS, HIGH, highLvl, SHRINES } from './data.js';
 import { powersFor, howMany } from './powers.js';
 import { MID, RING, carveRing } from './duel.js';
 import { GATE, YARD, carveYard, dressYard } from './yard.js';
@@ -42,8 +42,8 @@ export function zoneDef(id) {
   if (id === 'loft') return LOFT; if (id === 'galley') return GALLEY; if (id === 'arcade') return ARCADE; if (id === 'ring') return RING; if (id === 'yard') return YARD; if (id?.startsWith?.(ROOM)) return roomDef(id); if (/^derby\./.test(id)) return derbyDef(id);
   if (ZONES[id]) return ZONES[id];
   const r = /^([a-z]+)\+(\d{1,2})$/.exec(id), was = r && ZONES[r[1]]; if (r) return !was || was.town || r[1] === 'maw' ? null : { ...was, base: r[1], lvl: Math.max(was.lvl, +r[2]), top: Math.max(was.lvl, +r[2]) + 1, next: null, prev: 'quay', blurb: `${was.blurb} Level ${Math.max(was.lvl, +r[2])} now.` }; // <zone>+<level>, for bounties
-  const h = /^high(\d{1,2})$/.exec(id); if (h) { // the second story: high1 to high12
-    const n = +h[1], q = HIGH[n - 1]; if (!q || h[1] !== String(n)) return null; const src = ZONES[q.zone], lvl = 36 + Math.round(n * 1.5), eff = { hp: 1.28 - n * .04, dmg: 1.35 - n * .008, spd: 1, packs: 1, rares: 1.3, bonus: 60 + n * 10, dark: false };
+  const h = /^high(\d{1,2})(?:\.(\d{2}))?$/.exec(id); if (h) { // the second story: high1 to high12, and high3.60 for somebody who has outgrown it
+    const n = +h[1], q = HIGH[n - 1]; if (!q || h[1] !== String(n)) return null; const src = ZONES[q.zone], low = highLvl(n); if (h[2] && +h[2] <= low) return null; const lvl = +h[2] || low, eff = { hp: h[2] ? 1.25 + n * .02 : 1.28 - n * .04, dmg: h[2] ? 1.3 + n * .02 : 1.35 - n * .008, spd: 1, packs: 1, rares: 1.3, bonus: 60 + n * 10, dark: false };
     for (const k of q.mods) { const d = DEEP_MODS[k]; for (const x of ['hp', 'dmg', 'spd', 'packs', 'rares']) if (d[x]) eff[x] *= d[x]; if (d.dark) eff.dark = true; if (d.cursed) eff.cursed = true; } eff.bossHp = (q.mods.includes('grim') ? 1.25 : 1) * (1.06 - n * .035);
     return { ...src, base: q.zone, high: n, name: `${src.name}, High Water`, lvl, top: lvl + 1, mobs: q.mobs, with: q.with, mods: q.mods, eff, next: null, prev: 'quay', blurb: q.mods.map(k => DEEP_MODS[k].name).join('. ') + '.' };
   }

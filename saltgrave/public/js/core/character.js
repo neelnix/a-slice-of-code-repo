@@ -30,7 +30,7 @@ import { safeJars } from './bottles.js'; import { safeRun, safeFall } from './fa
 import { safePet } from './stray.js';
 import { safeTally } from './smash.js';
 import { safeTwists } from './twist.js';
-import { CLASSES, SKILLS, QUESTS, HIGH, ZONES, ZONE_ORDER, MAX_LEVEL, RUNES, SLOTS, xpNeed, kept } from './data.js';
+import { CLASSES, SKILLS, QUESTS, HIGH, highLvl, ZONES, ZONE_ORDER, MAX_LEVEL, RUNES, SLOTS, xpNeed, kept } from './data.js';
 import { safeFish, safeLetters } from './fish.js';
 import { safeRace, safeMedals } from './race.js';
 import { safeChart } from './chart.js';
@@ -132,6 +132,8 @@ export function finishQuest(ch, boss) {
 }
 // The second story opens once the first is done, one place after another.
 export const highOpen = ch => ch.quests.includes('q12') ? Math.min(HIGH.length, ch.high + 1) : 0;
+// Its places keep up with you, so it is never a walk through something you have outgrown.
+export const highId = (ch, n) => { const l = Math.min(99, ch.lvl - (n < 7 ? 1 : 0)); return l > highLvl(n) ? `high${n}.${l}` : 'high' + n; };
 export const nextHigh = ch => highOpen(ch) && ch.high < HIGH.length ? { ...HIGH[ch.high], n: ch.high + 1 } : null;
 export function finishHigh(ch, n) { if (n !== highOpen(ch) || ch.high >= n) return null; ch.high = n; ch.extra++; return { title: HIGH[n - 1].title, points: 1 }; }
 export const nextQuest = ch => QUESTS.find(q => !ch.quests.includes(q.id)) || null;

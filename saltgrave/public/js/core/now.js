@@ -9,7 +9,7 @@ import { pastGoal, pastOf, pastReady } from './past.js'; import { PASTS } from '
 import { LOOSE_ZONES, looseCount, looseLeft } from './loose.js';
 import { KEEPS, mailWaits, penOf, wantKeep } from './pen.js';
 import { ZONES, HIGH, RUNES, SKILLS } from './data.js';
-import { nextQuest, nextHigh, passivePoints } from './character.js';
+import { nextQuest, nextHigh, highId, passivePoints } from './character.js';
 import { giftReady } from './almanac.js'; import { HEIR_AFTER, heirloom } from './heirloom.js'; import { STEED_AFTER, TRUST, ate, scraps } from './steed.js'; import { WATCH_AFTER } from './watch.js'; import { WHALE_AFTER } from './whale.js'; import { canLast } from './last.js'; import { countLoads } from './hull.js'; import { HIRE_AFTER } from './mate.js'; import { jarsHeld } from './bottles.js'; import { FALL_AFTER } from './fall.js'; import { SITES, stepsDone, costOf } from './harbour.js'; import { runeSlots, runeFits } from './stats.js'; import { callingPoints } from './callings.js';
 const it = (id, title, text, act, main = false) => ({ id, title, text, act, main });
 export const looseRune = ch => { for (const sid of ch.bar) { if (!sid) continue; const own = ch.sockets[sid] || []; for (let i = 0; i < runeSlots(ch.lvl); i++) if (!own[i]) { const r = Object.keys(ch.runes).find(r => RUNES[r] && runeFits(r, sid) && !own.includes(r)); if (r) return { sid, r }; } } return null; };
@@ -27,7 +27,7 @@ export function whatNow(ch, { day = null, better = 0, keep = new Set() } = {}) {
   if (ch.bag.length >= 34) l.push(it('bag', 'Your bag is nearly full', 'Odile buys what you do not need.', ['show', 'gear', 'trader']));
   // the way on
   if (q) { const z = ZONES[q.zone], low = z.lvl - ch.lvl; l.push(it('story', q.title, low > 2 ? `${q.text} It is ${low} levels above you, so try something else on this page first.` : q.text, ch.open.includes(q.zone) ? ['go', q.zone] : null, low <= 2)); }
-  else if (h) l.push(it('high', `High Water: ${h.title}`, `${ZONES[HIGH[h.n - 1].zone].name}, with the sea back in it. Two bosses, and a point for holding it.`, ['go', 'high' + h.n], true));
+  else if (h) l.push(it('high', `High Water: ${h.title}`, `${ZONES[HIGH[h.n - 1].zone].name}, with the sea back in it. Two bosses, and a point for holding it.`, ['go', highId(ch, h.n)], true));
   else if (ch.deep) l.push(it('deep', 'Go deeper', `The Soundings never end. You are at tier ${ch.deep}.`, ['show', 'map', 'deep'], true));
   { const i = KEEPS.findIndex((_, j) => wantKeep(ch, j)); if (mailWaits(ch, day)) l.push(it('post', penOf(ch).o ? 'Oona is waiting for an answer' : penOf(ch).n ? 'A letter from Oona' : 'There is a bottle at the end of the pier', penOf(ch).o ? 'Her bottle is at the end of the pier.' : 'With a letter in it. Somebody took trouble over the cork.', null)); if (i >= 0) l.push(it('keep', KEEPS[i].look, `In ${ZONES[KEEPS[i].z].name.replace(/^The /, 'the ')}. It is marked on your map there.`, ch.open.includes(KEEPS[i].z) ? ['go', KEEPS[i].z] : null)); }
   if (pastReady(ch)) { const p = pastOf(ch), q = PASTS[ch.cls].who; l.push(it('past', p.on ? `${q.name.replace(/^A /, 'The ')} is waiting to hear` : p.n ? `${q.name.replace(/^A /, 'The ')} has more to say` : 'Somebody at the harbour knows you', p.n ? 'On the west side, by the stairs.' : `${q.name.replace(/^A /, 'The ')}, ${q.what}. On the west side, by the stairs.`, ['show', 'past'], true)); } else { const g = pastGoal(ch); if (g) l.push(it('past', g.z ? 'Somebody from before' : PASTS[ch.cls].deed.title, `${g.text}.`, g.z ? ['go', g.z] : null)); }

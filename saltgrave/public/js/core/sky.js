@@ -5,8 +5,8 @@ import { makeItem, rollLoot } from './items.js';
 import { dist } from './rng.js';
 export const SKIES = [
   { name: 'Fair', text: 'The places as they are.' },
-  { name: 'Rough', text: 'You take 30% more harm and deal 15% less, and lightning comes looking for you now and then. 25% more experience, 35% rarer finds, and bosses leave more.', take: 1.3, st: { moreDmg: -15, xpInc: 25, rarity: 35 }, every: [11, 16], n: 1 },
-  { name: 'Storm', text: 'Everything hurts more than twice as much, you deal 45% less, and the lightning does not stop. 50% more experience, 80% rarer finds, and the first time you beat each boss in a storm it leaves a sure unique.', take: 2.4, st: { moreDmg: -45, xpInc: 50, rarity: 80 }, every: [5, 8], n: 3 },
+  { name: 'Rough', text: 'You take 60% more harm and deal 20% less, and lightning comes looking for you now and then. 25% more experience, 35% rarer finds, and bosses leave more.', take: 1.6, st: { moreDmg: -20, xpInc: 25, rarity: 35 }, every: [11, 16], n: 1 },
+  { name: 'Storm', text: 'Everything hurts more than twice as much, you deal 45% less, and the lightning does not stop. 50% more experience, 80% rarer finds, and the first time you beat each boss in a storm it leaves a sure unique.', take: 2.05, st: { moreDmg: -45, xpInc: 50, rarity: 80 }, every: [5, 8], n: 3 },
 ];
 export const SKY_AFTER = 1, STORM_BOSSES = QUESTS.map(q => q.boss);
 export const safeSky = v => { if (!v || typeof v !== 'object') return undefined; const n = Math.floor(+v.n) || 0, b = [...new Set(Array.isArray(v.b) ? v.b : [])].filter(k => STORM_BOSSES.includes(k)); return n > 0 || b.length ? { n: Math.max(0, Math.min(2, n)), b } : undefined; };

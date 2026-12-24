@@ -536,6 +536,7 @@ export const SHRINES = {
 };
 // High Water: the same twelve places once the sea is back, for those who have finished the story.
 // `with` is the boss who turns up when the first one is half dead. `say` is Wick's word on it beforehand.
+export const highLvl = n => 36 + Math.round(n * 1.5);
 export const HIGH = [
   { zone: 'flats', title: 'Up to the ankles', mobs: ['crab', 'leech', 'angler', 'eel'], with: 'anglermother', mods: ['crowded'], say: ['The tide came in and did not stop at the harbour. It is out over the flats now, looking for things it left behind.', 'It is finding them. Some of them it is putting back together.'] },
   { zone: 'wreck', title: 'All hands', mobs: ['deckhand', 'diver', 'siren', 'netter'], with: 'halloran', mods: ['quick'], say: ['Morrow\'s fleet is afloat again. I counted the masts this morning. There is one more than there was.'] },

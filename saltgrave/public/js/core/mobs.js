@@ -13,7 +13,7 @@ import { HURRY, WITHIN } from './within.js';
 export const RANK_LIFE = [1, 1.9, 4.5, 1], RANK_DMG = [1, 1.2, 1.4, 1];
 // By the third place you have enough skills, runes and gear that the old numbers were no trouble: whole stories went by without a drowning.
 const slope = (l, a, b, c, d) => Math.max(0, Math.min(1, (l - a) / (b - a), (d - l) / (d - c)));
-export const bossMore = l => 1 + .5 * slope(l, 8, 15, 34, 48), hitMore = l => 1 + .16 * slope(l, 9, 15, 62, 74);
+export const bossMore = l => 1 + .5 * slope(l, 8, 15, 34, 48), hitMore = l => 1 + .22 * slope(l, 9, 16, 62, 74) + .34 * slope(l, 17, 44, 62, 78);
 export function makeMob(spec, eff) {
   const def = MONSTERS[spec.type], mods = (spec.mods || []).map(k => RARE_MODS[k]);
   const f = k => mods.reduce((v, m) => v * (m[k] || 1), 1);
