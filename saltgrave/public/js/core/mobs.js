@@ -8,6 +8,7 @@ import { opening, recall, remind } from './rematch.js';
 import { crewThink } from './crew.js';
 import { OWN, MOVES as RESORT_MOVES, COOL, PASSING } from './resort.js';
 import { CLAW_COOL, CLAW_MOVES } from './slot.js';
+import { RED_COOL, RED_MOVES } from './red.js';
 import { HURRY, WITHIN } from './within.js';
 
 export const RANK_LIFE = [1, 1.9, 4.5, 1], RANK_DMG = [1, 1.2, 1.4, 1];
@@ -26,7 +27,7 @@ export function makeMob(spec, eff) {
 }
 const R = v => Math.round(v * 100) / 100;
 
-const MOVES = { ...RESORT_MOVES, ...CLAW_MOVES };
+const MOVES = { ...RESORT_MOVES, ...CLAW_MOVES, ...RED_MOVES };
 export class MobBrain {
   constructor(world) { this.w = world; this.fields = new Map(); this.time = 0; }
   // Distance field around a player, so monsters walk around walls.
@@ -48,7 +49,7 @@ export class MobBrain {
       m.chill -= dt; m.shock -= dt; if (m.pin > 0) { m.pin -= dt; m.st = 0; m.act = m.dash = null; continue; } // nailed to the floor
       if (m.def.still) { m.ret = m.st = 0; continue; } // held in place by whatever it belongs to
       m.quiet = (m.quiet || 0) + dt; if (m.regen && m.hp < 1 && m.awake && m.quiet > 2.5) m.hp = Math.min(1, m.hp + m.regen * dt);
-      if (wiped && m.awake && (!m.add || m.tag)) { if (!(m.ret > 0)) m.healTo = Math.min(1, m.hp + .15); m.ret = 6; } // everyone is down: go home instead of camping the body
+      if (wiped && m.awake && (!m.add || m.tag || m.def.herself)) { if (!(m.ret > 0)) m.healTo = Math.min(1, m.hp + .15); m.ret = 6; } // everyone is down: go home instead of camping the body
       if (m.ret > 0) { m.ret -= dt; const hx = m.hx - m.x, hy = m.hy - m.y, l = Math.hypot(hx, hy); m.st = 1; m.act = m.dash = null; if (l < .4 || m.ret <= 0) { m.x = m.hx; m.y = m.hy; m.ret = 0; m.awake = false; m.st = 0; } else { z.move(m, hx / l * 5 * dt, hy / l * 5 * dt, .28); } if (m.def.boss) m.hp = Math.max(m.hp, Math.min(m.healTo ?? 1, m.hp + dt * .05)); continue; }
       if (!players.length) { if (m.st === 1) m.st = 0; continue; } // mid-dash or just arrived: wait, do not wander off
       let best = null, bd = 1e9;
@@ -153,7 +154,7 @@ export class MobBrain {
       m.t = h.go(m, { p, ang, mad, rng, z, A: (x, y, r, ms, k, e = el) => w.attack(['a', R(x), R(y), r, ms, D(k), m.lvl, e]), B: (x, y, a, len, wide, ms, k) => w.attack(['b', R(x), R(y), R(a), R(len), wide, ms, D(k), m.lvl, el]), P: (x, y, a, n, spread, v, k) => w.attack(['p', R(x), R(y), R(a), n, spread, v, D(k), m.lvl, el]), W: (x, y, r, ms, k) => w.attack(['w', R(x), R(y), r, ms, D(k), m.lvl, el]), after: (s, f) => s > 0 ? w.after(s, () => { if (alive()) f(); }) : f() }); return;
     }
     if (ready.length) {
-      const k = ready[rng() * ready.length | 0]; m.cds[k] = { slam: 5, charge: 6, rain: 8, nova: 8, fan: 5, kegs: 8, cross: 9, summon: 17, spiral: 10, walls: 11, flood: 15, pull: 13, hands: 11, stars: 7, arms: 9, sort: 11, snuff: 13, leap: 8, comb: 9, antlers: 8, ...COOL, ...CLAW_COOL }[k]; m.left = Math.cos(ang) - Math.sin(ang) < 0;
+      const k = ready[rng() * ready.length | 0]; m.cds[k] = { slam: 5, charge: 6, rain: 8, nova: 8, fan: 5, kegs: 8, cross: 9, summon: 17, spiral: 10, walls: 11, flood: 15, pull: 13, hands: 11, stars: 7, arms: 9, sort: 11, snuff: 13, leap: 8, comb: 9, antlers: 8, ...COOL, ...CLAW_COOL, ...RED_COOL }[k]; m.left = Math.cos(ang) - Math.sin(ang) < 0;
       m.st = 2; m.t = def.wind; m.act = null;
       const A = (x, y, r, ms, k2, e = el) => w.attack(['a', R(x), R(y), r, ms, D(k2), m.lvl, e]);
       if (MOVES[k]) m.t = MOVES[k](m, { p, ang, mad, rng, z, A, B: (x, y, a, len, wide, ms, q) => w.attack(['b', R(x), R(y), R(a), R(len), wide, ms, D(q), m.lvl, el]), W: (x, y, r, ms, q) => w.attack(['w', R(x), R(y), r, ms, D(q), m.lvl, el]), jump: q => w.attack(['j', m.id, R(q.x), R(q.y)]), after: (s, f) => w.after(s, () => { if (!m.dead && w.owner && m.awake) f(); }) });

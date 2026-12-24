@@ -27,7 +27,7 @@ const DOES = { nettie: 'Fires hooks from a little way off. Keeps count.', hob: '
 export const GUESTS = Object.fromEntries(CREW_IDS.map(k => [k, { job: CLASSES[CREW[k].cls].name, does: DOES[k], name: CREW[k].name.replace(/^Dame /, '').split(' ')[0], look: [CREW[k].cls, CREW[k].look, CREW[k].code], ...CREW[k].mate }]));
 export const safeCrew = v => { const o = {}; for (const k of CREW_IDS) { const n = Math.min(999, Math.floor(+v?.[k]) || 0); if (n > 0) o[k] = n; } return Object.keys(o).length ? o : undefined; };
 export const winsOver = (ch, k) => ch.crew?.[k] || 0, isFriend = (ch, k) => winsOver(ch, k) >= WON, beatenAll = ch => CREW_IDS.reduce((n, k) => n + Math.min(WON, winsOver(ch, k)), 0);
-const plain = d => !d.town && !d.watch && !d.whale && !d.sail && !d.ring && !d.race && !d.fall && !d.jar && !d.under && d.gen !== 'arena', pick = l => l[Math.random() * l.length | 0];
+const plain = d => !d.town && !d.watch && !d.whale && !d.sail && !d.ring && !d.race && !d.fall && !d.jar && !d.under && !d.red && d.gen !== 'arena', pick = l => l[Math.random() * l.length | 0];
 
 // Said when you turn up with a friend, by whoever wakes first.
 const MANY = { nettie: 'Two of you? I will need more paper.', hob: 'Oh good, everybody is here! Sorry!', isla: 'More targets. Lovely.', perpetua: 'A larger sample. At last.', wim: 'One at a time, please!', audrey: 'YOU BROUGHT A CHOIR.' };

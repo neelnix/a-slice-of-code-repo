@@ -345,6 +345,10 @@ export const UNIQUES = [
   { id: 'under1', only: true, name: 'First Mate', base: 'cleaver', lvl: 24, stats: { physInc: 90, atkSpeed: 14, bossDmg: 22, leech: 2 }, text: 'Kept the watch. Kept the bottle. Kept its edge.' },
   { id: 'under2', only: true, name: 'All Hands', base: 'glovesA', lvl: 24, stats: { armourInc: 70, life: 55, atkSpeed: 8, castSpeed: 8 }, text: 'Everybody who built her left a thumbprint in the leather.' },
   { id: 'under3', only: true, name: 'The Bung', base: 'amulet', lvl: 24, stats: { life: 90, regenPct: 1, resCold: 25, armourInc: 20 }, text: 'Small, round, and the only reason you are not wet.' },
+  { id: 'red1', only: true, red: true, name: 'Her Second Best Hat', base: 'helmW', lvl: 12, stats: { dmgInc: 48, critMult: 32, ward: 70, resAll: 12 }, text: 'You do not want to know what happened to the best one.' },
+  { id: 'red2', only: true, red: true, name: 'A Loose Red Thread', base: 'amulet', lvl: 12, stats: { leech: 3, dmgInc: 42, lifeKill: 22, lifeInc: 8 }, text: 'Do not pull it. Everybody pulls it.' },
+  { id: 'red3', only: true, red: true, name: 'Somebody Else\'s Heart', base: 'belt', lvl: 12, stats: { lifeInc: 13, life: 80, flask: 30, lifeKill: 25 }, text: 'It is a good one. They looked after it.' },
+  { id: 'red4', only: true, red: true, name: 'Three Four Time', base: 'bootsE', lvl: 12, stats: { move: 26, speed: 9, evasionInc: 70, cdr: 14 }, text: 'One, two, three. One, two, gone.' },
   { id: 'under4', only: true, name: 'Eight Regrets', base: 'staff', lvl: 24, stats: { spellInc: 65, addCold: 16, areaSize: 15, manaRegen: 35 }, text: 'It had eight arms and dropped every one of them.' },
   { id: 'lament4', only: true, name: 'Low Note', base: 'handbell', lvl: 20, stats: { spellInc: 60, addCold: 14, areaSize: 18, castSpeed: 8 }, text: 'You feel it in the floor before you hear it.' },
   { id: 'tidemark', only: true, high: true, name: 'Tidemark', base: 'cleaver', lvl: 38, stats: { physInc: 110, addCold: 48, atkSpeed: 14, frostbite: 1 }, text: 'Nothing below the line is yours.' },
@@ -479,6 +483,7 @@ export const MONSTERS = {
   august:   { name: 'The Last of August', late: 3, boss: true, hp: 60, dmg: 1.5, spd: 2.1, r: 1, range: 2.6, wind: .55, rest: .5, el: 'fire', res: { fire: .5, phys: .1 }, body: 'august', big: 2.7, col: ['#ffcf5a', '#e8803a', '#fff3c4'], moves: ['sundial', 'rain', 'summon', 'charge', 'spiral', 'stars'], adds: 'cone', loot: 'lastsun' },
   whale:    { name: 'Old Lament', late: true, boss: true, whale: true, hp: 96, dmg: 3, spd: 0, r: 1.6, range: 0, wind: .5, rest: .5, el: 'cold', res: { cold: .3 }, body: 'whale', big: 3, col: ['#4f7486', '#2b4757', '#c9d3c6'], moves: [], hoard: ['lament1', 'lament2', 'lament3', 'lament4'] },
   grasp:    { name: 'The Undertow', late: true, boss: true, sail: true, still: true, hp: 40, dmg: 2, spd: 0, r: 2.4, range: 0, wind: .5, rest: .5, el: 'cold', res: { cold: .3, fire: -.1 }, body: 'whale', big: 3, col: ['#a8485a', '#7d3044', '#f0c9b8'], moves: [], hoard: ['under1', 'under2', 'under3', 'under4'] },
+  scarlet:  { name: 'Scarlet', late: true, boss: true, herself: true, hp: 160, dmg: 1.5, spd: 2.3, r: .95, range: 2.4, wind: .55, rest: .5, el: 'fire', res: { fire: .3, cold: .2 }, body: 'scarlet', big: 2.2, col: ['#d9384e', '#8f1b38', '#f4dcd4'], moves: ['threads', 'curtsy', 'waltz', 'rim', 'summon', 'fan'], adds: 'drip', hoard: ['red1', 'red2', 'red3', 'red4'] },
   // not a fighter: it runs, and it is worth chasing
   snail:    { name: 'Runaway snail', ai: 'flee', hp: .75, dmg: 0, spd: 3.5, r: .42, range: 0, wind: 0, rest: 0, treasure: true, body: 'snail', big: 1.1, col: ['#f0c24a', '#9a6a1c', '#fbe9b8'] },
 };
@@ -486,6 +491,8 @@ export const MONSTERS = {
 for (const [k, v] of Object.entries({
   whaleFin: { name: 'Fin', part: true, hp: 7, dmg: 1, spd: 0, r: 1.05, range: 0, wind: 0, rest: 0, res: { cold: .2 }, body: 'whale', col: ['#4f7486', '#2b4757', '#c9d3c6'] },
   whaleBack: { name: 'Barnacled back', part: true, hp: 9, dmg: 1, spd: 0, r: 1.75, range: 0, wind: 0, rest: 0, res: { phys: .2 }, body: 'whale', col: ['#d8cfb4', '#8d8468', '#fff6dc'] },
+  drip: { name: 'A drop of it', secret: true, ai: 'melee', hp: .5, dmg: .8, spd: 3.9, r: .3, range: 1.1, wind: .35, rest: .6, el: 'fire', fly: true, body: 'jelly', big: .72, col: ['#ff6a7a', '#a3203b', '#ffe3e6'] },
+  redcoat: { name: 'Somebody in red', secret: true, hunter: true, ai: 'lunger', hp: 1.7, dmg: 1.35, spd: 3.5, r: .4, range: 6, wind: .6, rest: .7, res: { fire: .3 }, body: 'redcoat', big: 1.18, col: ['#d9384e', '#8f1b38', '#ffd98a'] },
   graspArm: { name: 'Arm', part: true, arm: true, still: true, hp: 4, dmg: 1, spd: 0, r: 1, range: 0, wind: 0, rest: 0, res: { cold: .2 }, body: 'whale', col: ['#a8485a', '#7d3044', '#f0c9b8'] },
   whaleTail: { name: 'Tail', part: true, hp: 7.5, dmg: 1, spd: 0, r: 1.35, range: 0, wind: 0, rest: 0, res: { cold: .2 }, body: 'whale', col: ['#4f7486', '#2b4757', '#c9d3c6'] },
   theclaw: { name: 'The Claw', boss: true, secret: true, hp: 100, dmg: 2.3, spd: 3, r: 1, range: 2.3, wind: .65, rest: .6, res: { phys: .15, storm: -.15 }, body: 'bigclaw', big: 2.3, col: ['#ffd65a', '#c8455a', '#e9f0f2'], moves: ['seize', 'prongs', 'rain', 'summon', 'walls'], adds: 'crab' },
@@ -536,6 +543,7 @@ export const SHRINES = {
 };
 // High Water: the same twelve places once the sea is back, for those who have finished the story.
 // `with` is the boss who turns up when the first one is half dead. `say` is Wick's word on it beforehand.
+export const aName = s => `${/^(?!one)[aeio]|^u(?!ni)/i.test(s) ? 'An' : 'A'} ${s.toLowerCase()}`;
 export const highLvl = n => 36 + Math.round(n * 1.5);
 export const HIGH = [
   { zone: 'flats', title: 'Up to the ankles', mobs: ['crab', 'leech', 'angler', 'eel'], with: 'anglermother', mods: ['crowded'], say: ['The tide came in and did not stop at the harbour. It is out over the flats now, looking for things it left behind.', 'It is finding them. Some of them it is putting back together.'] },

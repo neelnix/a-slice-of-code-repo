@@ -1,7 +1,7 @@
 // What a pack is doing before it notices you. Some are asleep, some walk a beat, some are under the salt with only their
 // eyes out, and some have one that would rather fetch its friends than die. Given out per pack from the zone's own seed, so
 // friends see the same thing; whoever owns the zone moves them.
-import { Rng, dist } from './rng.js';
+import { Rng, dist } from './rng.js'; import { aName } from './data.js';
 export const NAP = 3.3, LURK = 3.2, NOTICE = 8.5, SOUNDLY = 2; // how close before they stir, and what a blow on a sleeper counts for
 const quiet = d => !d.town && !d.race && !d.watch && !d.whale && !d.fall && !d.ring && !d.jar && d.gen !== 'arena';
 // Pack numbers come from spawnMobs. The first stretch of the first place is left alone: everybody there just stands about.
@@ -27,7 +27,7 @@ export function fetchHelp(b, m, dt) {
   const w = b.w; if (!m.fetch || m.went) return false;
   if (!m.run) {
     let left = 0, all = 0; for (const o of w.mobs.values()) if (o.pk === m.pk && o !== m) { all++; if (!o.dead) left++; } if (left > all / 2 && m.hp > .55) return false; let best = null, bd = 19; for (const o of w.mobs.values()) if (!o.dead && !o.awake && o.pk !== undefined && o.pk !== m.pk && !o.def.boss) { const d = dist(o.x, o.y, m.x, m.y); if (d < bd) { bd = d; best = o; } } if (!best) { m.went = true; return false; }
-    m.run = { id: 'run' + m.id, x: best.x, y: best.y, pk: best.pk, t: 0 }; if (dist(m.x, m.y, w.me.x, w.me.y) < 14) { w.say(`A ${m.def.name.toLowerCase()} runs for help`, 'bad'); w.fx.push({ t: 'sfx', k: 'ping' }); }
+    m.run = { id: 'run' + m.id, x: best.x, y: best.y, pk: best.pk, t: 0 }; if (dist(m.x, m.y, w.me.x, w.me.y) < 14) { w.say(`${aName(m.def.name)} runs for help`, 'bad'); w.fx.push({ t: 'sfx', k: 'ping' }); }
   }
   const r = m.run, d = dist(m.x, m.y, r.x, r.y); r.t += dt; if (d < 2.4 || r.t > 12) { m.run = null; m.went = true; if (d < 2.4) for (const o of w.mobs.values()) if (o.pk === r.pk && !o.dead && !o.awake) { b.wake(o); o.roused = true; } return false; } const spd = m.spd; m.spd = Math.min(5.2, spd * 1.35 + .4); b.walk(m, r, d, dt); m.spd = spd; m.st = 1; return true;
 }

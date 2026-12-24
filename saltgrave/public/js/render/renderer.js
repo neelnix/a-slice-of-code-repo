@@ -8,6 +8,7 @@ import { PARTS, STAND } from '../core/band.js';
 import { bottle, keepsake, tuesday } from './pen.js';
 import { drawLoose, looseParts } from './loose.js';
 import { twistAbove, twistGround } from './twist.js';
+import { drawRed, pearls, redParts, redSet, throwPearls } from './red.js';
 import { dineGround, dineParts, drawDine } from './dine.js';
 import { capOf, drawSnow, drift, snowParts } from './snow.js';
 import { wantKeep } from '../core/pen.js';
@@ -61,6 +62,7 @@ import { Pace } from './pace.js';
 
 const CH = 10, FONT = '"Alegreya Sans", "Trebuchet MS", sans-serif';
 export const RAR = ['#d9d4c5', '#86b6ff', '#ffd65a', '#ff8a4c'];
+const REDS = {}, redTo = k => REDS[k] ||= redSet(SETS[k]);
 const iso = (x, y) => [(x - y) * 32, (x + y) * 16];
 const DROWNED = { body: 'human', col: ['#7fd0d6', '#2f7f8c', '#d8fbf6'], skin: '#a9ece6', head: null, weapon: 'cleaver' };
 const looks = new Map(); const look = m => { let l = looks.get(m.type); if (!l) looks.set(m.type, l = m.def.guise ? playerLook(...m.def.guise) : m.def.crew ? playerLook(CREW[m.def.crew].cls, CREW[m.def.crew].look, CREW[m.def.crew].code) : lookOf(m.type, m.def)); return l; };
@@ -89,7 +91,7 @@ export class Renderer {
   chunk(z, cx, cy) {
     const k = cx + ',' + cy; let s = this.chunks.get(k); if (s) { this.chunks.delete(k); this.chunks.set(k, s); return s; }
     const q = 1.25, cv = document.createElement('canvas'), w = CH * 64 + 8, h = CH * 32 + 8; cv.width = w * q; cv.height = h * q; const c = cv.getContext('2d'); c.scale(q, q); c.translate(CH * 32 + 4 - (cx - cy) * CH * 32, 4 - (cx + cy) * CH * 16); let any = false; const base = z.base || z.t;
-    for (let y = cy * CH; y < (cy + 1) * CH; y++) for (let x = cx * CH; x < (cx + 1) * CH; x++) { const v = z.at(x, y); if (v !== FLOOR && v !== POOL) continue; any = true; const pool = v === POOL && !z.dry && !z.propAt.has(x + y * z.w), n = (Math.imul(x, 73856093) ^ Math.imul(y, 19349663)) >>> 8; drawFloorTile(c, z.def.town && !z.tide ? 'quaydry' : z.def.set, x, y, n % 997, pool, pool ? (z.at(x - 1, y) === FLOOR ? 1 : 0) | (z.at(x, y - 1) === FLOOR ? 2 : 0) : 0); }
+    for (let y = cy * CH; y < (cy + 1) * CH; y++) for (let x = cx * CH; x < (cx + 1) * CH; x++) { const v = z.at(x, y); if (v !== FLOOR && v !== POOL) continue; any = true; const pool = v === POOL && !z.dry && !z.propAt.has(x + y * z.w), n = (Math.imul(x, 73856093) ^ Math.imul(y, 19349663)) >>> 8; drawFloorTile(c, z.def.town && !z.tide ? 'quaydry' : z.def.set, x, y, n % 997, pool, pool ? (z.at(x - 1, y) === FLOOR ? 1 : 0) | (z.at(x, y - 1) === FLOOR ? 2 : 0) : 0, z.def.red && !z.redOut ? redTo(z.def.set) : undefined); }
     if (z.festive) for (let y = cy * CH; y < (cy + 1) * CH; y++) for (let x = cx * CH; x < (cx + 1) * CH; x++) if (z.at(x, y) === FLOOR) drift(c, z, x, y, ((Math.imul(x, 73856093) ^ Math.imul(y, 19349663)) >>> 8) % 997);
     s = any ? { cv, w, h, x: (cx - cy) * CH * 32 - CH * 32 - 4, y: (cx + cy) * CH * 16 - 4 } : { none: true }; this.chunks.set(k, s); if (this.chunks.size > (this.s < this.s0 ? 70 : 34)) { const k0 = this.chunks.keys().next().value, old = this.chunks.get(k0); if (old.cv) old.cv.width = old.cv.height = 0; this.chunks.delete(k0); } return s;
   }
@@ -99,6 +101,7 @@ export class Renderer {
   burst(x, y, col, n = 8, sp = 2.4, z = 14, size = 2.6) { if (this.calm || this.lite) n = Math.ceil(n / 3); for (let i = 0; i < n && this.parts.length < 380; i++) { const a = Math.random() * 6.28, v = sp * (.3 + Math.random()); this.parts.push({ x, y, z, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vz: 30 + Math.random() * 70, t: .35 + Math.random() * .35, l: .7, col, size: size * (.6 + Math.random() * .7) }); } }
   handle(f, w) {
     const near = f.x === undefined || Math.hypot(f.x - w.me.x, f.y - w.me.y) < 18; if (!near) return; const col = f.brass && f.el === 'phys' ? '#f3c66b' : EL[f.el] || EL.phys;
+    if (f.t === 'redpearl') return void throwPearls(this, f); if (f.t === 'redout') { w.zone.redOut = true; this.reset(); return; }
     if (f.t === 'splat') return void this.burst(f.x, f.y, '#f4f8f7', f.n || 8, 2.6, f.up || 8, 3.6);
     if (f.t === 'num') {
       if (!f.me) { const same = this.nums.find(n => n.id === f.id && !f.crit && !n.crit && n.t < .16); if (same) { same.v += f.v; same.t = 0; } else this.nums.push({ ...f, t: 0, dx: (Math.random() - .5) * 26, col, up: laneOf(this.nums, f) }); if (f.v) this.burst(f.x, f.y, col, f.crit ? 7 : 3, 2, 18); } else this.nums.push({ ...f, t: 0, dx: (Math.random() - .5) * 20, col: '#ff6a55', up: laneOf(this.nums, f) }); fewer(this.nums, this.lite || this.W < 640 ? 16 : 44);
@@ -121,7 +124,7 @@ export class Renderer {
 
   iso(x, y) { return iso(x, y); }
   draw(w, dt) { this.w = w;
-    const c = this.c, z = w.zone, me = w.me, S = SETS[z.def.set], set = z.def.set; this.t += dt;
+    const c = this.c, z = w.zone, me = w.me, set = z.def.set, S = z.def.red && !z.redOut ? redTo(set) : SETS[set]; this.t += dt;
     if (this.zone !== z) { this.zone = z; this.reset(); z.propAt = new Set([...z.props.filter(p => ['crate', 'lamp'].includes(p.k) || p.solid), ...z.npcs].map(p => (p.x | 0) + (p.y | 0) * z.w)); if (z.vista) for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) z.propAt.add((z.vista.x | 0) + i + ((z.vista.y | 0) + j) * z.w); }
     if (this.pace.step(dt)) this.resize(); const lite = this.lite = !!this.pace.now.lite;
     const far = viewAt(w.view); this.s = this.s0 * (1 - (lite ? .26 : .42) * (this.calm ? +(far > 0) : far * far * (3 - 2 * far))) * (w.derby ? .86 : 1); let [tx, ty] = iso(me.x, me.y); ty -= 18; if (w.derby) { const [ax, ay] = iso(w.derby.me.vx, w.derby.me.vy); tx += ax * .3; ty += ay * .34; } if (w.view) { const [ax, ay] = iso(z.vista.x, z.vista.y); tx += (ax - tx) * far; ty += (ay - 90 - ty) * far; } if (this.snap) { this.cam.x = tx; this.cam.y = ty; this.snap = false; } const k = 1 - Math.exp(-dt * 11); this.cam.x += (tx - this.cam.x) * k; this.cam.y += (ty - this.cam.y) * k; this.shake = Math.max(0, this.shake - dt * 2.6);
@@ -140,6 +143,7 @@ export class Renderer {
     if (z.festive) for (const o of STRINGS) list.push({ s: Math.max(o.x + o.y, o.x2 + o.y2) - .5, k: 14, o });
     for (const f of [...w.fields, ...w.marks]) if (LATE_KINDS.has(f.k)) { if (f.k !== 'hush') list.push({ s: f.x + f.y + (f.k === 'fish' ? .9 : f.k === 'moths' ? .3 : 0), k: 30, o: f }); } else if (GREAT.has(f.k)) list.push({ s: f.k === 'greatbell' ? f.x + f.y + 90 : f.k === 'surf' ? surfAt(f) : f.x + f.y + (f.k === 'ship' ? 3 : 1), k: 12, o: f });
     if (w.derby) for (const q of derbyParts(w)) if (vis(q.o.x, q.o.y)) list.push({ s: q.s, k: 41, o: q.o });
+    if (w.red) for (const q of redParts(w.red)) if (vis(q.o.x, q.o.y)) list.push({ s: q.s, k: 37, o: q.o });
     if (w.last?.dine) for (const q of dineParts(w)) if (vis(q.o.x, q.o.y)) list.push({ s: q.s, k: 33, o: q.o });
     if (w.snow) for (const q of snowParts(w)) if (vis(q.o.x, q.o.y)) list.push({ s: q.s, k: 28, o: q.o });
     if (w.past) for (const q of pastParts(w)) if (vis(q.o.x, q.o.y)) list.push({ s: q.s, k: 41, o: q.o });
@@ -168,7 +172,7 @@ export class Renderer {
       else if (e.k === 2) this.body(c, 'npc' + o.k + (o.who ?? ''), npcLook(o), o.x, o.y, 0, false, o.k === 'trader' || o.who === 0, o.who === 2 ? .72 : 1), o.cold > w.time && capOf(c, ...iso(o.x, o.y), o.who === 2 ? .72 : 1);
       else if (e.k === 14) festoon(this, c, o); else if (e.k === 15) drawHouse(this, c, o, ms < e.s && Math.abs((o.x - o.y) - (me.x - me.y)) < 3 && e.s - ms < 9);
       else if (e.k === 22) drawSight(c, o.k, ...iso(o.x, o.y), this.t, this.calm, !w.view && ms < o.x + o.y && ms > o.x + o.y - 18 && Math.abs((o.x - o.y) - (me.x - me.y)) < 4.4);
-      else if (e.k === 32) this.shade(c, o, w); else if (e.k === 33) drawDine(this, c, o, w); else if (e.k === 36) drawDerby(this, c, o, w); else if (e.k === 35) drawStall(c, ...iso(o.x, o.y), w.stallLots, this.calm ? 0 : this.t); else if (e.k === 34) drawCoats(c, ...iso(o.x, o.y), w.coatCols, this.calm ? 0 : this.t); else if (e.k === 31) drawCards(c, ...iso(o.x, o.y)); else if (e.k === 30) lateStand(this, c, o, w); else if (e.k === 29) drawCellar(this, c, iso, o, this.t, this.calm, w); else if (e.k === 21) drawUnder(this, c, iso, o, this.t, this.calm, w); else if (e.k === 17) soloStand(c, iso, o, this.t, this.calm); else if (e.k === 18) drawStar(c, iso, o, this.t, this.calm); else if (e.k === 19) drawHole(c, ...iso(o.x, o.y), o.kind, this.t, this.calm); else if (e.k === 16) this.steed(c, o.x, o.y, o.shell, this.calm ? 0 : Math.max(0, Math.sin(this.t * .8)) ** 8 * .9 * 8, false);
+      else if (e.k === 32) this.shade(c, o, w); else if (e.k === 37) drawRed(this, c, o, w); else if (e.k === 33) drawDine(this, c, o, w); else if (e.k === 36) drawDerby(this, c, o, w); else if (e.k === 35) drawStall(c, ...iso(o.x, o.y), w.stallLots, this.calm ? 0 : this.t); else if (e.k === 34) drawCoats(c, ...iso(o.x, o.y), w.coatCols, this.calm ? 0 : this.t); else if (e.k === 31) drawCards(c, ...iso(o.x, o.y)); else if (e.k === 30) lateStand(this, c, o, w); else if (e.k === 29) drawCellar(this, c, iso, o, this.t, this.calm, w); else if (e.k === 21) drawUnder(this, c, iso, o, this.t, this.calm, w); else if (e.k === 17) soloStand(c, iso, o, this.t, this.calm); else if (e.k === 18) drawStar(c, iso, o, this.t, this.calm); else if (e.k === 19) drawHole(c, ...iso(o.x, o.y), o.kind, this.t, this.calm); else if (e.k === 16) this.steed(c, o.x, o.y, o.shell, this.calm ? 0 : Math.max(0, Math.sin(this.t * .8)) ** 8 * .9 * 8, false);
       else if (e.k === 28) drawSnow(c, iso, o, w, this.t, this.calm); else if (e.k === 41) drawPast(c, iso, o, w, this.t, this.calm); else if (e.k === 27) drawLoose(c, iso, o, w, this.t, this.calm);
       else if (e.k === 26) (o.what === 'keep' ? keepsake(c, ...iso(o.x, o.y), o.i, this.t, this.calm) : o.what === 'post' ? bottle(c, ...iso(o.x, o.y), this.t, this.calm) : tuesday(c, ...iso(o.x, o.y), this.t, this.calm));
       else if (e.k === 24) standBack(c, this.calm ? 0 : this.t, !!w.band); else if (e.k === 25) standCrabs(c, w, w.time - w.band.t0, this.calm);
@@ -182,7 +186,7 @@ export class Renderer {
       else if (e.k === 8) { const bob = Math.sin(this.t * 4 + o.x) * 1.5, end = o.t < 2 ? .35 + .3 * Math.abs(Math.sin(o.t * 6)) : .8; c.globalAlpha = end; this.body(c, 'drowned', DROWNED, o.x, o.y, o.swing > 0 ? 8 + Math.min(5, Math.floor((.35 - o.swing) / .35 * 6)) : o.moving ? Math.floor(o.walk * 4) % 8 : 0, false, o.left, .92, null, 2 + bob); c.globalAlpha = 1; }
       else this.shot(c, o);
     }
-    if (w.last?.slot) dropping(c, w, this.calm); if (w.twist) twistAbove(c, iso, w);
+    if (w.red) pearls(this, c, w, dt); if (w.last?.slot) dropping(c, w, this.calm); if (w.twist) twistAbove(c, iso, w);
     if (w.band) rising(c, w.time - w.band.t0, this.calm);
     this.rain(c, w); this.light(c, w, z, S, sc); this.glowPass(c, w, dt); if (w.derby) derbySky(this, c, w); weather(this, c, w); if (this.skyT > 0) { this.skyT -= dt; if (!this.calm) { c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = `rgba(214,232,255,${Math.max(0, this.skyT).toFixed(3)})`; c.fillRect(0, 0, c.canvas.width, c.canvas.height); c.restore(); } } if (z.def.jar) { c.save(); c.setTransform(this.d, 0, 0, this.d, 0, 0); insideGlass(c, this.W, this.H, z.def.jar, w.held); c.restore(); } if (w.view) { c.save(); c.setTransform(this.d, 0, 0, this.d, 0, 0); viewWords(c, w.view, this.W, this.H, FONT); c.restore(); } else this.labels(c, w, dt);
   }

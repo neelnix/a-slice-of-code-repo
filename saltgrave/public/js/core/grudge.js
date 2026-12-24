@@ -1,6 +1,6 @@
 // Whatever drowns you takes a name from it. It keeps the experience it knocked out of you, gets stronger each time,
 // and waits where it did it, or turns up somewhere else. One at a time: it is personal.
-import { MONSTERS, RARE_MODS, RARE_NAMES } from './data.js';
+import { MONSTERS, RARE_MODS, RARE_NAMES, aName } from './data.js';
 import { powersFor } from './powers.js';
 import { rollLoot, makeItem } from './items.js';
 import { zoneDef } from './zone.js';
@@ -21,7 +21,7 @@ export function takeGrudge(w) {
   if (g && (m.id === w.foe || m.type === g.type && g.z === id)) { if (g.n < TOP) { g.n++; const more = powersFor(g.lvl).filter(k => !g.mods.includes(k) && k !== 'splitting'); if (more.length && g.mods.length < 3) g.mods.push(pick(more)); } g.xp += lost; if (m.id === w.foe) m.base *= 1.15; return `${grudgeName(g)}. It is enjoying this.`; }
   if (g && g.lvl > m.lvl - 6) return '';
   const list = powersFor(m.lvl).filter(k => k !== 'splitting' && k !== 'gilded'); ch.grudge = { type: m.type, name: pick(RARE_NAMES[0]) + pick(RARE_NAMES[1]), n: 1, z: id, lvl: m.lvl, xp: lost, mods: [pick(list)] }; w.foe = null; w.foeT = w.time + 2;
-  return `A ${m.def.name.toLowerCase()} did this. It calls itself ${ch.grudge.name} now, and it will remember you.`;
+  return `${aName(m.def.name)} did this. It calls itself ${ch.grudge.name} now, and it will remember you.`;
 }
 // Whoever runs the monsters puts their own grudge into the place.
 export function stepGrudge(w) {

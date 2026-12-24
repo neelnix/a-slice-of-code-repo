@@ -1,5 +1,6 @@
 import { uplandArt, UPSETS } from './upland.js';
 import { resortArt, RSETS } from './resort.js';
+import { redArt } from './red.js';
 import { withinArt } from './within.js';
 import { HUES } from '../core/smash.js';
 import { readDye } from '../core/dyes.js';
@@ -234,7 +235,7 @@ function crane(c, o, p, a) {
   P(c, [[-14, 4], [0, -9], [13, 1], [1, 13]]); fill(c, m); P(c, [[-14, 4], [1, 13], [0, -1]]); fill(c, d, 0); P(c, [[7, -2], [19, -27 - k * 3], [22, -23 - k * 3], [14, 3]]); fill(c, m); P(c, [[18, -28 - k * 3], [33 + k * 3, -21], [21, -21 - k * 2]]); fill(c, h); dot(c, 21.4, -24.4 - k * 3, 1.5, 1.5, INK, 0);
   P(c, [[4, -5], [-2, -39 + f], [-13, -30 + f], [-9, 3]]); fill(c, m); P(c, [[4, -5], [-2, -39 + f], [-6, -13]]); fill(c, d, 0); c.strokeStyle = '#9b8d6a'; c.lineWidth = .9; for (let i = 0; i < 4; i++) { c.beginPath(); c.moveTo(-9 + i, -24 + f * .7 + i * 5); c.lineTo(-4 + i, -27 + f * .7 + i * 5); c.stroke(); } c.save(); c.translate(1, 5); c.rotate(-.3); P(c, [[-4.5, -4], [4.5, -4], [4.5, 4], [-4.5, 4]]); fill(c, h, 1); c.fillStyle = '#fff'; c.fillRect(-2, -1.6, 4, 3.2); c.restore(); for (const x of [-2, 4]) limb(c, x, 11, x - 1 + s, 21, 1.4, h);
 }
-const UP = uplandArt({ P, fill, dot, limb, clipShade, shade, INK }); { const RS = resortArt({ P, fill, dot, limb, clipShade, shade, INK }); for (const k of ['bodies', 'props', 'walls', 'floors']) Object.assign(UP[k], RS[k]); UP.hats = RS.hats; }
+const UP = uplandArt({ P, fill, dot, limb, clipShade, shade, INK }); { const RS = resortArt({ P, fill, dot, limb, clipShade, shade, INK }); for (const k of ['bodies', 'props', 'walls', 'floors']) Object.assign(UP[k], RS[k]); UP.hats = RS.hats; Object.assign(UP.bodies, redArt({ P, fill, dot, limb, shade })); }
 const BODY = { seal, ...UP.bodies, ...withinArt({ P, fill, dot, limb, clipShade, shade, INK }), rat, figure, bottle, parcel, moth, lantern, octo, crane, gear, boiler, ray, star, moon, serpent, urchin, snail, angler, crystal, wave, human, robe, crab, bird, wisp, blob, eel, jelly, imp };
 export function lookOf(type, def) {
   const heads = { husk: 'rot', deckhand: 'rot', netter: 'tricorn', knight: 'helm', smith: 'helm', morrow: 'tricorn', crucible: 'helm', shade: 'rot', diver: 'dome', halloran: 'dome', winder: 'key', postmark: 'helm', farkeeper: 'lit', beekeeper: 'skep', bellhop: 'pillbox', sunburn: 'straw' };
@@ -256,7 +257,7 @@ export const npcLook = n => n.cls ? playerLook(n.cls, n.look, n.code) : ({ body:
 // key must identify the look; frame 0-7 walk, 8-13 attack
 export function sprite(key, look, frame, back, tint, big = 1) {
   const k = `${key}|${frame}|${back ? 1 : 0}|${tint || ''}`; let s = cache.get(k); if (s) return s;
-  const atk = frame >= 8, W = Math.ceil((atk && look.weapon || look.body === 'punch' ? 124 : ['seal', 'bigclaw', 'figure', 'crane', 'octo', 'rat', 'frog', 'heron', 'stag', 'goat', 'hedge', 'scarecrow', 'snowman', 'monkey', 'sexton', 'turnkey', 'stoker', 'chandelier', 'carousel', 'teapot', 'trunk', 'sheet', 'punch', 'manager', 'august', 'castle', 'deckchair'].includes(look.body) ? 104 : 76) * big), H = Math.ceil((look.body === 'stag' ? 108 : ['manager', 'august', 'punch'].includes(look.body) ? 104 : 86) * big), cv = document.createElement('canvas'); cv.width = W * RES; cv.height = H * RES; const c = cv.getContext('2d'); c.scale(RES, RES); c.translate(W / 2, H - 9 * big); c.scale(big, big); c.save();
+  const atk = frame >= 8, W = Math.ceil((atk && look.weapon || look.body === 'punch' ? 124 : ['seal', 'bigclaw', 'figure', 'crane', 'octo', 'rat', 'frog', 'heron', 'stag', 'goat', 'hedge', 'scarecrow', 'snowman', 'monkey', 'sexton', 'turnkey', 'stoker', 'chandelier', 'carousel', 'teapot', 'trunk', 'sheet', 'punch', 'manager', 'august', 'castle', 'deckchair', 'scarlet', 'redcoat'].includes(look.body) ? 104 : 76) * big), H = Math.ceil((look.body === 'stag' ? 108 : ['manager', 'august', 'punch', 'scarlet'].includes(look.body) ? 104 : 86) * big), cv = document.createElement('canvas'); cv.width = W * RES; cv.height = H * RES; const c = cv.getContext('2d'); c.scale(RES, RES); c.translate(W / 2, H - 9 * big); c.scale(big, big); c.save();
   BODY[look.body](c, look, atk ? 0 : frame / 8, atk ? (frame - 7) / 6 : 0, back); c.restore();
   if (tint) { c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-atop'; c.fillStyle = { hit: 'rgba(255,255,255,.75)', cold: 'rgba(110,190,240,.42)', fire: 'rgba(255,120,50,.32)', rare: 'rgba(255,214,90,.2)', champ: 'rgba(120,160,255,.22)', shade: 'rgba(12,20,34,.86)' }[tint]; c.fillRect(0, 0, cv.width, cv.height); }
   s = { cv, w: W, h: H, ox: W / 2, oy: H - 9 * big }; cache.set(k, s); return s;
@@ -292,8 +293,8 @@ SETS.loft = { amb: [16, 22, 36, .5], floor: ['#7c5b3d', '#72523a', '#856244'], l
 SETS.quaydry = { ...SETS.quay, pool: ['#8e8571', '#75705f'], dry: true }; // the harbour before the water comes back
 
 const RAW = ['flats', 'wreck', 'shelf', 'glass', 'above', 'spring'];
-export function drawFloorTile(c, set, x, y, n, pool, edge) {
-  const S = SETS[set], X = (x - y) * 32, Y = (x + y) * 16; c.beginPath(); c.moveTo(X, Y - .7); c.lineTo(X + 32.8, Y + 16); c.lineTo(X, Y + 32.7); c.lineTo(X - 32.8, Y + 16); c.closePath();
+export function drawFloorTile(c, set, x, y, n, pool, edge, S = SETS[set]) {
+  const X = (x - y) * 32, Y = (x + y) * 16; c.beginPath(); c.moveTo(X, Y - .7); c.lineTo(X + 32.8, Y + 16); c.lineTo(X, Y + 32.7); c.lineTo(X - 32.8, Y + 16); c.closePath();
   if (pool && S.dry) { c.fillStyle = ['#8f8672', '#8a816d', '#948b77'][n % 3]; c.fill(); c.strokeStyle = '#6f6857'; c.lineWidth = 1.2; c.globalAlpha = .55; if (n % 4 === 0) { c.beginPath(); c.moveTo(X - 16, Y + 15); c.lineTo(X - 5, Y + 18); c.lineTo(X + 2, Y + 13); c.lineTo(X + 14, Y + 17); c.moveTo(X - 5, Y + 18); c.lineTo(X - 7, Y + 25); c.stroke(); } else if (n % 4 === 1) { c.beginPath(); c.moveTo(X - 12, Y + 14); c.quadraticCurveTo(X - 4, Y + 10, X + 3, Y + 14); c.quadraticCurveTo(X + 8, Y + 17, X + 14, Y + 14); c.stroke(); } if (n % 13 === 0) { c.globalAlpha = .8; c.fillStyle = '#5d7f80'; c.beginPath(); c.ellipse(X, Y + 16, 15, 6, 0, 0, 7); c.fill(); c.globalAlpha = .6; c.fillStyle = '#cfe8e6'; c.fillRect(X - 7, Y + 14, 8, 1.4); } c.globalAlpha = 1; return; }
   if (pool) { c.fillStyle = S.pool[0]; c.fill(); c.strokeStyle = S.pool[1]; c.lineWidth = 1.5; c.globalAlpha = .6; for (let i = 0; i < 2; i++) { const o = (n * 7 + i * 11) % 14; c.beginPath(); c.moveTo(X - 14 + o, Y + 11 + i * 9); c.quadraticCurveTo(X - 4 + o, Y + 7 + i * 9, X + 6 + o, Y + 11 + i * 9); c.stroke(); } c.globalAlpha = 1; if (edge) { c.strokeStyle = S.line; c.lineWidth = 3; c.beginPath(); if (edge & 1) { c.moveTo(X - 32, Y + 16); c.lineTo(X, Y); } if (edge & 2) { c.moveTo(X, Y); c.lineTo(X + 32, Y + 16); } c.stroke(); } return; }
   c.fillStyle = S.floor[n % 3]; c.fill(); c.strokeStyle = S.line; c.lineWidth = 1; const st = S.style;
