@@ -14,6 +14,7 @@ import { redDef } from './red.js';
 import { lineDef, makeLine } from './powder.js';
 import { bankDef, makeBank } from './bank.js';
 import { makeQuilt, quiltDef } from './quilt.js';
+import { ballDef, makePitch } from './ball.js';
 import { carveDerby, derbyDef, trackOf } from './derby.js';
 import { raceDef } from './race.js';
 import { steedNpc } from './steed.js';
@@ -44,7 +45,7 @@ import { whaleDef, placeWhale, MID as WMID } from './whale.js';
 
 export const VOID = 0, FLOOR = 1, WALL = 2, POOL = 3;
 export function zoneDef(id) {
-  if (id === 'loft') return LOFT; if (id === 'galley') return GALLEY; if (id === 'arcade') return ARCADE; if (id === 'ring') return RING; if (id === 'yard') return YARD; if (id?.startsWith?.(ROOM)) return roomDef(id); if (/^derby\./.test(id)) return derbyDef(id);
+  if (id === 'loft') return LOFT; if (id === 'galley') return GALLEY; if (id === 'arcade') return ARCADE; if (id === 'ring') return RING; if (id === 'yard') return YARD; if (id?.startsWith?.(ROOM)) return roomDef(id); if (/^derby\./.test(id)) return derbyDef(id); if (/^ball\./.test(id)) return ballDef(id);
   if (ZONES[id]) return ZONES[id];
   const r = /^([a-z]+)\+(\d{1,2})$/.exec(id), was = r && ZONES[r[1]]; if (r) return !was || was.town || r[1] === 'maw' ? null : { ...was, base: r[1], lvl: Math.max(was.lvl, +r[2]), top: Math.max(was.lvl, +r[2]) + 1, next: null, prev: 'quay', blurb: `${was.blurb} Level ${Math.max(was.lvl, +r[2])} now.` }; // <zone>+<level>, for bounties
   const h = /^high(\d{1,2})(?:\.(\d{2}))?$/.exec(id); if (h) { // the second story: high1 to high12, and high3.60 for somebody who has outgrown it
@@ -245,6 +246,7 @@ export function makeZone(id, seed, { tide = false, ch = {} } = {}) {
   const def = zoneDef(id); if (!def) return null;
   if (def.sail) return makeDeck(new Zone(id, def.size, def.size), def, seed, FLOOR, POOL);
   if (def.slot) return makeSlot(new Zone(id, def.size, def.size), def, seed, FLOOR, WALL, POOL); if (def.dine) return makeDine(new Zone(id, def.size, def.size), def, seed, FLOOR, WALL, POOL); if (def.last) return makeLast(new Zone(id, def.size, def.size), def, seed, FLOOR, WALL, POOL);
+  if (def.ball) return makePitch(new Zone(id, def.size, def.tall), def, FLOOR, POOL);
   if (def.quilt) return makeQuilt(new Zone(id, def.size, def.tall), def, seed, FLOOR, WALL, POOL);
   if (def.bank) return makeBank(new Zone(id, def.size, def.size), def, seed, FLOOR, WALL); if (def.line) return makeLine(new Zone(id, def.size, def.size), def, seed, FLOOR, WALL, POOL);
   if (def.cellar) return makeCellar(new Zone(id, def.size, def.size), def, FLOOR, WALL, VOID, POOL);
