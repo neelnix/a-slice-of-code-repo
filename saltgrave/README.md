@@ -11,7 +11,7 @@ Works with touch, or mouse and keyboard (WASD, mouse aim, 1 to 4, Space, E, F an
 
 ## What is in it
 
-Eight classes with two callings each, 72 skills that each split two ways, 24 runes, a 140-node passive tree with 9 keystones and eight settings for sea glass, which changes the nodes round it, 25 item bases, 35 modifiers, 122 uniques (fifteen of them change a rule) and 4 item sets, 11 corks that change what a flask does, 6 crafting reagents, 91 kinds of creature (bosses included) and a quest line through 21 quests in six acts, with an endless endgame called the Soundings.
+Eight classes with two callings each, 72 skills that each split two ways, 24 runes, a 188-node passive tree with 17 keystones, eight outer branches and eight settings for sea glass, which changes the nodes round it, 25 item bases, 35 modifiers, 122 uniques (fifteen of them change a rule) and 4 item sets, 11 corks that change what a flask does, 6 crafting reagents, 91 kinds of creature (bosses included) and a quest line through 21 quests in six acts, with an endless endgame called the Soundings.
 
 Every month or two a season: a new character can join it, with a rule of its own, things to do, and prizes for all your characters.
 

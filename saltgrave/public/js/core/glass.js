@@ -25,7 +25,7 @@ export const grindPrice = (g, lvl) => Math.round((30 + lvl * 9) * (1 + (g.p - 1)
 // What suits whom, for bent glass: damage, speed, element, attribute, defence.
 const GROUPS = [['meleeInc', 'projInc', 'spellInc'], ['atkSpeed', 'castSpeed'], ['physInc', 'eleInc', 'fireInc', 'coldInc', 'stormInc'], ['str', 'dex', 'int'], ['armourInc', 'evasionInc', 'wardInc']];
 export const SUITS = { breaker: ['meleeInc', 'atkSpeed', 'physInc', 'str', 'armourInc'], harpooner: ['projInc', 'atkSpeed', 'physInc', 'dex', 'evasionInc'], tidecaller: ['spellInc', 'castSpeed', 'eleInc', 'int', 'wardInc'], lamplighter: ['spellInc', 'castSpeed', 'fireInc', 'int', 'wardInc'], bellringer: ['spellInc', 'castSpeed', 'physInc', 'int', 'armourInc'], longliner: ['projInc', 'atkSpeed', 'physInc', 'dex', 'evasionInc'], dredger: ['spellInc', 'castSpeed', 'physInc', 'int', 'evasionInc'], selkie: ['meleeInc', 'atkSpeed', 'physInc', 'dex', 'evasionInc'] };
-const WHOLE = new Set(['pierce', 'noCrit', 'noEvade', 'bloodMagic', 'wardToDmg']), COSTS = new Set(['lessLife', 'manaCost']);
+const WHOLE = new Set(['pierce', 'noCrit', 'noEvade', 'bloodMagic', 'wardToDmg', 'noAil', 'hooks', 'lamps', 'minions']), COSTS = new Set(['lessLife', 'manaCost', 'restLess', 'sameLess', 'ownLess', 'aloneLess']);
 const r1 = v => Math.round(v * 10) / 10;
 // The pieces at work: in a setting, and the setting taken.
 export const working = ch => !ch.glass ? [] : Object.entries(ch.glass.in).filter(([at, g]) => g && ch.tree.includes(+at)).map(([at, g]) => ({ ...g, at: +at, v: valueOf(g), r: reachOf(g), over: within(+at, reachOf(g)) }));

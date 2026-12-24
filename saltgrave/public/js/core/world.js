@@ -9,6 +9,7 @@ import { lateCast, ringsBy, stepLate } from './late.js';
 import { HAND, SHOWN, blow as handBlow, buried, busy, crowd, dig, done as handDone, mound, raise as raiseHand, stepGraves, stepHand, wear } from './graves.js';
 import { braced, iced, stepForty } from './forty.js';
 import { rested, before, after as afterCast, ricochet, wentOut, byItself, leaveBehind, chalked, strike, stepLaws, broken, toast, forget } from './laws.js';
+import { brims, landing, minded } from './outer.js';
 import { gainGlass, glassName, rollGlass } from './glass.js';
 import { CORKS, corkText, gainCork, heardSpill, rollCork, stepCorks, throughBrine, uncork } from './corks.js';
 import { castOff, haul as haulHooks, hooksOf, lay, longline, net, reelTo, stepHooks, string } from './hooks.js';
@@ -235,16 +236,16 @@ export class World {
     if ((m.cds[sid] || 0) > 0) return false; this.view = null;
     if (!usable(sid, this.st)) { if (this.time - (this.nagT || -9) > 2) { this.nagT = this.time; this.say(SKILLS[sid].tags.includes('melee') ? `${SKILLS[sid].name} needs a melee weapon` : `${SKILLS[sid].name} needs a ranged weapon`, 'bad'); } return false; }
     const n = this.num(sid), sk = n.sk; if (sk.great && this.duel) { this.say('Not in the ring', 'bad'); return false; } if (sk.exec === 'haul' || sk.exec === 'string') { const want = sk.exec === 'haul' ? 1 : 2; if (hooksOf(this, m).length + (this.shots.some(s => s.hook === m) ? 2 : 0) < want) { if (this.time - (this.nagT || -9) > 2) { this.nagT = this.time; this.say(want > 1 ? 'Needs two hooks in the floor' : 'No hooks in the floor. Cast off first', 'bad'); } return false; } }
-    const free = rested(this) && !sk.tags.includes('travel'); if (free); else if (this.st.bloodMagic) { if (m.life <= n.mana + 1) return false; m.life -= n.mana; }
-    else { if (m.mana < n.mana) { if (this.time - (this.nagT || -9) > 1.5) { this.nagT = this.time; this.say('Not enough mana', 'bad'); } return false; } m.mana -= n.mana; } kick(this, sk.tags.includes('travel'));
+    const free = rested(this) && !sk.tags.includes('travel'), brim = !free && brims(this, n); if (free); else if (this.st.bloodMagic) { if (m.life <= n.mana + 1) return false; m.life -= n.mana; }
+    else { if (m.mana < n.mana) { if (this.time - (this.nagT || -9) > 1.5) { this.nagT = this.time; this.say('Not enough mana', 'bad'); } return false; } m.mana -= n.mana * (brim ? 2 : 1); } kick(this, sk.tags.includes('travel'));
     if (this.bet) used(this, sid, sk.tags.includes('travel')); const a = Math.atan2(ay - m.y, ax - m.x), far = Math.min(sk.range || 99, dist(ax, ay, m.x, m.y));
     ax = m.x + Math.cos(a) * far; ay = m.y + Math.sin(a) * far; m.face = a; if (sk.reel) { const q = reelTo(this, a); ax = q ? q.x : m.x + Math.cos(a) * sk.range; ay = q ? q.y : m.y + Math.sin(a) * sk.range; } m.cds[sid] = n.cd;
-    m.act = { sid, t: n.time, dur: n.time, ax, ay, at: n.time * .5, done: false, free: sk.freeMove, rested: free };
+    m.act = { sid, t: n.time, dur: n.time, ax, ay, at: n.time * .5, done: false, free: sk.freeMove, rested: free, brim };
     if (sk.exec === 'spin' || sk.exec === 'strafe') this.fire(m.act);
     return true;
   }
   fire(act) {
-    const m = this.me; let n = this.num(act.sid); act.done = true; if (n.sk.tags.includes('bell')) n = this.ring(n); if (n.f.wait) { const k = 1 + this.waited(act.sid); n = { ...n, total: n.total * k, dmg: Object.fromEntries(ELEMENTS.map(e => [e, n.dmg[e] * k])) }; if (k > 1.95) this.fx.push({ t: 'ring', x: m.x, y: m.y, r: 1.1, el: n.el, slow: true }); } (this.lastUse ||= {})[act.sid] = this.time; n = edge(this, before(this, act, n)); if (this.st.fifth && !n.sk.tags.includes('travel') && (this.nth = (this.nth || 0) + 1) % 5 === 0) this.after(.12, () => { this.fx.push({ t: 'ring', x: m.x, y: m.y, r: 3.4, el: 'cold', heavy: true }, { t: 'sfx', k: 'nova' }); if (n.total) for (const o of this.near(m.x, m.y, 3.4)) this.hit(o, n, { knock: .6, fx: m.x, fy: m.y }); }); const seed = Math.random() * 1e6 | 0;
+    const m = this.me; let n = this.num(act.sid); act.done = true; if (n.sk.tags.includes('bell')) n = this.ring(n); if (n.f.wait) { const k = 1 + this.waited(act.sid); n = { ...n, total: n.total * k, dmg: Object.fromEntries(ELEMENTS.map(e => [e, n.dmg[e] * k])) }; if (k > 1.95) this.fx.push({ t: 'ring', x: m.x, y: m.y, r: 1.1, el: n.el, slow: true }); } (this.lastUse ||= {})[act.sid] = this.time; n = edge(this, minded(this, act, before(this, act, n))); if (this.st.fifth && !n.sk.tags.includes('travel') && (this.nth = (this.nth || 0) + 1) % 5 === 0) this.after(.12, () => { this.fx.push({ t: 'ring', x: m.x, y: m.y, r: 3.4, el: 'cold', heavy: true }, { t: 'sfx', k: 'nova' }); if (n.total) for (const o of this.near(m.x, m.y, 3.4)) this.hit(o, n, { knock: .6, fx: m.x, fy: m.y }); }); const seed = Math.random() * 1e6 | 0;
     const go = (sid = act.sid, x = act.ax, y = act.ay, q = n) => this.play(sid, x, y, q, seed);
     if (this.st.repeat && !n.sk.great && n.sk.tags.includes('spell') && !n.sk.tags.includes('minion') && Math.random() * 100 < this.st.repeat) this.after(.2, () => { if (!this.me.dead) go(); });
     if (!n.total && !n.sk.eff && !n.sk.base) for (const o of this.near(m.x, m.y, 12)) if (o.awake) { this.practise(act.sid, 1); break; }
@@ -342,7 +343,7 @@ export class World {
     if (m.dead || !n.total || this.sealed(m)) return; if (n.f?.pull && fx !== undefined && !pull) { knock = 0; pull = n.sk.ticks || n.sk.every ? .4 : 1.3; } if (n.f?.sick) m.sick = this.time; if (n.id) m.sid = n.id; const res = m.def.res || {}; let v = 0;
     for (const e of ELEMENTS) v += n.dmg[e] * (1 - (res[e] || 0)) * (m.id ? 1 : wary(this, m, e));
     const st = this.st, crit = !n.bare && (Math.random() * 100 < n.crit || this.sure && !st.noCrit); if (crit) { v *= n.critMult; this.sure = false; }
-    if (!n.bare) { let k = 1; if (st.bossDmg && (m.def.boss || m.rar === 2)) k *= 1 + st.bossDmg / 100; if (st.firstBlood && m.hp > .9) k *= 1 + st.firstBlood / 100; if (st.farDmg && dist(m.x, m.y, this.me.x, this.me.y) > 5.5) k *= 1 + st.farDmg / 100; if (st.frostbite && m.chill > 0) k *= 1 + st.frostbite / 100; if (st.scorched && m.ign > 0) k *= 1 + st.scorched / 100; v *= k; }
+    if (!n.bare) { let k = 1; if (st.bossDmg && (m.def.boss || m.rar === 2)) k *= 1 + st.bossDmg / 100; if (st.firstBlood && m.hp > .9) k *= 1 + st.firstBlood / 100; if (st.farDmg && dist(m.x, m.y, this.me.x, this.me.y) > 5.5) k *= 1 + st.farDmg / 100; if (st.frostbite && m.chill > 0) k *= 1 + st.frostbite / 100; if (st.scorched && m.ign > 0) k *= 1 + st.scorched / 100; v *= k * landing(this); }
     if (this.guards?.length && shieldedBy(this, m)) { v *= SHIELDED; if (this.ch.tips && !this.ch.tips.shield) { this.ch.tips.shield = 1; this.say('Shielded. Kill the one in the middle of the ring first'); } } if (m.shock > 0) v *= 1.2; if (n.cull && m.hp < .34) v *= 1 + n.cull / 100;
     if (z0(this) === 'lullaby' && !m.awake) v *= 3; else if (asleep(m)) { v *= SOUNDLY; if (this.ch.tips && !this.ch.tips.nap) { this.ch.tips.nap = 1; this.say('Fast asleep. The first blow counts double', 'good'); } } if (this.whale) v *= this.whale.soften(m); if (this.st.lowDmg && this.me.life < this.st.maxLife / 2) v *= 1 + this.st.lowDmg / 100;
     if (st.cracks && !m.duel && !n.bare && n.sk?.tags.includes('melee')) v *= crack(this, m, st.cracks);
@@ -352,7 +353,7 @@ export class World {
     if (st.barbs && !m.duel && !n.bare && n.sk?.tags.includes('proj')) lodge(this, m, v, st.barbs, n.el);
     if (m.duel) { const kx = knock || pull ? m.x - fx : 0, ky = knock || pull ? m.y - fy : 0, l = Math.hypot(kx, ky) || 1, d = knock ? knock * 1.6 : -Math.min(pull, Math.max(0, l - 1)); return this.duel.strike(m, v, kx / l * d, ky / l * d, crit, n.el); }
     let f = crit ? 1 : 0; const p = k => Math.random() < (crit ? .5 : .14) * n.ailment * Math.min(1, n.dmg[k] / n.total * 2);
-    if (chill || p('cold')) f |= 2; if (n.lights || p('fire')) f |= 4; if (p('storm')) f |= 8; if (pin) f |= 16;
+    if (!st.noAil || n.bare) { if (chill || p('cold')) f |= 2; if (n.lights || p('fire')) f |= 4; if (p('storm')) f |= 8; } if (pin) f |= 16;
     if (this.me.life > 0 && n.leech) this.me.life = Math.min(this.st.maxLife, this.me.life + Math.min(v * n.leech / 100, this.st.maxLife * .04));
     if (m.def.boss) noteHit(this, m, n, v); if (!m.flash || m.flash <= -.14) m.flash = .12; this.fx.push({ t: 'num', x: m.x, y: m.y, v: Math.round(v), crit, el: n.el, id: m.id });
     const kx = knock || pull ? (m.x - fx) : 0, ky = knock || pull ? (m.y - fy) : 0, kl = Math.hypot(kx, ky) || 1, kd = (knock ? knock : -Math.min(pull, Math.max(0, kl - .8))) * (m.def.boss ? 0 : m.rar === 2 ? .4 : 1);
@@ -433,7 +434,7 @@ export class World {
     // The first few levels are gentler while you learn.
     let v = mitigate(amount * (.9 + Math.random() * .2), el, s); if (this.body.lvl < 8) v *= .44 + this.body.lvl * .07; v *= 1 - this.learned * .1; v *= skyTake(this); if (this.twist) v = this.twist.taken(v); if (s.sealDr && m.seal) v *= 1 - s.sealDr / 100; v = chalked(this, braced(this, v)); if (s.thick) v *= 1 - Math.min(5, this.near(m.x, m.y, 2.6).reduce((n, o) => n + (o.def.boss ? 3 : 1), 0)) * s.thick / 100; if (s.nearBell && this.lamps.some(q => q.bell && q.own && dist(q.x, q.y, m.x, m.y) < 3.2)) v *= 1 - s.nearBell / 100; if (s.nearLamp && this.lamps.some(q => q.own && !q.bell && dist(q.x, q.y, m.x, m.y) < 3)) v *= 1 - s.nearLamp / 100; if (s.rooted && m.still > .35) v *= 1 - s.rooted / 100; if (s.sacrifice && this.minions.length) { const o = this.minions[Math.random() * this.minions.length | 0]; o.t -= v * s.sacrifice / 100 / s.maxLife * 40; v *= 1 - s.sacrifice / 100; }
     // A whole pack landing in the same instant should hurt, not erase you: each further heavy blow within .35 s counts for less.
-    if (v > s.maxLife * .12) { if (this.time - (m.blowT ?? -9) > .35) { m.blows = 0; m.blowT = this.time; } v *= [1, .5, .3][m.blows++] ?? .2; } m.wardT = 3; m.hurt = .25;
+    if (v > s.maxLife * .12) { if (this.time - (m.blowT ?? -9) > .35) { m.blows = 0; m.blowT = this.time; } v *= [1, .5, .3][m.blows++] ?? .2; } m.wardT = 3; m.hurt = .25; this.hurtAt = this.time;
     // And no single blow takes anybody from well to drowned: it leaves a breath to do something about it.
     if (v >= m.life + m.ward && m.life + m.ward >= s.maxLife * .8) v = m.life + m.ward - s.maxLife * .08;
     v = throughBrine(this, v); let spill = v - Math.min(m.ward, v); if (s.surge && spill > 0 && m.ward > 0 && this.time >= (this.surgeT || 0)) { spill *= .4; v = m.ward + spill; surge(this); }

@@ -234,3 +234,7 @@ Work through this from the top. Tick items when they are done, tested and pushed
 - [x] Names on the ground stay on the screen, heaps of the same small thing are said once, and a phone shows only what sort of thing a plain blue find is. Numbers stack instead of covering each other, and the smallest go first when there are too many.
 - [x] The first minutes at the harbour are quieter: only the names a newcomer needs are shown from afar, and the calendar's messages wait until the first job is done.
 - [x] `tools/worth.mjs`: every unique, rune and keystone fought with against the same hero in good ordinary gear. About fifty uniques were weaker than a decent rare, every lamp among them, and have been brought up. Heavy shot now slows spells as well.
+
+## The outer branches
+- [x] Eight branches past the old rim of the passive tree (core/outer.js, test/outer.test.mjs), one leaning toward each class and open to all: sixteen notables and eight keystones that ask you to play another way (one skill above the rest, never the same skill twice, nothing unique, never be hit, let your helpers do it, no ailments, spend from the top, stay in the crowd). A list of every keystone with how far away it is. Older nodes keep their numbers.
+- [x] The test bot hangs a bell before it rings one. It used to leave them in the bag, which made the Bellringer look twice as slow as everybody else.

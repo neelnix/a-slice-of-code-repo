@@ -104,7 +104,7 @@ export const TEMPER = 10, TEMPER_STEP = 3;
 export const temper = it => 1 + (it.t || 0) * TEMPER_STEP / 100;
 export const temperCost = it => Math.round(40 * it.lvl * 1.55 ** (it.t || 0) * [.6, .8, 1, 1.5][it.rar] / 10) * 10;
 export const weaponInfo = it => { const b = baseOf(it); return { dmg: weaponDmg(it.lvl) * b.dmg * (it.rar === 3 ? 1.15 : 1) * temper(it), rate: b.rate, fam: b.fam }; };
-export const statText = (k, v) => (STATS[k] || `${k} #`).replace('#', String(Math.abs(v) >= 10 ? Math.round(v) : Math.round(v * 10) / 10)).replace('+-', '-').replace(/^-([\d.]+)% increased/, '$1% reduced').replace(/^-([\d.]+)% more/, '$1% less');
+export const statText = (k, v) => (STATS[k] || `${k} #`).replace('#', String(Math.abs(v) >= 10 ? Math.round(v) : Math.round(v * 10) / 10)).replace('+-', '-').replace(/^-([\d.]+)% increased/, '$1% reduced').replace(/^-([\d.]+)% more/, '$1% less').replace(/^-([\d.]+)% less/, '$1% more');
 export function describe(it) {
   const b = baseOf(it), imp = [], mods = [];
   if (b.slot === 'weapon') { const w = weaponInfo(it); imp.push(`${Math.round(w.dmg * .8)}–${Math.round(w.dmg * 1.2)} damage`, `${Math.round(w.rate * 100)}% base speed`); }

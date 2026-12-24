@@ -1,5 +1,6 @@
 // The passive tree. Laid out as rings; each third of the circle leans toward one attribute.
 import { Rng } from './rng.js';
+import { growBranches } from './outer.js';
 
 const SMALL = [
   [{ str: 10 }, { life: 14 }, { meleeInc: 10 }, { armourInc: 14 }, { physInc: 9 }, { lifeInc: 4 }, { areaInc: 10 }, { lifeRegen: 2 }],
@@ -74,7 +75,7 @@ export function buildTree() {
   // The selkie, straight down from the Breaker, where the land runs out.
   const low = { id: nodes.length, r: 0, ang: Math.PI / 2, x: 0, y: 150, sector: 7, kind: 'start', cls: 7, stats: {}, name: 'Selkie', links: [] }; nodes.push(low);
   for (const n of [...rings[1], ...rings[2]].sort((p, q) => Math.hypot(p.x - low.x, p.y - low.y) - Math.hypot(q.x - low.x, q.y - low.y)).slice(0, 3)) link(low, n);
-  return nodes;
+  growBranches(nodes, link); return nodes;
 }
 export const TREE = buildTree();
 export const SETTINGS = TREE.filter(n => n.kind === 'setting').map(n => n.id);

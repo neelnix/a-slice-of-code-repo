@@ -7,6 +7,7 @@ import { stars, STAR_RARITY } from './jobs.js';
 import { callingStats } from './callings.js';
 import { clamp } from './rng.js';
 import { FORKS, MASTER, mastered, skillOf, wayOf } from './hands.js';
+import { plainly, skillShare } from './outer.js';
 
 // Adds up gear, passives and buffs into one flat table of totals.
 export function computeStats(ch, buffs = []) {
@@ -20,8 +21,9 @@ export function computeStats(ch, buffs = []) {
   for (const p of callingStats(ch)) add(p); add({ rarity: stars(ch) * STAR_RARITY }); add(townStats(ch)); if (ch.season) add(seasonStats(ch));
   for (const b of buffs) add(b.stats);
   const g = k => s[k] || 0;
+  if (s.plain) s.moreDmg = g('moreDmg') + s.plain * plainly(ch.gear);
   s.str = c.str + g('str') + g('all'); s.dex = c.dex + g('dex') + g('all'); s.int = c.int + g('int') + g('all');
-  s.maxLife = Math.round((48 + ch.lvl * 12 + s.str * .6 + g('life')) * (1 + g('lifeInc') / 100) * (1 - Math.min(80, g('lessLife')) / 100));
+  s.maxLife = Math.round((48 + ch.lvl * 12 + s.str * .6 + g('life')) * (1 + g('lifeInc') / 100) * (1 - Math.min(80, g('lessLife')) / 100) * (s.plain ? 1 + s.plain * plainly(ch.gear) / 100 : 1));
   s.maxMana = Math.round((34 + ch.lvl * 4 + s.int * .6 + g('mana')) * (1 + g('manaInc') / 100));
   s.maxWard = Math.round(g('ward') * (1 + (g('wardInc') + s.int * .25) / 100));
   s.armourT = Math.round(g('armour') * (1 + (g('armourInc') + s.str * .2) / 100));
@@ -49,7 +51,7 @@ export function usable(sid, s) {
 export function skillNumbers(sid, ch, s, seal = false) {
   const v = wayOf(ch, sid), sk = skillOf(sid, v, seal), t = { ...s };
   const runes = (ch.sockets?.[sid] || []).slice(0, runeSlots(ch.lvl)).filter(r => r && ch.runes[r] && runeFits(r, sid));
-  let more = (1 + (s.moreDmg || 0) / 100) * (1 + (seal ? s.sealMore || 0 : s.feetMore || 0) / 100); const f = seal ? { seal: 1 } : {};
+  let more = (1 + (s.moreDmg || 0) / 100) * (1 + (seal ? s.sealMore || 0 : s.feetMore || 0) / 100) * skillShare(s, sk, ch.bar?.[0] === sid); const f = seal ? { seal: 1 } : {};
   for (const r of runes) {
     const def = RUNES[r], rank = ch.runes[r] - 1; if (def.way) f[def.way] = 1;
     for (const k of new Set([...Object.keys(def.stats), ...Object.keys(def.g)])) {
