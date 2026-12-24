@@ -232,3 +232,5 @@ Work through this from the top. Tick items when they are done, tested and pushed
 
 ## Easier on the eye
 - [x] Names on the ground stay on the screen, heaps of the same small thing are said once, and a phone shows only what sort of thing a plain blue find is. Numbers stack instead of covering each other, and the smallest go first when there are too many.
+- [x] The first minutes at the harbour are quieter: only the names a newcomer needs are shown from afar, and the calendar's messages wait until the first job is done.
+- [x] `tools/worth.mjs`: every unique, rune and keystone fought with against the same hero in good ordinary gear. About fifty uniques were weaker than a decent rare, every lamp among them, and have been brought up. Heavy shot now slows spells as well.

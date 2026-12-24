@@ -17,7 +17,7 @@ export const KEYSTONES = [
   ['Last stand', { lowDmg: 40, dr: -5 }, 'Dangerous when cornered.'],
   ['Glass eye', { critMult: 80, crit: 60, lessLife: 18 }, 'See everything. Survive less.'],
   ['Full sail', { move: 12, atkSpeed: 14, armourInc: -40 }, 'Nothing holds you down, or together.'],
-  ['Heavy shot', { moreDmg: 28, atkSpeed: -16 }, 'Fewer, worse.'],
+  ['Heavy shot', { moreDmg: 24, speed: -20 }, 'Fewer, worse.'],
   ['Even keel', { noCrit: 1, moreDmg: 24 }, 'No luck needed.'],
   ['Hollow vessel', { wardInc: 90, lessLife: 35 }, 'Pour yourself out and be filled.'],
   ['Pearl engine', { wardToDmg: 5, wardInc: 15, manaCost: 20 }, 'What protects you also burns.'],

@@ -13,6 +13,8 @@ Works with touch, or mouse and keyboard (WASD, mouse aim, 1 to 4, Space, E, F an
 
 Eight classes with two callings each, 72 skills that each split two ways, 24 runes, a 140-node passive tree with 9 keystones and eight settings for sea glass, which changes the nodes round it, 25 item bases, 35 modifiers, 122 uniques (fifteen of them change a rule) and 4 item sets, 11 corks that change what a flask does, 6 crafting reagents, 91 kinds of creature (bosses included) and a quest line through 21 quests in six acts, with an endless endgame called the Soundings.
 
+Every month or two a season: a new character can join it, with a rule of its own, things to do, and prizes for all your characters.
+
 Round it, mostly at the harbour: a bandstand, a penny arcade, a galley, duels, races, a lamp room with a trophy for everything, a whale, a ship everybody builds together, a lighthouse to hold, a rope to climb down with nothing, hired help, a rival crew, letters from somebody far away, trap cellars you lay out for other people, and postcards.
 
 ## How it fits together
@@ -34,6 +36,7 @@ New content usually means editing only `public/js/core/data.js`.
 ```
 npm test                 # rules, zones, items, co-op with packet loss
 node tools/soak.mjs 1    # random party play with lost messages, looks for crashes and disagreements
+node tools/worth.mjs      # is every unique worth wearing (FIGHT=8 to fight with them; also: runes, stones)
 node tools/skills.mjs 20 # how fast each skill clears a pack and a tough enemy at level 20
 npm run test:monkey      # random tapping for a minute, looks for errors on the page
 npm run test:browser     # two real pages: party, fight, loot, save, reload

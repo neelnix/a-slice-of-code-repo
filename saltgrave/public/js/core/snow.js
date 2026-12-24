@@ -33,7 +33,7 @@ export const isEve = d => d.getMonth() === 11 && d.getDate() === 31;
 export class Snow {
   constructor(w, day) {
     this.w = w; this.day = day; this.balls = []; this.says = []; this.owed = []; this.roll = null; this.flung = -9; this.cold = 0; this.tamT = w.time + 14; this.clock = () => new Date(); const y = festYear(day.date), s = this.s = w.ch.snow ||= { y, got: [], n: 0, men: 0, eves: 0 };
-    if (s.y !== y) { s.y = y; s.got = []; delete s.man; delete s.balls; delete s.all; } if (!w.ch.tips.snow) { w.ch.tips.snow = 1; w.after(5, () => w.snow && w.say('It is salt, not snow. It throws just as well: use your attack button', 'good')); }
+    if (s.y !== y) { s.y = y; s.got = []; delete s.man; delete s.balls; delete s.all; } if (!w.ch.tips.snow && w.ch.quests.length) { w.ch.tips.snow = 1; w.after(5, () => w.snow && w.say('It is salt, not snow. It throws just as well: use your attack button', 'good')); }
   }
   get state() { return [this.roll ? Math.round(this.roll.r * 100) : 0, this.w.time < this.cold ? 1 : 0, ...(this.s.man || [])]; }
   static read(v) { if (!Array.isArray(v)) return null; return { r: clamp(+v[0] || 0, 0, MAXR * 100) / 100, cold: !!v[1], man: safeMan(v.slice(2)) }; }
