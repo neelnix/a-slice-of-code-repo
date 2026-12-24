@@ -8,6 +8,7 @@ import { TWISTS, byLetter, twistsOf } from './twist.js';
 import { ZONES, MONSTERS, RARE_NAMES, DEEP_MODS, HIGH, SHRINES } from './data.js';
 import { powersFor, howMany } from './powers.js';
 import { MID, RING, carveRing } from './duel.js';
+import { GATE, YARD, carveYard, dressYard } from './yard.js';
 import { carveDerby, derbyDef, trackOf } from './derby.js';
 import { raceDef } from './race.js';
 import { steedNpc } from './steed.js';
@@ -37,7 +38,7 @@ import { whaleDef, placeWhale, MID as WMID } from './whale.js';
 
 export const VOID = 0, FLOOR = 1, WALL = 2, POOL = 3;
 export function zoneDef(id) {
-  if (id === 'loft') return LOFT; if (id === 'galley') return GALLEY; if (id === 'arcade') return ARCADE; if (id === 'ring') return RING; if (/^derby\./.test(id)) return derbyDef(id);
+  if (id === 'loft') return LOFT; if (id === 'galley') return GALLEY; if (id === 'arcade') return ARCADE; if (id === 'ring') return RING; if (id === 'yard') return YARD; if (/^derby\./.test(id)) return derbyDef(id);
   if (ZONES[id]) return ZONES[id];
   const r = /^([a-z]+)\+(\d{1,2})$/.exec(id), was = r && ZONES[r[1]]; if (r) return !was || was.town || r[1] === 'maw' ? null : { ...was, base: r[1], lvl: Math.max(was.lvl, +r[2]), top: Math.max(was.lvl, +r[2]) + 1, next: null, prev: 'quay', blurb: `${was.blurb} Level ${Math.max(was.lvl, +r[2])} now.` }; // <zone>+<level>, for bounties
   const h = /^high(\d{1,2})$/.exec(id); if (h) { // the second story: high1 to high12
@@ -245,10 +246,10 @@ export function makeZone(id, seed, { tide = false, ch = {} } = {}) {
   do { // reject the odd cramped roll
     rng = new Rng(hash(id + ':' + seed + ':' + tries++));
     z = new Zone(id, def.size, def.size); z.def = def; z.seed = seed;
-    spots = def.fall ? carveFall(z, rng, disc, FLOOR, VOID) : def.gen === 'open' ? carveOpen(z, rng) : def.gen === 'ring' ? carveRing(z, disc, VOID) : def.gen === 'derby' ? carveDerby(z, disc, def.derby) : def.gen === 'watch' ? carveWatch(z) : def.gen === 'arena' ? carveArena(z) : def.gen === 'spiral' ? carveSpiral(z, rng) : def.gen === 'isles' ? carveIsles(z, rng) : def.gen === 'raft' ? carveRaft(z, rng) : def.gen === 'stacks' ? carveStacks(z, rng) : def.gen === 'streets' ? carveStreets(z, rng) : def.gen === 'braid' ? carveBraid(z, rng) : def.gen === 'fields' ? carveFields(z, rng) : def.gen === 'terraces' ? carveTerraces(z, rng) : def.gen === 'pier' ? carvePier(z, rng, disc, FLOOR) : def.gen === 'hotel' ? carveHotel(z, rng, FLOOR) : def.gen === 'sands' ? carveSands(z, rng, disc, FLOOR, VOID) : def.gen === 'bottle' ? carveBottle(z, rng, FLOOR, VOID) : carveRooms(z, rng);
+    spots = def.fall ? carveFall(z, rng, disc, FLOOR, VOID) : def.gen === 'open' ? carveOpen(z, rng) : def.gen === 'ring' ? carveRing(z, disc, VOID) : def.yard ? carveYard(z, disc) : def.gen === 'derby' ? carveDerby(z, disc, def.derby) : def.gen === 'watch' ? carveWatch(z) : def.gen === 'arena' ? carveArena(z) : def.gen === 'spiral' ? carveSpiral(z, rng) : def.gen === 'isles' ? carveIsles(z, rng) : def.gen === 'raft' ? carveRaft(z, rng) : def.gen === 'stacks' ? carveStacks(z, rng) : def.gen === 'streets' ? carveStreets(z, rng) : def.gen === 'braid' ? carveBraid(z, rng) : def.gen === 'fields' ? carveFields(z, rng) : def.gen === 'terraces' ? carveTerraces(z, rng) : def.gen === 'pier' ? carvePier(z, rng, disc, FLOOR) : def.gen === 'hotel' ? carveHotel(z, rng, FLOOR) : def.gen === 'sands' ? carveSands(z, rng, disc, FLOOR, VOID) : def.gen === 'bottle' ? carveBottle(z, rng, FLOOR, VOID) : carveRooms(z, rng);
     dist = z.flood(spots.spawn.x, spots.spawn.y);
     z.area = dist.reduce((n, d) => n + (d >= 0), 0);
-  } while (tries < 12 && !def.ring && !def.fall && (z.area < (def.jar ? 700 : 850) || dist[(spots.boss.x | 0) + (spots.boss.y | 0) * z.w] < 25));
+  } while (tries < 12 && !def.ring && !def.yard && !def.fall && (z.area < (def.jar ? 700 : 850) || dist[(spots.boss.x | 0) + (spots.boss.y | 0) * z.w] < 25));
   for (let i = 0; i < z.t.length; i++) if (z.t[i] === FLOOR && dist[i] < 0) z.t[i] = VOID;
   if (def.derby) { // the course stands in shallow water, with whatever washed up beside it
     for (let i = 0; i < z.t.length; i++) if (z.t[i] === VOID) z.t[i] = POOL; z.spawn = spots.spawn; z.bossAt = spots.boss; z.exit = null; z.finds = []; const T = trackOf(def.derby), kinds = PROPS[def.set].filter(k => k[1]); for (const q of [...T.pads, ...T.brine]) z.lights.push({ x: q.x, y: q.y, r: 4 });
@@ -260,6 +261,7 @@ export function makeZone(id, seed, { tide = false, ch = {} } = {}) {
     if (near || def.gen === 'streets' && x > 4 && y > 4 && x < z.w - 5 && y < z.h - 5) z.t[x + y * z.w] = WALL; // houses have roofs
   }
   z.spawn = spots.spawn; z.bossAt = spots.boss; z.exit = def.next || def.deep || def.high || def.jar ? { x: spots.boss.x, y: spots.boss.y } : null;
+  if (def.yard) return dressYard(z, POOL);
   if (def.ring) { z.finds = []; for (let i = 0; i < 8; i++) { const q = (i + .5) / 8 * 6.283, x = MID + Math.cos(q) * 9.6, y = MID + Math.sin(q) * 9.6; if (i % 2) z.lights.push({ x, y, r: 4.4, k: 'candles' }); z.props.push({ k: i % 2 ? 'candles' : i % 4 ? 'crate' : 'anchor', x, y, v: i % 4, solid: true }); z.set(x, y, POOL); } return z; }
   const tiles = []; for (let i = 0; i < dist.length; i++) if (dist[i] > 0 && z.t[i] === FLOOR) tiles.push(i);
   const far = (x, y, p, d) => Math.hypot(x - p.x, y - p.y) > d;
@@ -352,7 +354,7 @@ function makeTown(id, def, tide, home, stream, autumn) {
     { k: 'keeper', name: 'Wick, lamp keeper', x: 18.5, y: 19.5, look: { coat: '#33475f', trim: '#ffe2a3', skin: '#8a5a3c' } },
     { k: 'builder', name: 'Marn, who builds things', x: 13, y: 9.3, look: { coat: '#d9954a', trim: '#33475f', skin: '#c98e66' } },
     { k: 'board', name: 'Bounty board', x: 8.5, y: 17.5 }, { k: 'shells', name: 'Shells, a table game', x: 21.1, y: 16.8 }, { k: 'band', name: 'The bandstand', ...STAND },
-    { k: 'way', name: 'Wayfinder', x: 15, y: 12.5 }, { k: 'stairs', name: 'Stairs to the lamp room', to: 'loft', ...STAIRS }, { k: 'stairs', name: 'The galley', to: 'galley', ...HATCH },
+    { k: 'way', name: 'Wayfinder', x: 15, y: 12.5 }, { k: 'stairs', name: 'Stairs to the lamp room', to: 'loft', ...STAIRS }, { k: 'stairs', name: 'The galley', to: 'galley', ...HATCH }, { k: 'stairs', name: 'The practice yard', to: 'yard', ...GATE },
     { k: 'crew', name: 'Ruda, hands for hire', x: 16.8, y: 9.2, look: { coat: '#8a7440', trim: '#f3ead2', skin: '#9c6644' } },
   ];
   z.props = [{ k: 'crate', x: 8.5, y: 9.5, v: 0 }, { k: 'crate', x: 8.5, y: 11.5, v: 2 }, { k: 'crate', x: 21.5, y: 20.5, v: 1 }, { k: 'boat', x: 14.5, y: 1.5, v: 0 }, { k: 'boat', x: 27.5, y: 20.5, v: 1 }, { k: 'mast', x: 5.5, y: 7.5, v: 1 }];

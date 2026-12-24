@@ -243,3 +243,5 @@ dl div{display:flex;justify-content:space-between;gap:10px;padding:3px 0;border-
 .snwrap>:is(section,h3){margin-top:16px}.snwrap .dim{margin-top:6px}
 .slate-marks{display:block;width:min(100%,340px);height:auto;background:#1b262b;border:5px solid #7a5538;border-radius:6px;margin:6px 0 10px}.worth{font-style:normal;font-weight:600;color:#10252b;background:var(--sand);border-radius:12px;padding:3px 10px;white-space:nowrap}
 .glass.great{justify-content:space-between;align-items:center}.great b,.great small{display:block}.great small{opacity:.85;margin-top:2px;line-height:1.35}.great i{flex:none;font-style:normal;font-size:.9em;opacity:.8}
+.tally{list-style:none;margin:10px 0 12px;padding:0;display:grid;gap:7px}.tally li{position:relative;display:flex;justify-content:space-between;padding:5px 10px;border-radius:5px;background:#081c21;overflow:hidden}.tally i{position:absolute;left:0;top:0;bottom:0;background:#ff6a5555}.tally span,.tally b{position:relative;z-index:1}.great[aria-pressed=true]{box-shadow:inset 0 0 0 2px #ffe2a3}
+#panel .row+.dim{margin-top:10px}#panel .glass+.dim{margin-top:12px}

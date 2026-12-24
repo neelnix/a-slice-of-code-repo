@@ -15,7 +15,7 @@ Eight classes with two callings each, 72 skills that each split two ways, 24 run
 
 Every month or two a season: a new character can join it, with a rule of its own, things to do, and prizes for all your characters.
 
-Round it, mostly at the harbour: a bandstand, a penny arcade, a galley, duels, races, a lamp room with a trophy for everything, a whale, a ship everybody builds together, a lighthouse to hold, a rope to climb down with nothing, hired help, a rival crew, letters from somebody far away, trap cellars you lay out for other people, and postcards.
+Round it, mostly at the harbour: a bandstand, a penny arcade, a galley, duels, races, a lamp room with a trophy for everything, a whale, a ship everybody builds together, a lighthouse to hold, a rope to climb down with nothing, hired help, a practice yard that counts how hard you hit, a rival crew, letters from somebody far away, trap cellars you lay out for other people, and postcards.
 
 ## How it fits together
 
