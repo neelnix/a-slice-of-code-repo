@@ -3,6 +3,7 @@
 import { SKILLS, RUNES, SLOTS } from './data.js';
 import { itemReq, slotOf } from './items.js';
 import { canTake, TREE } from './passives.js';
+import { eyesOf } from './glass.js';
 import { runeFits, runeSlots } from './stats.js';
 export const PEGS = 3, PEG_AFTER = 8;
 const copy = v => JSON.parse(JSON.stringify(v));
@@ -21,7 +22,7 @@ export function putOn(ch, i, start) {
   for (const s of ['ring1', 'ring2']) if (!gear[s]) { const it = [ch.gear.ring1, ch.gear.ring2].find(r => r && !used.has(r.id)); if (it) { gear[s] = it; used.add(it.id); } }
   ch.gear = gear; ch.bag = [...all.values()].filter(x => !used.has(x.id));
   ch.bar = [...p.bar.map(s => s && SKILLS[s] && ch.lvl >= SKILLS[s].lvl ? s : null), ch.bar[5] ?? null]; if (!ch.bar.some(Boolean)) ch.bar[0] = 'swing'; for (const s in p.sockets) ch.sockets[s] = p.sockets[s].slice(0, runeSlots(ch.lvl)).map(r => r && ch.runes[r] && runeFits(r, s) ? r : null); for (const s in p.hand) if (ch.hand?.[s]) ch.hand[s].v = p.hand[s];
-  const room = ch.lvl - 1 + ch.extra, want = [...p.tree], tree = []; for (let more = true; more;) { more = false; for (const t of want) if (tree.length < room && canTake(tree, start, t)) { tree.push(t); more = true; } } ch.tree = tree; return { missing, points: room - tree.length };
+  const room = ch.lvl - 1 + ch.extra, want = [...p.tree], tree = []; for (let more = true; more;) { more = false; for (const t of want) if (tree.length < room && canTake(tree, start, t, eyesOf(ch))) { tree.push(t); more = true; } } ch.tree = tree; return { missing, points: room - tree.length };
 }
 export const pegName = p => { const l = p.bar.slice(0, 4).filter(Boolean).slice(0, 2).map(s => SKILLS[s].name); return l.join(' and ') || 'Bare hands'; };
 export function safePegs(v) {

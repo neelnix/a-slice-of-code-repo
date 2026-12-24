@@ -35,7 +35,8 @@ import { safeCats, safeMap } from './finds.js';
 import { safeMate } from './mate.js';
 import { makeItem, slotOf, itemReq, sellValue, uniqueById } from './items.js';
 export const findUnique = (ch, it) => { if (it?.rar === 3 && it.u && !ch.found.includes(it.u)) { ch.found.push(it.u); return true; } return false; };
-import { startNode, canTake, canRefund } from './passives.js';
+import { startNode, canTake, canRefund, rooted } from './passives.js';
+import { eyesOf, safeGlass } from './glass.js';
 import { runeSlots, runeFits } from './stats.js';
 import { safeCalling } from './callings.js';
 import { safeJobs, safeBook } from './jobs.js';
@@ -70,7 +71,7 @@ export function loadCharacter(raw) {
   ZONE_ORDER.forEach((z, i) => { const q = QUESTS.find(q => q.zone === z), n = ZONE_ORDER[i + 1]; if (q && n && ch.quests.includes(q.id) && !ch.open.includes(n)) ch.open.push(n); });
   ch.one = raw.one === true || undefined; ch.fallen = ch.one && raw.fallen && typeof raw.fallen === 'object' ? { at: +raw.fallen.at || 0, z: String(raw.fallen.z || '').slice(0, 40) } : undefined;
   ch.runes = Object.fromEntries(Object.entries(ch.runes || {}).filter(([k]) => RUNES[k]));
-  ch.town = safeTown(raw.town); if (!ch.town) delete ch.town; ch.grudge = safeGrudge(raw.grudge); if (!ch.grudge) delete ch.grudge; ch.foes = safeFoes(raw.foes); if (!ch.foes) delete ch.foes; for (const [k, f] of [['larder', safeLarder], ['menu', safeMenu], ['meal', safeMeal], ['mugs', safeMugs], ['hand', safeHand], ['under', safeUnder], ['pegs', safePegs], ['sights', safeSights], ['crew', safeCrew], ['sky', safeSky], ['hold', safeHold], ['arcade', safeArcade], ['band', safeBand], ['pen', safePen], ['loose', safeLoose], ['snow', safeSnow], ['cellar', safeCellar], ['twists', safeTwists]]) { ch[k] = f(raw[k]); if (!ch[k]) delete ch[k]; } const sent = Math.floor(raw.sent); if (sent > 0) ch.sent = Math.min(9999, sent); else delete ch.sent; ch.feats = safeFeats(raw.feats); if (!ch.feats) delete ch.feats; ch.title = safeTitle(raw.title, ch); if (!ch.title) delete ch.title; ch.pet = safePet(raw.pet, ch.cats); if (ch.pet === undefined) delete ch.pet; ch.tally = safeTally(raw.tally); if (!ch.tally) delete ch.tally; ch.met = safeMet(raw.met); if (!ch.met) delete ch.met; ch.gift = safeGift(raw.gift); if (!ch.gift) delete ch.gift; { const d = safeDye(ch, raw.dye); if (d) ch.dye = d; else delete ch.dye; } return ch;
+  ch.town = safeTown(raw.town); if (!ch.town) delete ch.town; ch.grudge = safeGrudge(raw.grudge); if (!ch.grudge) delete ch.grudge; ch.foes = safeFoes(raw.foes); if (!ch.foes) delete ch.foes; for (const [k, f] of [['larder', safeLarder], ['menu', safeMenu], ['meal', safeMeal], ['mugs', safeMugs], ['hand', safeHand], ['under', safeUnder], ['pegs', safePegs], ['sights', safeSights], ['crew', safeCrew], ['sky', safeSky], ['hold', safeHold], ['arcade', safeArcade], ['band', safeBand], ['pen', safePen], ['loose', safeLoose], ['snow', safeSnow], ['cellar', safeCellar], ['twists', safeTwists], ['glass', safeGlass]]) { ch[k] = f(raw[k]); if (!ch[k]) delete ch[k]; } const sent = Math.floor(raw.sent); if (sent > 0) ch.sent = Math.min(9999, sent); else delete ch.sent; ch.feats = safeFeats(raw.feats); if (!ch.feats) delete ch.feats; ch.title = safeTitle(raw.title, ch); if (!ch.title) delete ch.title; ch.pet = safePet(raw.pet, ch.cats); if (ch.pet === undefined) delete ch.pet; ch.tally = safeTally(raw.tally); if (!ch.tally) delete ch.tally; ch.met = safeMet(raw.met); if (!ch.met) delete ch.met; ch.gift = safeGift(raw.gift); if (!ch.gift) delete ch.gift; { const d = safeDye(ch, raw.dye); if (d) ch.dye = d; else delete ch.dye; } return ch;
 }
 export const startOf = ch => startNode(CLASSES[ch.cls].start);
 export const passivePoints = ch => ch.lvl - 1 + ch.extra - ch.tree.length;
@@ -82,11 +83,13 @@ export function gainXp(ch, amount) {
   if (ups) fitGreat(ch); return ups;
 }
 export const xpFactor = (plvl, mlvl) => { const d = Math.abs(plvl - mlvl) - 3; return d <= 0 ? 1 : Math.max(.05, 1 - d * .13); };
-export function takeNode(ch, id) { if (passivePoints(ch) < 1 || !canTake(ch.tree, startOf(ch), id)) return false; ch.tree.push(id); return true; }
+export function takeNode(ch, id) { if (passivePoints(ch) < 1 || !canTake(ch.tree, startOf(ch), id, eyesOf(ch))) return false; ch.tree.push(id); return true; }
+// After glass has been moved: whatever has nothing to hold on to any more is given back.
+export const looseFrom = ch => tree => rooted(tree, startOf(ch), eyesOf(ch));
 export const refundCost = ch => 10 + ch.lvl * 5;
 export function refundNode(ch, id) {
-  if (ch.salt < refundCost(ch) || !canRefund(ch.tree, startOf(ch), id)) return false;
-  ch.salt -= refundCost(ch); ch.tree = ch.tree.filter(x => x !== id); return true;
+  if (ch.salt < refundCost(ch) || !canRefund(ch.tree, startOf(ch), id, eyesOf(ch))) return false;
+  ch.salt -= refundCost(ch); ch.tree = ch.tree.filter(x => x !== id); const g = ch.glass?.in[id]; if (g) { delete ch.glass.in[id]; ch.glass.have.push(g); } return true;
 }
 export function equip(ch, itemId, want) {
   const i = ch.bag.findIndex(x => x.id === itemId); if (i < 0) return 'missing';

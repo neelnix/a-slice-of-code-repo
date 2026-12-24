@@ -6,6 +6,7 @@
 import { heated } from './within.js';
 import { lateCast, ringsBy, stepLate } from './late.js';
 import { braced, iced, stepForty } from './forty.js';
+import { gainGlass, glassName, rollGlass } from './glass.js';
 import { castOff, haul as haulHooks, hooksOf, lay, longline, net, reelTo, stepHooks, string } from './hooks.js';
 import { hearShells, leave, stepTable } from './shells.js';
 import { tend, witness } from './heirloom.js';
@@ -376,7 +377,7 @@ export class World {
     if (!self.dead) witness(this, m, by === this.id); if (m.def.part) { this.whale?.broke(m); this.voyage?.cut(m); } if (!self.dead && !m.def.part && !m.def.crew && !m.def.secret) { const had = ch.book[m.type] || 0; ch.book[m.type] = had + 1; if (starsOf(m.type, had + 1) > starsOf(m.type, had)) { this.say(had ? `Logbook: ${m.def.name}, ${had + 1} beaten` : `New in the logbook: ${m.def.name}`, 'good'); this.refresh(); } }
     if (m.add && m.rar === 3 && this.zone.def.chart?.includes('T') && by !== null) this.drop(rollLoot({ lvl: m.lvl, rank: 3, rarity: st.rarity, bossLoot: m.def.loot, bonus: this.zone.def.eff?.bonus }), m.x, m.y);
     if (this.fall) { if (!m.add) this.fall.killed(m); return; }
-    if (m.tag) { this.xp(mobXp(m.lvl) * 8, m.lvl); if (m.def.crew) { if (by !== null) crewBeaten(this, m); } else settle(this, m); return; } if (m.add) { if (this.last?.dine && m.def.boss) this.last.beat(m); if (this.watch || this.last?.slot && !m.def.boss || this.voyage && !m.def.arm) { this.xp(mobXp(m.lvl) * .45, m.lvl); if (m.rar === 2 || Math.random() < .05) this.drop(rollLoot({ lvl: m.lvl, rank: m.rar === 2 ? 1 : 0, rarity: st.rarity }), m.x, m.y); } return; } this.job('slay', m.type); if (!self.dead && (m.rar === 2 || m.def.boss)) { maybeMap(this, m); maybeJar(this, m); } forage(this, m); gainLoads(this, m); if (m.rar === 2) this.job('lead'); if (m.def.boss) this.job('boss');
+    if (m.tag) { this.xp(mobXp(m.lvl) * 8, m.lvl); if (m.def.crew) { if (by !== null) crewBeaten(this, m); } else settle(this, m); return; } if (m.add) { if (this.last?.dine && m.def.boss) this.last.beat(m); if (this.watch || this.last?.slot && !m.def.boss || this.voyage && !m.def.arm) { this.xp(mobXp(m.lvl) * .45, m.lvl); if (m.rar === 2 || Math.random() < .05) this.drop(rollLoot({ lvl: m.lvl, rank: m.rar === 2 ? 1 : 0, rarity: st.rarity }), m.x, m.y); } return; } this.job('slay', m.type); if (!self.dead && (m.rar === 2 || m.def.boss)) { maybeMap(this, m); maybeJar(this, m); } if (!self.dead && !m.def.part) { const g = rollGlass(ch, m.lvl, m.def.boss ? 3 : m.rar, Math.random, this.zone.def.deep || 0); if (g) this.drop([{ k: 'glass', g }], m.x, m.y); } forage(this, m); gainLoads(this, m); if (m.rar === 2) this.job('lead'); if (m.def.boss) this.job('boss');
     if (ch.tips && !ch.tips.gift && ch.kills >= 5) { ch.tips.gift = 1; this.drop([{ k: 'item', item: makeItem({ lvl: 2, rar: 1, base: CLASSES[ch.cls].weapon }) }], m.x, m.y); } // a sure first upgrade
     this.xp(mobXp(m.lvl) * [1, 1.8, 5, 24][m.rar] * (this.zone.def.eff?.xp || 1), m.lvl); if (m.def.treasure) for (const rank of [2, 2, 2]) this.drop(rollLoot({ lvl: m.lvl, rank, rarity: st.rarity, bonus: 80 }), m.x, m.y);
     if (m.mods.includes('gilded')) { this.drop(rollLoot({ lvl: m.lvl, rank: 2, rarity: st.rarity + 60, bonus: 60 }), m.x, m.y); this.drop([{ k: 'salt', n: Math.round(20 + m.lvl * 14) }], m.x, m.y); this.fx.push({ t: 'sfx', k: 'unique' }); }
@@ -407,6 +408,7 @@ export class World {
     else if (g.k === 'cur') { ch.cur[g.id] = (ch.cur[g.id] || 0) + g.n; this.fx.push({ t: 'got', text: CURRENCY[g.id].name, cur: true }); }
     else if (g.k === 'salt') { if (this.today?.salt && !g.dayd) { g.n *= this.today.salt; g.dayd = true; } ch.salt += g.n; this.fx.push({ t: 'got', text: `${g.n} salt`, salt: g.n }); }
     else if (g.k === 'food') gainFood(this, g.id);
+    else if (g.k === 'glass') { const s = gainGlass(ch, g.g); this.fx.push({ t: 'got', text: s ? `${glassName(g.g)}, ground down for ${s} salt` : `Sea glass: ${glassName(g.g)}`, rune: true }); if (!ch.tips.glass) { ch.tips.glass = 1; this.say('Sea glass. Set it in the passive tree and it changes everything round it', 'good'); } }
     else if (g.k === 'jar') { gainJar(ch, g.id); this.fx.push({ t: 'got', text: `A bottle: ${BOTTLES[g.id].name}`, rune: true }); if (!ch.tips.jar) { ch.tips.jar = 1; this.say('There is a sea in this bottle. Uncork it from the Map, at the harbour', 'good'); } }
     else if (g.k === 'rune') { ch.runes[g.id] = Math.min(10, (ch.runes[g.id] || 0) + 1); this.fx.push({ t: 'got', text: `Rune: ${RUNES[g.id].name}${ch.runes[g.id] > 1 ? ` rank ${ch.runes[g.id]}` : ''}`, rune: true }); this.refresh(); }
     this.fx.push({ t: 'sfx', k: 'pick' }); g.taken = true; return true;

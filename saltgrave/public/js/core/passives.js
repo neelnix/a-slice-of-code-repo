@@ -64,32 +64,45 @@ export function buildTree() {
   // And the longliner, between the Breaker and the Harpooner.
   const b = Math.PI * 5 / 6, line = { id: nodes.length, r: 0, ang: b, x: Math.cos(b) * 198, y: Math.sin(b) * 198, sector: 5, kind: 'start', cls: 5, stats: {}, name: 'Longliner', links: [] }; nodes.push(line);
   for (const n of [...rings[1], ...rings[2]].sort((p, q) => Math.hypot(p.x - line.x, p.y - line.y) - Math.hypot(q.x - line.x, q.y - line.y)).slice(0, 3)) link(line, n);
+  // Eight settings for sea glass, added after everybody: three between the middle rings where there is room, and one beside each great node that asks something of you.
+  const free = (x, y) => Math.min(...nodes.map(n => Math.hypot(n.x - x, n.y - y))), put = (x, y) => { const n = { id: nodes.length, r: 0, ang: Math.atan2(y, x), x, y, sector: 6, kind: 'setting', stats: {}, name: 'A setting', links: [] }, near = nodes.filter(q => q.kind === 'small').sort((p, q) => Math.hypot(p.x - x, p.y - y) - Math.hypot(q.x - x, q.y - y)).slice(0, 2); nodes.push(n); for (const q of near) link(n, q); };
+  for (let i = 0; i < 3; i++) { let best = null; for (let u = -8; u <= 8; u++) for (let v = -2; v <= 2; v++) { const a = Math.PI / 6 + i * Math.PI * 2 / 3 + u * .03, r = 372 + v * 6, x = Math.cos(a) * r, y = Math.sin(a) * r, room = free(x, y); if (!best || room > best.room + .01) best = { x, y, room }; } put(best.x, best.y); }
+  for (const name of ['Last stand', 'Glass eye', 'Heavy shot', 'Hollow vessel', 'Pearl engine']) { const k = nodes.find(n => n.name === name); let best = null; for (let a = 0; a < 6.28; a += .1) for (const d of [70, 82, 94]) { const x = k.x + Math.cos(a) * d, y = k.y + Math.sin(a) * d, room = Math.min(66, free(x, y)) - Math.max(0, Math.hypot(x, y) - 612); if (!best || room > best.room + .01) best = { x, y, room }; } put(best.x, best.y); }
   return nodes;
 }
 export const TREE = buildTree();
+export const SETTINGS = TREE.filter(n => n.kind === 'setting').map(n => n.id);
+// Everything this near a node, the node itself and the starting places left out.
+const spans = new Map();
+export function within(at, r) { const k = at + ':' + Math.round(r); let s = spans.get(k); if (!s) spans.set(k, s = new Set(TREE.filter(n => n.id !== at && n.kind !== 'start' && Math.hypot(n.x - TREE[at].x, n.y - TREE[at].y) <= r).map(n => n.id))); return s; }
 export const startNode = cls => TREE.find(n => n.kind === 'start' && n.cls === cls).id;
 const joined = (set, start) => {
   const seen = new Set([start]), q = [start];
   while (q.length) for (const l of TREE[q.pop()].links) if (set.has(l) && !seen.has(l)) { seen.add(l); q.push(l); }
   return seen;
 };
-export function canTake(taken, start, id) {
-  if (taken.includes(id) || !TREE[id] || TREE[id].kind === 'start') return false;
-  return TREE[id].links.some(l => l === start || taken.includes(l));
+// eyes = the fish eyes that are set, [{ at, r }]: what lies in reach of one needs no way to it, as long as its own setting is held.
+// Those hold themselves up and nothing else: the way on still has to start from somewhere joined.
+function held(set, start, eyes) {
+  const j = joined(set, start), free = new Set(); if (!eyes?.length) return { j, free }; const used = new Set();
+  for (let more = true; more;) { more = false; for (const e of eyes) if (!used.has(e.at) && set.has(e.at) && (j.has(e.at) || free.has(e.at))) { used.add(e.at); for (const n of within(e.at, e.r)) free.add(n); more = true; } } return { j, free };
 }
-export function canRefund(taken, start, id) {
-  if (!taken.includes(id)) return false;
-  const rest = new Set(taken.filter(x => x !== id));
-  return joined(rest, start).size === rest.size + 1;
+export function canTake(taken, start, id, eyes) {
+  if (taken.includes(id) || !TREE[id] || TREE[id].kind === 'start') return false; if (!eyes?.length) return TREE[id].links.some(l => l === start || taken.includes(l));
+  const { j, free } = held(new Set(taken), start, eyes); return free.has(id) || TREE[id].links.some(l => j.has(l));
+}
+// What is left of the tree once everything with nothing to hold on to has dropped off.
+export function rooted(taken, start, eyes) { const { j, free } = held(new Set(taken), start, eyes); return taken.filter(x => j.has(x) || free.has(x)); }
+export function canRefund(taken, start, id, eyes) {
+  if (!taken.includes(id)) return false; const rest = taken.filter(x => x !== id); return rooted(rest, start, eyes).length === rest.length;
 }
 // Shortest set of nodes to buy to reach id, so one tap can fill a whole path.
-export function pathTo(taken, start, id) {
-  const own = new Set([start, ...taken]);
-  if (own.has(id)) return [];
-  const prev = new Map([...own].map(x => [x, null])), q = [...own];
+export function pathTo(taken, start, id, eyes) {
+  const has = new Set([start, ...taken]); if (has.has(id)) return []; const { j, free } = held(new Set(taken), start, eyes); if (free.has(id)) return [id];
+  const prev = new Map([...j].map(x => [x, null])), q = [...j];
   while (q.length) {
     const n = q.shift();
-    if (n === id) { const out = []; for (let x = id; !own.has(x); x = prev.get(x)) out.unshift(x); return out; }
+    if (n === id) { const out = []; for (let x = id; !j.has(x); x = prev.get(x)) out.unshift(x); return out.filter(x => !has.has(x)); }
     for (const l of TREE[n].links) if (!prev.has(l) && TREE[l].kind !== 'start') { prev.set(l, n); q.push(l); }
   }
   return null;

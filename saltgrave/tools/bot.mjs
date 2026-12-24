@@ -4,8 +4,9 @@ import { potPos } from '../public/js/core/solos.js';
 import { World } from '../public/js/core/world.js';
 import { soloRoom } from '../public/js/net/transports.js';
 import { CALLINGS, callingPoints, chooseCalling, takePerk } from '../public/js/core/callings.js';
-import { newCharacter, equip, sell, passivePoints, startOf, takeNode, setSkill, socket } from '../public/js/core/character.js';
-import { TREE, pathTo } from '../public/js/core/passives.js';
+import { newCharacter, equip, sell, passivePoints, startOf, looseFrom, takeNode, setSkill, socket } from '../public/js/core/character.js';
+import { SETTINGS, TREE, pathTo } from '../public/js/core/passives.js';
+import { eyesOf, setGlass } from '../public/js/core/glass.js';
 import { computeStats, skillNumbers, usable, runeFits, runeSlots } from '../public/js/core/stats.js';
 import { SKILLS, CLASSES, RUNES, ZONES, CURRENCY } from '../public/js/core/data.js';
 import { hooksOf } from '../public/js/core/hooks.js';
@@ -22,7 +23,10 @@ export class Bot {
     while (again) { again = false; const now = this.power(ch); for (const it of [...ch.bag]) { if (itemReq(it) > ch.lvl) continue; const slot = slotOf(it); if (slot === 'weapon' && baseOf(it).fam !== FAM[ch.cls]) continue; for (const k of slot === 'ring' ? ['ring1', 'ring2'] : [slot]) if (this.power({ ...ch, gear: { ...ch.gear, [k]: it } }) > now * 1.01) { equip(ch, it.id, k); again = true; break; } if (again) break; } }
     sell(ch, ch.bag.filter(i => itemReq(i) <= ch.lvl).map(i => i.id));
     for (const c of ['turning', 'making', 'chaos']) for (const k in ch.gear) if (ch.cur[c] > 0 && CURRENCY[c].from.includes(ch.gear[k].rar) && c !== 'chaos') { ch.cur[c]--; const n = craft(ch.gear[k], c); if (n && this.power({ ...ch, gear: { ...ch.gear, [k]: n } }) > this.power(ch) * .98) ch.gear[k] = n; }
-    while (passivePoints(ch) > 0) { let best = null; for (const n of TREE) { if (n.kind === 'small' || n.kind === 'start' || n.kind === 'keystone' || ch.tree.includes(n.id)) continue; const p = pathTo(ch.tree, startOf(ch), n.id); if (!p) continue; const gain = this.power({ ...ch, tree: [...ch.tree, ...p] }) / this.power(ch); const v = (gain - 1) / p.length; if (!best || v > best.v) best = { v, p }; } if (!best || !takeNode(ch, best.p[0])) break; }
+    if (ch.glass?.have.length) { // put each piece where it does most, walking to a setting if there are points for it
+      for (let go = true; go;) { go = false; let best = null; const now = this.power(ch); for (const at of SETTINGS) { const path = pathTo(ch.tree, startOf(ch), at, eyesOf(ch)); if (!path || path.length > passivePoints(ch)) continue; ch.glass.have.forEach((g, i) => { if (g.k === 'fish') return; const v = (this.power({ ...ch, tree: [...ch.tree, ...path], glass: { ...ch.glass, in: { ...ch.glass.in, [at]: g } } }) / now - 1) / (1 + path.length * .5); if (v > .004 && (!best || v > best.v)) best = { v, at, i, path }; }); } if (best && best.path.every(id => takeNode(ch, id)) && setGlass(ch, best.at, best.i, looseFrom(ch))) go = !!ch.glass.have.length; this.set = (this.set || 0) + (best ? 1 : 0); if (this.set > 60) break; }
+    }
+    while (passivePoints(ch) > 0) { let best = null; for (const n of TREE) { if (n.kind === 'small' || n.kind === 'start' || n.kind === 'keystone' || n.kind === 'setting' || ch.tree.includes(n.id)) continue; const p = pathTo(ch.tree, startOf(ch), n.id, eyesOf(ch)); if (!p) continue; const gain = this.power({ ...ch, tree: [...ch.tree, ...p] }) / this.power(ch); const v = (gain - 1) / p.length; if (!best || v > best.v) best = { v, p }; } if (!best || !takeNode(ch, best.p[0])) break; }
     if (this.calling && callingPoints(ch) > 0) { chooseCalling(ch, this.calling); for (let i = 0; i < 5; i++) takePerk(ch, i); }
     const s = computeStats(ch), opts = Object.keys(SKILLS).filter(k => ch.lvl >= SKILLS[k].lvl && usable(k, s) && SKILLS[k].exec !== 'buff' && !SKILLS[k].great && !SKILLS[k].tags.includes('travel') && (CLASSES[ch.cls].likes ? CLASSES[ch.cls].likes.includes(k) : !SKILLS[k].tags.includes('spell') && !SKILLS[k].tags.includes('hook'))).sort((a, b) => this.worth(b) - this.worth(a));
     ch.bar = [ch.bar[0], null, null, null, ch.bar[4], ch.bar[5]]; let i = 1; for (const o of opts) if (i < 4 && o !== ch.bar[0]) setSkill(ch, i++, o);

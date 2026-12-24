@@ -18,3 +18,10 @@ export function insideGlass(c, W, H, kind, held = 1) {
   c.save(); const s = Math.min(W, H), g = c.createRadialGradient(W / 2, H / 2, s * .42, W / 2, H / 2, Math.hypot(W, H) * .56); g.addColorStop(0, 'transparent'); g.addColorStop(.8, TINT[kind] + '1c'); g.addColorStop(1, TINT[kind] + '66'); c.fillStyle = g; c.fillRect(0, 0, W, H); if (held < .9) { c.fillStyle = `rgba(70,60,130,${((1 - held) * .26).toFixed(3)})`; c.fillRect(0, 0, W, H); }
   c.lineCap = 'round'; c.strokeStyle = '#ffffff'; for (const [x, w, a] of [[.045, 9, .16], [.085, 3, .13]]) { c.globalAlpha = a; c.lineWidth = w; c.beginPath(); c.moveTo(W * (x + .05), H * .2); c.quadraticCurveTo(W * x - 6, H * .42, W * (x + .035), H * .68); c.stroke(); } c.restore();
 }
+// A piece of sea glass: a worn pebble with the light in it. s: 1 is about 24 across.
+const PEBBLE = [[-11, 1], [-8, -7], [1, -9], [10, -5], [11, 4], [3, 9], [-7, 8]];
+const pebble = c => { c.beginPath(); const at = i => PEBBLE[(i + 7) % 7], mid = i => [(at(i)[0] + at(i + 1)[0]) / 2, (at(i)[1] + at(i + 1)[1]) / 2]; c.moveTo(...mid(6)); for (let i = 0; i < 7; i++) c.quadraticCurveTo(...at(i), ...mid(i)); c.closePath(); };
+export function drawPebble(c, x, y, s, col, polish = 1) {
+  c.save(); c.translate(x, y); c.scale(s, s); pebble(c); c.fillStyle = '#0f2b31'; c.fill(); c.globalAlpha *= .86; c.fillStyle = col; c.fill(); c.globalAlpha /= .86; c.strokeStyle = '#0a1a20'; c.lineWidth = 1.8; c.stroke();
+  c.fillStyle = '#ffffff'; c.globalAlpha *= .3 + polish * .1; c.beginPath(); c.ellipse(-3, -4, 5, 2.4, -.35, 0, 7); c.fill(); c.globalAlpha *= .7; c.beginPath(); c.ellipse(5, 4, 3, 1.4, -.5, 0, 7); c.fill(); c.restore();
+}

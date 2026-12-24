@@ -71,7 +71,7 @@ export class Pad {
   // The passive tree is a drawing: step from node to node, A takes, X gives back, Y opens the calling.
   tree(d, hit, down, dt) {
     const ui = this.in.g.ui, at = ui.node ?? startOf(ui.ch), n = TREE[at]; if (ui.node === undefined) { ui.node = at; return this.show(n); }
-    if (hit(A)) return document.querySelector('.nodeinfo [data-do=take]:not([disabled])')?.click(); if (hit(X)) return document.querySelector('.nodeinfo [data-do=refund]:not([disabled])')?.click(); if (hit(Y)) return document.querySelector('.callbtn')?.click();
+    if (hit(A)) return document.querySelector('.nodeinfo :is([data-do=take],[data-do=setglass]):not([disabled])')?.click(); if (hit(X)) return document.querySelector('.nodeinfo :is([data-do=takeglass],[data-do=refund]):not([disabled])')?.click(); if (hit(Y)) return document.querySelector('.callbtn')?.click();
     if (down[LT] !== down[RT]) { ui.tv.z = Math.max(.3, Math.min(1.8, ui.tv.z * (1 + (down[RT] ? 1.4 : -1.4) * dt))); return ui.render(); } if (!d) return;
     const [ux, uy] = { l: [-1, 0], r: [1, 0], u: [0, -1], d: [0, 1] }[d]; let best = null, bs = 1e9;
     for (const q of TREE) { const x = q.x - n.x, y = q.y - n.y, along = x * ux + y * uy, off = Math.abs(x * uy) + Math.abs(y * ux); if (along < 8 || off > along * 1.3) continue; const v = along + off * 1.1 - (n.links.includes(q.id) ? 45 : 0); if (v < bs) { bs = v; best = q; } }
