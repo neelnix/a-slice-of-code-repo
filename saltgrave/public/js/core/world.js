@@ -44,6 +44,7 @@ import { Fall, settleRun } from './fall.js';
 import { REACT, R_KEYS, react } from './react.js';
 import { stepStreak, streakKill } from './streak.js';
 import { COSTS } from './harbour.js';
+import { blow } from './recap.js';
 import { takeGrudge, stepGrudge, readTag, settle } from './grudge.js';
 import { checkFeats, titleOf } from './feats.js';
 import { stepStrays } from './stray.js';
@@ -121,7 +122,9 @@ export class World {
   refresh() { this.st = computeStats(this.body, this.extras); this.nums = {}; const m = this.me; m.life = Math.min(m.life, this.st.maxLife); m.mana = Math.min(m.mana, this.st.maxMana); m.ward = Math.min(m.ward, this.st.maxWard); }
   num(sid, seal = !!this.me.seal) { return this.nums[seal ? sid + SEAL : sid] ||= skillNumbers(sid, this.body, this.st, seal); }
   say(text, tone = '') { this.fx.push({ t: 'msg', text, tone }); }
-  after(delay, fn) { this.timers.push({ at: this.time + delay, fn }); }
+  // src is whoever is behind what is happening now. It goes along with anything put off until later, so a blow knows its owner.
+  after(delay, fn) { const src = this.src; this.timers.push({ at: this.time + delay, fn: src ? () => { this.src = src; fn(); this.src = null; } : fn }); }
+  from(src, fn) { const was = this.src; this.src = src; fn(); this.src = was; }
 
   // ---------- zones ----------
   inZone() { return [...this.peers.values()].filter(p => p.zone === this.zone.id && p.zs === this.zone.seed); }
@@ -373,8 +376,8 @@ export class World {
   onKill(m, by) {
     if (m.dead) return; m.dead = true; m.hp = 0; m.deadT = this.time; this.fx.push({ t: 'die', m, x: m.x, y: m.y }); if (this.mate?.up && by !== null) { if (m.def.boss && !m.add) { helped(this); this.mate.bark('won', true); } else if (m.rar === 2 && Math.random() < .4) this.mate.bark('rare'); }
     this.twist?.fell(m, by); buried(this, m, by);
-    if (m.def.thorn && this.owner && by !== null) this.after(.25, () => this.attack(['p', R(m.x), R(m.y), R(m.id), 6, 6.283, 4.5, Math.round(m.dmg * .5), m.lvl, 'phys'])); // urchins let go of their spines
-    if (m.burst && this.owner) this.attack(['a', R(m.x), R(m.y), 2.2, 800, Math.round(m.dmg * 1.3), m.lvl, 'fire']);
+    if (m.def.thorn && this.owner && by !== null) this.from(m.type, () => this.after(.25, () => this.attack(['p', R(m.x), R(m.y), R(m.id), 6, 6.283, 4.5, Math.round(m.dmg * .5), m.lvl, 'phys']))); // urchins let go of their spines
+    if (m.burst && this.owner) this.from(m.type, () => this.attack(['a', R(m.x), R(m.y), 2.2, 800, Math.round(m.dmg * 1.3), m.lvl, 'fire']));
     if (this.owner && by !== null) { grieve(this, m); if (m.mods.includes('splitting') && !m.add) this.after(.2, () => this.owner && split(this, m)); } if (m.mods.includes('shielding')) this.guards = this.guards.filter(g => g !== m);
     const ch = this.ch, st = this.st, self = this.me;
     if (m.def.boss && !m.add) { this.bossDead = true; this.grit = null; for (const o of this.mobs.values()) if (o.add && !o.dead && this.owner) this.kill(o, by); }
@@ -433,7 +436,7 @@ export class World {
     // And no single blow takes anybody from well to drowned: it leaves a breath to do something about it.
     if (v >= m.life + m.ward && m.life + m.ward >= s.maxLife * .8) v = m.life + m.ward - s.maxLife * .08;
     v = throughBrine(this, v); let spill = v - Math.min(m.ward, v); if (s.surge && spill > 0 && m.ward > 0 && this.time >= (this.surgeT || 0)) { spill *= .4; v = m.ward + spill; surge(this); }
-    m.ward = spill > 0 ? 0 : m.ward - v; m.life -= spill; if (v > s.maxLife * .02) { shaken(this); broken(this); } this.fx.push({ t: 'num', x: m.x, y: m.y, v: Math.round(v), me: true, el }, { t: 'sfx', k: 'hurt' });
+    m.ward = spill > 0 ? 0 : m.ward - v; m.life -= spill; blow(this, v, el); if (v > s.maxLife * .02) { shaken(this); broken(this); } this.fx.push({ t: 'num', x: m.x, y: m.y, v: Math.round(v), me: true, el }, { t: 'sfx', k: 'hurt' });
     if (v > s.maxLife * .2) this.fx.push({ t: 'shake', v: Math.min(1, v / s.maxLife) });
     const thorn = (s.thorns || 0) * (1 + this.body.lvl * .05) + s.maxLife * (s.thornsLife || 0) / 100; if (thorn) for (const o of this.near(m.x, m.y, 1.6).slice(0, 3)) this.hit(o, { dmg: { phys: thorn, fire: 0, cold: 0, storm: 0 }, total: thorn, crit: 0, critMult: 1, el: 'phys', ailment: 0, bare: true });
     this.fell();
@@ -449,11 +452,12 @@ export class World {
   respawn(town) { const m = this.me; if (!m.dead || this.ch.fallen) return; if (town && this.fall) return this.fall.end(); if (!town && this.last?.dine && !this.last.fell()) town = true; m.dead = false; forget(this); m.life = this.st.maxLife; m.mana = this.st.maxMana; m.ward = this.st.maxWard; m.flask = [3, 3]; m.safe = 3; if (town) this.enter('quay'); else { m.x = this.zone.spawn.x; m.y = this.zone.spawn.y; if (this.watch?.phase === 'fight') { if (this.owner) this.watch.dim(.15); else this.send(['wd']); } } this.fx.push({ t: 'alive' }); }
 
   // ---------- monster attacks: everyone draws them, each player checks only themselves ----------
-  attack(e) { this.send(e); this.onAttack(e); }
-  onAttack(e) {
+  attack(e) { if (this.src) e = [...e, '@' + this.src]; this.send(e); this.onAttack(e); }
+  onAttack(e) { const by = e.at(-1); this.from(typeof by === 'string' && by[0] === '@' ? by.slice(1, 30) : null, () => this.struck(e)); }
+  struck(e) {
     const [k, ...v] = e, me = this.me;
     if (k === 'm') { const [id, ms, range, dmg, lvl, el] = v, m = this.mobs.get(id); if (!m) return; m.swing = { t: 0, dur: ms / 1000 }; this.fx.push({ t: 'go', m, x: m.x, y: m.y }); this.after(ms / 1000, () => { if (m.dead) return; if (m.tgt === 'lamp' && this.watch) this.watch.hurt(num(dmg)); if (m.tgt === 'mate' || m.tgt === undefined) this.mateHit((x, y) => dist(m.x, m.y, x, y) < range + .15, dmg, false); if (dist(m.x, m.y, me.x, me.y) < range + .15) { this.bit = { id, t: this.time }; this.hurt(num(dmg), el, lvl, true); } }); }
-    else if (k === 'p') { const [x, y, a, n, spread, sp, dmg, lvl, el] = v; for (let i = 0; i < Math.min(40, n); i++) { const b = a + (n > 1 ? (i / (spread > 6 ? n : n - 1) - .5) * spread : 0); this.shots.push({ x, y, vx: Math.cos(b) * sp, vy: Math.sin(b) * sp, life: 10 / sp + .3, r: .24, foe: true, dmg: num(dmg), lvl, el, kind: 'orb' }); } this.fx.push({ t: 'sfx', k: 'foe', x, y }); }
+    else if (k === 'p') { const [x, y, a, n, spread, sp, dmg, lvl, el] = v; for (let i = 0; i < Math.min(40, n); i++) { const b = a + (n > 1 ? (i / (spread > 6 ? n : n - 1) - .5) * spread : 0); this.shots.push({ x, y, vx: Math.cos(b) * sp, vy: Math.sin(b) * sp, life: 10 / sp + .3, r: .24, foe: true, dmg: num(dmg), lvl, el, kind: 'orb', by: this.src }); } this.fx.push({ t: 'sfx', k: 'foe', x, y }); }
     else if (k === 'a') { const [x, y, r, ms, dmg, lvl, el] = v, dur = ms / 1000; this.marks.push({ k: 'circle', x, y, r, t: 0, dur, el, foe: true }); this.after(dur, () => { this.fx.push({ t: 'boom', x, y, r, el, foe: true }); this.mateHit((a, b) => dist(x, y, a, b) < r + .15, dmg); if (this.watch && dist(x, y, this.watch.x, this.watch.y) < r + .5) this.watch.hurt(num(dmg) * .5, .015); if (dist(x, y, me.x, me.y) < r + .15) this.hurt(num(dmg), el, lvl); }); }
     else if (k === 'w') { const [x, y, r, ms, dmg, lvl, el] = v, dur = ms / 1000, core = r * .42; this.marks.push({ k: 'whirl', x, y, r, core, t: 0, dur, el, foe: true }); this.fx.push({ t: 'sfx', k: 'whirl', x, y }); this.after(dur, () => { this.fx.push({ t: 'boom', x, y, r: core, el, foe: true }); this.mateHit((a, b) => dist(x, y, a, b) < core + .1, dmg); if (dist(x, y, me.x, me.y) < core + .1) this.hurt(num(dmg), el, lvl); }); }
     else if (k === 'j') { const [id, x, y] = v, m = this.mobs.get(id); if (!m || m.dead) return; this.fx.push({ t: 'pop', x: m.x, y: m.y, el: m.def.el || 'cold', r: 1 }, { t: 'pop', x, y, el: m.def.el || 'cold', r: 1 }); m.x = m.tx = num(x); m.y = m.ty = num(y); }
@@ -581,7 +585,7 @@ export class World {
         const ox = s.x, oy = s.y; s.x += s.vx * dt / n; s.y += s.vy * dt / n; const v = z.at(s.x, s.y);
         if (s.own && z.smash?.length) crush(this, s.x, s.y, Math.max(.2, s.r)); // never in the way
         if (v === WALL || v === VOID) { if (this.twist?.rebound(s, ox, oy) || ricochet(this, s, ox, oy)) break; s.dead = true; if (s.hook) { const l = Math.hypot(s.vx, s.vy); s.x -= s.vx / l * .45; s.y -= s.vy / l * .45; } else this.pop(s); if (s.own && s.splash) crush(this, s.x, s.y, s.splash); break; }
-        if (s.foe) { const l = this.watch; if (l && l.phase === 'fight' && dist(s.x, s.y, l.x, l.y) < s.r + .55) { s.dead = true; this.pop(s); l.hurt(s.dmg * .4, .008); continue; } const q = this.mate; if (q?.up && dist(s.x, s.y, q.x, q.y) < s.r + .25) { s.dead = true; this.pop(s); q.hurt(s.dmg, false); continue; } if (!me.dead && dist(s.x, s.y, me.x, me.y) < s.r + .3) { if (me.safe <= 0) { s.dead = true; this.pop(s); } this.hurt(s.dmg, s.el, s.lvl, true); } }
+        if (s.foe) { const l = this.watch; if (l && l.phase === 'fight' && dist(s.x, s.y, l.x, l.y) < s.r + .55) { s.dead = true; this.pop(s); l.hurt(s.dmg * .4, .008); continue; } const q = this.mate; if (q?.up && dist(s.x, s.y, q.x, q.y) < s.r + .25) { s.dead = true; this.pop(s); q.hurt(s.dmg, false); continue; } if (!me.dead && dist(s.x, s.y, me.x, me.y) < s.r + .3) { if (me.safe <= 0) { s.dead = true; this.pop(s); } this.from(s.by, () => this.hurt(s.dmg, s.el, s.lvl, true)); } }
         else for (const m of this.near(s.x, s.y, s.r)) { if (s.hitSet.has(m.id)) continue; s.hitSet.add(m.id); if (s.splash) { this.pop(s); if (s.own) crush(this, s.x, s.y, s.splash); if (s.own) for (const o of this.near(s.x, s.y, s.splash)) this.hit(o, s.n, { mult: o === m ? 1 : .6 }); } else if (s.own) { const shove = s.knock && !(this.time - m.shoved < .45); if (shove) m.shoved = this.time; this.hit(m, s.n, shove ? { knock: s.knock, fx: s.x - s.vx, fy: s.y - s.vy } : {}); } if (s.n?.f?.fork && !s.half) this.fork(s); if (s.pierce-- <= 0) { s.dead = true; if (!s.splash) this.pop(s); break; } }
       }
       s.life -= dt; if (s.life <= 0 && !s.dead && !ricochet(this, s)) { if (s.own && this.st.returning && !s.back && !s.hook && s.kind !== 'wave') { const a = Math.atan2(me.y - s.y, me.x - s.x), v = Math.hypot(s.vx, s.vy); s.back = true; s.vx = Math.cos(a) * v; s.vy = Math.sin(a) * v; s.life = dist(me.x, me.y, s.x, s.y) / v + .1; s.hitSet.clear(); s.pierce = s.n.pierce; } else s.dead = true; }

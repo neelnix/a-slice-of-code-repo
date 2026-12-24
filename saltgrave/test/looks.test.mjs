@@ -1,0 +1,25 @@
+import test from 'node:test'; import assert from 'node:assert/strict';
+import { UNIQUES, CLASSES } from '../public/js/core/data.js'; import { newCharacter, loadCharacter } from '../public/js/core/character.js'; import { lookCode, makeItem, gearCode, slotOf } from '../public/js/core/items.js'; import { BARE, LOOK_SLOTS, dressed, looksFor, setLook } from '../public/js/core/looks.js'; import { wornLook } from '../public/js/render/worn.js'; import { computeStats } from '../public/js/core/stats.js';
+import { World } from '../public/js/core/world.js'; import { soloRoom, MemoryHub } from '../public/js/net/transports.js'; import { recap, whoDid } from '../public/js/core/recap.js';
+const all = cls => { const ch = newCharacter('A', cls); ch.found = UNIQUES.map(u => u.id); return ch; }, json = o => JSON.parse(JSON.stringify(o));
+test('only what you have found can be worn as a look, in its own place, and a weapon only of your kind', () => {
+  const ch = newCharacter('A', 'breaker'); assert.equal(setLook(ch, 'helm', 'crown'), false); assert.equal(ch.looks, undefined); ch.found.push('crown', 'nomiss'); assert.ok(setLook(ch, 'helm', 'crown')); assert.equal(setLook(ch, 'body', 'crown'), false); assert.equal(setLook(ch, 'weapon', 'nomiss'), false); assert.equal(setLook(ch, 'weapon', BARE), false); assert.equal(setLook(ch, 'hat', 'crown'), false); assert.ok(!setLook(ch, 'helm', '__proto__')); assert.ok(setLook(ch, 'helm', '')); assert.equal(ch.looks, undefined);
+  for (const cls in CLASSES) for (const s of LOOK_SLOTS) assert.ok(looksFor(all(cls), s).length > 1, cls + ' ' + s);
+});
+test('a look changes the picture friends get and nothing else, and can leave a piece out', () => {
+  const ch = all('breaker'); ch.gear.helm = makeItem({ lvl: 5, base: 'helmA', rar: 1, seed: 4 }); const was = JSON.stringify(computeStats(ch)), gear = JSON.stringify(ch.gear), plain = lookCode(ch); assert.ok(setLook(ch, 'helm', 'crown')); assert.notEqual(lookCode(ch), plain); assert.equal(wornLook(lookCode(ch)).hat.head, 'crown'); assert.equal(JSON.stringify(computeStats(ch)), was); assert.equal(JSON.stringify(ch.gear), gear);
+  setLook(ch, 'helm', BARE); assert.equal(dressed(ch).helm, undefined); assert.ok(ch.gear.helm); for (const s of LOOK_SLOTS) setLook(ch, s, looksFor(ch, s).at(-1).id); assert.ok(lookCode(ch).length < 140); assert.equal(Object.keys(ch.looks).length, 7);
+});
+test('looks are saved, and a save that lies about them is put right', () => {
+  const ch = all('selkie'); setLook(ch, 'boots', 'gulls'); assert.deepEqual(loadCharacter(json(ch)).looks, { boots: 'gulls' }); const bad = json(ch); bad.found = []; assert.equal(loadCharacter(bad).looks, undefined); for (const l of [null, 4, 'x', [], { boots: 7 }, { boots: 'crown' }, { constructor: 'gulls' }]) assert.equal(loadCharacter({ ...json(ch), looks: l }).looks, undefined);
+});
+const go = (cls = 'breaker', lvl = 30) => { const ch = newCharacter('A', cls); ch.lvl = lvl; const w = new World(ch, soloRoom()); w.enter('foundry'); for (const m of w.mobs.values()) m.dead = true; w.refresh(); w.me.safe = 0; w.st.evasion = w.st.evasionT = 0; w.st.lifeReg = 0; return w; };
+test('what drowned you is added up by who did it, and only the last few seconds count', () => {
+  const w = go(); assert.equal(recap(w), null); w.from('husk', () => w.hurt(5, 'phys', 30)); w.time += 9; for (let i = 0; i < 4; i++) w.from('husk', () => w.hurt(20, 'phys', 30)); w.from('gull', () => w.hurt(10, 'fire', 30)); w.hurt(5, 'cold', 30); const r = recap(w);
+  assert.equal(r.list[0].name, whoDid('husk')); assert.equal(r.list[0].n, 4); assert.equal(r.list.at(-1).name, 'The place itself'); assert.equal(r.list.length, 3); assert.equal(whoDid('__proto__'), 'The place itself'); assert.match(r.tip, /red flask/); w.me.flask[0] = 0; assert.ok(!/flask/.test(recap(w).tip));
+});
+test('blows put off until later still know whose they are, here and on a friend\'s screen', () => {
+  const w = go(); w.from('husk', () => w.attack(['a', w.me.x, w.me.y, 2, 300, 20, 30, 'fire'])); w.attack(['p', w.me.x + .1, w.me.y, 0, 1, 0, 1, 9, 30, 'cold', '@gull']); assert.ok(!w.src); for (let i = 0; i < 10; i++) w.tick(.05); assert.deepEqual([...new Set(w.blows.map(b => b.by))].sort(), ['gull', 'husk']);
+  const hub = new MemoryHub({}), a = new World({ ...newCharacter('A', 'breaker'), lvl: 30 }, hub.join('r')), b = new World({ ...newCharacter('B', 'breaker'), lvl: 30 }, hub.join('r')), both = s => { for (let t = 0; t < s; t += .05) { a.tick(.05); b.tick(.05); } }; both(1); a.enter('foundry'); both(3); b.enter('foundry'); both(4); for (const x of [a, b]) for (const m of x.mobs.values()) m.dead = true; b.me.safe = 0; b.st.evasion = b.st.evasionT = 0; a.from('husk', () => a.attack(['a', b.me.x, b.me.y, 3, 300, 5, 30, 'phys'])); both(1); assert.equal(b.blows?.at(-1).by, 'husk');
+});
+test('every creature that hurts you on its own is named', () => { const w = go('breaker', 20); w.st.maxLife = w.me.life = 1e6; w.summon('husk', w.me.x + 1.2, w.me.y, 20); const m = [...w.mobs.values()].at(-1); m.awake = true; for (let i = 0; i < 160 && !w.blows; i++) w.tick(.05); assert.equal(w.blows[0].by, 'husk'); });

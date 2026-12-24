@@ -8,7 +8,9 @@ test('locked, missing or too many items cannot be traded', () => { const s = pai
 test('leaving closes the table for both', () => { const s = pair(0), { a, b, both } = s; sit(s); a.trade.toggle(a.ch.bag[0]); both(.5); b.endTrade(); both(1); assert.ok(!a.trade && !b.trade); assert.equal(a.ch.bag.length, 6); sit(s); b.room.leave(); for (let t = 0; t < 12; t += .05) a.tick(.05); assert.ok(!a.trade); assert.equal(a.ch.bag.length, 6); });
 test('a liar cannot take things for nothing', () => { const s = pair(0), { a, b, both } = s; sit(s); a.trade.toggle(a.ch.bag[0]); both(1); b.send(['tr+', a.id, b.trade.rev, b.trade.theirRev]); b.send(['tr$', a.id, 'made up']); both(3); assert.equal(a.ch.bag.length, 6, 'they agreed, we did not'); });
 test('nothing is ever lost or copied, whatever people press and however bad the line is', () => {
+  let all60 = 0;
   for (let r = 0; r < 60; r++) { const s = pair(r % 3 * .15), { a, b, both, pa, pb } = s, all = [...ids(a), ...ids(b)].sort().join(); let deals = 0;
     for (let i = 0; i < 70; i++) { for (const [w, p] of [[a, pb], [b, pa]]) { const t = w.trade, q = Math.random(); if (!t) { if (q < .5) w.startTrade(p); } else if (q < .12) t.toggle(w.ch.bag[Math.random() * w.ch.bag.length | 0]); else if (q < .18) t.setSalt(Math.random() * 1200 | 0); else if (q < .6) t.agree(); else if (q < .62) w.endTrade(); } both(Math.random() * .6); deals += a.settled?.t > (s.last || 0) ? 1 : 0; s.last = a.settled?.t; }
-    a.endTrade(); b.endTrade(); both(14); assert.equal(a.gifts.size + b.gifts.size, 0); assert.equal([...ids(a), ...ids(b)].sort().join(), all, 'round ' + r); assert.equal(a.ch.salt + b.ch.salt, 2000); assert.ok(a.ch.salt >= 0 && b.ch.salt >= 0); s.deals = deals; if (r === 0) assert.ok(deals > 1, 'deals happen ' + deals); }
+    a.endTrade(); b.endTrade(); both(14); assert.equal(a.gifts.size + b.gifts.size, 0); assert.equal([...ids(a), ...ids(b)].sort().join(), all, 'round ' + r); assert.equal(a.ch.salt + b.ch.salt, 2000); assert.ok(a.ch.salt >= 0 && b.ch.salt >= 0); all60 += deals; }
+  assert.ok(all60 > 60, 'deals happen ' + all60);
 });

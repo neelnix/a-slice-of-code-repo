@@ -227,3 +227,15 @@ dl div{display:flex;justify-content:space-between;gap:10px;padding:3px 0;border-
 @media(max-height:480px){.derby.touch #use{bottom:64px;left:auto}.derby #boons{margin-top:6px!important}}
 
 .skins{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0 10px}.skins>div{padding:8px 10px;border:1px solid #ffffff22;border-radius:8px;background:#0003}.skins>div.on{border-color:#8fd8f2;background:#8fd8f214}.skins i{display:inline-block;width:22px;height:22px;vertical-align:-6px;margin-right:6px}.skins p{margin:6px 0 4px}.skins small{opacity:.75}
+/* The wardrobe */
+.wdslots{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}.wdslots .tab{position:relative;min-height:40px;padding:6px 11px}.wdslots .tab.on{background:var(--raise);border-radius:6px;color:var(--bone)}.wdslots .tab i{position:absolute;top:5px;right:5px;width:7px;height:7px;border-radius:50%;background:var(--sand)}
+.wdlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:7px}.wdlist button{display:flex;align-items:center;gap:9px;min-height:52px;padding:6px 10px;text-align:left;background:var(--deep);border:2px solid var(--line);border-radius:6px;color:var(--bone);line-height:1.2}.wdlist button.on{border-color:var(--sand);background:var(--panel)}.wdlist svg{width:30px;height:30px;flex:none}.wdlist small{display:block;color:var(--dim)}
+/* What drowned you */
+#dead-why{width:min(430px,100%);text-align:left}#dead-why h3{margin:0 0 6px;font-size:18px}#dead-why ul{list-style:none;margin:0;padding:0;display:grid;gap:5px}#dead-why li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:0 9px;align-items:baseline}#dead-why li b{overflow-wrap:anywhere;font-weight:600}#dead-why li em{font-style:normal;font-variant-numeric:tabular-nums}#dead-why li i{grid-column:1/-1;height:4px;border-radius:2px;background:linear-gradient(90deg,var(--coral,#ff6a55) var(--w),#ffffff1c var(--w))}#dead-why p{margin:10px 0 0}
+@media(max-height:480px){#dead{gap:8px;padding:10px}#dead h2{font-size:28px;margin:0}#dead p{margin:0}#dead-why ul{grid-template-columns:1fr 1fr;gap:4px 18px}#dead-why h3{display:none}}
+/* Buttons for the other thumb, and for bigger or smaller ones */
+.touch.thumb-large #actions{transform:scale(1.18);transform-origin:100% 100%}.touch.thumb-small #actions{transform:scale(.84);transform-origin:100% 100%}
+.touch.lefty #actions{right:auto;left:0;transform:scaleX(-1)}.touch.lefty #actions>*,.touch.lefty #bar>*{transform:scaleX(-1)}.touch.lefty.thumb-large #actions{transform:scale(-1.18,1.18);transform-origin:50% 100%;left:21px}.touch.lefty.thumb-small #actions{transform:scale(-.84,.84);transform-origin:50% 100%;left:-19px}
+.touch.lefty #side{right:auto;left:10px}.touch.lefty #feed{left:auto;right:12px}
+.touch .opt.touchonly{display:flex}@media(max-width:560px){.touch.thumb-large #feed{bottom:290px}}
+#hud:has(#dead:not([hidden])) :is(#banner,#quest,#guide){visibility:hidden}#hud:has(#dead:not([hidden]) #call-help[hidden]) #feed{visibility:hidden}

@@ -25,7 +25,7 @@ export function stepSky(w, dt) {
 }
 // It is not on anybody's side. Whatever stands in the ring gets it.
 function strike(w, x, y, lvl, n) {
-  const z = w.zone; w.onAttack(['a', x, y, 1.6, 1150, Math.round(mobDmg(lvl) * (n > 1 ? .95 : .85)), lvl, 'storm']);
+  const z = w.zone; w.onAttack(['a', x, y, 1.6, 1150, Math.round(mobDmg(lvl) * (n > 1 ? .95 : .85)), lvl, 'storm', '@sky']);
   w.after(1.15, () => { if (w.zone !== z) return; w.fx.push({ t: 'bolt', pts: [[x - 7.5, y - 7.5], [x - 4.2, y - 5], [x - 2.6, y - 2.2], [x, y]], el: 'storm' }, { t: 'sky', v: 1 }); for (const m of w.mobs.values()) if (!m.dead && m.awake && dist(m.x, m.y, x, y) < 1.6 + m.r) { const v = w.mobMax(m) * (m.def.boss ? .015 : m.rar === 2 || m.def.crew ? .05 : .3); w.hit(m, { dmg: { phys: 0, fire: 0, cold: 0, storm: v }, total: v, crit: 0, critMult: 1, el: 'storm', ailment: 0, bare: true }); } });
 }
 export function skyBoss(w, m) {

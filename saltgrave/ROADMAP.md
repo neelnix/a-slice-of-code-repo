@@ -223,3 +223,7 @@ Work through this from the top. Tick items when they are done, tested and pushed
 - [x] The pattern book measured with bots: about eight parts in a hundred more life at the end of a story, no fewer deaths, no faster bosses. Left as it is.
 - [x] A transfer code left things behind: the pattern book, what you are after, the coat, the crab, bottles, dinners, the Plumb Line and a few counts. It carries all of it now, and a test compares the two lists.
 - [x] An eighth class, the Selkie (core/skins.js, render/skins.js, test/selkie.test.mjs): the dodge changes skins, and every skill does one thing on two feet and another as a seal. Nine skills with two ways each, two callings, net knives (four uniques, one that changes a rule), its own place on the tree, and hats that fit a seal.
+- [x] The wardrobe (core/looks.js, ui/looks.js, test/looks.test.mjs): wear the look of any unique you have found over what you have on, or leave a piece undrawn. Only the picture changes.
+- [x] What did it (core/recap.js): when you drown, who hit you in the last seconds, with what, and one thing that would have helped. Every blow now knows whose it is, also on a friend's screen.
+- [x] Phone buttons on the left for left-handers, and in three sizes.
+- [x] `tools/film.mjs`: a bot plays the real page and takes pictures, so a whole place can be looked over in a minute.
