@@ -74,6 +74,7 @@ export const LORE = {
   rat: 'First on. Not leaving.', figurehead: 'She led the way for thirty years and would like to see where to.', bottle: 'It says: wish you were here. It means it.', clerk: 'Knows where everything goes. Nothing goes.', parcel: 'Handle with care. It will not return the favour.', postmark: 'Tuesday. Everything he touches is Tuesday.',
   moth: 'There is one light on this shore and it is in your hand.', unlit: 'Somebody was supposed to come round at dusk.', stayed: 'The boat was full. They said they would wait.',
   scarlet: 'She only wants back what she lent out, and she lent it out a very long time ago.',
+  unpicker: 'It has never made anything. It is very sure about what other people have made.',
   grasp: 'It never wanted the ship. It wanted somebody to hold.',
   whale: 'The sea left without it. It has been singing for somebody to come back ever since.',
   quartermaster: 'Eight arms, one pencil. He has never once been out by a biscuit.', postmistress: 'She read every one. Somebody ought to.', farkeeper: 'He kept a lamp for the people on the other side. So did they.',

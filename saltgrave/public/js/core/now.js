@@ -2,7 +2,7 @@
 // for you, and then whatever is open and has never been tried. The first line is always the best one.
 import { inSeason } from './season.js'; import { AFTER_FROM } from './after.js'; import { PATTERN_FROM } from './patterns.js';
 import { FROM } from './cellar.js';
-import { SIZES, beaten } from './dine.js'; import { TUB_AFTER, eaten } from './tub.js';
+import { SIZES, beaten } from './dine.js'; import { TUB_AFTER, eaten } from './tub.js'; import { laid, quiltOf, quiltOpen, ready } from './quilt.js';
 import { waiting } from './hands.js';
 import { held } from './galley.js';
 import { pastGoal, pastOf, pastReady } from './past.js'; import { PASTS } from './pasts.js';
@@ -58,6 +58,7 @@ export function whatNow(ch, { day = null, better = 0, keep = new Set() } = {}) {
   if (countLoads(ch.hold) >= 6) fresh.unshift(it('hull', 'Marn is waiting for those loads', `You are carrying ${countLoads(ch.hold)} for the ship. Take them to the end of the north pier.`, ['show', 'hull']));
   if (canLast(ch) && !ch.last) fresh.unshift(it('last', 'One last go', 'All six of the Second Chance want to fight you in one evening. Then they are on your side.', ['show', 'map', 'dares']));
   if (beaten(ch).length >= SIZES[0].need && n >= 4 && !ch.dine) fresh.push(it('dine', 'You are invited to dinner', 'By the bosses you have beaten. They fight you a course at a time, and the first dinner always finds a unique.', ['show', 'map', 'dares']));
+  if (quiltOpen(ch)) { const q = ch.quilt; if (!q) fresh.push(it('quilt', 'Sew yourself a place', 'The Patchwork: every boss leaves a patch, every patch is a room, and you decide which goes next to which. Three are waiting.', ['show', 'quilt'])); else if (ready(ch) && laid(quiltOf(ch).b) > 8) l.push(it('quilt', 'Your Patchwork is ready to walk into', `${laid(q.b)} rooms, all your own doing.`, ['show', 'quilt'])); else if (q.p > 2 && !q.d) l.push(it('quilt', `${q.p} patches to sew on`, 'The Patchwork is on the map, under Dares.', ['show', 'quilt'])); }
   if (bankOpen(ch) && !ch.bank?.n) fresh.push(it('bank', 'Everybody\'s savings are still in there', 'The Countinghouse: stay out of the lantern light, open what you can, and walk out of the door with it before the shutters come down. No fighting needed, if you are good.', ['show', 'map', 'dares']));
   if (lineOpen(ch) && !ch.line?.n) fresh.push(it('line', 'A keg of powder with your name on it', 'The Low Field: lay a line of charges past whatever you want out of the ground, then push. You get a keg a day, and bosses carry more.', ['show', 'map', 'dares']));
   if (redOpen(ch) && !ch.red?.t) fresh.push(it('red', `The sea is red in ${ZONES[redPlace(ch)].name}`, 'The Red Hour: a place that never runs out of creatures, clams that open for pearls, and somebody who wants her hearts back. It moves on every hour.', ['show', 'map', 'dares']));

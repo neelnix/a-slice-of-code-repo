@@ -9,6 +9,7 @@ import { bottle, keepsake, tuesday } from './pen.js';
 import { drawLoose, looseParts } from './loose.js';
 import { twistAbove, twistGround } from './twist.js';
 import { bankLight, bankParts, drawBank } from './bank.js';
+import { quiltGround } from './quilt.js';
 import { drawPowder, powderGround, powderParts, powderWords } from './powder.js';
 import { drawRed, pearls, redParts, redSet, throwPearls } from './red.js';
 import { dineGround, dineParts, drawDine } from './dine.js';
@@ -140,7 +141,7 @@ export class Renderer {
     // floor
     if (w.voyage) drawSea(this, c, w, dt, vis); const n = w.voyage ? 0 : Math.ceil(z.w / CH); for (let cy = 0; cy < n; cy++) for (let cx = 0; cx < n; cx++) { const X = (cx - cy) * CH * 32, Y = (cx + cy) * CH * 16; if (X + CH * 32 < L || X - CH * 32 > R || Y + CH * 32 < T || Y > B) continue; const s = this.chunk(z, cx, cy); if (!s.none) c.drawImage(s.cv, s.x, s.y, s.w, s.h); }
     for (const d of this.decals) { d.t += dt; c.globalAlpha = Math.max(0, .24 * (1 - d.t / 14)); c.fillStyle = '#0a1015'; this.oval(c, d.x, d.y, d.r); c.fill(); } this.decals = this.decals.filter(d => d.t < 14); c.globalAlpha = 1;
-    if (z.def.high) this.flood(c, w.tide, L, R, T, B); if (z.def.town && !z.def.loft && !z.def.galley && !z.def.arcade) this.harbour(c, z, dt, vis); this.tiny = w.under?.k === 'model'; if (w.under?.g) cellarGround(c, iso, w, vis, this.t, this.calm); else if (w.under) underGround(c, iso, w, vis, this.t, this.calm); if (w.last?.slot) shelfUnder(c, w.last, this.calm ? 0 : this.t); if (w.last?.dine) dineGround(c, w); if (w.powder) powderGround(this, c, w); if (w.bank) bankLight(this, c, w); if (w.twist) twistGround(c, iso, w, vis, this.t, this.calm); if (w.derby) derbyGround(c, iso, w, vis, this.t, this.calm); this.marks(c, w); const list = []; if (w.twist?.shade) { const s = w.twist.shade; list.push({ s: s.x + s.y, k: 32, o: s }); } if (w.under?.g) cellarStand(list, w, vis, this.t); else if (w.under) underStand(list, w, vis);
+    if (z.def.high) this.flood(c, w.tide, L, R, T, B); if (z.def.town && !z.def.loft && !z.def.galley && !z.def.arcade) this.harbour(c, z, dt, vis); this.tiny = w.under?.k === 'model'; if (w.under?.g) cellarGround(c, iso, w, vis, this.t, this.calm); else if (w.under) underGround(c, iso, w, vis, this.t, this.calm); if (w.last?.slot) shelfUnder(c, w.last, this.calm ? 0 : this.t); if (w.last?.dine) dineGround(c, w); if (w.powder) powderGround(this, c, w); if (w.bank) bankLight(this, c, w); if (w.quilt) quiltGround(this, c, w, vis); if (w.twist) twistGround(c, iso, w, vis, this.t, this.calm); if (w.derby) derbyGround(c, iso, w, vis, this.t, this.calm); this.marks(c, w); const list = []; if (w.twist?.shade) { const s = w.twist.shade; list.push({ s: s.x + s.y, k: 32, o: s }); } if (w.under?.g) cellarStand(list, w, vis, this.t); else if (w.under) underStand(list, w, vis);
     // walls in view: walk the visible diamond only
     const x0 = Math.max(0, Math.floor((L / 32 + T / 16) / 2) - 1), x1 = Math.min(z.w - 1, Math.ceil((R / 32 + B / 16) / 2) + 3), y0 = Math.max(0, Math.floor((T / 16 - R / 32) / 2) - 1), y1 = Math.min(z.h - 1, Math.ceil((B / 16 - L / 32) / 2) + 3);
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (z.t[x + y * z.w] === WALL && vis(x, y)) list.push({ s: x + y + 1, k: 0, x, y });

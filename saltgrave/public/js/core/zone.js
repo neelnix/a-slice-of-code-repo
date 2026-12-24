@@ -13,6 +13,7 @@ import { ROOM, pastNpc, pastOpen, roomDef } from './past.js'; import { benchNpcs
 import { redDef } from './red.js';
 import { lineDef, makeLine } from './powder.js';
 import { bankDef, makeBank } from './bank.js';
+import { makeQuilt, quiltDef } from './quilt.js';
 import { carveDerby, derbyDef, trackOf } from './derby.js';
 import { raceDef } from './race.js';
 import { steedNpc } from './steed.js';
@@ -51,7 +52,7 @@ export function zoneDef(id) {
     for (const k of q.mods) { const d = DEEP_MODS[k]; for (const x of ['hp', 'dmg', 'spd', 'packs', 'rares']) if (d[x]) eff[x] *= d[x]; if (d.dark) eff.dark = true; if (d.cursed) eff.cursed = true; } eff.bossHp = (q.mods.includes('grim') ? 1.25 : 1) * (1.06 - n * .035);
     return { ...src, base: q.zone, high: n, name: `${src.name}, High Water`, lvl, top: lvl + 1, mobs: q.mobs, with: q.with, mods: q.mods, eff, next: null, prev: 'quay', blurb: q.mods.map(k => DEEP_MODS[k].name).join('. ') + '.' };
   }
-  if (id.startsWith('red.')) return redDef(id); if (id.startsWith('line.')) return lineDef(id); if (id.startsWith('bank')) return bankDef(id); if (id.startsWith('under.')) return underDef(id, zoneDef); if (id.startsWith('cellar.')) return cellarDef(id); if (id.startsWith('race')) return raceDef(id); if (id.startsWith('jar.')) return jarDef(id); if (id.startsWith('fall.')) return fallDef(id);
+  if (id.startsWith('red.')) return redDef(id); if (id.startsWith('line.')) return lineDef(id); if (id.startsWith('bank')) return bankDef(id); if (id.startsWith('quilt.')) return quiltDef(id); if (id.startsWith('under.')) return underDef(id, zoneDef); if (id.startsWith('cellar.')) return cellarDef(id); if (id.startsWith('race')) return raceDef(id); if (id.startsWith('jar.')) return jarDef(id); if (id.startsWith('fall.')) return fallDef(id);
   const wh = /^whale([1-9]\d?)$/.exec(id); if (wh) return whaleDef(+wh[1]);
   const la = /^last([1-9]\d?)$/.exec(id); if (la) return lastDef(+la[1]); const so = /^slot([1-9]\d?)$/.exec(id); if (so) return slotDef(+so[1]); const di = /^dine([1-9]\d?)\.([a-z]{3,26})$/.exec(id); if (di) return dineDef(+di[1], di[2]);
   const sl = /^sail([1-9]\d?)$/.exec(id); if (sl) return sailDef(+sl[1]);
@@ -244,6 +245,7 @@ export function makeZone(id, seed, { tide = false, ch = {} } = {}) {
   const def = zoneDef(id); if (!def) return null;
   if (def.sail) return makeDeck(new Zone(id, def.size, def.size), def, seed, FLOOR, POOL);
   if (def.slot) return makeSlot(new Zone(id, def.size, def.size), def, seed, FLOOR, WALL, POOL); if (def.dine) return makeDine(new Zone(id, def.size, def.size), def, seed, FLOOR, WALL, POOL); if (def.last) return makeLast(new Zone(id, def.size, def.size), def, seed, FLOOR, WALL, POOL);
+  if (def.quilt) return makeQuilt(new Zone(id, def.size, def.tall), def, seed, FLOOR, WALL, POOL);
   if (def.bank) return makeBank(new Zone(id, def.size, def.size), def, seed, FLOOR, WALL); if (def.line) return makeLine(new Zone(id, def.size, def.size), def, seed, FLOOR, WALL, POOL);
   if (def.cellar) return makeCellar(new Zone(id, def.size, def.size), def, FLOOR, WALL, VOID, POOL);
   if (def.under) return makeUnder(new Zone(id, def.size, def.size), def, seed, FLOOR, WALL, VOID, POOL); if (def.galley) return makeGalley(new Zone(id, 30, 30), ch, FLOOR, WALL, POOL); if (def.arcade) return makeArcade(new Zone(id, 30, 30), ch, FLOOR, WALL, POOL); if (def.loft) return makeLoft(new Zone(id, 30, 30), ch, FLOOR, WALL, POOL);

@@ -24,10 +24,12 @@ export const HELD = {
 };
 // coat and trim, or a plate, and something on the chest
 export const WORN = {
+  quilt1: { coat: '#c8423f', trim: '#e8c25a', strap: '#3f7a4c', x: 'lines' },
   tides: { coat: '#2f5f7f', trim: '#e9e2cc', strap: '#8fd8f2', x: 'lines' },
   dine3: { coat: '#f7f3e8', trim: '#d9483b', x: 'lines' }, lament3: { coat: '#e9e2cc', trim: '#456b7e', x: 'lines' }, hymn: { coat: '#e6dec6', trim: '#3d4f8f', x: 'lines' }, calm: { coat: '#bfe0e2', trim: '#ffffff', g: '#bff3ff' }, tide: { coat: '#1f6f7a', trim: '#bff3ea', strap: '#e6dfcc' }, foundry: { plate: '#4a3a3a', x: 'heart', g: '#ff8a4c' }, keel: { plate: '#8a5f3a', x: 'planks' },
 };
 export const HATS = {
+  quilt2: { head: 'helm', metal: '#c9d2d6' },
   bank1: { head: 'straw', hat: '#3f9a6a', x: 'glass' },
   line1: { head: 'helm', hat: '#5b5148', x: 'ember' },
   red1: { head: 'tricorn', hat: '#8f1b38', x: 'glass' },
