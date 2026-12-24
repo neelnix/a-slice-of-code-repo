@@ -68,7 +68,8 @@ export async function claudeRoom(name) {
   if (!me) throw new Error('Could not connect to the party. Try again in a moment.');
   return {
     kind: 'claude', me, ok: () => room.connected(),
-    set(p) { if (gone) return; p = { ...p, pn: name }; for (const k in p) sent.add(k); room.presence(p).catch(() => {}); },
+    // The room keeps every field until it is told to let go of it, so whatever is no longer said is taken back.
+    set(p) { if (gone) return; const out = { pn: name }; for (const k in p) if (p[k] !== undefined) out[k] = p[k]; for (const k of sent) if (!(k in out)) { out[k] = null; sent.delete(k); } for (const k in out) if (out[k] !== null) sent.add(k); room.presence(out).catch(e => { if (!this.told) { this.told = true; console.warn('party', e?.code, e?.message); } }); },
     peers: () => room.peers().filter(p => p.kind !== 'agent' && (p.sameTab || p.presence?.pn === name)).map(p => ({ id: p.peer, me: p.sameTab, data: p.presence })),
     leave() { gone = true; room.presence(Object.fromEntries([...sent].map(k => [k, null]))).catch(() => {}); },
   };
