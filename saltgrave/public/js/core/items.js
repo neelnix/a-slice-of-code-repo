@@ -17,11 +17,10 @@ export function affixPool(it) {
   const b = baseOf(it);
   return AFFIXES.filter(a => a.on.includes(b.slot) && (!a.fam || b.slot !== 'weapon' || a.fam.includes(b.fam)));
 }
+// The most a modifier can be on this item.
+export const affixTop = (a, it) => (a.lo + (a.hi - a.lo) * clamp(it.lvl / 50, .02, 1.15)) * (a.wm && slotOf(it) === 'weapon' ? a.wm : 1);
 function rollAffix(a, it, rng) {
-  const t = clamp(it.lvl / 50, .02, 1.15);
-  let best = a.lo + (a.hi - a.lo) * t;
-  if (a.wm && slotOf(it) === 'weapon') best *= a.wm;
-  const v = best * rng.range(.6, 1);
+  const v = affixTop(a, it) * rng.range(.6, 1);
   return { a: a.id, v: a.dec ? Math.round(v * 10) / 10 : Math.max(1, Math.round(v)) };
 }
 function addAffix(it, rng) {
@@ -117,7 +116,7 @@ export function safeItem(raw) {
   const n = (v, a, b) => typeof v === 'number' && isFinite(v) ? Math.min(b, Math.max(a, v)) : a, it = { id: Math.random().toString(36).slice(2, 11), base: raw.base, lvl: Math.round(n(raw.lvl, 1, 200)), rar: Math.round(n(raw.rar, 0, 3)), mods: [] };
   if (it.rar === 3) { if (!uniqueById[raw.u] || uniqueById[raw.u].base !== raw.base) return null; it.u = raw.u; if (raw.q !== undefined) it.q = n(raw.q, 50, 150); }
   if (raw.t) it.t = Math.round(n(raw.t, 0, 10));
-  for (const m of Array.isArray(raw.mods) ? raw.mods.slice(0, 6) : []) { const a = AFFIXES.find(x => x.id === m?.a); if (a && typeof m.v === 'number' && isFinite(m.v)) it.mods.push({ ...Object.fromEntries(Object.entries(m).filter(([, v]) => typeof v === 'number')), a: a.id }); }
+  for (const m of Array.isArray(raw.mods) ? raw.mods.slice(0, 6) : []) { const a = AFFIXES.find(x => x.id === m?.a); if (a && typeof m.v === 'number' && isFinite(m.v)) it.mods.push({ ...Object.fromEntries(Object.entries(m).filter(([, v]) => typeof v === 'number')), a: a.id, v: Math.min(m.v, a.hi * (a.wm || 1) * 1.5) }); }
   if (it.rar === 2) it.nm = typeof raw.nm === 'string' && raw.nm ? raw.nm.slice(0, 24) : 'Nameless find'; return it;
 }
 export const sellValue = it => Math.round((2 + it.lvl * .8) * [1, 2, 5, 14][it.rar]);
