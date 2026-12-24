@@ -32,7 +32,7 @@ export class Whale {
   // Keep out of the body: straight to the nearer side.
   shove(m) { const dx = m.x - this.x, dy = m.y - this.y, f = clamp(dx * C(this.a) + dy * S(this.a), -LEN + .6, LEN - .5), [cx, cy] = this.at(f), ox = m.x - cx, oy = m.y - cy, d = Math.hypot(ox, oy), r = girth(f) * .86 + .2; if (d >= r) return; const [ux, uy] = d > .05 ? [ox / d, oy / d] : [-S(this.a), C(this.a)]; const p = this.w.zone.nearestFree(cx + ux * r, cy + uy * r, .28); m.x = p.x; m.y = p.y; if (m.dash && !m.dash.leap) m.dash = null; }
   lead(dt) {
-    const w = this.w, folk = w.targets(), mad = this.mad; if (!folk.length) { if (this.phase === 'up') this.go('dive'); this.t = Math.min(this.t, 1); return; }
+    const w = this.w, now = w.targets(), mad = this.mad; if (now.length) this.knew = now.map(p => ({ id: p.id, x: p.x, y: p.y })); const folk = now.length ? now : w.someoneUp && this.knew || []; if (!folk.length) { if (this.phase === 'up') this.go('dive'); this.t = Math.min(this.t, 1); return; }
     const p = folk.reduce((a, b) => Math.hypot(a.x - this.x, a.y - this.y) < Math.hypot(b.x - this.x, b.y - this.y) ? a : b), head = this.mob, dmg = k => Math.round(head.dmg * k), lvl = head.lvl;
     const A = (x, y, r, ms, k, el = 'cold') => w.attack(['a', R(x), R(y), r, ms, dmg(k), lvl, el]), B = (x, y, a, len, wd, ms, k, el = 'cold') => w.attack(['b', R(x), R(y), R(a), R(len), wd, ms, dmg(k), lvl, el]);
     if (this.phase === 'under') {

@@ -20,7 +20,7 @@ export const dineId = (lvl, guests) => `dine${Math.max(LEAST, Math.min(99, lvl))
 const late = lvl => Math.max(0, Math.min(1, (lvl - 32) / 24));
 export function dineDef(lvl, code) {
   const l = [...code].map(c => GUESTS[c.charCodeAt(0) - 97]); if (l.length < 3 || l.some(g => !g) || new Set(l).size !== l.length) return null;
-  return { name: 'The Long Table', last: true, dine: l, lvl, top: lvl + 1, set: 'hall', gen: 'arena', size: 44, packs: 0, mobs: [], boss: null, next: null, prev: 'quay', blurb: 'Everybody came.', eff: { hp: R(1.7 - .95 * late(lvl)), dmg: R(1.42 - .4 * late(lvl)), spd: 1.05, packs: 1, rares: 1, bonus: 0 } };
+  return { name: 'The Long Table', last: true, dine: l, lvl, top: lvl + 1, set: 'hall', gen: 'arena', size: 44, packs: 0, mobs: [], boss: null, next: null, prev: 'quay', blurb: 'Everybody came.', eff: { hp: R(1.7 - .95 * late(lvl)), dmg: R(1.42 + .25 * late(lvl)), spd: 1.05, packs: 1, rares: 1, bonus: 0 } };
 }
 // One, one, then twos, and threes once there is a crowd.
 export function courses(guests) { const out = [], l = [...guests]; while (l.length) { const i = out.length, n = guests.length <= 3 || i < 2 ? 1 : i < 6 ? 2 : 3; out.push(l.splice(0, n)); } return out; }
@@ -90,7 +90,7 @@ export class Dine {
     const up = this.up, wait = this.cast.filter(k => !this.out.has(k) && !up.some(m => m.type === k)); this.gap -= dt;
     if (wait.length) { if (this.gap > 0) return; this.gap = 1.1; const k = wait[0], c = this.chairOf(k), x = Math.max(EDGE + 2, c.x), y = Math.max(EDGE + 2, c.y), p = w.zone.nearestFree(x, y, .6); w.summon(k, p.x, p.y, w.zone.def.lvl + 1 + Math.min(2, this.n >> 2), 3); const m = this.up.find(m => m.type === k); if (m) { m.awake = true; m.hp = FULL[Math.min(2, this.cast.length - 1)]; } this.bubble(k, LINES[k][2], p); return; }
     if (!up.length) { if (this.n >= this.list.length - 1) this.go('won', this.n); else this.go('rest', this.n + 1); return; }
-    if (!w.targets().length) for (const m of up) m.hp = Math.min(FULL[Math.min(2, this.cast.length - 1)], m.hp + dt * .03);
+    if (!w.someoneUp) for (const m of up) m.hp = Math.min(FULL[Math.min(2, this.cast.length - 1)], m.hp + dt * .03);
   }
   get state() { return [PH.indexOf(this.phase), this.n, R(this.t), this.cast.reduce((b, k, i) => b | (this.out.has(k) ? 1 << i : 0), 0), Math.round(this.clock)]; }
   follow(s) {

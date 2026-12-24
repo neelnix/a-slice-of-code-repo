@@ -157,6 +157,8 @@ export class World {
     this.twist = this.zone.def.twists?.length ? new Twist(this) : null; this.held = 1; this.me.slide = null; this.snow = null; this.dress(); this.refresh(); if (this.zone.id === 'quay') { this.zone.finds = homeCats(this.ch); const ch = this.ch; if (!ch.town && ch.salt >= COSTS[0] && !ch.tips.build) { ch.tips.build = 1; this.after(3, () => this.say('Marn at the harbour can build things with that salt', 'good')); } } else if ((this.zone.def.base || id) === this.ch.map && this.zone.finds?.some(f => f.k === 'dig')) this.after(1.5, () => this.say('Your torn map has a cross here. Look at the map', 'good'));
     this.out.dropWhere(m => !/^(t|g!?|i[?!]|tr[-+$]?)$/.test(m[0])); this.seen = new Uint8Array(this.zone.w * this.zone.h); this.derby = null;
   }
+  // Out of sight for a moment, in a dodge or under a pelt, is not the same as gone.
+  get someoneUp() { return !this.me.dead || this.inZone().some(p => !p.dead); }
   targets() {
     const out = []; if (!this.me.dead && this.me.safe <= 0) out.push({ id: this.id, x: this.me.x, y: this.me.y });
     for (const p of this.inZone()) if (!p.dead && p.fresh) out.push(p);

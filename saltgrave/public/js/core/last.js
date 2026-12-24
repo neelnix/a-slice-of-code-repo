@@ -44,7 +44,7 @@ export class Last {
     if (up.length < room && wait.length && this.gap <= 0) { this.gap = all ? .7 : .25; const k = wait[0], p = w.zone.npcs.find(n => n.who === k) || seat(CREW_IDS.indexOf(k)); w.summon(typeOf(k), p.x, p.y, w.zone.def.lvl + 2 + this.n, 2, `${CREW[k].name}||1`); const m = this.up.find(m => m.def.crew === k); if (m) { m.awake = true; if (all) m.hp = .75; } this.stand(k); return; }
     if (!wait.length && !up.length) { if (all) this.go('won', this.n); else this.go('rest', this.n + 1); return; }
     // With nobody left to hit they sit back and get their breath, and so do you.
-    if (!w.targets().length) { this.shut += dt; for (const m of up) m.hp = Math.min(all ? .75 : 1, m.hp + dt * .05); } else together(w, up, all ? 6.5 : 9);
+    if (!w.someoneUp) { this.shut += dt; for (const m of up) m.hp = Math.min(all ? .75 : 1, m.hp + dt * .05); } else together(w, up, all ? 6.5 : 9);
   }
   get state() { return [PH.indexOf(this.phase), this.n, R(this.t), CREW_IDS.reduce((b, k, i) => b | (this.out.has(k) ? 1 << i : 0), 0)]; }
   follow(s) { if (!Array.isArray(s) || !PH[s[0]] || !(s[1] >= 0 && s[1] < ROUNDS) || !Number.isInteger(s[1]) || this.phase === 'won') return; if (s[1] < this.n) return; this.go(PH[s[0]], s[1]); if (Number.isFinite(s[2])) this.t = Math.max(0, Math.min(20, s[2])); if (this.phase === 'fight') CREW_IDS.forEach((k, i) => { if (s[3] >> i & 1) this.out.add(k); }); }

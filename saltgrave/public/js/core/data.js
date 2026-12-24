@@ -477,17 +477,17 @@ export const MONSTERS = {
   punch:    { name: 'Mr. Punch', late: 3, boss: true, hp: 70, dmg: 1.25, spd: 2.7, r: .85, range: 2.4, wind: .5, rest: .5, res: { storm: .3, phys: .15 }, body: 'punch', big: 2.4, col: ['#c8322f', '#f2c14a', '#2f6fae'], moves: ['slapstick', 'charge', 'fan', 'summon', 'kegs', 'cross'], adds: 'chipgull', loot: 'swazzle' },
   nightman: { name: 'The Night Manager', late: 3, boss: true, hp: 68, dmg: 1.45, spd: 2.2, r: .85, range: 2.3, wind: .5, rest: .5, el: 'cold', res: { cold: .3, storm: .2 }, body: 'manager', big: 2.3, col: ['#23263a', '#12131f', '#e8c25a'], moves: ['rooms', 'hands', 'summon', 'pull', 'fan', 'walls'], adds: 'bellhop', loot: 'passkey' },
   august:   { name: 'The Last of August', late: 3, boss: true, hp: 60, dmg: 1.5, spd: 2.1, r: 1, range: 2.6, wind: .55, rest: .5, el: 'fire', res: { fire: .5, phys: .1 }, body: 'august', big: 2.7, col: ['#ffcf5a', '#e8803a', '#fff3c4'], moves: ['sundial', 'rain', 'summon', 'charge', 'spiral', 'stars'], adds: 'cone', loot: 'lastsun' },
-  whale:    { name: 'Old Lament', late: true, boss: true, whale: true, hp: 74, dmg: 3, spd: 0, r: 1.6, range: 0, wind: .5, rest: .5, el: 'cold', res: { cold: .3 }, body: 'whale', big: 3, col: ['#4f7486', '#2b4757', '#c9d3c6'], moves: [], hoard: ['lament1', 'lament2', 'lament3', 'lament4'] },
+  whale:    { name: 'Old Lament', late: true, boss: true, whale: true, hp: 96, dmg: 3, spd: 0, r: 1.6, range: 0, wind: .5, rest: .5, el: 'cold', res: { cold: .3 }, body: 'whale', big: 3, col: ['#4f7486', '#2b4757', '#c9d3c6'], moves: [], hoard: ['lament1', 'lament2', 'lament3', 'lament4'] },
   grasp:    { name: 'The Undertow', late: true, boss: true, sail: true, still: true, hp: 40, dmg: 2, spd: 0, r: 2.4, range: 0, wind: .5, rest: .5, el: 'cold', res: { cold: .3, fire: -.1 }, body: 'whale', big: 3, col: ['#a8485a', '#7d3044', '#f0c9b8'], moves: [], hoard: ['under1', 'under2', 'under3', 'under4'] },
   // not a fighter: it runs, and it is worth chasing
   snail:    { name: 'Runaway snail', ai: 'flee', hp: .75, dmg: 0, spd: 3.5, r: .42, range: 0, wind: 0, rest: 0, treasure: true, body: 'snail', big: 1.1, col: ['#f0c24a', '#9a6a1c', '#fbe9b8'] },
 };
 // The whale's other pieces. Hidden from every list, so nothing picks one for a pack and the logbook only shows the whale.
 for (const [k, v] of Object.entries({
-  whaleFin: { name: 'Fin', part: true, hp: 5.5, dmg: 1, spd: 0, r: 1.05, range: 0, wind: 0, rest: 0, res: { cold: .2 }, body: 'whale', col: ['#4f7486', '#2b4757', '#c9d3c6'] },
-  whaleBack: { name: 'Barnacled back', part: true, hp: 7, dmg: 1, spd: 0, r: 1.75, range: 0, wind: 0, rest: 0, res: { phys: .2 }, body: 'whale', col: ['#d8cfb4', '#8d8468', '#fff6dc'] },
+  whaleFin: { name: 'Fin', part: true, hp: 7, dmg: 1, spd: 0, r: 1.05, range: 0, wind: 0, rest: 0, res: { cold: .2 }, body: 'whale', col: ['#4f7486', '#2b4757', '#c9d3c6'] },
+  whaleBack: { name: 'Barnacled back', part: true, hp: 9, dmg: 1, spd: 0, r: 1.75, range: 0, wind: 0, rest: 0, res: { phys: .2 }, body: 'whale', col: ['#d8cfb4', '#8d8468', '#fff6dc'] },
   graspArm: { name: 'Arm', part: true, arm: true, still: true, hp: 4, dmg: 1, spd: 0, r: 1, range: 0, wind: 0, rest: 0, res: { cold: .2 }, body: 'whale', col: ['#a8485a', '#7d3044', '#f0c9b8'] },
-  whaleTail: { name: 'Tail', part: true, hp: 6, dmg: 1, spd: 0, r: 1.35, range: 0, wind: 0, rest: 0, res: { cold: .2 }, body: 'whale', col: ['#4f7486', '#2b4757', '#c9d3c6'] },
+  whaleTail: { name: 'Tail', part: true, hp: 7.5, dmg: 1, spd: 0, r: 1.35, range: 0, wind: 0, rest: 0, res: { cold: .2 }, body: 'whale', col: ['#4f7486', '#2b4757', '#c9d3c6'] },
   theclaw: { name: 'The Claw', boss: true, secret: true, hp: 100, dmg: 2.3, spd: 3, r: 1, range: 2.3, wind: .65, rest: .6, res: { phys: .15, storm: -.15 }, body: 'bigclaw', big: 2.3, col: ['#ffd65a', '#c8455a', '#e9f0f2'], moves: ['seize', 'prongs', 'rain', 'summon', 'walls'], adds: 'crab' },
 })) Object.defineProperty(MONSTERS, k, { value: v });
 export const RARE_MODS = {
