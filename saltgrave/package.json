@@ -10,6 +10,7 @@
     "test:browser": "node test/browser.mjs",
     "test:monkey": "sh tools/monkey.sh",
     "test:pad": "node test/pad.mjs",
+    "test:pair": "node test/pair.mjs",
     "balance": "node tools/balance.mjs"
   },
   "dependencies": { "ws": "^8.18.0" }

@@ -37,5 +37,6 @@ node tools/soak.mjs 1    # random party play with lost messages, looks for crash
 node tools/skills.mjs 20 # how fast each skill clears a pack and a tough enemy at level 20
 npm run test:monkey      # random tapping for a minute, looks for errors on the page
 npm run test:browser     # two real pages: party, fight, loot, save, reload
+npm run test:pair        # two people doing everything two people can, by pressing the buttons
 npm run balance 4 breaker  # four bot playthroughs of the campaign with one class
 ```
