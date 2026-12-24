@@ -52,7 +52,7 @@ import { usable } from './core/stats.js';
 import { Show } from './ui/show.js';
 
 const $ = s => document.querySelector(s);
-const STUFF = { human: 'man', carousel: 'shell', bigclaw: 'glass', grabber: 'glass', floss: 'wet', sheet: 'ghost', teapot: 'glass', trunk: 'shell', deckchair: 'shell', castle: 'shell', cone: 'wet', punch: 'man', manager: 'ghost', august: 'man', monkey: 'man', sexton: 'man', turnkey: 'man', stoker: 'shell', chandelier: 'glass', robe: 'ghost', crab: 'shell', bird: 'shell', wisp: 'ghost', blob: 'wet', eel: 'wet', jelly: 'ghost', imp: 'man', urchin: 'shell', snail: 'shell', angler: 'wet', crystal: 'glass', wave: 'wet', serpent: 'wet', gear: 'glass', boiler: 'shell', ray: 'wet', star: 'glass', moon: 'ghost', rat: 'man', figure: 'shell', bottle: 'glass', parcel: 'shell', moth: 'ghost', lantern: 'glass', octo: 'wet', crane: 'ghost' };
+const STUFF = { human: 'man', signal: 'glass', umbrella: 'ghost', fox: 'man', toadstool: 'wet', leafheap: 'ghost', hedgehog: 'man', dustbunny: 'ghost', owl: 'ghost', clock: 'shell', coatstand: 'shell', slippers: 'man', loco: 'glass', halfknown: 'ghost', carousel: 'shell', bigclaw: 'glass', grabber: 'glass', floss: 'wet', sheet: 'ghost', teapot: 'glass', trunk: 'shell', deckchair: 'shell', castle: 'shell', cone: 'wet', punch: 'man', manager: 'ghost', august: 'man', monkey: 'man', sexton: 'man', turnkey: 'man', stoker: 'shell', chandelier: 'glass', robe: 'ghost', crab: 'shell', bird: 'shell', wisp: 'ghost', blob: 'wet', eel: 'wet', jelly: 'ghost', imp: 'man', urchin: 'shell', snail: 'shell', angler: 'wet', crystal: 'glass', wave: 'wet', serpent: 'wet', gear: 'glass', boiler: 'shell', ray: 'wet', star: 'glass', moon: 'ghost', rat: 'man', figure: 'shell', bottle: 'glass', parcel: 'shell', moth: 'ghost', lantern: 'glass', octo: 'wet', crane: 'ghost' };
 const SOFT = new Set(['gear', 'tree', 'calling', 'rune', 'sell', 'exit']); // hints that say their piece, step back, and come again a minute later
 const ELS = { fire: 'fire', cold: 'cold', storm: 'storm' };
 const BUFFS = { huddle: 'The colony', ante: 'On the table', watching: 'Watching the game', rage: 'Red tide', swell: 'Long breath', high: 'High tide, hit hard', low: 'Low tide, hard to hurt' };
@@ -263,6 +263,7 @@ class Game {
         case 'raceover': this.result = f; sfx(f.medal ? 'unique' : 'level'); this.persist(); postBoard().then(() => this.ui.open === 'raceover' && this.ui.render()); setTimeout(() => this.world?.race?.over && !this.ui.open && !this.world.me.dead && this.ui.show('raceover'), 900); break;
         case 'highend': sfx('unique'); this.ui.close(); this.show.play('highend', () => this.ui.show('highend')); break;
         case 'end4': sfx('unique'); this.ui.close(); this.show.play('end4', () => this.ui.show('end4')); break;
+        case 'end5': sfx('unique'); this.ui.close(); this.show.play('end5', () => this.ui.show('end5')); break;
         case 'end3': sfx('unique'); this.ui.close(); this.show.play('end3', () => this.ui.show('end3')); break;
         case 'end2': sfx('unique'); this.ui.close(); this.show.play('end2', () => this.ui.show('end2')); break;
         case 'end': sfx('unique'); this.ui.close(); this.show.play('end', () => this.ui.show('end')); break;

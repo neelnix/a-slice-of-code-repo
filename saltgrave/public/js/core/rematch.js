@@ -32,6 +32,9 @@ export const LINES = {
   punch: ['That\'s the way to do it!', 'Oh no you didn\'t!', 'Oh, it\'s YOU! Sausages for two!'],
   nightman: ['Your room was just as you left it.', 'You did not sign out, last time.', 'The usual room? The usual end?'],
   august: ['Stay. The water is lovely.', 'It got dark after you. I liked it.', 'One more swim. Then home. I promise.'],
+  ninefourty: ['MIND the DOORS.', 'On the platform again, I see.', 'It is the 9.40. It is always 9.40.'],
+  asker: ['Who? No. Do not tell me. You.', 'You came back. Who comes back?', 'I know your feet. Not your name.'],
+  halfknown: ['Did you wipe your boots?', 'You were here before. Colder hands.', 'There was a lamp. Was that you?'],
 };
 export const remembers = def => !!def && !def.town && !def.watch && !def.whale && !def.sail && !def.ring && !def.race && !def.fall && !def.jar;
 const int = (v, a, b) => Math.max(a, Math.min(b, Math.round(+v) || a));

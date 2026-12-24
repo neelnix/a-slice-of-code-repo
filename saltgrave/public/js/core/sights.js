@@ -24,6 +24,9 @@ export const SIGHTS = {
   pier: ['The Helter-Skelter', 'Nobody has come out of the bottom yet. You can hear them having a lovely time.'],
   hotel: ['The Grand', 'They built the hotel round it, because it would not go through the door.'],
   sands: ['First Prize', 'Best in show, every year, the same year. Nobody has had the heart to tell the tide.'],
+  halt: ['The Station Clock', 'It is right twice a day, and both times it is twenty to ten.'],
+  fallow: ['The Swing', 'Two sets of initials, and a third, lower down, that somebody started and did not finish.'],
+  house: ['The Top Shelf', 'Plum, plum, plum, quince, plum. Out of reach, on purpose.'],
 };
 export const SIGHT_IDS = Object.keys(SIGHTS), VIEW = 6.5, OUT = 1.1, NEAR = 3.9;
 export const safeSights = v => { const l = [...new Set(Array.isArray(v) ? v : [])].filter(k => Object.hasOwn(SIGHTS, k)); return l.length ? l : undefined; };

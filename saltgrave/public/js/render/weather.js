@@ -22,6 +22,9 @@ const W = {
   pier: [{ as: 'gull', n: 4, v: [70, 10], sway: 24, col: '#2b3b4a', a: .3, r: 9 }, { as: 'dot', n: 20, v: [12, 26], sway: 22, col: '#ffd2e4', a: .85, r: 2 }],
   hotel: [{ as: 'glow', n: 22, v: [4, -5], sway: 14, col: '#ffe2a3', a: .45, r: 1.7 }],
   sands: [{ as: 'glow', n: 18, v: [7, -10], sway: 14, col: '#fff0b8', a: .5, r: 2 }, { as: 'gull', n: 2, v: [40, 6], sway: 20, col: '#5b4a2c', a: .28, r: 8 }],
+  halt: [{ as: 'dot', n: 26, v: [26, 9], sway: 16, col: '#e9ecea', a: .4, r: 2.4 }, { as: 'gull', n: 2, v: [60, 8], sway: 22, col: '#2b303c', a: .26, r: 7 }],
+  fallow: [{ as: 'dot', n: 26, v: [16, 34], sway: 34, col: '#e89a3f', a: .85, r: 2.8 }, { as: 'dot', n: 14, v: [12, 28], sway: 40, col: '#b8482f', a: .8, r: 2.6 }],
+  house: [{ as: 'glow', n: 26, v: [3, -4], sway: 12, col: '#ffe2a3', a: .4, r: 1.6 }],
   spring: [{ as: 'dot', n: 64, v: [-20, 44], sway: 15, col: '#ffffff', a: .9, r: 2.1 }],
 };
 const DAY = { salt: W.flats, still: [], warm: [{ as: 'glow', n: 14, v: [5, -9], sway: 16, col: '#ffe2a3', a: .5, r: 1.7 }], gulls: [{ as: 'gull', n: 4, v: [64, 13], sway: 26, col: '#0b1318', a: .3, r: 9 }], low: [], clear: [{ as: 'gull', n: 2, v: [44, 9], sway: 26, col: '#0b1318', a: .22, r: 8 }], bells: W.chapel, market: [], lantern: [{ as: 'dot', n: 46, v: [-9, 27], sway: 15, col: '#ffffff', a: .8, r: 2.1 }] };

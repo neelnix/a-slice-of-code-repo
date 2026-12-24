@@ -39,7 +39,7 @@ export const DISHES = {
 export const SAT = {
   pinch: 'Click. Pass the butter.', morrow: 'My hat stays on.', bishop: 'For what we have received.', gaoler: 'I had the key all along.', crucible: 'THIS SOUP IS COLD.', fathom: 'Eat something, dear.', anglermother: 'Who dimmed my light?',
   saint: 'I will have what they are having.', returning: 'I went out. I came back in.', halloran: 'Did anybody bring a plug?', tidewinder: 'Four minutes. Acceptable.', moon: 'I am full.', quartermaster: 'One plate, chipped. Noted.', postmistress: 'I shall put it in writing.',
-  farkeeper: 'Too many candles.', bellow: 'Excuse me. That was me.', beekeeper: 'There is honey in everything.', longwinter: 'I will take the seat by the window.', punch: 'Who hid the sausages?', nightman: 'Shall I put it on your room?', august: 'Is there ice cream?',
+  farkeeper: 'Too many candles.', bellow: 'Excuse me. That was me.', beekeeper: 'There is honey in everything.', longwinter: 'I will take the seat by the window.', punch: 'Who hid the sausages?', nightman: 'Shall I put it on your room?', august: 'Is there ice cream?', ninefourty: 'I can stop for four minutes.', asker: 'Who made this?', halfknown: 'It wants a little salt.',
 };
 const SAY = ['Good evening. Please do not feed the guests to each other.', 'The Long Dark sends its regrets. It would not fit through the door.'], NTH = ['To begin', 'To follow', 'The fish course', 'The main', 'Seconds', 'The cheese', 'Afters', 'More afters', 'Coffee', 'And finally'];
 const names = l => l.map(k => MONSTERS[k].name).join(', ').replace(/, ([^,]*)$/, ' and $1');
