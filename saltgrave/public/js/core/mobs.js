@@ -11,12 +11,15 @@ import { CLAW_COOL, CLAW_MOVES } from './slot.js';
 import { HURRY, WITHIN } from './within.js';
 
 export const RANK_LIFE = [1, 1.9, 4.5, 1], RANK_DMG = [1, 1.2, 1.4, 1];
+// By the third place you have enough skills, runes and gear that the old numbers were no trouble: whole stories went by without a drowning.
+const slope = (l, a, b, c, d) => Math.max(0, Math.min(1, (l - a) / (b - a), (d - l) / (d - c)));
+export const bossMore = l => 1 + .5 * slope(l, 8, 15, 34, 48), hitMore = l => 1 + .16 * slope(l, 9, 15, 62, 74);
 export function makeMob(spec, eff) {
   const def = MONSTERS[spec.type], mods = (spec.mods || []).map(k => RARE_MODS[k]);
   const f = k => mods.reduce((v, m) => v * (m[k] || 1), 1);
   return {
     id: spec.id, type: spec.type, def, lvl: spec.lvl, rar: spec.rar, mods: spec.mods || [], nm: spec.nm, x: spec.x, y: spec.y, hx: spec.x, hy: spec.y, tx: spec.x, ty: spec.y,
-    base: mobLife(spec.lvl) * def.hp * RANK_LIFE[spec.rar] * f('hp') * (eff?.hp || 1) * (def.boss && eff?.bossHp || 1) * (spec.rival ? 3 : 1), rival: !!spec.rival, dmg: mobDmg(spec.lvl) * def.dmg * RANK_DMG[spec.rar] * f('dmg') * (eff?.dmg || 1),
+    base: mobLife(spec.lvl) * def.hp * RANK_LIFE[spec.rar] * f('hp') * (eff?.hp || 1) * (def.boss && eff?.bossHp || 1) * (def.boss && spec.id === 0 ? bossMore(spec.lvl) : 1) * (spec.rival ? 3 : 1), rival: !!spec.rival, dmg: mobDmg(spec.lvl) * hitMore(spec.lvl) * def.dmg * RANK_DMG[spec.rar] * f('dmg') * (eff?.dmg || 1),
     spd: def.spd * f('spd') * (eff?.spd || 1), rate: f('rate'), regen: mods.reduce((v, m) => v + (m.regen || 0), 0), burst: mods.some(m => m.burst),
     grow: def.boss ? Math.min(1.3, eff?.scale || 1) : eff?.scale || 1, r: def.r * (spec.rar === 2 ? 1.25 : 1) * Math.min(1.3, Math.max(.75, eff?.scale || 1)), hp: 1, dead: false, awake: false, st: 0, t: 0, left: false, chill: 0, ign: 0, ignD: 0, shock: 0, flash: 0, cds: {}, walk: spec.id * .37, add: !!spec.add, pk: spec.pk, habit: spec.habit, beat: spec.beat, fetch: spec.fetch, near: spec.near,
   };
@@ -134,7 +137,8 @@ export class MobBrain {
   flee(m, dt) {
     const w = this.w, z = w.zone, ps = w.targets(); m.fled = (m.fled || 0) + dt; if (m.fled > 17) { w.send(['x', m.id]); w.escape(m); return; }
     const safe = (x, y) => Math.min(...ps.map(p => dist(x, y, p.x, p.y)));
-    m.goT = (m.goT || 0) - dt; if (!m.go || m.goT <= 0 || dist(m.x, m.y, m.go.x, m.go.y) < 1) { m.go = null; let best = -1; for (let i = 0; i < 14; i++) { const a = Math.random() * 6.28, r = 5 + Math.random() * 9, q = { x: m.x + Math.cos(a) * r, y: m.y + Math.sin(a) * r }; if (!z.free(q.x, q.y, .4)) continue; const v = safe(q.x, q.y) + (z.clear(m.x, m.y, q.x, q.y) ? 4 : 0) + safe((m.x + q.x) / 2, (m.y + q.y) / 2) * .8; if (v > best) { best = v; m.go = { id: 'flee' + m.id, ...q }; } } m.goT = m.go ? 2.2 : .05; }
+    m.jamT = (m.jamT || 0) + dt; if (m.jamT > .45) { m.jam = dist(m.x, m.y, m.jx ?? 1e3, m.jy ?? 1e3) < m.spd * .1; m.jamT = 0; m.jx = m.x; m.jy = m.y; if (m.jam) m.go = null; } // wedged: somewhere it can see, then
+    m.goT = (m.goT || 0) - dt; if (!m.go || m.goT <= 0 || dist(m.x, m.y, m.go.x, m.go.y) < 1) { m.go = null; let best = -1; for (let i = 0; i < 14; i++) { const a = Math.random() * 6.28, r = m.jam ? 1.5 + Math.random() * 5 : 5 + Math.random() * 9, q = { x: m.x + Math.cos(a) * r, y: m.y + Math.sin(a) * r }; if (!z.free(q.x, q.y, .4)) continue; const v = safe(q.x, q.y) + (z.clear(m.x, m.y, q.x, q.y, .4) ? m.jam ? 40 : 4 : 0) + safe((m.x + q.x) / 2, (m.y + q.y) / 2) * .8; if (v > best) { best = v; m.go = { id: 'flee' + m.id, ...q }; } } m.goT = m.go ? 2.2 : .05; }
     if (m.go) this.walk(m, m.go, dist(m.x, m.y, m.go.x, m.go.y), dt);
   }
   charge(m, ang, len, wind, dmg, el, rate = 1) {
