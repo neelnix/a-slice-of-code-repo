@@ -278,3 +278,4 @@ Work through this from the top. Tick items when they are done, tested and pushed
 - [x] One-thumb play (core/onethumb.js, test/onethumb.test.mjs, tools/onethumb.mjs): an Auto button by the skills (Z on a keyboard). You walk, your hero fights and drinks; walk away and they stop and run; a flick dodges; the big one stays yours. Bots that only walk and dodge finish nine places with every class, drowning 0 to 3 times.
 - [x] A tap on a skill while the last blow is still landing is kept for a moment instead of being lost.
 - [x] A tap that the browser swallows right after a swipe is pressed for you (`keepTaps` in ui/input.js).
+- [x] You can find yourself in a crowd (render/findme.js): whatever stands in front of you goes thin, you are drawn once more over the flames, a small mark hangs over your head, and words and numbers keep off you. Blows on one creature add up into one number (`tally` in render/tidy.js), and the same word is not said twice in one place.

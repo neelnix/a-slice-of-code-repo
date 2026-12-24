@@ -10,3 +10,10 @@ export function tidyNames(names, most, [mx, my]) {
 export function laneOf(nums, f) { let used = 0; for (const n of nums) if (n.t < .3 && !!n.me === !!f.me && Math.abs(n.x - f.x) < .9 && Math.abs(n.y - f.y) < .9) used |= 1 << (n.up || 0); for (let i = 0; i < 5; i++) if (!(used & 1 << i)) return i; return nums.length % 5; }
 // Too many at once: the smallest of the plain ones goes first. Your own are never dropped for somebody else's.
 export function fewer(nums, most) { while (nums.length > most) { let at = 0, low = Infinity; nums.forEach((n, i) => { const v = n.me ? 1e12 + i : (n.crit ? 1e9 : 0) + (typeof n.v === 'number' ? n.v : 1e8) - n.t * 1e4; if (v < low) { low = v; at = i; } }); nums.splice(at, 1); } }
+// One running total for each creature, not a number for every blow: it grows and jumps while you keep at it, and a pause starts a new one.
+export function tally(nums, f) {
+  if (typeof f.v !== 'number') return false; const n = nums.find(n => n.id === f.id && !!n.me === !!f.me && typeof n.v === 'number' && n.t < (f.me ? .3 : .42) && (n.age || 0) < 1.6); if (!n) return false;
+  n.v += f.v; n.age = (n.age || 0) + n.t; n.t = Math.min(n.t, f.crit ? 0 : .12); n.x = f.x; n.y = f.y; if (f.crit) n.crit = true; return true;
+}
+// The same word twice in one place at one time says nothing new.
+export const said = (words, f) => words.some(n => n.v === f.v && n.t < .7 && Math.hypot(n.x - f.x, n.y - f.y) < 4);
