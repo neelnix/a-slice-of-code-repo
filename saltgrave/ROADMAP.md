@@ -245,3 +245,10 @@ Work through this from the top. Tick items when they are done, tested and pushed
 
 ## Who you were
 - [x] A story of your own for every class (core/pasts.js, core/past.js, render/past.js, ui/past.js, test/past.test.mjs): from level 8 somebody at the harbour knows you. Do the thing only your class does, follow a person nobody else can see (from level 20), and meet whoever taught you (from level 34). Two ways to end each, with a small gift that you can swap. `tools/past.mjs` measures the fights with bots.
+
+## Next
+- [ ] Let a friend come through the door to the last fight of your own story, and see the end of it.
+- [ ] Two people from different classes' stories meet at the harbour once both are over, and have something to say to each other.
+- [ ] The practice yard: say what a change in gear did, skill by skill, beside the mark.
+- [ ] Look at the long pages on a wide screen: the text sits in a narrow column with a lot of empty panel beside it.
+- [ ] Play the whole story again with bots of every class now that there are tree branches, stories and the yard.
