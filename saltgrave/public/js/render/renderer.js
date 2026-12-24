@@ -7,6 +7,7 @@ import { SEATS, instrument, rising, standBack, standCrabs, standFloor, struck } 
 import { PARTS, STAND } from '../core/band.js';
 import { bottle, keepsake, tuesday } from './pen.js';
 import { drawLoose, looseParts } from './loose.js';
+import { twistAbove, twistGround } from './twist.js';
 import { capOf, drawSnow, drift, snowParts } from './snow.js';
 import { wantKeep } from '../core/pen.js';
 import { booth, counter, dropping, machine, pen, shelfUnder, stitched, theClaw } from './arcade.js';
@@ -111,7 +112,7 @@ export class Renderer {
     // floor
     if (w.voyage) drawSea(this, c, w, dt, vis); const n = w.voyage ? 0 : Math.ceil(z.w / CH); for (let cy = 0; cy < n; cy++) for (let cx = 0; cx < n; cx++) { const X = (cx - cy) * CH * 32, Y = (cx + cy) * CH * 16; if (X + CH * 32 < L || X - CH * 32 > R || Y + CH * 32 < T || Y > B) continue; const s = this.chunk(z, cx, cy); if (!s.none) c.drawImage(s.cv, s.x, s.y, s.w, s.h); }
     for (const d of this.decals) { d.t += dt; c.globalAlpha = Math.max(0, .24 * (1 - d.t / 14)); c.fillStyle = '#0a1015'; this.oval(c, d.x, d.y, d.r); c.fill(); } this.decals = this.decals.filter(d => d.t < 14); c.globalAlpha = 1;
-    if (z.def.high) this.flood(c, w.tide, L, R, T, B); if (z.def.town && !z.def.loft && !z.def.galley && !z.def.arcade) this.harbour(c, z, dt, vis); this.tiny = w.under?.k === 'model'; if (w.under?.g) cellarGround(c, iso, w, vis, this.t, this.calm); else if (w.under) underGround(c, iso, w, vis, this.t, this.calm); if (w.last?.slot) shelfUnder(c, w.last, this.calm ? 0 : this.t); this.marks(c, w); const list = []; if (w.under?.g) cellarStand(list, w, vis, this.t); else if (w.under) underStand(list, w, vis);
+    if (z.def.high) this.flood(c, w.tide, L, R, T, B); if (z.def.town && !z.def.loft && !z.def.galley && !z.def.arcade) this.harbour(c, z, dt, vis); this.tiny = w.under?.k === 'model'; if (w.under?.g) cellarGround(c, iso, w, vis, this.t, this.calm); else if (w.under) underGround(c, iso, w, vis, this.t, this.calm); if (w.last?.slot) shelfUnder(c, w.last, this.calm ? 0 : this.t); if (w.twist) twistGround(c, iso, w, vis, this.t, this.calm); this.marks(c, w); const list = []; if (w.twist?.shade) { const s = w.twist.shade; list.push({ s: s.x + s.y, k: 32, o: s }); } if (w.under?.g) cellarStand(list, w, vis, this.t); else if (w.under) underStand(list, w, vis);
     // walls in view: walk the visible diamond only
     const x0 = Math.max(0, Math.floor((L / 32 + T / 16) / 2) - 1), x1 = Math.min(z.w - 1, Math.ceil((R / 32 + B / 16) / 2) + 3), y0 = Math.max(0, Math.floor((T / 16 - R / 32) / 2) - 1), y1 = Math.min(z.h - 1, Math.ceil((B / 16 - L / 32) / 2) + 3);
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (z.t[x + y * z.w] === WALL && vis(x, y)) list.push({ s: x + y + 1, k: 0, x, y });
@@ -145,7 +146,7 @@ export class Renderer {
       else if (e.k === 2) this.body(c, 'npc' + o.k + (o.who ?? ''), npcLook(o), o.x, o.y, 0, false, o.k === 'trader' || o.who === 0, o.who === 2 ? .72 : 1), o.cold > w.time && capOf(c, ...iso(o.x, o.y), o.who === 2 ? .72 : 1);
       else if (e.k === 14) festoon(this, c, o); else if (e.k === 15) drawHouse(this, c, o, ms < e.s && Math.abs((o.x - o.y) - (me.x - me.y)) < 3 && e.s - ms < 9);
       else if (e.k === 22) drawSight(c, o.k, ...iso(o.x, o.y), this.t, this.calm, !w.view && ms < o.x + o.y && ms > o.x + o.y - 18 && Math.abs((o.x - o.y) - (me.x - me.y)) < 4.4);
-      else if (e.k === 31) drawCards(c, ...iso(o.x, o.y)); else if (e.k === 30) lateStand(this, c, o, w); else if (e.k === 29) drawCellar(this, c, iso, o, this.t, this.calm, w); else if (e.k === 21) drawUnder(this, c, iso, o, this.t, this.calm, w); else if (e.k === 17) soloStand(c, iso, o, this.t, this.calm); else if (e.k === 18) drawStar(c, iso, o, this.t, this.calm); else if (e.k === 19) drawHole(c, ...iso(o.x, o.y), o.kind, this.t, this.calm); else if (e.k === 16) this.steed(c, o.x, o.y, o.shell, this.calm ? 0 : Math.max(0, Math.sin(this.t * .8)) ** 8 * .9 * 8, false);
+      else if (e.k === 32) this.shade(c, o, w); else if (e.k === 31) drawCards(c, ...iso(o.x, o.y)); else if (e.k === 30) lateStand(this, c, o, w); else if (e.k === 29) drawCellar(this, c, iso, o, this.t, this.calm, w); else if (e.k === 21) drawUnder(this, c, iso, o, this.t, this.calm, w); else if (e.k === 17) soloStand(c, iso, o, this.t, this.calm); else if (e.k === 18) drawStar(c, iso, o, this.t, this.calm); else if (e.k === 19) drawHole(c, ...iso(o.x, o.y), o.kind, this.t, this.calm); else if (e.k === 16) this.steed(c, o.x, o.y, o.shell, this.calm ? 0 : Math.max(0, Math.sin(this.t * .8)) ** 8 * .9 * 8, false);
       else if (e.k === 28) drawSnow(c, iso, o, w, this.t, this.calm); else if (e.k === 27) drawLoose(c, iso, o, w, this.t, this.calm);
       else if (e.k === 26) (o.what === 'keep' ? keepsake(c, ...iso(o.x, o.y), o.i, this.t, this.calm) : o.what === 'post' ? bottle(c, ...iso(o.x, o.y), this.t, this.calm) : tuesday(c, ...iso(o.x, o.y), this.t, this.calm));
       else if (e.k === 24) standBack(c, this.calm ? 0 : this.t, !!w.band); else if (e.k === 25) standCrabs(c, w, w.time - w.band.t0, this.calm);
@@ -158,7 +159,7 @@ export class Renderer {
       else if (e.k === 8) { const bob = Math.sin(this.t * 4 + o.x) * 1.5, end = o.t < 2 ? .35 + .3 * Math.abs(Math.sin(o.t * 6)) : .8; c.globalAlpha = end; this.body(c, 'drowned', DROWNED, o.x, o.y, o.swing > 0 ? 8 + Math.min(5, Math.floor((.35 - o.swing) / .35 * 6)) : o.moving ? Math.floor(o.walk * 4) % 8 : 0, false, o.left, .92, null, 2 + bob); c.globalAlpha = 1; }
       else this.shot(c, o);
     }
-    if (w.last?.slot) dropping(c, w, this.calm);
+    if (w.last?.slot) dropping(c, w, this.calm); if (w.twist) twistAbove(c, iso, w);
     if (w.band) rising(c, w.time - w.band.t0, this.calm);
     this.rain(c, w); this.light(c, w, z, S, sc); this.glowPass(c, w, dt); weather(this, c, w); if (this.skyT > 0) { this.skyT -= dt; if (!this.calm) { c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = `rgba(214,232,255,${Math.max(0, this.skyT).toFixed(3)})`; c.fillRect(0, 0, c.canvas.width, c.canvas.height); c.restore(); } } if (z.def.jar) { c.save(); c.setTransform(this.d, 0, 0, this.d, 0, 0); insideGlass(c, this.W, this.H, z.def.jar, w.held); c.restore(); } if (w.view) { c.save(); c.setTransform(this.d, 0, 0, this.d, 0, 0); viewWords(c, w.view, this.W, this.H, FONT); c.restore(); } else this.labels(c, w, dt);
   }

@@ -1,7 +1,7 @@
 // Things along the walls that are only there to be broken. Each player breaks their own.
 import { Rng, dist } from './rng.js';
 import { CURRENCY } from './data.js';
-export const HUES = [['#c9774a', '#8a4a2c', '#f0d9a6'], ['#a07a4c', '#6b4a2c', '#5a6a70'], ['#a9b0bd', '#6c7488', '#d7ad62'], ['#6fa08c', '#3d6355', '#d9e7c8'], ['#c9cdf0', '#7d82c0', '#ffd77a'], ['#e8836e', '#a5493f', '#ffe2c4'], ['#c79be8', '#7d4f94', '#fbe4ff'], ['#8fd0df', '#3f7d95', '#eafcff'], ['#d7ad62', '#7b5c2e', '#fff1c9'], ['#6b7693', '#3b435e', '#ffd77a'], ['#ffe08a', '#b98a35', '#fffbe0'], ['#e8d8b4', '#a98c5e', '#b5503c']];
+export const HUES = [['#c9774a', '#8a4a2c', '#f0d9a6'], ['#a07a4c', '#6b4a2c', '#5a6a70'], ['#a9b0bd', '#6c7488', '#d7ad62'], ['#6fa08c', '#3d6355', '#d9e7c8'], ['#c9cdf0', '#7d82c0', '#ffd77a'], ['#e8836e', '#a5493f', '#ffe2c4'], ['#c79be8', '#7d4f94', '#fbe4ff'], ['#8fd0df', '#3f7d95', '#eafcff'], ['#d7ad62', '#7b5c2e', '#fff1c9'], ['#6b7693', '#3b435e', '#ffd77a'], ['#ffe08a', '#b98a35', '#fffbe0'], ['#e8d8b4', '#a98c5e', '#b5503c'], ['#c8402f', '#7d2118', '#ffe08a']];
 const KINDS = { flats: [['jar', 0], ['barrel', 1]], wreck: [['barrel', 1], ['jar', 3]], chapel: [['urn', 2], ['jar', 2]], crypt: [['urn', 3], ['urn', 2]], foundry: [['barrel', 0], ['jar', 0]], throne: [['urn', 4], ['jar', 4]], shelf: [['pod', 5], ['jar', 3]], glass: [['pod', 6], ['jar', 6]], brink: [['urn', 7], ['pod', 7]], drain: [['jar', 7], ['barrel', 3]], works: [['barrel', 8], ['jar', 8]], above: [['pod', 10], ['jar', 4]], raft: [['barrel', 1], ['jar', 0]], post: [['parcel', 11], ['barrel', 1]], farquay: [['jar', 9], ['barrel', 9]], reeds: [['jar', 3], ['barrel', 1]], orchard: [['jar', 0], ['barrel', 1]], spring: [['urn', 7], ['jar', 7]], pier: [['barrel', 0], ['jar', 6]], hotel: [['urn', 2], ['jar', 4]], sands: [['jar', 0], ['pod', 5]] };
 export const BREAKS = new Set(['crate', 'mailsack', 'basket', 'luggage']); // props from before that now give way too
 export function placeSmash(z, def, seed, tiles) {
@@ -17,6 +17,7 @@ export function crush(w, x, y, r) {
   if (n) { w.ch.tally ||= {}; w.ch.tally.smash = (w.ch.tally.smash || 0) + n; } return n;
 }
 function spill(w, s) {
+  w.twist?.fuse(s);
   if (s.prop) { if (s.prop.solid) w.zone.set(s.x, s.y, 1); s.prop.solid = 0; s.prop.gone = true; }
   w.fx.push({ t: 'smash', x: s.x, y: s.y, v: s.v }, { t: 'sfx', k: ['barrel', 'crate', 'basket', 'luggage'].includes(s.k) ? 'crack' : s.k === 'parcel' || s.k === 'mailsack' ? 'rustle' : 'shatter', x: s.x, y: s.y });
   const q = Math.random(), lvl = w.zone.def.lvl, m = w.me; if (q < .17) w.drop([{ k: 'salt', n: Math.round(2 + lvl * (1 + Math.random())) }], s.x, s.y); else if (q < .185) w.drop([{ k: 'cur', id: weigh(), n: 1 }], s.x, s.y);
