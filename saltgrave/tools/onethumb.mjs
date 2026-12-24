@@ -1,0 +1,8 @@
+// Plays with one thumb: the bot only walks and dodges, core/onethumb.js does the fighting. node tools/onethumb.mjs [class|all] [swing|all|both] [places] [runs]
+import { Bot, playthrough } from './bot.mjs'; import { CLASSES, ZONE_ORDER } from '../public/js/core/data.js'; import { oneThumb, sips } from '../public/js/core/onethumb.js';
+const how = process.argv[3] || 'all', upto = +process.argv[4] || 12, runs = +process.argv[5] || 1;
+export const thumbed = mode => class extends Bot {
+  constructor(...a) { super(...a); const w = this.w, cast = w.cast.bind(w), drink = w.drink.bind(w); w.cast = (i, x, y) => i === 4 && !this.ours ? cast(i, x, y) : this.ours ? cast(i, x, y) : false; w.drink = i => mode === 'swing' || this.ours ? drink(i) : undefined; }
+  step(dt) { const w = this.w, me = w.me; if (!me.dead) { this.ours = true; sips(w, mode); const l = Math.min(1, Math.hypot(me.mx, me.my)), q = oneThumb(w, mode, { x: me.mx / (l || 1), y: me.my / (l || 1), l }); if (q?.slot !== undefined) w.cast(q.slot, q.x, q.y); this.ours = false; } super.step(dt); }
+};
+if (process.argv[1].endsWith('onethumb.mjs')) for (const cls of process.argv[2] && process.argv[2] !== 'all' ? process.argv[2].split(',') : Object.keys(CLASSES)) for (const m of how === 'both' ? ['', 'swing', 'all'] : [how]) for (let i = 0; i < runs; i++) { const rows = playthrough(cls, { zones: ZONE_ORDER.slice(1, 1 + upto), ...(m ? { Make: thumbed(m) } : {}) }); console.log(cls.padEnd(12), (m || 'buttons').padEnd(8), rows.map(r => r.deaths).join(' '), '| drowned', rows.reduce((v, r) => v + r.deaths, 0), 'in', Math.round(rows.reduce((v, r) => v + r.mins, 0)), 'min,', rows.length, 'places, bosses', rows.map(r => r.boss === 'dead' ? r.bossSecs : 'X').join(' ')); }

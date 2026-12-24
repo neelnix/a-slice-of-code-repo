@@ -30,12 +30,13 @@ const STEPS = [
   { id: 'tree', pad: 'You levelled up. Press down on the d-pad to spend a passive point.', slow: true, when: w => !w.fall && passivePoints(w.ch) > 0, done: w => w.ch.tree.length > 0, el: '#b-tree', text: () => 'You levelled up. Spend a passive point.' },
   { id: 'calling', slow: true, when: w => !w.fall && callingPoints(w.ch) > 0, done: w => !!w.ch.calling?.perks.length, el: '#b-tree', text: () => 'You can choose a calling now. Open the passive tree.' },
   { id: 'rune', slow: true, when: w => !w.fall && runeSlots(w.ch.lvl) > 0 && Object.keys(w.ch.runes).length > 0, done: w => Object.values(w.ch.sockets).some(s => s.some(Boolean)), el: '#b-skills', text: () => 'You have a rune. Put it into a skill to change it.' },
+  { id: 'auto', slow: true, when: (w, touch) => touch && !w.fall && w.ch.kills >= 40 && !w.zone.def.town, done: w => w.ch.kills > 110, el: '#auto', text: () => 'Only one thumb free? Tap Auto. You walk, they fight.' },
   { id: 'exit', when: w => !w.zone.def.town && w.exitOpen(), done: w => w.ch.open.length > 2, text: () => 'The way onward is open. Follow the arrow.' },
   { id: 'sell', slow: true, when: w => !w.fall && w.ch.bag.length >= 28 && !w.zone.def.town, done: w => w.zone.def.town && w.ch.bag.length >= 20, el: '#home', text: () => 'Your bag is filling up. Go home and sell to Odile.' },
 ];
 export function guide(w, touch, pad) {
   const tips = w.ch.tips; let busy = false; for (const m of w.mobs.values()) if (m.awake && !m.dead && Math.hypot(m.x - w.me.x, m.y - w.me.y) < 9) { busy = true; break; }
-  let show = null; for (const s of STEPS) { if (tips[s.id]) continue; if (s.done(w)) { tips[s.id] = 1; continue; } if (!show && !(busy && !s.any) && s.when(w)) show = { id: s.id, el: s.el, text: pad && s.pad || s.text(touch) }; }
+  let show = null; for (const s of STEPS) { if (tips[s.id]) continue; if (s.done(w)) { tips[s.id] = 1; continue; } if (!show && !(busy && !s.any) && s.when(w, touch)) show = { id: s.id, el: s.el, text: pad && s.pad || s.text(touch) }; }
   return show;
 }
 // Where the arrow points, if anywhere.

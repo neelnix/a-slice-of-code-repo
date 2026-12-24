@@ -275,3 +275,6 @@ Work through this from the top. Tick items when they are done, tested and pushed
 - [x] The drowned do what their card says: calling them again no longer makes them quicker, the bosun stays one however large the crew (more crew make him stronger), and the card counts the whole crew.
 - [x] The Lamplighter has a trait of their own like everybody else (core/lamplit.js): a dodge leaves a lantern burning for five seconds, and in the light of their lanterns less gets through to them and what it falls on is hit harder. The pool of light is drawn. Bots drowned 5-6 times per playthrough before, 1-2 after.
 - [x] A borrowed hero is no longer paid for feats somebody else did.
+- [x] One-thumb play (core/onethumb.js, test/onethumb.test.mjs, tools/onethumb.mjs): an Auto button by the skills (Z on a keyboard). You walk, your hero fights and drinks; walk away and they stop and run; a flick dodges; the big one stays yours. Bots that only walk and dodge finish nine places with every class, drowning 0 to 3 times.
+- [x] A tap on a skill while the last blow is still landing is kept for a moment instead of being lost.
+- [x] A tap that the browser swallows right after a swipe is pressed for you (`keepTaps` in ui/input.js).
