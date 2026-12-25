@@ -26,7 +26,7 @@ export function leftToday(date, lvl) { const h = hash('coat:' + date), ids = Obj
 export const take = (ch, r) => { ch.coat = safeCoat({ ...r, xp: 0, b: 0, out: 0 }); if (ch.coat) ch.mate.now = 'coat'; return !!ch.coat; };
 export const hangBack = ch => { delete ch.coat; if (ch.mate.now === 'coat') ch.mate.now = null; };
 // Nobody is in it: dark where a face would be.
-export const coatDef = r => { const w = WAYS[r.c]; return { name: `${r.n}'s coat`, job: CLASSES[r.c].name, look: [r.c, { coat: r.k[0], trim: r.k[1], skin: '#1b3037' }, r.o], life: w.life, share: r.c === 'longliner' ? .21 : w.reach > 3 ? .175 : .16, every: 1, reach: w.reach, pull: w.pull || undefined, does: w.does, cls: r.c, say: SAY, tricks: TRICKS[r.c] }; };
+export const coatDef = r => { const w = WAYS[r.c]; return { name: `${r.n}'s coat`, job: CLASSES[r.c].name, look: [r.c, { coat: r.k[0], trim: r.k[1], skin: '#1b3037', none: true }, r.o], life: w.life, share: r.c === 'longliner' ? .21 : w.reach > 3 ? .175 : .16, every: 1, reach: w.reach, pull: w.pull || undefined, does: w.does, cls: r.c, say: SAY, tricks: TRICKS[r.c] }; };
 const SAY = {
   hired: ['(does up its own buttons)', '(holds out a sleeve for you to shake)'], enter: ['(turns its collar up)', '(pats its pockets, finds a boiled sweet, offers it)', '(waves you ahead, then follows)'], boss: ['(rolls up both sleeves)', '(takes off a hat it is not wearing)', '(looks at you. Looks at that. Looks at you.)'],
   won: ['(takes a bow)', '(dusts itself down)', '(claps. It makes no sound at all.)'], rare: ['(does a small twirl)', '(hangs its hat on what is left)'], down: ['(falls in a heap, as coats do)'], up: ['(picks itself up by the scruff)'], low: ['(points at you, urgently)', '(covers where its eyes would be)'],

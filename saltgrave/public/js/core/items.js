@@ -1,3 +1,4 @@
+import { faceCode } from './face.js';
 import { dyeCode } from './dyes.js';
 import { dressed } from './looks.js';
 import { crusted } from './season.js'; import { crustOf } from './honour.js';
@@ -175,7 +176,7 @@ export function rollLoot({ lvl, rank, rarity = 0, bossLoot, seed = randomSeed(),
 const tierOf = it => { const b = baseOf(it), i = b.names.indexOf(baseName(it)); return Math.max(0, i); }, kindOf = it => it ? it.base.slice(-1) + tierOf(it) : '';
 export const gearCode = g => [g.weapon?.base || '', g.weapon?.rar || 0, g.body?.base || '', g.body ? tierOf(g.body) : 0, g.helm?.base || '', g.helm ? tierOf(g.helm) : 0, kindOf(g.gloves), kindOf(g.boots), g.belt ? tierOf(g.belt) : '', g.amulet ? 1 : '', g.weapon ? tierOf(g.weapon) : '',
   ['weapon', 'helm', 'body', 'gloves', 'boots', 'belt', 'amulet'].map(k => g[k]?.u).filter(Boolean).join('-')].join('.');
-export const lookCode = ch => { const h = hatCode(ch), d = dyeCode(ch), b = crusted(ch) || crustOf(ch); return gearCode(dressed(ch)) + (h || b ? `${d || '.'}.${h}` : d) + (b ? '.' + b : ''); }; // a hat from the arcade goes on last, over whatever you wear
+export const lookCode = ch => { const h = hatCode(ch), d = dyeCode(ch), b = crusted(ch) || crustOf(ch), f = faceCode(ch); return gearCode(dressed(ch)) + (h || b || f ? `${d || '.'}.${h}` : d) + (b || f ? '.' + (b || '') : '') + (f ? '.' + f : ''); }; // a hat from the arcade goes on last, over whatever you wear
 // Where a unique is to be found, for the Logbook.
 const PLACE = { lament: 'The Lament', last: 'The Second Chance', under: 'The Whole Lot', red: 'The Red Hour', line: 'The Low Field', quilt: 'The Patchwork', bank: 'The Countinghouse' };
 export const whereFrom = u => u.made ? 'made at the bench' : u.cat ? 'a gift from twelve cats' : u.id === 'sparekey' ? 'under eight floors' : u.high ? 'High Water' : u.from || (u.only ? PLACE[u.id.replace(/\d+$/, '')] || 'the Long Dark' : `from level ${u.lvl}`);

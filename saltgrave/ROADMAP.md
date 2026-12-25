@@ -336,3 +336,4 @@ Work through this from the top. Tick items when they are done, tested and pushed
 - [x] The last sixteen, acts six to ten and the Long Dark (render/lasts.js, core/lasts.js): a second look over the first, a line, and a move kept for the second half. Every story boss has one now
 - [x] On a phone, a big boss standing above you has its head behind its own name bar: lean the camera towards the boss in a fight (renderer.js, where `glance` is), portrait first
 - [x] Faces for whoever is still drawn plainly: Pip, Nib, the derby riders, the ball players, the hired crew, everybody out of your past. The Rigger and the Kitewright have hats like the other ten
+- [x] A mirror (core/face.js, ui/mirror.js, test/face.test.mjs): choose skin, hair, colour, look, beard, one thing more and whether the hat stays off, when you begin or later in How you look. Friends see it. Every class has a face of its own until you do.
