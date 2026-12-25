@@ -44,6 +44,8 @@ node tools/skills.mjs 20 # how fast each skill clears a pack and a tough enemy a
 npm run test:monkey      # random tapping for a minute, looks for errors on the page
 npm run test:thumbs      # two people on one phone, a thumb each
 npm run test:places      # opens every kind of place and listens for drawing errors
+npm run test:duo         # two people over the net, through every place
+npm run test:beside      # two people on one phone, through every place
 npm run test:browser     # two real pages: party, fight, loot, save, reload
 npm run test:solo        # one person on a phone pressing the buttons of every menu
 npm run test:pair        # two people doing everything two people can, by pressing the buttons

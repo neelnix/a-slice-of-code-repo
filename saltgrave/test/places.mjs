@@ -1,7 +1,6 @@
 // Goes to every kind of place there is and looks at it for a moment. The game catches its own drawing errors and carries on, so this listens for them. Run it with: npm run test:places
-import { spawn } from 'node:child_process'; import assert from 'node:assert/strict'; import { createRequire } from 'node:module'; import { ZONES } from '../public/js/core/data.js';
+import { spawn } from 'node:child_process'; import assert from 'node:assert/strict'; import { createRequire } from 'node:module'; import { PLACES } from './lib/places.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright'); const PORT = 8146, srv = spawn('node', ['server/relay.mjs'], { env: { ...process.env, PORT }, stdio: 'ignore' }); await new Promise(r => setTimeout(r, 700)); const br = await chromium.launch(), errs = [];
-const PLACES = [...Object.keys(ZONES), 'deep5', 'deep22', 'high3', 'race1w100', 'race3w100', 'watch20', 'red.flats.20', 'red.flats.30', 'line.wreck.40', 'line.hotel.60', 'bank40', 'quilt.6fz29kw-lt1l.36', 'jar.bath.flats.20', 'jar.kettle.flats.20', 'jar.moment.wreck.20', 'jar.ice.glass.20', 'last40', 'slot40', 'sail40', 'whale40', 'cellar.20.works.cog.boiler.winder.24.b10na6b2c6ib2ci6b2cic5b2ci5cb2c5icb2a7b2ic6b2i6cb2c5icb2a7b5ab4', 'dine25.bcd', 'fall.abc.3.f', 'fall.abc.5.b', 'past-breaker', 'past-tidecaller', 'ring', 'yard', 'loft', 'galley', 'arcade', 'derby.1.1', 'derby.2.2', 'derby.3.3', 'derby.4.1', 'ball.1', 'ball.2v', 'ball.3'];
 try {
   await Promise.all([0, 1, 2, 3].map(async k => {
     const p = await (await br.newContext({ viewport: { width: 390, height: 700 } })).newPage(); let at = 'start'; p.on('pageerror', e => errs.push(`${at}: ${e.stack}`)); p.on('console', m => { if (m.type() === 'error') errs.push(`${at}: ${m.text()}`); });

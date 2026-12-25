@@ -11,6 +11,8 @@
     "test:monkey": "sh tools/monkey.sh",
     "test:pad": "node test/pad.mjs",
     "test:places": "node test/places.mjs",
+    "test:duo": "node test/duo.mjs",
+    "test:beside": "node test/beside.mjs",
     "test:pair": "node test/pair.mjs",
     "test:solo": "node test/solo.mjs",
     "test:thumbs": "node test/thumbs.mjs",
