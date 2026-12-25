@@ -1,10 +1,15 @@
 // The nine bosses of the first two acts as people, not as large versions of what stands about them: each with a second look
 // from half life on (o.v 1), when its turn comes (core/firsts.js). Drawn with the same pens as everything in sprites.js, which hands them over.
-export function firstsArt({ P, fill, dot, limb, clipShade, shade, INK }) {
+// the few pens these share with the bosses that come after them (render/middles.js)
+export function pens({ P, fill, dot, INK }) {
   const S = Math.sin, C = Math.cos, walk = p => S(p * 6.283), hit = a => a > 0 ? S(Math.min(1, a) * Math.PI) : 0;
   const line = (c, pts, w, col) => { c.strokeStyle = col; c.lineWidth = w; c.lineCap = 'round'; c.lineJoin = 'round'; P(c, pts, false); c.stroke(); }, inked = (c, pts, w, col) => { line(c, pts, w + 2.6, INK); line(c, pts, w, col); };
   const shadow = (c, a, b) => { c.fillStyle = '#0c1a1f3a'; c.beginPath(); c.ellipse(0, 2, a, b, 0, 0, 7); c.fill(); }, ring = (c, x, y, r, w, col) => { c.lineWidth = w; c.strokeStyle = col; c.beginPath(); c.arc(x, y, r, 0, 7); c.stroke(); }, glow = (c, x, y, r, col, k = .32) => { const g = c.createRadialGradient(x, y, r * .15, x, y, r * 1.25); g.addColorStop(0, col); g.addColorStop(1, col + '00'); c.save(); c.globalAlpha *= Math.min(1, k * 1.7); c.fillStyle = g; c.beginPath(); c.arc(x, y, r * 1.25, 0, 7); c.fill(); c.restore(); };
   const barnacle = (c, x, y, r) => { P(c, [[x - r, y + r * .5], [x - r * .5, y - r * .8], [x + r * .5, y - r * .8], [x + r, y + r * .5]]); fill(c, '#d9d0bd', 1.1); dot(c, x, y - r * .7, r * .5, r * .3, '#6a5f55', .7); }, crack = (c, pts, hot) => { line(c, pts, 3.4, INK); line(c, pts, 1.5, hot); };
+  return { S, C, walk, hit, line, inked, shadow, ring, glow, barnacle, crack };
+}
+export function firstsArt(all) {
+  const { P, fill, dot, limb, clipShade, shade, INK } = all, { S, C, walk, hit, line, inked, shadow, ring, glow, barnacle, crack } = pens(all);
   return {
     pinch(c, o, p, a) { // older than the harbour, and carries a piece of it about to prove it
       const [m, d, h] = o.col, t = walk(p), k = hit(a), v = o.v || 0; shadow(c, 42, 12); for (const q of [-1, 1]) for (let i = 0; i < 3; i++) { const l = S(p * 6.283 + i * 2.1 + q) * 3; inked(c, [[q * (17 + i * 3), -17 + i * 3], [q * (34 + i * 2), -28 + i * 7 + l], [q * (39 - i * 4), -1 + i * 2 + Math.max(0, l)]], 4.4, shade(d, i * .06)); }

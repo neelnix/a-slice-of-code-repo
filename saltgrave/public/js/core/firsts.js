@@ -1,14 +1,16 @@
 // The first nine bosses each have something of their own, kept for the second half of the fight. At half life a boss says so, looks
 // different (render/firsts.js), and opens with it; after that it is one of its moves. Every one can be walked out of (test/firsts.test.mjs).
+import { MID_MOVES, TURN_MID } from './middles.js';
 const C = Math.cos, S = Math.sin;
 // type: [its move, what it says when its turn comes]
 export const TURN = {
   pinch: ['burrow', 'Click. That was my GOOD claw.'], morrow: ['fuse', 'My hat. You will regret the hat.'], bishop: ['candles', 'Let us all stand somewhere dry.'],
   gaoler: ['cells', 'Cells! Everybody in a cell!'], crucible: ['stamp', 'CRACKED. GOOD. HOTTER.'], fathom: ['coil', 'Hush now. Round and round.'],
-  anglermother: ['lampsout', 'Out go the lights. One. Two.'], saint: ['refract', 'You broke me. Now there are more.'], returning: ['breakers', 'All that I took, I can throw.'],
+  anglermother: ['lampsout', 'Out go the lights. One. Two.'], saint: ['refract', 'You broke me. Now there are more.'], returning: ['breakers', 'All that I took, I can throw.'], ...TURN_MID,
 };
 // q: { p, ang, mad, rng, z, A circle, B strip, W pull, jump, after }. Each returns how long the boss is busy, and most leave it out of breath: hit it then.
 export const FIRST_MOVES = {
+  ...MID_MOVES,
   // up out of the floor under your feet, three times over, and then a rest
   burrow(m, { p, z, A, jump, after }) { for (let i = 0; i < 3; i++) after(.1 + i * 1.15, () => { const c = z.nearestFree(p.x, p.y, .5); A(c.x, c.y, 1.9 + i * .3, 1000, 1.15 + i * .1); after(.9, () => jump(c)); }); return 5; },
   // two fuses run along the floor to two kegs. One of them is where you are standing
