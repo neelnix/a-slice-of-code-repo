@@ -15,6 +15,7 @@
     "test:beside": "node test/beside.mjs",
     "test:pair": "node test/pair.mjs",
     "test:solo": "node test/solo.mjs",
+    "test:open": "node test/open.mjs",
     "test:thumbs": "node test/thumbs.mjs",
     "balance": "node tools/balance.mjs"
   },

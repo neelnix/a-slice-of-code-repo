@@ -1,6 +1,6 @@
 // Pick somebody at the harbour from a list, or a spot on its map, and you walk there on your own. Touching the stick or a key is
 // always worth more than any errand. Also the list itself: thirty people and things are a lot to have on one pier.
-import { dist } from './rng.js';
+import { dist } from './rng.js'; import { MINE as HEAP } from './snow.js';
 const LONG = 14, NEAR = 1.75;
 // What a thing at the harbour is for, in a few words, and which heap it goes in.
 const FOR = {
@@ -19,6 +19,8 @@ export function sendTo(w, x, y, n = null) {
   const z = w.zone, me = w.me, to = z.nearestFree(x, y), d = z.flood(to.x, to.y), at = (me.x | 0) + (me.y | 0) * z.w; if (me.dead || d[at] < 0 && dist(me.x, me.y, to.x, to.y) > 2) return false;
   w.errand = { zone: z.id, x: to.x, y: to.y, n: n && { k: n.k, name: n.name, x: n.x, y: n.y }, d, t: 0, was: null, stuck: 0 }; return true;
 }
+// The same by what it is, for whoever only knows that there is a parcel. The heap of snow is nobody, so it is a bare spot.
+export function sendToKind(w, k) { if (w.zone.id !== 'quay') return false; if (k === 'snow') return !!w.snow && sendTo(w, HEAP.x, HEAP.y); const n = w.zone.npcs.find(q => q.k === k); return !!n && sendTo(w, n.x, n.y, n); }
 export const stopErrand = w => { w.errand = null; };
 // Called before the world moves, when nobody is steering. Gives back whoever you have come to see, once.
 export function stepErrand(w, dt) {

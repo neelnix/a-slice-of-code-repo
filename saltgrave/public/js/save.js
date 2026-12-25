@@ -4,6 +4,7 @@ import { myLines, safeLine, weekNow } from './core/race.js';
 import { gladFor, safeChalk } from './core/chalk.js';
 import { byGoals, safeSeasonLine, seasonAt, seasonLine } from './core/season.js';
 import { keyOf, overview, safeRow } from './core/cellar.js';
+import { safeCall } from './core/calls.js';
 import { PINNED, onRack, safeRack } from './core/card.js';
 import { safeCoats, tollOf } from './core/coats.js';
 import { LOTS, keyFor, newLot, safeStall, tidy, whoHas } from './core/stall.js';
@@ -104,6 +105,15 @@ export const hangCard = c => rackUp(v => { v.l.push({ ...c, at: Date.now() }); }
 export const takeDown = i => rackUp(v => { v.l.splice(i, 1); });
 // Cards from other people since you last looked.
 export function newCards() { if (rack.state !== 'on') return null; const l = onRack(rack.rows).filter(c => c.id !== rack.me && c.at > (store.set.rackAt || 0)); return l.length ? { n: l.length, by: l[0].n } : null; }
+// ---------- open parties: one paper per person, only while they have one ----------
+export const calls = { rows: [], state: '', me: null }; let callAt = 0, callW = Promise.resolve(), calling = false;
+export async function readCalls(force) {
+  if (!db) { calls.state = 'off'; return calls; } if (!force && calls.state === 'on' && Date.now() - callAt < 8000) return calls; callAt = Date.now();
+  try { const snap = await db.collection('open').get(); calls.rows = snap.docs.slice(0, 200).map(d => { const v = safeCall(d.data()); return v && { ...v, id: d.id }; }).filter(Boolean); calls.me = uid; calls.state = snap.metadata?.fromCache ? 'old' : 'on'; } catch (e) { console.warn('open parties cannot be read', e); calls.state = 'fail'; }
+  return calls;
+}
+export const callOut = v => callW = callW.then(async () => { if (!db) return false; try { await db.doc('open/' + uid).set({ ...v, at: Date.now() }); calling = true; return true; } catch (e) { console.warn('could not open the party to others', e); return false; } });
+export const callOff = () => callW = callW.then(async () => { if (!db || !calling) return; try { await db.doc('open/' + uid).delete(); calling = false; } catch (e) { console.warn('could not close the party', e); } });
 // ---------- coats: one paper per person, with the one they lend and whose they have had out ----------
 export const coats = { rows: [], state: '', me: null, denied: false }; let coatAt = 0, coatW = Promise.resolve();
 export async function readCoats(force) {

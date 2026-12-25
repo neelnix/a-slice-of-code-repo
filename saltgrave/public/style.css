@@ -280,3 +280,5 @@ dl div{display:flex;justify-content:space-between;gap:10px;padding:3px 0;border-
 :is(.derby,.ballgame) :is(.vitals,#beside,#buffs){display:none}
 @media(max-width:560px){.shared.touch #use,.derby.shared.touch #use{bottom:72px}.shared #feed{bottom:136px}.shared #hud::after{bottom:150px}}
 #hud:has(#boons .btn) :is(#feed,#streak){visibility:hidden}
+#panel p+.btn,#panel p+.row,.yourbar p+.btn{margin-top:10px}.dares p+.btn{margin-top:4px!important}#panel .row+p,#panel p+.note{margin-top:10px}
+#calls h4{margin:10px 0 0;color:var(--sand)}#calls>.btn{margin:4px 0 0}#calls>.dim{margin:10px 0 6px}#calls .members{margin:2px 0 10px}.menuwrap .opt+.btn{margin-top:8px}.opt input[type=checkbox]{flex:none}

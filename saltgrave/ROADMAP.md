@@ -298,3 +298,5 @@ Work through this from the top. Tick items when they are done, tested and pushed
 - [x] Down the Side takes two at this screen, and a borrowed guest is never paid for a first time (slot, last, dine, bottles, whales): what they find is yours, so it would have paid you again every evening.
 - [x] Damage numbers and words no longer print over each other when several creatures are hit at once (`spread` in render/tidy.js).
 - [x] A new player who followed the arrow was offered the practice yard, not the flats, and the hint never let go of the straw man. The way out wins when you stand at it, and the yard waits until the first kill.
+- [x] "What now?" takes you to the parcel, the letter and the salt-man instead of only telling you about them.
+- [x] Open parties (core/calls.js, `npm run test:open`): one tap opens a party for anybody with this page, others hear of it at the harbour and join from the menu. Off unless you ask for it, and the paper goes when you leave.
