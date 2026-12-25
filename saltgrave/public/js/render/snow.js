@@ -6,8 +6,11 @@ const INK = '#10252b', WHITE = '#f4f8f7', SHADE = '#c5d9df';
 // On the boards, painted once into the ground after all of them are down. Deeper toward the edges, where nobody walks.
 export function drift(c, z, x, y, n) {
   const E = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([a, b]) => z.at(x + a, y + b) !== FLOOR), X = (x - y) * 32, Y = (x + y + 1) * 16, h = k => (n * (k * 2 + 3) * 37 + k * 61) % 101 / 101 - .5; c.save(); c.fillStyle = WHITE;
-  if (E.length) { let u = 0, v = 0; for (const [a, b] of E) { u += a; v += b; } const l = Math.hypot(u, v) || 1, ox = (u - v) / l * 6, oy = (u + v) / l * 3; for (let k = 0; k < 5; k++) { c.globalAlpha = .5; c.beginPath(); c.ellipse(X + ox + h(k) * 34, Y + oy + h(k + 7) * 14, 15 + h(k + 3) * 8, 5.4 + h(k + 5) * 2.4, 0, 0, 7); c.fill(); } }
-  else for (let k = 0; k < 3; k++) if (h(k) > .08) { c.globalAlpha = .3; c.beginPath(); c.ellipse(X + h(k + 2) * 50, Y + h(k + 4) * 26, 15 + h(k + 6) * 16, 5 + h(k + 8) * 4, 0, 0, 7); c.fill(); }
+  const L = []; if (E.length) { let u = 0, v = 0; for (const [a, b] of E) { u += a; v += b; } const l = Math.hypot(u, v) || 1, ox = (u - v) / l * 7, oy = (u + v) / l * 3.5; for (let k = 0; k < 5; k++) L.push([X + ox + h(k) * 34, Y + oy + h(k + 7) * 12, 14 + h(k + 3) * 8, 5 + h(k + 5) * 2.4]); }
+  else if (h(1) > .22) for (let k = 0; k < 3; k++) L.push([X + h(k + 2) * 26, Y + h(k + 4) * 11, 9 + h(k + 6) * 9, 3.6 + h(k + 8) * 2.4]);
+  // A heap is one shape with a blue foot and a white top, not a pile of see-through ones.
+  const heap = (dy, m) => { c.beginPath(); for (const [a, b, p, q] of L) { c.moveTo(a + p * m, b + dy); c.ellipse(a, b + dy, p * m, q * m, 0, 0, 7); } c.fill(); };
+  if (L.length) { c.globalAlpha = .3; c.fillStyle = '#1b2a3a'; heap(3, 1.06); c.globalAlpha = 1; c.fillStyle = '#b4cbe0'; heap(1.4, 1); c.fillStyle = '#f2f8ff'; heap(-.4, .93); c.fillStyle = '#ffffff'; heap(-1.6, .6); }
   c.restore();
 }
 export function snowParts(w) {

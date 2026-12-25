@@ -35,8 +35,8 @@ export function pikeDef(id) {
   return { name: 'The Toll Road', pike: true, road: +m[2], lvl, top: lvl + 1, set: 'fallow', gen: 'arena', size: SIZE, packs: 0, mobs: [], boss: null, next: null, prev: 'quay', blurb: 'Nobody is on the gate tonight.', eff: { hp: 3, dmg: .9, spd: 1, packs: 1, rares: 1, bonus: 20 } };
 }
 // The road as a line you can ask for a point on.
-export function roadOf(n) {
-  const flip = n >= ROADS.length, pts = ROADS[n % ROADS.length].map(([x, y]) => flip ? [y + .5, x + .5] : [x + .5, y + .5]), len = [0]; for (let i = 1; i < pts.length; i++) len.push(len[i - 1] + dist(...pts[i - 1], ...pts[i])); const all = len.at(-1);
+export function roadOf(n, line) {
+  const flip = n >= ROADS.length, pts = line || ROADS[n % ROADS.length].map(([x, y]) => flip ? [y + .5, x + .5] : [x + .5, y + .5]), len = [0]; for (let i = 1; i < pts.length; i++) len.push(len[i - 1] + dist(...pts[i - 1], ...pts[i])); const all = len.at(-1);
   const at = s => { s = Math.max(0, Math.min(all, s)); let i = 1; while (i < pts.length - 1 && len[i] < s) i++; const [a, b] = pts[i - 1], [x, y] = pts[i], l = len[i] - len[i - 1], k = (s - len[i - 1]) / l; return { x: a + (x - a) * k, y: b + (y - b) * k, dx: (x - a) / l, dy: (y - b) / l }; };
   const far = (x, y) => { let bs = 0, bd = 1e9; for (let i = 1; i < pts.length; i++) { const [a, b] = pts[i - 1], [p, q] = pts[i], l = len[i] - len[i - 1], k = Math.max(0, Math.min(1, ((x - a) * (p - a) + (y - b) * (q - b)) / l / l)), d = Math.hypot(a + (p - a) * k - x, b + (q - b) * k - y); if (d < bd - .01) { bd = d; bs = len[i - 1] + l * k; } } return { s: bs, d: bd }; };
   return { pts, all, at, far };

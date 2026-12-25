@@ -22,6 +22,11 @@ export const FACES = {
   'Joan': { g: 'apron', w: 1.06, hair: ['curls', '#2a2226'], hat: ['flat', '#5f8fb0'], face: ['smile', 'cheeks'], r: 'wave', l: 'milk' },
   'Mrs. Cuttle': { g: 'apron', w: 1.16, hair: ['buns', '#7a5a6a'], face: ['specs', 'rings', 'smile', 'cheeks'], r: 'keys', l: 'pillow' },
   'Constable Tench': { g: 'uniform', w: 1.18, hair: ['fringe', BROWN], hat: ['guard', '#2f3f5c'], face: ['walrus', 'brows', 'cheeks'], col: BROWN, r: 'glass', l: 'tallybook' },
+  // who has to be walked home, and who they stop to talk to
+  'Mrs Dray': { g: 'shawl', h: .94, w: 1.08, hair: ['bun', WHITE], hat: ['scarf', '#8a5a7a'], face: ['specs', 'lines', 'smile', 'cheeks'], r: 'handbag', l: 'basket' },
+  'Button Lowe': { g: 'jumper', hair: ['plaits', '#3a2a22'], hat: ['bobble', '#4f8fc0'], face: ['gap', 'freckles', 'cheeks'], shorts: 1, r: 'stick', l: 'basket' },
+  'Mr Bray': { g: 'uniform', h: 1.04, w: 1.16, hair: ['bald', BLACK], face: ['walrus', 'cheeks', 'brows'], col: BLACK, hat: ['guard', '#2f4f6a'], r: 'tuba', l: 'basket' },
+  'Iris': { g: 'cardigan', h: .95, hair: ['puff', GREY], face: ['lines', 'smile', 'rings'], r: 'biscuit', l: 'purse' }, 'Alfie from': { g: 'overall', hair: ['tuft', SAND], hat: ['flat', '#6b7f6a'], face: ['mud', 'gap'], r: 'apple', l: 'pocket' }, 'Hal': { g: 'uniform', hair: ['curls', BROWN], face: ['smile', 'stub'], r: 'cup', l: 'kit' },
   // whoever the day brings
   'Marrable': { g: 'waist', w: 1.2, hair: ['bald', BROWN], face: ['chops', 'smirk'], col: BROWN, r: 'scales', l: 'purse' },
   'Ansel': { g: 'oil', h: 1.05, hair: ['fringe', GREY], hat: ['gull', '#fff'], face: ['stub', 'brows'], r: 'glass', l: 'tallybook' },
@@ -103,6 +108,9 @@ export function folkArt({ P, fill, dot, limb, clipShade, shade, INK }) {
     maproll(c) { c.save(); c.rotate(-.7); box(c, -4, -15, 7, 28, '#efe2c0', 1.2, 2); ln(c, 1.8, '#c8433a', [[-3.6, -1], [2.6, -1]]); dot(c, -.5, -15, 3.4, 1.4, '#d8c79a', 1); c.restore(); },
     label(c) { ln(c, 1, INK, [[0, 0], [5, 3]]); P(c, [[4, 1], [8, -1.6], [16, 2], [14, 8], [6, 5.4]]); fill(c, '#e8d2a0', 1.1); dot(c, 7, 1.8, .9, .9, INK, 0); ln(c, .8, '#5a4a30', [[9, 3], [13.4, 4.8]]); },
     umbrella(c) { ink(c, 1.6, '#6b4630', [[0, -2], [0, 17], [-2, 20, -4, 17]]); P(c, [[-.6, -3], [3, 3, 2, 13], [-2, 13], [-3, 3, -.6, -3]]); fill(c, '#2f4a5a', 1.1); ln(c, .8, '#5f7f90', [[0, 0], [0, 12]]); },
+    handbag(c, k) { c.save(); c.rotate(k * .5); c.beginPath(); c.ellipse(0, 4, 5, 6, 0, 3.14, 6.28); c.strokeStyle = INK; c.lineWidth = 3; c.stroke(); c.strokeStyle = '#6a2f45'; c.lineWidth = 1.4; c.stroke(); P(c, [[-8, 4], [8, 4], [9, 14], [-9, 14]]); fill(c, '#8a3f5a', 1.3); ln(c, 1.1, '#6a2f45', [[-8, 8], [8, 8]]); dot(c, 0, 8, 1.7, 1.7, '#e2b64a', .9); c.restore(); },
+    stick(c) { ink(c, 1.8, '#8a6238', [[-1, 8], [5, -18]]); ink(c, 1.4, '#8a6238', [[3, -9], [9, -13]]); P(c, [[9, -13], [14, -17, 15, -12], [12, -10, 9, -13]]); fill(c, '#7fae5a', .9); },
+    tuba(c, k) { c.save(); c.translate(-3, -6); c.rotate(-.12 + k * .06); ink(c, 4.4, '#d9a83a', [[4, 12], [-7, 12, -7, 2], [-7, -10, 1, -12]]); ink(c, 4, '#d9a83a', [[4, 12], [12, 12, 12, 2], [12, -8]]); P(c, [[8, -8], [16, -8], [24, -26], [12, -21, 0, -26]]); fill(c, '#e8bf52', 1.4); dot(c, 12, -26, 12, 4.4, '#7a5a20', 1.4); for (const y of [-3, 1.6, 6]) { ink(c, 1.8, '#f3dc9a', [[1, y], [7, y]]); } c.restore(); },
     wave() {}, pocket() {}, hip() {}, sleeve() {},
     milk(c) { box(c, -9, 4, 17, 8, '#c99a5c', 1.2); for (const x of [-6, -.6, 4.6]) { P(c, [[x - 2, 6], [x - 2, 0], [x - 1.1, -3], [x + 1.1, -3], [x + 2, 0], [x + 2, 6]]); fill(c, '#fbfaf4', 1); box(c, x - 1.4, -4.6, 2.8, 2, '#8fc6d8', .7); } box(c, -9, 5.4, 17, 6.6, '#c99a5c', 1.1); ln(c, 1.8, INK, [[-9, 5], [-1, -9, 8, 5]]); },
     scales(c, k) { ln(c, 1.4, INK, [[0, 0], [0, -8]]); c.save(); c.translate(0, -8); c.rotate(.14 + k * .1); ln(c, 2, '#e2b64a', [[-9, 0], [9, 0]]); for (const x of [-9, 9]) { ln(c, .8, INK, [[x, 0], [x - 3, 6]]); ln(c, .8, INK, [[x, 0], [x + 3, 6]]); P(c, [[x - 4, 6], [x + 4, 6], [x, 10, x - 4, 6]]); fill(c, '#e2b64a', 1); } c.restore(); },
@@ -188,11 +196,11 @@ export function folkArt({ P, fill, dot, limb, clipShade, shade, INK }) {
   };
   return {
     person(c, o, p, a) {
-      const f = o.f, i = Math.round(p * 8), [coat, dark, trim] = o.col, skin = o.skin || trim, W = f.w || 1, wave = a > 0 && !['bell', 'scales'].includes(f.r) || f.r === 'wave' && a > 0, k = a > 0 ? S(a * 15) : i === 2 ? .5 : i === 3 ? -.5 : 0, sway = i === 2 ? .7 : i === 3 ? -.7 : 0, g = f.g, long = LONG.has(g);
+      const f = o.f, i = o.stride ? 0 : Math.round(p * 8), sw = o.stride ? S(p * 6.283) : 0, [coat, dark, trim] = o.col, skin = o.skin || trim, W = f.w || 1, wave = a > 0 && !['bell', 'scales'].includes(f.r) || f.r === 'wave' && a > 0, k = a > 0 ? S(a * 15) : i === 2 ? .5 : i === 3 ? -.5 : 0, sway = i === 2 ? .7 : i === 3 ? -.7 : 0, g = f.g, long = LONG.has(g);
       c.save(); c.scale(1, f.h || 1);
       const leg = g === 'overall' ? shade(coat, -.12) : g === 'showman' ? '#d9cfae' : dark, boot = '#3a2c24';
-      if (!long) for (const s of [-1, 1]) { limb(c, s * 4 * W, -13, s * 4.4 * W, -2, 5, f.shorts ? skin : leg); P(c, [[s * 4.4 * W - 3.4, -4], [s * 4.4 * W + 3.2, -4], [s * 4.4 * W + 5, 1, s * 4.4 * W + 4, 2.2], [s * 4.4 * W - 3.6, 2.2]]); fill(c, boot, 1.2); } else for (const s of [-1, 1]) dot(c, s * 4 * W, .6, 4, 2.2, boot, 1.1);
-      c.translate(sway, a > 0 ? -Math.abs(k) * .8 : 0);
+      if (!long) for (const s of [-1, 1]) { const x = s * 4.4 * W + s * sw * 4.6, y = -Math.max(0, s * C(p * 6.283) * (o.stride ? 3 : 0)); limb(c, s * 4 * W, -13, x, y - 2, 5, f.shorts ? skin : leg); P(c, [[x - 3.4, y - 4], [x + 3.2, y - 4], [x + 5, y + 1, x + 4, y + 2.2], [x - 3.6, y + 2.2]]); fill(c, boot, 1.2); } else for (const s of [-1, 1]) dot(c, s * 4 * W + s * sw * 3, .6 - Math.max(0, s * C(p * 6.283) * (o.stride ? 1.6 : 0)), 4, 2.2, boot, 1.1);
+      c.translate(sway, a > 0 ? -Math.abs(k) * .8 : -Math.abs(sw) * 1.6); if (sw) c.rotate(sw * .025);
       const slv = ['apron', 'overall', 'waist'].includes(g) ? trim : coat, sl = shade(coat, -.16), HL = f.l === 'sleeve' ? [-3, -19] : f.l === 'hip' ? [-8.6 * W, -17] : f.l === 'pocket' ? [-9.4 * W, -15] : [-13 * W, -17], EL = f.l === 'hip' ? [-17 * W, -24] : null;
       const hold = (h, x, y) => { c.save(); c.translate(x, y); HOLD[h]?.(c, a > 0 ? k : i === 2 ? .3 : 0); c.restore(); }, carried = f.l && !['pocket', 'hip', 'sleeve'].includes(f.l);
       const armL = () => { const q = ['apron', 'overall', 'waist'].includes(g) ? shade(trim, -.12) : sl; if (EL) { limb(c, -9 * W, -30, ...EL, 4.8, q); limb(c, ...EL, ...HL, 4.8, q); } else limb(c, -9 * W, -30, ...HL, 4.8, q); if (f.l !== 'pocket') dot(c, ...HL, 2.7, 2.7, skin, 1.2); };
