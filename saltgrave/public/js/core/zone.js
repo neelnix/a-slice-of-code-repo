@@ -4,7 +4,7 @@ import { LOFT, STAIRS, makeLoft } from './loft.js';
 import { GALLEY, HATCH, makeGalley } from './galley.js';
 import { ARCADE, DOOR, isOpen, makeArcade } from './arcade.js';
 import { Rng, hash } from './rng.js';
-import { TWISTS, byLetter, twistsOf } from './twist.js';
+import { TWISTS, WAYS_FROM, byLetter, twistsOf } from './twist.js';
 import { ZONES, MONSTERS, RARE_NAMES, DEEP_MODS, HIGH, highLvl, SHRINES } from './data.js';
 import { powersFor, howMany } from './powers.js';
 import { MID, RING, carveRing } from './duel.js';
@@ -58,16 +58,16 @@ export function zoneDef(id) {
   const la = /^last([1-9]\d?)$/.exec(id); if (la) return lastDef(+la[1]); const so = /^slot([1-9]\d?)$/.exec(id); if (so) return slotDef(+so[1]); const ga = /^gate([1-9]\d?)(?:w([1-9]\d?))?$/.exec(id); if (ga) return ga[2] && !wrongOf(+ga[2]) ? null : gatesDef(+ga[1], ga[2] ? wrongOf(+ga[2]) : null); const di = /^dine([1-9]\d?)\.([a-zA-Z]{3,40})$/.exec(id); if (di) return dineDef(+di[1], di[2]);
   const sl = /^sail([1-9]\d?)$/.exec(id); if (sl) return sailDef(+sl[1]);
   const n = /^watch([1-9]\d?)$/.exec(id); if (n) return watchDef(+n[1]);
-  const m = /^deep(\d{1,3})(?:\.([a-z]*))?(?:\.([a-z]*))?(?:\.([A-Z]{0,12}))?(?:\.([a-z]))?$/.exec(id); if (!m || m[5] && !byLetter(m[5])) return null; // deep<tier>.<wagers>.<boss>.<marks on the chart>.<an extra twist>
-  const tier = +m[1], rng = new Rng('deep' + tier);
+  const m = /^deep(\d{1,3})([bc])?(?:\.([a-z]*))?(?:\.([a-z]*))?(?:\.([A-Z]{0,12}))?(?:\.([a-z]))?$/.exec(id); if (!m || m[2] && +m[1] < WAYS_FROM || m[6] && !byLetter(m[6])) return null; // deep<tier><b or c, for another way down>.<wagers>.<boss>.<marks on the chart>.<an extra twist>
+  const tier = +m[1], way = m[2] || '', rng = new Rng('deep' + tier + way);
   const src = ZONES[rng.pick(['flats', 'wreck', 'chapel', 'crypt', 'foundry', 'throne', ...(tier > 5 ? ['shelf', 'glass', 'brink'] : []), ...(tier > 8 ? ['drain', 'works', 'above'] : []), ...(tier > 11 ? ['raft', 'post', 'farquay'] : []), ...(tier > 14 ? ['reeds', 'orchard', 'spring'] : []), ...(tier > RESORT_TIER ? RESORT : []), ...(tier > HOME_TIER ? HOMEWARD : []), ...(tier > MAP_TIER ? OFFMAP : []), ...(tier > LOST_TIER ? LOST : [])])];
-  const own = rng.shuffle(Object.keys(DEEP_MODS)).slice(0, Math.min(4, 1 + Math.floor(tier / 3))), wagers = Object.keys(DEEP_MODS).filter(k => m[2]?.includes(k[0]) && !own.includes(k)), mods = own.concat(wagers);
+  const own = rng.shuffle(Object.keys(DEEP_MODS)).slice(0, Math.min(4, 1 + Math.floor(tier / 3))), wagers = Object.keys(DEEP_MODS).filter(k => m[3]?.includes(k[0]) && !own.includes(k)), mods = own.concat(wagers);
   const all = Object.keys(MONSTERS).filter(k => !MONSTERS[k].boss && !MONSTERS[k].treasure && tier > (MONSTERS[k].late === 6 ? LOST_TIER : MONSTERS[k].late === 5 ? MAP_TIER : MONSTERS[k].late === 4 ? HOME_TIER : MONSTERS[k].late === 3 ? RESORT_TIER : MONSTERS[k].late === 2 ? 14 : MONSTERS[k].late ? 11 : 0));
   const eff = { hp: 1 + tier * .06, dmg: 1 + tier * .035, spd: 1, packs: 1, rares: 1, bonus: tier * 6, dark: false };
   for (const k of mods) { const d = DEEP_MODS[k]; for (const x of ['hp', 'dmg', 'spd', 'packs', 'rares']) if (d[x]) eff[x] *= d[x]; eff.bonus += Math.round(d.bonus * (wagers.includes(k) ? 1.6 : 1)); if (d.dark) eff.dark = true; if (d.cursed) eff.cursed = true; if (d.bossHp) eff.bossHp = d.bossHp; }
-  const twists = twistsOf(tier, m[5]), sold = twistsOf(tier).length; twists.forEach((k, i) => { eff.bonus += i < sold ? 8 : 15; eff.hp *= TWISTS[k].eff.hp || 1; });
-  const chart = m[4] || '', L = k => chart.includes(k); if (L('R')) eff.rares *= 1.5; const lvl = 23 + tier * 2 + (L('D') ? 2 : 0);
-  const d = { ...src, name: `Sounding ${tier}`, deep: tier, chart, lvl, top: lvl + 1, mobs: rng.shuffle(all).slice(0, 4), boss: MONSTERS[m[3]]?.boss && !MONSTERS[m[3]].hoard ? m[3] : rng.pick(['pinch', 'morrow', 'bishop', 'gaoler', 'crucible', 'fathom', ...(tier > 5 ? ['anglermother', 'saint', 'returning'] : []), ...(tier > 8 ? ['halloran', 'tidewinder', 'moon'] : []), ...(tier > 11 ? ['quartermaster', 'postmistress', 'farkeeper'] : []), ...(tier > 14 ? ['bellow', 'beekeeper', 'longwinter'] : []), ...(tier > RESORT_TIER ? ['punch', 'nightman', 'august'] : []), ...(tier > HOME_TIER ? ['ninefourty', 'asker', 'halfknown'] : []), ...(tier > MAP_TIER ? ['surveyor', 'margin', 'drawing'] : []), ...(tier > LOST_TIER ? ['lostclerk', 'undersheet', 'gotaway'] : [])]), next: null, prev: 'quay', mods, twists, eff, blurb: [...twists.map(k => TWISTS[k].name), ...mods.map(k => DEEP_MODS[k].name)].join('. ') };
+  const twists = twistsOf(tier, m[6], way), sold = twistsOf(tier, '', way).length; twists.forEach((k, i) => { eff.bonus += i < sold ? 8 : 15; eff.hp *= TWISTS[k].eff.hp || 1; });
+  const chart = m[5] || '', L = k => chart.includes(k); if (L('R')) eff.rares *= 1.5; const lvl = 23 + tier + Math.min(tier, 20) + (L('D') ? 2 : 0);
+  const d = { ...src, name: `Sounding ${tier}`, deep: tier, way, chart, lvl, top: lvl + 1, mobs: rng.shuffle(all).slice(0, 4), boss: MONSTERS[m[4]]?.boss && !MONSTERS[m[4]].hoard ? m[4] : rng.pick(['pinch', 'morrow', 'bishop', 'gaoler', 'crucible', 'fathom', ...(tier > 5 ? ['anglermother', 'saint', 'returning'] : []), ...(tier > 8 ? ['halloran', 'tidewinder', 'moon'] : []), ...(tier > 11 ? ['quartermaster', 'postmistress', 'farkeeper'] : []), ...(tier > 14 ? ['bellow', 'beekeeper', 'longwinter'] : []), ...(tier > RESORT_TIER ? ['punch', 'nightman', 'august'] : []), ...(tier > HOME_TIER ? ['ninefourty', 'asker', 'halfknown'] : []), ...(tier > MAP_TIER ? ['surveyor', 'margin', 'drawing'] : []), ...(tier > LOST_TIER ? ['lostclerk', 'undersheet', 'gotaway'] : [])].filter(b => !way || b !== zoneDef('deep' + tier).boss && (way === 'b' || b !== zoneDef(`deep${tier}b`).boss))), next: null, prev: 'quay', mods, twists, eff, blurb: [...twists.map(k => TWISTS[k].name), ...mods.map(k => DEEP_MODS[k].name)].join('. ') };
   if (L('T')) d.with = rng.pick(['pinch', 'morrow', 'bishop', 'gaoler', 'crucible', 'fathom'].filter(b => b !== d.boss)); return d;
 }
 export class Zone {

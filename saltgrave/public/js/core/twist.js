@@ -17,8 +17,9 @@ export const TWISTS = {
 export const TWIST_IDS = Object.keys(TWISTS), FROM = 2, TWO_FROM = 10;
 export const byLetter = l => TWIST_IDS.find(k => TWISTS[k].l === l);
 // Eight tiers, eight twists, in this order the first time and shuffled from then on.
-export function twistsOf(tier, extra) {
-  const at = tier - FROM, turn = Math.floor(at / 8), list = turn < 1 ? TWIST_IDS : new Rng('twist' + turn).shuffle(TWIST_IDS.slice()), out = at < 0 ? [] : [list[at % 8], ...(tier >= TWO_FROM ? [list[(at + 3) % 8]] : [])], more = extra && byLetter(extra);
+export const WAYS = ['', 'b', 'c'], WAYS_FROM = 3; // three ways down to every Sounding from the third
+export function twistsOf(tier, extra, way = '') {
+  const at = tier - FROM, on = way === 'b' ? 2 : way === 'c' ? 6 : 0, turn = Math.floor(at / 8), list = turn < 1 ? TWIST_IDS : new Rng('twist' + turn).shuffle(TWIST_IDS.slice()), out = at < 0 ? [] : [list[(at + on) % 8], ...(tier >= TWO_FROM ? [list[(at + on + 3) % 8]] : [])], more = extra && byLetter(extra);
   return more && !out.includes(more) ? out.concat(more) : out;
 }
 export const safeTwists = v => { const o = {}; for (const k of TWIST_IDS) if (v?.[k] > 0) o[k] = Math.min(9999, Math.floor(v[k])) || 1; return Object.keys(o).length ? o : undefined; };

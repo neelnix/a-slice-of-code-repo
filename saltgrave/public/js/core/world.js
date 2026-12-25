@@ -87,7 +87,7 @@ const NET = 1 / 15;
 const utf8 = typeof TextEncoder !== 'undefined' ? new TextEncoder() : null;
 // How many are at your side: friends within seven steps, three at most, or whoever you brought along.
 const besides = w => Math.min(3, w.inZone().filter(p => !p.dead && p.fresh && dist(p.x, p.y, w.me.x, w.me.y) < 7).length + (w.mate?.up && dist(w.mate.x, w.mate.y, w.me.x, w.me.y) < 7 ? 1 : 0));
-export const PROTOCOL = 69; // goes up whenever zones or messages change, so mixed versions do not meet
+export const PROTOCOL = 70; // goes up whenever zones or messages change, so mixed versions do not meet
 
 // The Breaker's own: what you keep hitting comes apart. Yours alone, and it closes up if you leave it.
 export const CRACKS = 8;
@@ -468,7 +468,7 @@ export class World {
   // Drown to the same boss again and again and you learn how it hits: a tenth less harm each time, four at most, until it is dead.
   get teacher() { const d = this.zone.def, b = this.mobs.get(0); return !d.fall && !d.deep && !d.race && !d.ring && !d.watch && !d.town && !this.ch.one && b?.def.boss && b.awake && !b.dead ? b : null; }
   get learned() { const b = this.grit && this.teacher; return b && this.grit.k === b.type ? this.grit.n : 0; }
-  die() { if (this.fall) return this.fall.fell(); if (this.under?.fell) return this.under.fell(); const m = this.me, ch = this.ch; if (this.bet) lose(this); noteLoss(this); if (this.teacher) this.grit = { k: this.teacher.type, n: Math.min(4, this.learned + 1) }; m.life = 0; m.dead = true; m.act = m.dash = null; m.buffs = []; this.minions = []; ch.deaths++; if (ch.one) { ch.fallen = { at: Date.now(), z: this.zone.def.name }; ch.lost = 0; } else if (ch.lvl > 9) { ch.lost = Math.round(ch.xp * .08); ch.xp -= ch.lost; } else ch.lost = 0; this.grudgeText = takeGrudge(this); this.refresh(); this.fx.push({ t: 'dead' }, { t: 'save' }); }
+  die() { if (this.fall) return this.fall.fell(); if (this.under?.fell) return this.under.fell(); const m = this.me, ch = this.ch; if (this.bet) lose(this); noteLoss(this); if (this.teacher) this.grit = { k: this.teacher.type, n: Math.min(4, this.learned + 1) }; m.life = 0; m.dead = true; m.act = m.dash = null; m.buffs = []; this.minions = []; ch.deaths++; if (this.zone.def.deep) { const k = this.zone.def.deep + this.zone.def.way; (this.beatBy ||= {})[k] = (this.beatBy[k] || 0) + 1; } if (ch.one) { ch.fallen = { at: Date.now(), z: this.zone.def.name }; ch.lost = 0; } else if (ch.lvl > 9) { ch.lost = Math.round(ch.xp * .08); ch.xp -= ch.lost; } else ch.lost = 0; this.grudgeText = takeGrudge(this); this.refresh(); this.fx.push({ t: 'dead' }, { t: 'save' }); }
   respawn(town) { const m = this.me; if (!m.dead || this.ch.fallen) return; if (town && this.fall) return this.fall.end(); if (!town && this.last?.dine && !this.last.fell()) town = true; m.dead = false; forget(this); m.life = this.st.maxLife; m.mana = this.st.maxMana; m.ward = this.st.maxWard; m.flask = [3, 3]; m.safe = 3; if (town) this.enter('quay'); else { m.x = this.zone.spawn.x; m.y = this.zone.spawn.y; if (this.watch?.phase === 'fight') { if (this.owner) this.watch.dim(.15); else this.send(['wd']); } } this.fx.push({ t: 'alive' }); }
 
   // ---------- monster attacks: everyone draws them, each player checks only themselves ----------

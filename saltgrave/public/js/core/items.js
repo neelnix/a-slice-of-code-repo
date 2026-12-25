@@ -4,7 +4,7 @@ import { crusted } from './season.js'; import { crustOf } from './honour.js';
 import { hatCode } from './arcade.js';
 import { Rng, clamp, randomSeed } from './rng.js';
 import { heirStats } from './heirloom.js';
-import { AFFIXES, BASES, UNIQUES, STATS, CURRENCY, RUNES, weaponDmg, SETS } from './data.js';
+import { AFFIXES, BASES, UNIQUES, STATS, CURRENCY, RUNES, weaponDmg, SETS, MAX_LEVEL } from './data.js';
 
 const FIXED = ['proj', 'chain', 'pierce', 'wardToDmg', 'dashKeg', 'minions', 'returning', 'fifth', 'lamps', 'bells', 'quick', 'spread', 'moonpull', 'undying', 'rage', 'toast', 'double', 'swell', 'selfring', 'stayput']; // never scaled by a unique's quality
 const baseById = Object.fromEntries(BASES.map(b => [b.id, b]));
@@ -20,7 +20,7 @@ export function affixPool(it) {
   return AFFIXES.filter(a => a.on.includes(b.slot) && (!a.fam || b.slot !== 'weapon' || a.fam.includes(b.fam)));
 }
 // The most a modifier can be on this item.
-export const affixTop = (a, it) => (a.lo + (a.hi - a.lo) * clamp(it.lvl / 50, .02, 1.15)) * (a.wm && slotOf(it) === 'weapon' ? a.wm : 1);
+export const affixTop = (a, it) => (a.lo + (a.hi - a.lo) * (clamp(it.lvl / 50, .02, 1.15) + clamp((it.lvl - 58) * .006, 0, .3))) * (a.wm && slotOf(it) === 'weapon' ? a.wm : 1);
 function rollAffix(a, it, rng) {
   const v = affixTop(a, it) * rng.range(.6, 1);
   return { a: a.id, v: a.dec ? Math.round(v * 10) / 10 : Math.max(1, Math.round(v)) };
@@ -124,7 +124,7 @@ export function safeItem(raw) {
   if (it.rar === 2) it.nm = typeof raw.nm === 'string' && raw.nm ? raw.nm.slice(0, 24) : 'Nameless find'; return it;
 }
 export const sellValue = it => Math.round((2 + it.lvl * .8) * [1, 2, 5, 14][it.rar]);
-export const itemReq = it => it.h ? 1 : Math.max(1, Math.floor(it.lvl * .85));
+export const itemReq = it => it.h ? 1 : Math.min(MAX_LEVEL, Math.max(1, Math.floor(it.lvl * .85))); // what the deep Soundings drop is level 73 and up, and nobody is ever more than 60
 
 // ---------- crafting ----------
 export function craft(it, cur, seed = randomSeed()) {

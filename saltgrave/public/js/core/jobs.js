@@ -49,7 +49,7 @@ export function daily(ch, day = today()) {
   const tail = `.${mods.map(k => k[0]).sort().join('')}.${boss}`; return { id: `deep${tier}${tail}`, tail, tier, boss, mods, done: ch.day === day, day };
 }
 export function winDaily(ch, zoneId, lvl) {
-  const d = daily(ch); if (d.done || !zoneId.endsWith(d.tail) || +zoneId.slice(4).split('.')[0] < d.tier - 1) return null; ch.day = d.day; ch.cur.making = (ch.cur.making || 0) + 3; ch.cur.chaos = (ch.cur.chaos || 0) + 3; return makeItem({ lvl, rar: 3 });
+  const d = daily(ch); if (d.done || !zoneId.endsWith(d.tail) || parseInt(zoneId.slice(4)) < d.tier - 1) return null; ch.day = d.day; ch.cur.making = (ch.cur.making || 0) + 3; ch.cur.chaos = (ch.cur.chaos || 0) + 3; return makeItem({ lvl, rar: 3 });
 }
 // ---------- Odile's mystery items ----------
 export const mysteryCost = ch => 30 + ch.lvl * 40;
