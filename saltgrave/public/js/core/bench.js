@@ -1,5 +1,5 @@
 // The long bench. Once a story is over, whoever was at the end of it comes and sits at the harbour. Two of them at a time, a new
-// two every day, and they talk to each other. Counts every character on this phone, so ten stories make fifty-five conversations.
+// two every day, and they talk to each other. Counts every character on this phone, so eleven stories make sixty-six conversations.
 import { PASTS } from './pasts.js';
 import { today } from './jobs.js';
 export const BENCH = { x: 8.3, y: 19.9 }, CLS = Object.keys(PASTS);
@@ -24,6 +24,17 @@ export const TALK = {
   'dredger+fitter': ['a: Can you warm a grave with one of those?', 'b: You could take the chill off.', 'a: They would be ever so pleased.'],
   'selkie+fitter': ['a: You are very warm.', 'b: It is the boiler.', 'a: I am going to sit on this side of you now.'],
   'sharp+fitter': ['a: What does it say when it is about to go off?', 'b: Nothing. That is how you know.', 'a: I have played against people like that.'],
+  rigger: ['a: What does that rope do?', 'b: That one? That one holds the bench up.', 'a: And that one?', 'b: Do not touch that one.'],
+  'breaker+rigger': ['a: Is it a good knot?', 'b: Pull it.', 'a: I have pulled it.', 'b: Then it is a good knot.'],
+  'harpooner+rigger': ['b: You will want a line on that harpoon.', 'a: It has one.', 'b: You will want a better line on that harpoon.'],
+  'tidecaller+rigger': ['a: One cannot tie a knot in the sea.', 'b: Has anybody held the other end for you?', 'a: No. No, nobody ever has.'],
+  'lamplighter+rigger': ['b: I could hang that for you. Save your arm.', 'a: I would not know what to do with the arm.', 'b: You could wave.'],
+  'bellringer+rigger': ['b: Your bell rope is frayed.', 'a: PARDON?', 'b: Never mind. I have done it while we were talking.'],
+  'longliner+rigger': ['a: Nine miles of line, and never a tangle.', 'b: Never?', 'a: Never.', 'b: I would have to see that written down.'],
+  'dredger+rigger': ['a: We let them down on ropes, you know.', 'b: I know. I made the ropes.', 'a: They were lovely ropes.'],
+  'selkie+rigger': ['a: I do not care for nets.', 'b: It is a hammock.', 'a: It is a net with a pillow in it.'],
+  'sharp+rigger': ['a: Tie my hands and I will still deal you an ace.', 'b: They are tied.', 'a: So they are. So they are.'],
+  'fitter+rigger': ['b: Is that boiler meant to be held on with string?', 'a: That is not string, that is a gasket.', 'b: It is a clove hitch.'],
   'breaker+sharp': ['a: I do not hold with gambling.', 'b: You fought your own apprentice for a day off.', 'a: That was not a gamble. I knew I would lose.'],
   'harpooner+sharp': ['b: Do you play, Captain?', 'a: I put a ship in the sky after some whales.', 'b: So you do play.'],
   'tidecaller+sharp': ['a: The odds of three queens are about one in twenty.', 'b: Not with my sleeves.', 'a: I allowed for the sleeves.'],

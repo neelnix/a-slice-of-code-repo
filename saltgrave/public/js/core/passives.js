@@ -84,6 +84,10 @@ export function buildTree() {
   const hob = { id: nodes.length, r: 0, ang: -Math.PI / 2, x: 0, y: -75, sector: 3, kind: 'start', cls: 9, stats: {}, name: 'Boilermaker', links: [] }; nodes.push(hob);
   for (const n of rings[1].slice().sort((p, q) => Math.hypot(p.x - hob.x, p.y - hob.y) - Math.hypot(q.x - hob.x, q.y - hob.y)).slice(0, 3)) link(hob, n);
   growBranches(nodes, link, 2);
+  // And the rigger, off to one side, tied on.
+  const cleat = { id: nodes.length, r: 0, ang: 2.59, x: -65, y: 40, sector: 1, kind: 'start', cls: 10, stats: {}, name: 'Rigger', links: [] }; nodes.push(cleat);
+  for (const n of rings[1].slice().sort((p, q) => Math.hypot(p.x - cleat.x, p.y - cleat.y) - Math.hypot(q.x - cleat.x, q.y - cleat.y)).slice(0, 3)) link(cleat, n);
+  growBranches(nodes, link, 3);
   return nodes;
 }
 export const TREE = buildTree();

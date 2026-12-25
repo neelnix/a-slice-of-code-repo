@@ -31,6 +31,10 @@ export const CALLINGS = {
     ['A good seal', { keepSteam: 25 }], ['Full bore', { ventMore: 26 }], ['Bleed the pipes', { ventHeal: 4, lifeInc: 8 }], ['Wide bore', { areaSize: 18, areaInc: 25 }], ['Regular servicing', { dr: 8, bossDmg: 18 }]] },
   runaway: { cls: 'fitter', name: 'Runaway', icon: 'fullsteam', blurb: 'The brakes came off a while ago. You have been meaning to mention it.', perks: [
     ['More coal', { stoke: 30, atkSpeed: 6 }], ['It does that', { burstMore: 60, burstHeal: 5 }], ['Red is a colour like any other', { redMore: 20 }], ['No brakes', { move: 9, cdr: 12 }], ['Cast iron', { armourInc: 45, lifeInc: 12, thorns: 30 }]] },
+  spider: { cls: 'rigger', name: 'Spider', icon: 'peg', blurb: 'You do not go to them. You have never had to go to them.', perks: [
+    ['Good tarred hemp', { ropeMore: 28 }], ['One more for luck', { pegUp: 1 }], ['Come into the parlour', { fenceMore: 20 }], ['Mind your step', { tripHeal: 2, lifeInc: 8 }], ['Everybody out', { heaveMore: 26, areaSize: 8 }]] },
+  bosun: { cls: 'rigger', name: 'Bosun', icon: 'boom', blurb: 'You have a very loud voice and a very short rope.', perks: [
+    ['The short end', { meleeInc: 40, atkSpeed: 6 }], ['Sea legs', { evasionInc: 40, move: 8 }], ['All hands', { heaveMore: 30 }], ['Room to swing it', { areaSize: 18, areaInc: 25 }], ['Tough as old rope', { dr: 8, lifeInc: 10, bossDmg: 15 }]] },
   croupier: { cls: 'sharp', name: 'The House', icon: 'cardhouse', blurb: 'You are not lucky. You own the table.', perks: [
     ['The house edge', { callMore: 24 }], ['Up the sleeve', { sleeve: 2 }], ['Drinks are free', { callHeal: 6, lifeInc: 10 }], ['A bigger table', { areaSize: 20, areaInc: 25 }], ['Nobody storms out', { dr: 8, bossDmg: 18 }]] },
   mountebank: { cls: 'sharp', name: 'Mountebank', icon: 'riffle', blurb: 'Watch the hands. Not that one.', perks: [

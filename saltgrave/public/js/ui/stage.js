@@ -2,7 +2,7 @@
 // It is the game itself with a borrowed hero. Nothing in it is kept, it makes no sound, and it stops when you look away.
 import { CLASSES } from '../core/data.js'; import { LEND_LVL, LATE_LVL, borrow } from '../core/lend.js'; import { ownWay } from '../core/ownway.js'; import { Tryout } from '../core/tryout.js'; import { SKILLS } from '../core/data.js'; import { World } from '../core/world.js'; import { soloRoom } from '../net/transports.js'; import { Renderer } from '../render/renderer.js';
 // Where each of them looks their best: early enough that they are winning.
-export const PLACES = { breaker: ['foundry', 'raft'], harpooner: ['shelf', 'post'], tidecaller: ['glass', 'spring'], lamplighter: ['crypt', 'orchard'], bellringer: ['chapel', 'farquay'], longliner: ['wreck', 'reeds'], dredger: ['flats', 'orchard'], selkie: ['brink', 'raft'], sharp: ['throne', 'pier'], fitter: ['works', 'foundry'] };
+export const PLACES = { breaker: ['foundry', 'raft'], harpooner: ['shelf', 'post'], tidecaller: ['glass', 'spring'], lamplighter: ['crypt', 'orchard'], bellringer: ['chapel', 'farquay'], longliner: ['wreck', 'reeds'], dredger: ['flats', 'orchard'], selkie: ['brink', 'raft'], sharp: ['throne', 'pier'], fitter: ['works', 'foundry'], rigger: ['wreck', 'raft'] };
 // Puts the hero where something is about to happen: beside the largest crowd that can be walked to.
 export function crowd(w) {
   const z = w.zone, f = z.flood(w.me.x, w.me.y), at = q => f[(q.x | 0) + (q.y | 0) * z.w], ms = [...w.mobs.values()].filter(m => !m.dead && !m.def.boss && m.id && at(m) > 0); let best = null, bn = 0;
