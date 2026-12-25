@@ -24,7 +24,7 @@ export function soloStep(w, s, dt, call) {
   const { me, zone: z } = w;
   if (s.k === 'beam') {
     const d = dist(me.x, me.y, s.x, s.y); if (me.dead || d > REACH || d < 1.3 || w.time < (s.rest || 0)) return false; const at = Math.atan2(me.y - s.y, me.x - s.x), step = 6.2832 / ARMS, off = (((at - beamAngle(s, w.time)) % step) + step) % step;
-    if (Math.min(off, step - off) > WIDE + .18 / d || !z.sight(s.x, s.y, me.x, me.y)) return false; s.rest = w.time + 1.1; s.hits = (s.hits || 0) + 1; w.fx.push({ t: 'ring', x: me.x, y: me.y, r: 1.3, el: 'fire', heavy: true }, { t: 'sfx', k: 'curse' }, { t: 'shake', v: .35 }); if (s.hits === 1) w.say('It sees you. Follow a beam in', 'bad');
+    if (z.scenes.some(q => q.k === 'sluice' && q.phase === 1) || Math.min(off, step - off) > WIDE + .18 / d || !z.sight(s.x, s.y, me.x, me.y)) return false; s.rest = w.time + 1.1; s.hits = (s.hits || 0) + 1; w.fx.push({ t: 'ring', x: me.x, y: me.y, r: 1.3, el: 'fire', heavy: true }, { t: 'sfx', k: 'curse' }, { t: 'shake', v: .35 }); if (s.hits === 1) w.say('It sees you. Follow a beam in', 'bad');
     me.dash = null; for (let i = 0; i < 30 && dist(me.x, me.y, s.x, s.y) < REACH + .4; i++) z.move(me, Math.cos(at) * .25, Math.sin(at) * .25, .3); if (s.hits < 4) call(s, me.x, me.y); w.hurt(w.st.maxLife * .1, 'fire', z.def.lvl, false); return false;
   }
   if (s.phase !== 1) return false; if (me.dead || dist(me.x, me.y, s.x, s.y) > 16) { s.phase = 0; s.n = 0; s.list = null; s.swap = null; return false; }
