@@ -1,0 +1,71 @@
+// The Three Gates, drawn: the two keepers, the sluice, what is behind the last gate, the gates themselves, the wheels, and the marks for blows you share or carry off.
+import { DOORS, LO, NEAR, WHEELS } from '../core/gates.js';
+import { pen } from './arcade.js';
+const iso = (x, y) => [(x - y) * 32, (x + y) * 16], INK = '#10252b', TAU = Math.PI * 2, C = Math.cos, S = Math.sin;
+export function gateArt({ P, fill, dot, limb, shade }) {
+  const line = (c, pts, w, col) => { c.strokeStyle = col; c.lineWidth = w; c.lineCap = 'round'; P(c, pts, false); c.stroke(); }, hit = a => a > 0 ? S(Math.min(1, a) * Math.PI) : 0, shadow = (c, a, b) => { c.fillStyle = '#0c1a1f44'; c.beginPath(); c.ellipse(0, 2, a, b, 0, 0, 7); c.fill(); };
+  // A keeper: oilskins to the ankle, a lifebelt worn as a sash, and a windlass handle as long as they are.
+  const keeper = (c, o, p, a, her) => {
+    const [m, d, h] = o.col, s = S(p * TAU), k = hit(a); shadow(c, 18, 6); for (const [x, q] of [[-6, s], [6, -s]]) { limb(c, x, -12, x + q * 4, -2 - Math.max(0, q) * 3, 6, '#22343a'); dot(c, x + q * 4 + 1.5, -1 - Math.max(0, q) * 3, 5, 3, '#1a272c', 1.3); } c.translate(0, -Math.abs(s) * 1.6);
+    c.save(); c.translate(15, -30); c.rotate(.35 + k * 1.5); limb(c, 0, 14, 0, -34, 4, '#8d9aa0'); limb(c, 0, -34, 11, -34, 4, '#8d9aa0'); limb(c, 11, -34, 11, -42, 5, '#7a4b2f'); c.restore();
+    P(c, her ? [[-9, -46], [-17, -24, -18, -7], [-6, -3, 0, -6], [8, -3, 18, -7], [17, -26, 9, -46]] : [[-13, -47], [-18, -28, -15, -6], [0, -2, 15, -6], [18, -28, 13, -47]]); fill(c, m); line(c, [[0, -45], [1, -26, 0, -6]], 1.4, d); for (const y of [-36, -26, -16]) dot(c, 3.6, y, 1.6, 1.6, h, .8); line(c, [[-16, -12], [0, -8, 16, -12]], 2, d);
+    c.save(); c.lineCap = 'butt'; line(c, [[-11, -44], [2, -30, 14, -17]], 8.4, INK); line(c, [[-11, -44], [2, -30, 14, -17]], 5.6, '#f3eee0'); c.setLineDash([6, 8]); line(c, [[-11, -44], [2, -30, 14, -17]], 5.6, '#d8483c'); c.restore();
+    limb(c, -12, -42, -19 - k * 3, -28 - k * 6, 5.4, m); dot(c, -19 - k * 3, -26 - k * 6, 3.2, 3.2, '#e0b795', 1.3); limb(c, 12, -42, 16 + k * 3, -30 - k * 5, 5.4, m); dot(c, 16 + k * 3, -29 - k * 5, 3.2, 3.2, '#e0b795', 1.3);
+    dot(c, 0, -55, 8, 8.6, '#e0b795'); for (const q of [-3, 3]) dot(c, q, -55, 1.3, 1.6, INK, 0); if (her) { dot(c, 0, -65, 6.4, 5, '#dfe5e3', 1.5); line(c, [[-3, -50.4], [0, -51.6, 3, -50.4]], 1.5, INK); line(c, [[-7, -60], [0, -64, 7, -60]], 4, '#dfe5e3'); for (const q of [-3, 3]) { c.strokeStyle = '#4a5a60'; c.lineWidth = 1; c.beginPath(); c.arc(q, -55, 2.8, 0, 7); c.stroke(); } }
+    else { P(c, [[-7, -53], [-8, -42, 0, -40], [8, -42, 7, -53], [0, -48, -7, -53]]); fill(c, '#dfe5e3', 1.4); }
+    P(c, [[-13, -60], [-8, -63, 0, -63], [8, -63, 13, -59], [4, -57, -13, -60]]); fill(c, d); P(c, [[-8, -62], [-8, -71, 0, -72], [8, -71, 8, -62]]); fill(c, m); dot(c, 0, -66, 2.4, 2.4, h, 1);
+  };
+  return {
+    ebb: (c, o, p, a) => keeper(c, o, p, a, true), flow: (c, o, p, a) => keeper(c, o, p, a, false),
+    // A cast-iron sluice with a wheel for a face. Two feet, four bolts, one spout and a poor opinion of you.
+    sluice(c, o, p, a) {
+      const [m, d, h] = o.col, k = hit(a), s = S(p * TAU); shadow(c, 27, 9); for (const q of [-1, 1]) { P(c, [[q * 9, -18], [q * 22, -14], [q * 25, -1], [q * 11, -1]]); fill(c, d); dot(c, q * 18, -5, 2, 2, h, 1); }
+      P(c, [[-19, -14], [-21, -52, -15, -62], [0, -69, 15, -62], [21, -52, 19, -14], [0, -8, -19, -14]]); fill(c, m); for (const y of [-20, -31]) { line(c, [[-19, y], [0, y + 5, 19, y]], 4.6, INK); line(c, [[-19, y], [0, y + 5, 19, y]], 2.4, d); } for (const [x, y] of [[-15, -57], [15, -57], [-16, -38], [16, -38]]) dot(c, x, y, 2.3, 2.3, h, 1.1);
+      for (const q of [-1, 1]) { P(c, [[q * 18, -47], [q * 29, -50 - k * 6], [q * 34, -38 - k * 8], [q * 27, -33 - k * 5], [q * 18, -37]]); fill(c, d); P(c, [[q * 26, -36 - k * 6], [q * 36, -39 - k * 8], [q * 37, -31 - k * 8], [q * 28, -28 - k * 6]]); fill(c, h, 1.4); }
+      c.save(); c.translate(0, -45); c.rotate(p * TAU * .25 + k * 1.6); dot(c, 0, 0, 14.5, 14.5, null); c.lineWidth = 7; c.strokeStyle = INK; c.beginPath(); c.arc(0, 0, 13, 0, 7); c.stroke(); c.lineWidth = 4; c.strokeStyle = '#c8402f'; c.stroke(); for (let i = 0; i < 6; i++) { const q = i / 6 * TAU; line(c, [[0, 0], [C(q) * 12, S(q) * 12]], 3.6, INK); line(c, [[0, 0], [C(q) * 12, S(q) * 12]], 1.8, '#c8402f'); } c.restore();
+      dot(c, 0, -45, 7, 7, d); for (const q of [-2.8, 2.8]) dot(c, q, -46.4, 1.7, 2.1, '#ffe27a', .7); line(c, [[-3, -41.5], [0, -43 + k * 2, 3, -41.5]], 1.5, INK); dot(c, 0, -20, 7, 5, INK, 0); dot(c, 0, -20, 4.8 + k, 3.2 + k * 2, '#2f8f9a', 0); c.fillStyle = '#8fe0e2'; c.beginPath(); c.moveTo(-3.4, -18); c.quadraticCurveTo(s * 2, -8, -4 - k * 4, -1); c.lineTo(4 + k * 4, -1); c.quadraticCurveTo(3 + s * 2, -8, 3.4, -18); c.fill();
+    },
+    // All the water that ever leaned on the last gate, stood up, wearing what is left of the gate.
+    seaside(c, o, p, a) {
+      const [m, d, h] = o.col, k = hit(a), s = S(p * TAU), q = C(p * TAU); c.fillStyle = '#7fd8dc55'; c.beginPath(); c.ellipse(0, 1, 40, 11, 0, 0, 7); c.fill();
+      P(c, [[-34, 0], [-30, -26 + s * 2, -22, -44], [-20, -72 - k * 5, 2, -80 - k * 6], [26, -86 - k * 8, 33, -66 - k * 4], [22, -72, 15, -62], [26, -40, 30, -20], [31, -8, 36, 0], [18, 6, 0, 4], [-18, 6, -34, 0]]); fill(c, m); P(c, [[-22, -6], [-20, -34, -11, -48], [-8, -66, 6, -72], [2, -50, 10, -34], [16, -16, 16, -4], [-2, 2, -22, -6]]); fill(c, shade(m, .14), 0);
+      for (const [x, y, w] of [[-26, -10, 14], [2, -14, 16], [-18, -30, 12], [6, -34, 11]]) line(c, [[x, y + q], [x + w * .3, y - 4 + q, x + w * .6, y + q], [x + w * .8, y + 3 + q, x + w, y + q]], 1.7, h);
+      for (const [x, y, r] of [[30, -70 - k * 5, 5], [24, -79 - k * 7, 6], [13, -83 - k * 7, 5.4], [33, -62 - k * 4, 3.6]]) dot(c, x + s, y, r, r * .9, '#f4fffb', 1.3); for (const [x, y] of [[36, -52 + s * 3], [31, -46 - s * 2]]) dot(c, x, y, 2, 2.6, '#dff6f4', 1);
+      c.save(); c.translate(-2, -30); c.rotate(-.12 + s * .02); for (const y of [-7, 7]) { P(c, [[-31, y - 4], [27, y - 6], [29, y + 2], [-30, y + 4]]); fill(c, y < 0 ? '#7b5638' : '#684629'); line(c, [[-26, y], [22, y - 2]], 1, '#3f2918'); } for (const x of [-24, 0, 21]) { P(c, [[x - 3, -14], [x + 3, -14.6], [x + 3, 12], [x - 3, 13]]); fill(c, '#4a565c', 1.3); dot(c, x, -7, 1.2, 1.2, '#aebac0', 0); dot(c, x, 6, 1.2, 1.2, '#aebac0', 0); } c.restore();
+      for (const e of [-1, 1]) { dot(c, 2 + e * 7.5, -58 - k * 2, 5, 6 + k, '#fbfff6'); dot(c, 3.5 + e * 7.5, -57 - k * 2, 2.2, 2.8, INK, 0); } P(c, [[-5, -49], [2, -45 + k * 9, 11, -49], [2, -47, -5, -49]]); fill(c, d, 1.3);
+      for (const e of [-1, 1]) { P(c, [[e * 24, -40], [e * 40, -46 - k * 16, e * 46, -30 - k * 22], [e * 50, -20 - k * 20, e * 41, -20 - k * 16], [e * 38, -30 - k * 6, e * 25, -26]]); fill(c, m); dot(c, e * 45, -24 - k * 20, 3.6, 3, '#f4fffb', 1.1); }
+    },
+  };
+}
+// ---------- the lock ----------
+export function gateParts(w) {
+  const v = w.last, out = DOORS.map((x, i) => ({ s: x + 3 + LO - 1, o: { what: 'door', i, x: x + 1.5, y: LO } })); WHEELS.forEach(([x, y], i) => out.push({ s: x + y, o: { what: 'wheel', i, x, y } })); const b = v.boss; if (b && v.n === 1) out.push({ s: b.x + b.y + .1, o: { what: 'shell', x: b.x, y: b.y, m: b } }); return out;
+}
+export function gatesGround(r, c, w) {
+  const v = w.last, t = r.calm ? 0 : r.t; for (let i = 0; i < 3; i++) if (v.opened(i)) { const x = DOORS[i], n = 7; c.save(); for (let j = 0; j < n; j++) { const y = LO + j * .75 + (t * .6 % .75), k = 1 - j / n; c.globalAlpha = .34 * k; c.fillStyle = '#5fc3c8'; c.beginPath(); [[x - .2 - j * .16, y], [x + 3.2 + j * .16, y], [x + 3.2 + j * .16, y + .42], [x - .2 - j * .16, y + .42]].forEach(([a, b], q) => c[q ? 'lineTo' : 'moveTo'](...iso(a, b))); c.fill(); } c.restore(); }
+  const on = v.wheels; for (const i of on) { const [x, y] = WHEELS[i], ok = v.held(i), k = r.calm ? .5 : .5 + .5 * S(r.t * 5); c.save(); c.globalAlpha = ok ? .42 : .2 + k * .14; c.fillStyle = ok ? '#8fe89a' : '#ffd65a'; r.oval(c, x, y, NEAR); c.fill(); c.globalAlpha = 1; c.lineWidth = 3; c.strokeStyle = ok ? '#b8ffbf' : '#ffe9a0'; r.oval(c, x, y, NEAR); c.stroke(); if (ok && v.hold > 0) { const [X, Y] = iso(x, y); c.lineWidth = 7; c.strokeStyle = '#ffffff'; c.beginPath(); c.ellipse(X, Y, NEAR * 45.2, NEAR * 22.6, 0, -1.571, -1.571 + TAU * Math.min(1, v.hold)); c.stroke(); } c.restore(); }
+}
+export function drawGate(r, c, o, w) {
+  const v = w.last, p = pen(c), t = r.calm ? 0 : r.t, [X, Y] = iso(o.x, o.y);
+  if (o.what === 'door') {
+    const x0 = DOORS[o.i], open = v.opened(o.i), H = 118 + o.i * 14, q = (a, h) => { const [x, y] = iso(x0 + a, LO); return [x, y - h]; }, bulge = o.i === 2 && !open && v.n > 0 ? (v.n === 2 ? 1 : .5) * (r.calm ? .6 : .6 + .4 * S(t * 3)) : 0;
+    p.poly('#5c6a6c', [q(-.45, 0), q(3.45, 0), q(3.45, H + 14), q(-.45, H + 14)], 2.4); for (let h = 16; h < H; h += 22) for (const a of [-.45, 3.08]) p.poly('#75868a', [q(a, h), q(a + .37, h), q(a + .37, h + 13), q(a, h + 13)], 1.2);
+    p.poly(open ? '#1c5f6c' : '#17333b', [q(0, 0), q(3, 0), q(3, H), q(0, H)], 2); if (open) { c.save(); c.beginPath(); [q(0, 0), q(3, 0), q(3, H), q(0, H)].forEach((a, i) => c[i ? 'lineTo' : 'moveTo'](...a)); c.clip(); for (let i = 0; i < 9; i++) { const a = (i * .37 + .1) % 3, h = (i * 41 + 300 - t * 150 % 300) % (H + 30); p.line('#8fe0e2aa', 4, [q(a, h + 34), q(a, h)]); } p.line('#e8fffb', 7, [q(0, 3), q(3, 3)]); c.restore(); }
+    for (const side of [0, 1]) { const w0 = open ? .42 : 1.5, a0 = side ? 3 - w0 : 0, a1 = side ? 3 : w0, mid = open ? 0 : bulge * 9, Q = (a, h) => { const [x, y] = q(a, h), near = 1 - Math.abs(a - 1.5) / 1.5; return [x - mid * near * .9, y + mid * near * .5]; }; p.poly(['#7b5638', '#6d4a2e', '#5f4129'][o.i], [Q(a0, 1), Q(a1, 1), Q(a1, H - 4), Q(a0, H - 4)], 2); for (const h of [18, H * .5, H - 22]) p.poly('#4a565c', [Q(a0, h), Q(a1, h), Q(a1, h + 9), Q(a0, h + 9)], 1.3); if (!open) { p.line('#3f2918', 1.4, [Q(a0 + .5, 6), Q(a0 + .5, H - 8)]); p.line('#3f2918', 1.4, [Q(a0 + 1, 6), Q(a0 + 1, H - 8)]); } }
+    if (!open) { if (bulge) for (let i = 0; i < 4; i++) { const h = 24 + i * 24, k = (t * 1.4 + i * .3) % 1; c.globalAlpha = 1 - k; p.line('#8fe0e2', 3, [q(1.5, h), [q(1.5, h)[0] - 12 - k * 14, q(1.5, h)[1] + 8 + k * 26]]); c.globalAlpha = 1; } const [a, b] = q(1.5, H - 40); p.oval('#e8c25a', a, b, 13, 13, 2); p.text('I'.repeat(o.i + 1), a, b + 1, 15, '#2a1c10', "800 1px 'Alegreya Sans', sans-serif"); }
+    p.poly('#8a9a9c', [q(-.6, H + 12), q(3.6, H + 12), q(3.6, H + 26), q(-.6, H + 26)], 2.2); return;
+  }
+  if (o.what === 'wheel') {
+    const on = v.wheels.includes(o.i), ok = on && v.held(o.i), a = v.n === 1 && ok ? t * 3 : v.open > 0 ? t * .6 : 0; c.save(); c.translate(X, Y); p.oval('#0c1a1f55', 0, 1, 17, 7, 0); p.poly('#4a565c', [[-10, 0], [10, 0], [6, -10], [-6, -10]], 2); p.box('#6b7a80', -4, -30, 8, 22, 1, 2); c.translate(0, -36); c.save(); c.scale(1, .82); c.rotate(a); p.oval(null, 0, 0, 17, 17, 8); c.strokeStyle = on ? ok ? '#8fe89a' : '#ffd65a' : '#a9402f'; c.lineWidth = 4.6; c.beginPath(); c.arc(0, 0, 17, 0, 7); c.stroke(); for (let i = 0; i < 5; i++) { const q = i / 5 * TAU; p.line(INK, 5, [[0, 0], [C(q) * 15, S(q) * 15]]); p.line(on ? ok ? '#8fe89a' : '#ffd65a' : '#a9402f', 2.6, [[0, 0], [C(q) * 15, S(q) * 15]]); } p.oval('#d8b56a', 0, 0, 5, 5, 1.6); c.restore(); if (on && !ok) { const b = r.calm ? 0 : Math.abs(S(t * 4)) * 7; p.poly('#ffe9a0', [[-9, -38 - b], [9, -38 - b], [0, -26 - b]], 2); } c.restore(); return;
+  }
+  // The sluice, shut: rings of cold iron all round it. Open: how much longer.
+  const m = o.m, sh = v.shut, h = 150; c.save(); if (sh) { c.strokeStyle = '#cfe0e4'; for (let i = 0; i < 3; i++) { c.globalAlpha = .5 - i * .1; c.lineWidth = 3; c.setLineDash([20, 12]); c.lineDashOffset = (i % 2 ? 1 : -1) * t * 22; c.beginPath(); c.ellipse(X, Y - 26 - i * 40, 62 - i * 5, 25 - i * 2, 0, 0, 7); c.stroke(); } } else { c.globalAlpha = .9; c.lineWidth = 7; c.strokeStyle = '#10252b99'; c.beginPath(); c.ellipse(X, Y, 62, 31, 0, 0, 7); c.stroke(); c.strokeStyle = '#8fe89a'; c.lineWidth = 5; c.beginPath(); c.ellipse(X, Y, 62, 31, 0, -1.571, -1.571 + TAU * Math.max(0, Math.min(1, v.open / 11))); c.stroke(); c.globalAlpha = .7; for (let i = 0; i < 6; i++) { const q = i / 6 * TAU + .3, k = (t * 1.6 + i * .21) % 1; p.line('#8fe0e2', 4, [[X + C(q) * 24, Y - 40 + S(q) * 12], [X + C(q) * (34 + k * 40), Y - 40 + S(q) * (16 + k * 20) - S(k * Math.PI) * 26 + k * 38]]); } } c.restore();
+}
+// ---------- the two new marks ----------
+// Gold and pointing in: come and stand here. Violet and pointing out: keep away from each other.
+export function partyMark(r, c, m, w) {
+  const who = w.whereIs(m.who) || m, x = who.x, y = who.y, k = m.t / m.dur, gold = m.k === 'share', col = gold ? '#ffd65a' : '#c88aff', [X, Y] = iso(x, y), R = m.r, n = 6; c.save(); c.globalAlpha = .2 + k * .2; c.fillStyle = col; r.oval(c, x, y, R); c.fill(); c.globalAlpha = 1; c.lineWidth = r.strong ? 9 : 6; c.strokeStyle = '#10151a'; r.oval(c, x, y, R); c.stroke(); c.lineWidth = r.strong ? 5 : 3; c.strokeStyle = gold ? '#ffe9a0' : '#e4c4ff'; c.stroke();
+  c.lineWidth = 3; r.oval(c, x, y, R * (gold ? 1.7 - .7 * k : .3 + .7 * k)); c.globalAlpha = .8; c.stroke(); c.globalAlpha = 1; const slip = r.calm ? .5 : r.t * 1.3 % 1;
+  for (let i = 0; i < n; i++) { const a = i / n * TAU + .5, d = gold ? R + 1.15 - slip * .7 : R - .55 + slip * .7, tip = gold ? -.42 : .42, [ax, ay] = iso(x + C(a) * (d + tip), y + S(a) * (d + tip)), [bx, by] = iso(x + C(a + .17) * d, y + S(a + .17) * d), [ex, ey] = iso(x + C(a - .17) * d, y + S(a - .17) * d); c.fillStyle = col; c.strokeStyle = '#10151a'; c.lineWidth = 2; c.beginPath(); c.moveTo(ax, ay); c.lineTo(bx, by); c.lineTo(ex, ey); c.closePath(); c.fill(); c.stroke(); }
+  if (gold) { const in_ = w.within(x, y, R), all = m.all || 2; for (let i = 0; i < all; i++) { const px = X + (i - (all - 1) / 2) * 17, py = Y - 104; c.fillStyle = i < in_ ? '#ffe27a' : '#10252bcc'; c.strokeStyle = i < in_ ? '#10252b' : '#ffe9a0'; c.lineWidth = 2; c.beginPath(); c.arc(px, py - 7, 4.6, 0, 7); c.fill(); c.stroke(); c.beginPath(); c.roundRect(px - 6, py - 1, 12, 10, 4); c.fill(); c.stroke(); } } c.restore();
+}

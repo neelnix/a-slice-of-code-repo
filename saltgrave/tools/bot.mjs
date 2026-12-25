@@ -1,4 +1,5 @@
 // A simple player that can finish the game. Used by the co-op tests and the balance report.
+import { WHEELS } from '../public/js/core/gates.js';
 import { handOf, rankOf } from '../public/js/core/cards.js';
 import { handsMax } from '../public/js/core/graves.js';
 import { GUNS } from '../public/js/core/voyage.js';
@@ -74,9 +75,11 @@ export class Bot {
     if (z.def.town) return; if (me.life < st.maxLife * .5) w.drink(0); if (me.mana < st.maxMana * .25) w.drink(1);
     // step out of telegraphs
     for (const k of w.marks) if (k.k === 'flood') { const s = k.spots.slice().sort((a, b) => dist(a, me) - dist(b, me))[0]; if (s) { if (dist(s, me) > 1) this.dest = s; return; } }
+    for (const k of w.marks) if (k.k === 'share' && k.who !== w.id) { const o = w.whereIs(k.who); if (o && dist(o, me) > 1) { this.dest = o; return; } } else if (k.k === 'part' && k.who !== w.id) { const o = w.whereIs(k.who); if (o && dist(o, me) < 3.4) { const a = dist(o, me) > .2 ? Math.atan2(me.y - o.y, me.x - o.x) : Math.random() * 6.28; me.mx = Math.cos(a); me.my = Math.sin(a); return; } }
     for (const k of w.marks) if (k.k === 'whirl' && dist(k, me) < k.core + 1.6 && k.t > .3) { const a = dist(k, me) > .2 ? Math.atan2(me.y - k.y, me.x - k.x) : Math.random() * 6.28; me.mx = Math.cos(a); me.my = Math.sin(a); if (k.dur - k.t < 1) w.cast(4, me.x + Math.cos(a) * 5, me.y + Math.sin(a) * 5); return; }
     for (const k of w.marks) if (k.foe && k.dur - k.t < .7) { if (k.k === 'circle' && dist(k, me) < k.r + .3) { const a = Math.atan2(me.y - k.y, me.x - k.x); me.mx = Math.cos(a); me.my = Math.sin(a); if (k.r > 2) w.cast(4, me.x + Math.cos(a) * 4, me.y + Math.sin(a) * 4); return; } if (k.k === 'strip') { const dx = me.x - k.x, dy = me.y - k.y, s = -dx * Math.sin(k.a) + dy * Math.cos(k.a), f = dx * Math.cos(k.a) + dy * Math.sin(k.a); if (f > -.5 && f < k.len + .5 && Math.abs(s) < k.w / 2 + .4) { const q = s >= 0 ? 1 : -1; me.mx = -Math.sin(k.a) * q; me.my = Math.cos(k.a) * q; return; } } }
     const near = z.flood(me.x, me.y); let t = null, bd = 1e9; for (const m of w.mobs.values()) if (!m.dead && m.awake && dist(m, me) < (w.voyage ? 30 : 12)) { const fl = near[(m.x | 0) + (m.y | 0) * z.w], d = z.sight(me.x, me.y, m.x, m.y) && dist(m, me) < 6 ? dist(m, me) : fl < 0 || fl > (w.voyage ? 40 : 22) ? 1e9 : Math.max(fl, dist(m, me)); if (d < bd) { bd = d; t = m; } } if (t) bd = Math.min(bd, dist(t, me));
+    if (w.last?.gates) { const v = w.last; if (v.n === 0 && v.up.length > 1) { const o = v.up.slice().sort((a, b) => b.hp - a.hp)[0]; if (o.hp > v.up[0].hp + .12 || o.hp > v.up[1].hp + .12) { t = o; bd = dist(o, me); } } else if (v.n < 2 && v.up.length) { t = v.open > 0 || !v.n ? v.up[0] : t?.def.gate ? null : t; if (t) bd = dist(t, me); } if (v.wheels.length) { const i = [w.id, ...w.inZone().filter(p => !p.dead).map(p => p.id)].sort().indexOf(w.id), [x, y] = WHEELS[v.wheels[i % v.wheels.length]]; if (dist({ x, y }, me) > 1) this.dest = { x, y }; else if (t) w.cast(0, t.x, t.y); return; } }
     if (z.scenes?.length && this.errand(t)) return;
     if (w.voyage) { const v = w.voyage; if (v.choice) { v.pick(v.choice[Math.random() * v.choice.length | 0]); if (ch.bag.length > 25 || passivePoints(ch) > 0) this.tune(); }
       const by = [...w.mobs.values()].filter(m => !m.dead && m.add && dist(m, me) < 2.6).length, l = v.leaks.slice().sort((a, b) => dist(a, me) - dist(b, me))[0]; if (l && by < 4 && me.life > st.maxLife * .35) { if (dist(l, me) > 1) this.dest = l; else if (t) w.cast(0, t.x, t.y); return; }

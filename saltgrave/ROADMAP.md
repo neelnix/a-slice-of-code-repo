@@ -300,3 +300,5 @@ Work through this from the top. Tick items when they are done, tested and pushed
 - [x] A new player who followed the arrow was offered the practice yard, not the flats, and the hint never let go of the straw man. The way out wins when you stand at it, and the yard waits until the first kill.
 - [x] "What now?" takes you to the parcel, the letter and the salt-man instead of only telling you about them.
 - [x] Open parties (core/calls.js, `npm run test:open`): one tap opens a party for anybody with this page, others hear of it at the harbour and join from the menu. Off unless you ask for it, and the paper goes when you leave.
+- [x] The Three Gates (core/gates.js, render/gates.js), a fight made for two to four: keepers who must fall together, wheels held all at once, blows to share or carry off, and water. Possible alone. `node tools/gates.mjs [level] [runs] [most players]` sends bots.
+- [x] Two at this screen on an upright phone: in the Salt Ring the picture goes back far enough to show both, and the messages at the side keep to two so nobody stands behind them.
