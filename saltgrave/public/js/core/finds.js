@@ -41,12 +41,15 @@ export const CATS = [
   { z: 'luggage', name: 'Fragile', col: ['#a8794f', '#f1dfc3', 3, '#e8c25a'], line: 'Fragile was asleep in a hatbox marked FRAGILE. She is not.' },
   { z: 'attic', name: 'Moth', col: ['#7d7484', '#ece6da', 2, '#d9a441'], line: 'Moth has knocked something over up there every night for years. This is what it was.' },
   { z: 'well', name: 'Wishbone', col: ['#3f5f6a', '#d9f0ee', 1, '#f0b878'], line: 'Somebody wished for a cat. They got Wishbone, who has not forgiven them for the well.' },
+  { z: 'thatnight', name: 'Midnight', col: ['#2a2a38', '#4a4a5e', 0, '#ffd98a'], line: 'Midnight saw the whole thing from a wall. Midnight has never brought it up.' },
+  { z: 'flit', name: 'Kettle', col: ['#9a9ea4', '#e8ecee', 2, '#e0b84e'], line: 'So that is where it was. She was asleep in it.' },
+  { z: 'wentin', name: 'Boots', col: ['#3f5a6a', '#f4f8fa', 2, '#7fd4e8'], line: 'Boots is dry all over, except the feet.' },
 ];
 export const catHere = z => CATS.findIndex(c => c.z === (z.def.base || z.id));
 export const safeCats = v => [...new Set(Array.isArray(v) ? v : [])].filter(i => Number.isInteger(i) && i >= 0 && i < CATS.length);
 export const safeMap = v => typeof v === 'string' && ZONES[v] && !ZONES[v].town && v !== 'maw' ? v : null;
 // Where they sit once they live at the harbour.
-const HOME = [[13.6, 18.6], [9.4, 12.6], [20.6, 11.6], [16.4, 24.4], [21.4, 18.6], [8.6, 15.6], [13.5, 6.6], [12.4, 11.7], [22.4, 14.4], [10.6, 20.6], [21.4, 9.4], [4.6, 15.6], [7.7, 10.4], [12.6, 16.5], [19.3, 15.7], [12.2, 13.4], [16, 20.4], [17.6, 11.8], [19.4, 20.2], [10.4, 8.6], [22.6, 15.6], [14.8, 10.4], [20, 8], [18.8, 12.2], [13.5, 24.2], [15.9, 7.2], [26.4, 16.2], [16.8, 18.5], [8.7, 19.7], [24.9, 15.2]];
+const HOME = [[13.6, 18.6], [9.4, 12.6], [20.6, 11.6], [16.4, 24.4], [21.4, 18.6], [8.6, 15.6], [13.5, 6.6], [12.4, 11.7], [22.4, 14.4], [10.6, 20.6], [21.4, 9.4], [4.6, 15.6], [7.7, 10.4], [12.6, 16.5], [19.3, 15.7], [12.2, 13.4], [16, 20.4], [17.6, 11.8], [19.4, 20.2], [10.4, 8.6], [22.6, 15.6], [14.8, 10.4], [20, 8], [18.8, 12.2], [13.5, 24.2], [15.9, 7.2], [26.4, 16.2], [16.8, 18.5], [8.7, 19.7], [24.9, 15.2], [6.8, 13.8], [16.6, 4.2], [16.6, 26.2]];
 export const homeCats = ch => ch.cats.filter(i => i !== ch.pet).map(i => ({ k: 'cat', i, home: true, x: HOME[i][0], y: HOME[i][1] }));
 
 const RING = [[2, 0], [0, 2], [-2, 0], [0, -2]];

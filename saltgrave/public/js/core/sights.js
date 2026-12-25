@@ -33,6 +33,9 @@ export const SIGHTS = {
   luggage: ['Number 4,011', 'The tallest pile in the place, and right at the top of it, where nobody could ever reach, one very small red wellington boot.'],
   attic: ['The Dolls\' House', 'It is this house. There is an attic in it, and in the attic there is a dolls\' house, with the light on.'],
   well: ['The Sky, From Here', 'A round of blue about as big as a plate. Every so often somebody leans over and it is a round of somebody.'],
+  thatnight: ['The Step', 'One lamp lit in the whole harbour, and two bottles out for the milk. Behind the door, on the stairs, somebody in his socks is holding his breath.'],
+  flit: ['Where It Turned Round', 'Two feet, as big as fields, side by side. All the others go one way. These two have stopped. And then the next ones are deeper, and go back.'],
+  wentin: ['The Bottom of the Ida', 'Right up at the top of the light, as small as a leaf, and quite steady. There is a line coming down from her, with a lamp on it.'],
 };
 export const SIGHT_IDS = Object.keys(SIGHTS), VIEW = 6.5, OUT = 1.1, NEAR = 3.9;
 export const safeSights = v => { const l = [...new Set(Array.isArray(v) ? v : [])].filter(k => Object.hasOwn(SIGHTS, k)); return l.length ? l : undefined; };

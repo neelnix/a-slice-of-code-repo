@@ -46,6 +46,9 @@ export const GUESTS = {
   housekeys: G('middle crowd', 'Opens every door in the house but its own.', 1), dummy: G('quiet middle', 'Stands in the dress I was making. It has never hung so well. I have asked it to stay.'), jackbox: G('top lively', 'We all know he is in there. We all know he is going to do it. We all still scream.', 1),
   gramophone: G('lively crowd', 'Only has the one record. We have all learnt to dance to it.', 1), tinsoldier: G('own ground', 'Guards the butter.'), rollpenny: G('ground space', 'Paid for the room with himself, and then wanted change.'),
   tipbucket: G('cool top', 'Stands under the leak. There was no leak before it came.'), echoer: G('quiet space', 'Says good morning after you do. Says good morning after you do.'), wishseed: G('own quiet', 'Somebody wished for it, and then forgot. We have told it that it can stay.'),
+  shutter: G('quiet own', 'Bangs. Is very sorry about it. Bangs.', 1), hatblown: G('top space', 'Will not have the window open. Will not say why.'), weathercock: G('top sea', 'Points at whoever took the last of the marmalade.'), strayboat: G('sea crowd', 'Has asked to be tied to something. The bedpost will do.'),
+  wardrober: G('ground quiet', 'Brought its own wardrobe. Lives in it. Has paid for the bed all the same.'), pianocrab: G('ground lively', 'It plays. Only the low half. It has not got the other half up the stairs yet.', 1), lampeel: G('middle warm', 'Reads until all hours, with its own light. No trouble at all.'), teaset: G('warm crowd', 'Comes down to breakfast, and is breakfast.'),
+  coldcreep: G('cool own', 'Stands in the hall. We thought that somebody had left the door open.'), bootfull: G('ground sea', 'We do ask guests to leave their boots at the door.'), halfword: G('quiet middle', 'Was going to tell me something, and then the bell went.'), lastbubble: G('top quiet', 'Has been holding itself since Tuesday. Will not hear of letting go.'),
   snail: G('ground space', 'Paid in advance, in gold, out of breath, looking behind him.'),
 };
 export const KINDS = Object.keys(GUESTS);
@@ -89,7 +92,7 @@ export function newDay(ch, d = today()) { if (!ch.inn || ch.inn.d === d) return;
 export const rentOf = (ch, r) => Math.round((4 + ch.lvl * 1.5) * [.5, 1, 2][met(ch.inn, r)]);
 export const rentDue = ch => ch.inn ? ch.inn.n * ch.inn.r.reduce((v, g, r) => v + (g ? rentOf(ch, r) : 0), 0) : 0;
 const PRESENT = { fire: ['churn', 2], cold: ['growth', 1], storm: ['turning', 3], none: ['making', 1] };
-export const MILES = [[3, 'a rune'], [8, 'something with a name'], [15, 'a nightcap'], [25, 'something with a name'], [40, 'a rune and ten white pearls'], [60, 'two things with names'], [80, 'three things with names'], [KINDS.length, 'three more with names, and a rune']];
+export const MILES = [[3, 'a rune'], [8, 'something with a name'], [15, 'a nightcap'], [25, 'something with a name'], [40, 'a rune and ten white pearls'], [60, 'two things with names'], [80, 'three things with names'], [103, 'two things with names'], [KINDS.length, 'three more with names, and a rune']];
 // The morning: rent, and whoever is settled signs the book and leaves you something.
 export function morning(ch) {
   const i = innOf(ch), n = i.n, out = { nights: n, salt: rentDue(ch), signed: [], cur: {}, miles: [] }; if (!n) return out; ch.salt += out.salt; i.n = 0;

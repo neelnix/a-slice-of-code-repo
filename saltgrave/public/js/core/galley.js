@@ -11,7 +11,7 @@ export const FOODS = {
   cheese: { name: 'Moon cheese', from: ['above', 'farquay'] }, biscuit: { name: 'Ship\'s biscuit', from: ['raft', 'post', 'brink'] }, shroom: { name: 'Frogcap', from: ['reeds', 'spring', 'post'] }, honey: { name: 'Smoke honey', from: ['orchard', 'farquay', 'spring'] },
   cone: { name: 'Ninety-nine', from: ['sands', 'pier'] }, rock: { name: 'Stick of rock', from: ['pier', 'hotel'] },
   plum: { name: 'Plum', from: ['house', 'fallow'] }, chestnut: { name: 'Chestnut', from: ['fallow', 'halt'] },
-  lemon: { name: 'Lemon', from: ['paper', 'dragons'] }, ink: { name: 'Squid ink', from: ['blank', 'dragons'] }, humbug: { name: 'Pocket humbug', from: ['luggage', 'attic'] }, cress: { name: 'Watercress', from: ['well', 'spring'] },
+  lemon: { name: 'Lemon', from: ['paper', 'dragons'] }, ink: { name: 'Squid ink', from: ['blank', 'dragons'] }, humbug: { name: 'Pocket humbug', from: ['luggage', 'attic'] }, cress: { name: 'Watercress', from: ['well', 'spring'] }, cocoa: { name: 'Tin of cocoa', from: ['thatnight', 'flit'] }, samphire: { name: 'Samphire', from: ['wentin', 'flit'] },
 };
 export const FOOD_IDS = Object.keys(FOODS);
 const D = (id, name, of, stats, text, hint) => ({ id, name, of: of.split(' ').sort(), stats, text, hint });
@@ -42,6 +42,8 @@ export const DISHES = [
   D('lemontart', 'Lemon tart', 'butter egg lemon', { speed: 7, manaRegen: 35, resStorm: 20 }, 'She drew a picture of it first. It came out exactly the same.', 'What a cake starts with, and something sharp from the edge of the map'),
   D('humbugs', 'Humbug brittle', 'butter honey humbug', { move: 8, speed: 5, xpInc: 12 }, 'There is a bit of coat in it. Nobody minds.', 'What the bees left, something off an engine, and what was in the lining'),
   D('cressoup', 'Cress sandwiches', 'biscuit butter cress', { regenPct: 1, resAll: 12, dr: 4 }, 'Cut in triangles, by somebody who was thinking about something else.', 'Something hard, something to spread, and something green from where it is wet'),
+  D('panofcocoa', 'Cocoa, in a pan', 'butter honey cocoa', { resCold: 30, regenPct: 1.2, life: 60 }, 'It has a skin on it. That is how you know that somebody made it for you.', 'Two things for a cold night, and the tin from the back of the cupboard'),
+  D('sixoclock', 'Supper at six', 'egg biscuit samphire', { all: 20, resAll: 12, move: 6 }, 'It was only ever this. It was always going to be this.', 'An egg, something to put it on, and something green that has been under the sea'),
 ];
 export const dishById = Object.fromEntries(DISHES.map(d => [d.id, d]));
 const PLAIN = { id: 'plain', name: 'Something in a bowl', of: [], stats: { life: 25, lifeRegen: 2 }, text: 'It is hot. It is finished. Nobody asks.' };
@@ -93,6 +95,7 @@ const SEATED = [
   { q: 'q24', who: 'Perrin', look: { coat: '#2c3a5c', trim: '#e8c25a', skin: '#c98e66' }, say: ['I have not sat facing this way before.', 'Plums, biscuit, butter. It says so on the card. The rest of the card is a drawing of a spoon.', 'Is this seat taken? It is a habit. I know it is not.'] },
   { q: 'q27', who: 'Wren', look: { coat: '#3f6f8c', trim: '#f6f0de', skin: '#e3b48e' }, say: ['I have drawn this table. I never got to sit at it.', 'It is only ink. Yes, in the food as well. Try it.', 'Butter, an egg, a lemon. I could draw you how, but it is quicker to do it.'] },
   { q: 'q30', who: 'Mr Tagg', look: { coat: '#4a5a4a', trim: '#e8c98a', skin: '#d9a982' }, say: ['Somebody has left this chair. No? You are quite sure? Then I shall sit in it.', 'One spoon. Bent. I have written it down, and then I have crossed it out again.', 'Cress on a biscuit, with butter. I found the recipe in a coat. I found the coat on a hook.'] },
+  { q: 'q33', who: 'Joan', look: { coat: '#e8ecee', trim: '#5f8fb0', skin: '#b87a52' }, say: ['I will not stop. Well. I will stop for a minute.', 'Is that my milk? It is. It has gone into something very nice.', 'There is a puddle under that empty chair. Nobody has said anything, so I shan\'t.'] },
 ];
 export const seated = ch => SEATED.filter(s => ch.quests.includes(s.q));
 export function makeGalley(z, ch, FLOOR, WALL, POOL) {
@@ -102,7 +105,7 @@ export function makeGalley(z, ch, FLOOR, WALL, POOL) {
   z.props.push({ k: 'crate', x: 1.6, y: 6.5, v: 0 }, { k: 'crate', x: 1.6, y: 8.2, v: 2 }, { k: 'barrel', x: 1.6, y: 10, v: 0 }); for (const p of z.props) if (p.k === 'crate' || p.k === 'barrel') z.set(p.x, p.y, POOL);
   z.npcs = [{ k: 'stove', name: 'The pot', x: 4.5, y: 1.7 }, { k: 'mugs', name: ch.mugs?.length ? `Mugs on the wall, ${ch.mugs.length}` : 'Hooks for mugs', x: 15.5, y: 1.4, l: (ch.mugs || []).map(m => m.c) }, { k: 'stairs', name: 'Back to the pier', to: 'quay', x: 10, y: 14.3 }];
   for (const [x, y] of [[4, 1], [5, 1], [14, 1], [15, 1], [16, 1]]) z.set(x, y, POOL);
-  seated(ch).forEach((s, i) => { const [x, y] = [[8, 5.9], [12, 5.9], [14, 9.1], [6, 9.1], [10, 5.9], [16, 5.9], [12, 9.1], [8, 9.1], [16, 9.1]][i]; z.npcs.push({ k: 'eater', name: s.who, x, y, look: s.look, who: 20 + SEATED.indexOf(s), i: SEATED.indexOf(s) }); z.set(x, y, POOL); });
+  seated(ch).forEach((s, i) => { const [x, y] = [[8, 5.9], [12, 5.9], [14, 9.1], [6, 9.1], [10, 5.9], [16, 5.9], [12, 9.1], [8, 9.1], [16, 9.1], [18, 5.9]][i]; z.npcs.push({ k: 'eater', name: s.who, x, y, look: s.look, who: 20 + SEATED.indexOf(s), i: SEATED.indexOf(s) }); z.set(x, y, POOL); });
   z.area = 200; return z;
 }
 export const chat = (i, n) => { const s = SEATED[i]; return s ? `${s.who}: ${s.say[n % s.say.length]}` : ''; };

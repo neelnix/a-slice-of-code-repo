@@ -29,12 +29,13 @@ export const HELD = {
 };
 // coat and trim, or a plate, and something on the chest
 export const WORN = {
-  hercoat: { coat: '#4a5f8a', trim: '#a83a44', x: 'lines' }, dustcover: { coat: '#ece6da', trim: '#b9afa8', x: 'lines' }, oilsheet: { coat: '#e3cf9a', trim: '#5f8a6a', strap: '#a8432f', x: 'lines' },
+  notthekettle: { coat: '#5a3f5f', trim: '#e6d3b0', x: 'lines' }, hercoat: { coat: '#4a5f8a', trim: '#a83a44', x: 'lines' }, dustcover: { coat: '#ece6da', trim: '#b9afa8', x: 'lines' }, oilsheet: { coat: '#e3cf9a', trim: '#5f8a6a', strap: '#a8432f', x: 'lines' },
   quilt1: { coat: '#c8423f', trim: '#e8c25a', strap: '#3f7a4c', x: 'lines' },
   tides: { coat: '#2f5f7f', trim: '#e9e2cc', strap: '#8fd8f2', x: 'lines' },
   dine3: { coat: '#f7f3e8', trim: '#d9483b', x: 'lines' }, lament3: { coat: '#e9e2cc', trim: '#456b7e', x: 'lines' }, hymn: { coat: '#e6dec6', trim: '#3d4f8f', x: 'lines' }, calm: { coat: '#bfe0e2', trim: '#ffffff', g: '#bff3ff' }, tide: { coat: '#1f6f7a', trim: '#bff3ea', strap: '#e6dfcc' }, foundry: { plate: '#4a3a3a', x: 'heart', g: '#ff8a4c' }, keel: { plate: '#8a5f3a', x: 'planks' },
 };
 export const HATS = {
+  thesnuffer: { head: 'ringer', brass: '#e0b84e' },
   quilt2: { head: 'helm', metal: '#c9d2d6' },
   bank1: { head: 'straw', hat: '#3f9a6a', x: 'glass' },
   line1: { head: 'helm', hat: '#5b5148', x: 'ember' },
@@ -44,9 +45,9 @@ export const HATS = {
   dine2: { head: 'crown', brass: '#e5617e', gem: '#ffe27a' }, skep: { head: 'skep' }, lastsun: { head: 'straw' }, bell: { head: 'ringer', brass: '#7fa89a' }, watch1: { head: 'tricorn', hat: '#1f3a5a', x: 'glass' }, keel1: { head: 'helm', metal: '#8a5f3a' }, choir1: { head: 'hood', hood: '#3a3f6e', gem: '#e6bf6a' }, halloran: { head: 'dome', dome: '#c79a4c' }, tenth: { head: 'dome', dome: '#33465c', eyes: '#ffd77a' }, crown: { head: 'crown', brass: '#8fc7cf', gem: '#73e0d6' }, verse: { head: 'crown', brass: '#e6bf6a', gem: '#c0392b' },
 };
 export const HANDS = { inkfingers: '#20262c', thisbig: '#6fa8b0', gate3: '#d9a13a', line3: '#b5422f', goodmoney: '#e0b84e', slot2: '#ffd65a', under2: '#8a5d3d', thirst: '#a3203b', watch2: '#1f3a5a', keel2: '#8a5f3a', choir2: '#3a3f6e', handshake: '#e5614f', foxgloves: '#d9702f' };
-export const FEET = { oddpair: ['#c8483a'], bank2: ['#2c3440'], red4: ['#d9384e', 'wing'], double: ['#8fb8c8', 'wing'], last3: ['#8a3f3a', 'wing'], gulls: ['#f7f3e8', 'wing'], sorry: ['#3a2a2a', 'ember'], watch3: ['#1f3a5a'], keel3: ['#8a5f3a'], wader: ['#e8c33a', 'tall'], prints: ['#2f7480', 'tall'], flipflop: ['#3fa0c8'], fuse: ['#c9553a', 'ember'] };
-export const WAIST = { legend: ['#f6efdb', '#c8483a'], gate4: ['#2f8f9a', '#f4fffb'], line2: ['#c9b48a', '#ff9a3c'], red3: ['#8f1b38', '#ff8a9a'], slack: ['#d9b27c', '#8a5f3a'], last2: ['#8a5d3d', '#e2c48a'], widow: ['#2a2338', '#efe6ff'], wake: ['#4d5f66', '#7ce8de'], ledger: ['#7a2c33', '#f3d08a'], mainspring: ['#d7ad62', '#8a3f35'], storm3: ['#3d4f8f', '#ffe14d'], married: ['#e6dec6', '#73e0d6'], sparekey: ['#3b2a20', '#ffd65a'], railtime: ['#2f5a4a', '#e8c25a'] };
-export const NECK = { truenorth: '#c8483a', claimticket: '#f3e3bd', gate1: '#e8c25a', bank3: '#e8c98a', red2: '#e5414f', toast: '#c9503a', slot1: '#d9964a', last1: '#f1e8d2', under3: '#c79a66', lament2: '#e8c98a', eye: '#f3f1ee', lure: '#ffe27a', ninelives: '#ff9a4a', choir3: '#8f9cff', heart: '#e5414f', highlamp: '#ffd77a', lookback: '#8fd8ff', thaw: '#cff4ff', passkey: '#e8c25a', sun: '#ffb347', plumlabel: '#8a4a8a' };
+export const FEET = { dryboots: ['#7a5a40', 'tall'], oddpair: ['#c8483a'], bank2: ['#2c3440'], red4: ['#d9384e', 'wing'], double: ['#8fb8c8', 'wing'], last3: ['#8a3f3a', 'wing'], gulls: ['#f7f3e8', 'wing'], sorry: ['#3a2a2a', 'ember'], watch3: ['#1f3a5a'], keel3: ['#8a5f3a'], wader: ['#e8c33a', 'tall'], prints: ['#2f7480', 'tall'], flipflop: ['#3fa0c8'], fuse: ['#c9553a', 'ember'] };
+export const WAIST = { onestone: ['#7d8a86', '#5f9a6a'], legend: ['#f6efdb', '#c8483a'], gate4: ['#2f8f9a', '#f4fffb'], line2: ['#c9b48a', '#ff9a3c'], red3: ['#8f1b38', '#ff8a9a'], slack: ['#d9b27c', '#8a5f3a'], last2: ['#8a5d3d', '#e2c48a'], widow: ['#2a2338', '#efe6ff'], wake: ['#4d5f66', '#7ce8de'], ledger: ['#7a2c33', '#f3d08a'], mainspring: ['#d7ad62', '#8a3f35'], storm3: ['#3d4f8f', '#ffe14d'], married: ['#e6dec6', '#73e0d6'], sparekey: ['#3b2a20', '#ffd65a'], railtime: ['#2f5a4a', '#e8c25a'] };
+export const NECK = { hadholdofyou: '#d9c39a', truenorth: '#c8483a', claimticket: '#f3e3bd', gate1: '#e8c25a', bank3: '#e8c98a', red2: '#e5414f', toast: '#c9503a', slot1: '#d9964a', last1: '#f1e8d2', under3: '#c79a66', lament2: '#e8c98a', eye: '#f3f1ee', lure: '#ffe27a', ninelives: '#ff9a4a', choir3: '#8f9cff', heart: '#e5414f', highlamp: '#ffd77a', lookback: '#8fd8ff', thaw: '#cff4ff', passkey: '#e8c25a', sun: '#ffb347', plumlabel: '#8a4a8a' };
 const has = (o, k) => k && Object.hasOwn(o, k) ? o[k] : null, tier = v => Math.max(0, Math.min(3, v | 0));
 // Codes come from other people's games, so anything unknown is simply not drawn.
 export function wornLook(code) {

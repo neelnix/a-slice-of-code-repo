@@ -41,6 +41,9 @@ export const LINES = {
   lostclerk: ['Name? No. I have you written down.', 'You left something here, last time.', 'I kept your place in the queue.'],
   undersheet: ['Do not look.', 'You looked, last time.', 'It is something else now.'],
   gotaway: ['They say you were this big.', 'I hear you tell it differently.', 'Go on. Tell them how it ended.'],
+  seawall: ['YOU GOT PAST. ONCE.', 'I HAVE BEEN REPOINTED.', 'I LET ONE THING PAST. ONE.'],
+  lastout: ['Did you shut that door after you?', 'You left the light on. Last time.', 'I still have not found it.'],
+  thepull: ['Back again. You always come back.', 'They are very loud, your friends.', 'You could just let go, you know.'],
 };
 export const remembers = def => !!def && !def.town && !def.watch && !def.whale && !def.sail && !def.ring && !def.race && !def.fall && !def.jar;
 const int = (v, a, b) => Math.max(a, Math.min(b, Math.round(+v) || a));

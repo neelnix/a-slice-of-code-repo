@@ -31,6 +31,9 @@ const W = {
   luggage: [{ as: 'paper', n: 6, v: [9, 20], sway: 26, col: '#f0e0b8', a: .8, r: 5 }, { as: 'dot', n: 16, v: [4, 5], sway: 12, col: '#fff0cc', a: .4, r: 1.6 }],
   attic: [{ as: 'glow', n: 30, v: [3, 5], sway: 14, col: '#ffe9c0', a: .45, r: 1.5 }],
   well: [{ as: 'spark', n: 26, v: [0, 3], sway: 4, col: '#fff0b8', a: .85, r: 5 }, { as: 'dot', n: 12, v: [3, 46], sway: 3, col: '#cdeef0', a: .5, r: 1.6 }],
+  thatnight: [{ as: 'line', n: 58, v: [-150, 640], len: 18, col: '#c4d8ee', a: .34, w: 1.4 }, { as: 'ring', n: 12, col: '#c4d8ee', a: .36, r: 7 }],
+  flit: [{ as: 'paper', n: 7, v: [-34, 12], sway: 22, col: '#f3ead8', a: .8, r: 5 }, { as: 'dot', n: 20, v: [-60, 9], sway: 10, col: '#e8dcd0', a: .42, r: 1.6 }],
+  wentin: [{ as: 'bubble', n: 20, v: [2, -20], sway: 12, col: '#cff0fa', a: .5, r: 3.4 }, { as: 'dot', n: 26, v: [5, 6], sway: 16, col: '#d8f2f8', a: .34, r: 1.4 }],
   spring: [{ as: 'dot', n: 64, v: [-20, 44], sway: 15, col: '#ffffff', a: .9, r: 2.1 }],
 };
 const DAY = { salt: W.flats, still: [], warm: [{ as: 'glow', n: 14, v: [5, -9], sway: 16, col: '#ffe2a3', a: .5, r: 1.7 }], gulls: [{ as: 'gull', n: 4, v: [64, 13], sway: 26, col: '#0b1318', a: .3, r: 9 }], low: [], clear: [{ as: 'gull', n: 2, v: [44, 9], sway: 26, col: '#0b1318', a: .22, r: 8 }], bells: W.chapel, market: [], lantern: [{ as: 'dot', n: 46, v: [-9, 27], sway: 15, col: '#ffffff', a: .8, r: 2.1 }] };
