@@ -183,6 +183,7 @@
 <link rel="modulepreload" href="js/render/loose.js">
 <link rel="modulepreload" href="js/render/lost.js">
 <link rel="modulepreload" href="js/render/back.js">
+<link rel="modulepreload" href="js/render/folk.js">
 <link rel="modulepreload" href="js/render/mound.js">
 <link rel="modulepreload" href="js/render/odds.js">
 <link rel="modulepreload" href="js/render/offmap.js">
@@ -282,7 +283,7 @@
   <div id="watch" hidden><b></b><small></small><div class="meter lamp"><i id="lamp-hp"></i></div><div id="boons"></div></div>
   <div id="boss" hidden><b></b><div class="meter life"><i id="boss-hp"></i></div><small></small></div>
   <div id="arrow" hidden><i data-ic="arrow"></i><span></span></div><p id="guide" role="status" hidden></p><p id="tale" role="status" hidden><b></b><span></span></p>
-  <div id="banner"></div><div id="feed" aria-live="polite"></div>
+  <div id="banner"></div><div id="feed" aria-live="polite"></div><button id="says" hidden aria-live="polite"><canvas width="128" height="128" aria-hidden="true"></canvas><p><b></b><span></span></p></button>
   <button id="use" hidden data-ic="hand"><span></span></button>
   <div id="actions"><button class="flask f0" data-flask="0" data-ic="life" aria-label="Life flask"><b>3</b></button><button class="flask f1" data-flask="1" data-ic="life" aria-label="Mana flask"><b>3</b></button><div id="bar"></div><button id="auto" aria-pressed="false">Auto</button></div>
   <div id="side"><button id="home" data-ic="home" aria-label="Return to town"></button><button id="chatbtn" data-ic="chat" aria-label="Chat" hidden></button></div>
@@ -290,7 +291,7 @@
   <div id="dead" hidden><h2>You drowned on dry land</h2><p></p><div id="dead-why" hidden></div><div class="row" id="dead-up"><button class="btn main" id="again">Get up at the entrance</button><button class="btn" id="call-help" hidden>Call for help</button><button class="btn" id="to-town">Return to Lantern Quay</button></div><div class="row" id="dead-end" hidden><button class="btn main" id="farewell">Light a candle</button></div></div>
 </div>
 
-<section id="panel" hidden role="dialog" aria-labelledby="panel-title"><header><h2 id="panel-title"></h2><button data-do="close" data-ic="close" aria-label="Close"></button></header><div id="panel-body"></div><p class="padhint"><span class="ph-page"><b>A</b> choose <b>B</b> back <b>LB RB</b> other pages</span><span class="ph-tree"><b>A</b> take <b>X</b> give back <b>Y</b> calling <b>LT RT</b> zoom <b>B</b> back</span></p></section>
+<section id="panel" hidden role="dialog" aria-labelledby="panel-title"><header><canvas id="panel-face" width="104" height="104" hidden aria-hidden="true"></canvas><h2 id="panel-title"></h2><button data-do="close" data-ic="close" aria-label="Close"></button></header><div id="panel-body"></div><p class="padhint"><span class="ph-page"><b>A</b> choose <b>B</b> back <b>LB RB</b> other pages</span><span class="ph-tree"><b>A</b> take <b>X</b> give back <b>Y</b> calling <b>LT RT</b> zoom <b>B</b> back</span></p></section>
 <section id="show" hidden role="dialog" aria-label="Story"><canvas aria-hidden="true"></canvas><button class="skip">Skip</button><div><p aria-live="polite"></p><footer><i></i><button class="next">Next</button></footer></div></section>
 <script type="module" src="js/main.js"></script>
 </body>

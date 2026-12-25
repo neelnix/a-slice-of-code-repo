@@ -381,8 +381,8 @@ function makeTown(id, def, tide, home, stream, autumn, train, mapped, found, bro
     if (stream) { z.npcs.push({ k: 'folk', who: 4, name: 'Ness, down from the orchard', x: 13.5, y: 21.5, look: { coat: '#6a9a4f', trim: '#ffe2c4', skin: '#e0a884' } }); z.props.push({ k: 'trough', x: 11, y: 21.5, v: 0 }); }
     if (found) z.npcs.push({ k: 'folk', who: 11, name: 'Mr Tagg, who kept everything', x: 14.1, y: 14.6, look: { coat: '#4a5a4a', trim: '#e8c98a', skin: '#d9a982' } });
     if (brought) z.npcs.push({ k: 'folk', who: 12, name: 'Joan, with the milk', x: 10.9, y: 15.3, look: { coat: '#e8ecee', trim: '#5f8fb0', skin: '#b87a52' } });
-    if (mapped) z.npcs.push({ k: 'folk', who: 10, name: 'Wren, who draws the maps', x: 10.4, y: 8.2, look: { coat: '#3f6f8c', trim: '#f6f0de', skin: '#e3b48e' } });
-    if (train) { z.npcs.push({ k: 'folk', who: 9, name: 'Perrin, who checked the tickets', x: 16.8, y: 11.4, look: { coat: '#2c3a5c', trim: '#e8c25a', skin: '#c98e66' } }); }
+    if (mapped) z.npcs.push({ k: 'folk', who: 10, name: 'Wren, who draws the maps', x: 26.4, y: 15.8, look: { coat: '#3f6f8c', trim: '#f6f0de', skin: '#e3b48e' } });
+    if (train) { z.npcs.push({ k: 'folk', who: 9, name: 'Perrin, who checked the tickets', x: 12.4, y: 12.2, look: { coat: '#2c3a5c', trim: '#e8c25a', skin: '#c98e66' } }); }
     if (autumn) { z.npcs.push({ k: 'folk', who: 5, name: 'Dot, who had the tea van', x: 18.5, y: 17.5, look: { coat: '#c98a5c', trim: '#f5efdf', skin: '#e3b28e' } }); z.props.push({ k: 'seat', x: 20.5, y: 17.5, v: 0 }); }
   } else z.props.push({ k: 'anchor', x: 4.5, y: 10.5, v: 0 }, { k: 'bones', x: 10.5, y: 25.5, v: 0 }, { k: 'rock', x: 25.5, y: 10.5, v: 1 }, { k: 'rock', x: 19.5, y: 5.5, v: 2 }, { k: 'bones', x: 23.5, y: 24.5, v: 0 }, { k: 'anchor', x: 6.5, y: 24.5, v: 0 });
   for (const [x, y] of [[7.5, 8.5], [22.5, 8.5], [7.5, 21.5], [22.5, 21.5], [13.5, 4.5], [13.5, 26.5], [25.5, 13.5], [3.5, 16.5]]) { z.props.push({ k: 'lamp', x, y, v: 0 }); z.lights.push({ x, y, r: 5, k: 'lamp' }); }

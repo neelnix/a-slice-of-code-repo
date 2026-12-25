@@ -7,10 +7,12 @@ const look = (m, p) => { m.left = (p.x - m.x) - (p.y - m.y) < 0; };
 const strip = (w, x, y, a, len, wide, ms, dmg, lvl, el) => w.attack(['b', R(x), R(y), R(a), R(len), wide, Math.round(ms), Math.round(dmg), lvl, el || 'phys']), ring = (w, x, y, r, ms, dmg, lvl, el) => w.attack(['a', R(x), R(y), r, Math.round(ms), Math.round(dmg), lvl, el || 'phys']);
 const near = (b, m, p, d, dt) => { const def = m.def; if (d <= def.range && b.w.zone.sight(m.x, m.y, p.x, p.y)) { look(m, p); return true; } b.walk(m, p, d, dt); return false; };
 const busy = (m, rest, t) => { m.hop = m.def.rest + rest; m.st = 2; m.t = m.def.wind + t; m.act = null; };
+// A yard full of them all pointing at once is a floor with nowhere left to stand, so the ones that are close together take it in turns.
+const turns = (b, m, far, until) => { let n = 0; for (const o of b.w.mobs.values()) if (o !== m && !o.dead && o.type === m.type && o.hop > until && Math.hypot(o.x - m.x, o.y - m.y) < far && ++n > 1) return false; return true; };
 export const OWN = {
   // open: both sides at once. Shut: you were in the middle
   bang(b, m, p, d, dt) {
-    if (!near(b, m, p, d, dt) || m.hop > 0) return; const w = b.w, def = m.def, a = Math.atan2(p.y - m.y, p.x - m.x), W = def.wind * 1000; busy(m, 1.7, .55);
+    if (!near(b, m, p, d, dt) || m.hop > 0 || !turns(b, m, 4, .5)) return; const w = b.w, def = m.def, a = Math.atan2(p.y - m.y, p.x - m.x), W = def.wind * 1000; busy(m, 1.7, .55);
     for (const s of [-.62, .62]) strip(w, m.x, m.y, a + s, def.range + .4, 1.5, W + 80, m.dmg * .9, m.lvl, def.el); strip(w, m.x, m.y, a, def.range + .8, 1.7, W + 560, m.dmg, m.lvl, def.el);
   },
   // it goes past you, and then what it was floating on does
@@ -20,8 +22,8 @@ export const OWN = {
   },
   // north, south, east and west. And then the other four
   compass(b, m, p, d, dt) {
-    if (!near(b, m, p, d, dt) || m.hop > 0) return; const w = b.w, def = m.def, a = Math.atan2(p.y - m.y, p.x - m.x), W = def.wind * 1000; busy(m, 2.2, .75);
-    for (let i = 0; i < 8; i++) strip(w, m.x, m.y, a + i * .7854, def.range + .5, 1.05, i % 2 ? W + 760 : W + 80, m.dmg * .9, m.lvl, def.el);
+    if (!near(b, m, p, d, dt) || m.hop > 0 || !turns(b, m, 5, .75)) return; const w = b.w, def = m.def, a = Math.atan2(p.y - m.y, p.x - m.x), W = def.wind * 1000; busy(m, 2.2, .75);
+    for (let i = 0; i < 8; i++) strip(w, m.x, m.y, a + i * .7854, def.range + .5, 1.05, i % 2 ? W + 760 : W + 80, m.dmg * .8, m.lvl, def.el);
   },
   // both doors, and then everything that was on the hangers
   doors(b, m, p, d, dt) {
@@ -54,7 +56,7 @@ export const OWN = {
 // q: { p, ang, mad, rng, z, A circle, B strip, after }. Each returns how long the boss is busy.
 export const MOVES = {
   // laid properly, each one over the join of the two below. First the odd ones, then the even
-  bond(m, { p, ang, mad, B, after }) { const x = p.x, y = p.y, a = ang, lay = (odd, ms) => { for (let r = -2; r < 3; r++) for (let i = -2; i < 3; i++) { if ((i + r & 1) !== odd) continue; const u = r * 2, v = i * 3 + (r & 1 ? 1.5 : 0) - 1.35, X = x + C(a) * u - S(a) * v, Y = y + S(a) * u + C(a) * v; B(X, Y, a + 1.5708, 2.7, 1.7, ms, 1.25); } }; lay(0, 1000); after(.95, () => lay(1, 1000)); if (mad) after(1.9, () => lay(0, 1000)); return mad ? 3.6 : 2.6; },
+  bond(m, { p, ang, mad, B, after }) { const x = p.x, y = p.y, a = ang, lay = (odd, ms) => { for (let r = -2; r < 3; r++) for (let i = -2; i < 3; i++) { if ((i + r & 1) !== odd) continue; const u = r * 2, v = i * 3 + (r & 1 ? 1.5 : 0) - 1.35, X = x + C(a) * u - S(a) * v, Y = y + S(a) * u + C(a) * v; B(X, Y, a + 1.5708, 2.7, 1.7, ms, 1.1); } }; lay(0, 1000); after(.95, () => lay(1, 1000)); if (mad) after(1.9, () => lay(0, 1000)); return mad ? 3.6 : 2.6; },
   // the lights go off, one room at a time, and there is always one she has not got to yet
   lightsout(m, { p, mad, rng, A, after }) { const go = (x, y, ms) => { const a = rng() * 6.283, lx = x + C(a) * 3, ly = y + S(a) * 3; for (let j = -3; j < 4; j++) for (let i = -3; i < 4; i++) { const X = x + i * 2.6 + (j & 1 ? 1.3 : 0), Y = y + j * 2.25; if (Math.hypot(X - x, Y - y) < 7.6 && Math.hypot(X - lx, Y - ly) > 2.35) A(X, Y, 1.5, ms, 1.35); } return [lx, ly]; }; const [x, y] = go(p.x, p.y, 1650); if (mad) after(1.75, () => go(x, y, 1550)); return mad ? 3.8 : 2.2; },
   // everything goes down the same way, from the outside in. When it has gone by, go the other way

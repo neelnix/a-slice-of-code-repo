@@ -85,7 +85,7 @@ export function stepMeal(w, dt) { const m = w.ch.meal; if (!m || w.zone.def.town
 export function mug(ch, p, what) { if (!p?.name || !CLASSES[p.cls]) return; const l = ch.mugs ||= []; let m = l.find(o => o.n === p.name && o.c === p.cls); if (!m) { m = { n: p.name, c: p.cls, b: 0, m: 0, u: 0 }; if (l.length >= MUGS) l.splice(l.reduce((a, o, i) => o.b + o.m + o.u < l[a].b + l[a].m + l[a].u ? i : a, 0), 1); l.push(m); } m[what] = Math.min(9999, m[what] + 1); }
 export const shared = ch => (ch.mugs || []).reduce((n, m) => n + m.m, 0);
 // ---------- the room ----------
-const SEATED = [
+export const SEATED = [
   { q: 'q3', who: 'Wick', look: { coat: '#33475f', trim: '#ffe2a3', skin: '#8a5a3c' }, say: ['Sit. It is only getting colder.', 'I do the washing up. That is the arrangement.', 'Three things in the pot. Never four. We do not talk about four.'] },
   { q: 'q6', who: 'Odile', look: { coat: '#a8572f', trim: '#f0d9a6', skin: '#b97f58' }, say: ['If it is pink, it is salt. If it moves, it is fresh.', 'Somebody has written all of this down. Nobody can read it.', 'I sell better food than this. I do not eat it, though.'] },
   { q: 'q12', who: 'Pell', look: { coat: '#3f7d6a', trim: '#e9d7a0', skin: '#d8a27c' }, say: ['First boat back, last to the table.', 'My nan put an egg in everything. She was mostly right.', 'Is that the same soup?'] },
