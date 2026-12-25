@@ -24,3 +24,4 @@ const W = {
 function drops(q, f = '#e4faff') { return q.map(([x, y, z]) => drop(x, y, z, f)).join(''); }
 const kept = new Map(); export const hasDeed = k => Object.hasOwn(W, k);
 export function skillPic(id, sealed) { const k = sealed && hasDeed(id + '~') ? id + '~' : id; if (!hasDeed(k)) return ''; let v = kept.get(k); if (!v) kept.set(k, v = `<svg class="deed" viewBox="0 0 48 48" aria-hidden="true">${W[k]()}</svg>`); return v; }
+export { anchor, arc, barb, bell, bg, card, cracks, flame, floor, gauge, ghost, hand, harp, hook, hull, kt, man, puff, rays, seal, seaw, steam, wrench, zoom };

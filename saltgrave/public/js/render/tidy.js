@@ -19,3 +19,5 @@ export function tally(nums, f) {
 }
 // The same word twice in one place at one time says nothing new.
 export const said = (words, f) => words.some(n => n.v === f.v && n.t < .7 && Math.hypot(n.x - f.x, n.y - f.y) < 4);
+// On a phone the corners hold your bars, the little map and four buttons: a name behind those is only half a name.
+export const underHud = (x, y, W) => y < 88 && x < 250 || y < 164 && x > W - 206;
