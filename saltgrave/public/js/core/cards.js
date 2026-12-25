@@ -2,7 +2,7 @@
 // keeps getting better: a sixth card only stays if it helps. Calling spends the lot, and how hard that lands, and how it looks,
 // is up to the hand. Waiting always makes a better hand, and there is always something with teeth that would rather you did not.
 // Only the one holding the cards knows them. Friends hear the hand when it is called, in the place where a storm arc says how far it jumps.
-import { fan } from './rng.js';
+import { endOld, fan } from './rng.js';
 import { ELEMENTS } from './data.js';
 import { crush } from './smash.js';
 import { WALL, VOID } from './zone.js';
@@ -85,7 +85,7 @@ function cardhouse(w, src, sk, ax, ay, n, own, r) {
 }
 function falls(w, o) { o.dur = 0; o.fell = true; const { x, y, r, n } = o; w.fields.push({ k: 'fallen', x, y, r, t: 0, dur: .8, el: o.el }); w.fx.push({ t: 'ring', x, y, r, el: o.el, heavy: true }, { t: 'shake', v: .25 }, { t: 'sfx', k: 'housefall', x, y }); if (!o.own) return; crush(w, x, y, r); for (const m of w.near(x, y, r)) w.hit(m, n, { knock: .6, fx: x, fy: y }); }
 // A jack, a queen and a king, walking round you, being rude to people.
-function court(w, src, sk, ax, ay, n, own, r) { const old = w.fields.find(f => f.k === 'court' && f.who === src); if (old) old.t = old.dur; w.fields.push({ k: 'court', x: src.x, y: src.y, r, t: 0, dur: sk.dur, el: n.el, who: src, own, n, sk, cd: .2, turn: 0 }); }
+function court(w, src, sk, ax, ay, n, own, r) { endOld(w.fields, 'court', src); w.fields.push({ k: 'court', x: src.x, y: src.y, r, t: 0, dur: sk.dur, el: n.el, who: src, own, n, sk, cd: .2, turn: 0 }); }
 export const courtAt = (f, i, t = f.t) => { const a = i * 2.094 + t * 1.9; return { x: f.x + C(a) * f.sk.out, y: f.y + S(a) * f.sk.out, a }; };
 // Up in the air, all of them. They come down edge first.
 function pickup(w, src, sk, ax, ay, n, own, r) {

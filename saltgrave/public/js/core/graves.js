@@ -1,6 +1,7 @@
 // The Dredger. Whatever dies leaves a mound, and a mound is something to work with: hands get up out of it, or it goes off.
 // Mounds are kept on every screen, so everybody sees much the same ones used; the hands belong to whoever raised them and only
 // theirs do harm. Friends see them walk about like any other helper.
+import { endOld } from './rng.js';
 import { crush } from './smash.js';
 const H = Math.hypot, C = Math.cos, S = Math.sin;
 export const LIE = 22, MOST = 26, SAILOR = 0, HAND = 1, FOREMAN = 2, EXTRA = 6, SHOWN = 20; // seconds a mound lasts, mounds at once, the kinds of helper, hands over and above, helpers friends are told about
@@ -67,7 +68,7 @@ function foreman(w, src, sk, ax, ay, n, own) {
   const l = use(w, src, ax, ay, 6, 5); for (const q of l) w.fx.push({ t: 'bolt', pts: [[q.x, q.y], [ax, ay]], el: 'phys' }); w.fx.push({ t: 'ring', x: ax, y: ay, r: 2.2, el: 'phys', heavy: true }, { t: 'shake', v: .35 }); if (!own) return;
   const two = sk.x === 'two'; for (let i = 0; i < (two ? 2 : 1); i++) raise(w, { x: ax + i * .9, y: ay - i * .9 }, n, { kind: FOREMAN, max: two ? 2 : 1, big: (1 + l.length * .12) * (two ? .6 : 1), shout: sk.x === 'shout' });
 }
-function opengrave(w, src, sk, ax, ay, n, own, r) { const old = w.fields.find(f => f.k === 'pit' && f.who === src); if (old) old.t = old.dur; w.fields.push({ k: 'pit', x: ax, y: ay, r, t: 0, dur: sk.dur, el: n.el, who: src, sk, n, own, cd: .3 }); w.fx.push({ t: 'ring', x: ax, y: ay, r, el: 'phys', slow: true }, { t: 'shake', v: .25 }); }
+function opengrave(w, src, sk, ax, ay, n, own, r) { endOld(w.fields, 'pit', src); w.fields.push({ k: 'pit', x: ax, y: ay, r, t: 0, dur: sk.dur, el: n.el, who: src, sk, n, own, cd: .3 }); w.fx.push({ t: 'ring', x: ax, y: ay, r, el: 'phys', slow: true }, { t: 'shake', v: .25 }); }
 // Eight more, all round, out of nowhere, and for once in a hurry.
 function shift(w, src, sk, ax, ay, n, own, r) {
   const boss = sk.x === 'boss', count = boss ? 3 : sk.crew; w.fx.push({ t: 'ring', x: src.x, y: src.y, r, el: 'phys', slow: true }, { t: 'shake', v: .3 });

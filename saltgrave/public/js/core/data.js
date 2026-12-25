@@ -173,7 +173,7 @@ export const RUNES = {
   embers:   { name: 'Afterglow', way: 'glow', only: ['arc', 'slam', 'leap', 'keg', 'nova', 'hours'], no: ['arc'], stats: { moreDmg: -12 }, g: { moreDmg: 3 }, desc: 'The ground goes on hurting whatever stands there for three seconds.' },
   patience: { name: 'Patience', way: 'wait', stats: { moreDmg: -25 }, g: { moreDmg: 3 }, desc: 'Grows while you leave the skill alone: up to double damage after four seconds.' },
   contagion:{ name: 'Contagion', way: 'sick', stats: { moreDmg: -6 }, g: { moreDmg: 2 }, desc: 'Whatever this skill kills bursts, for a tenth of its life.' },
-  leash:    { name: 'Leash', way: 'leash', only: ['lantern', 'hang'], stats: { moreDmg: -15 }, g: { moreDmg: 3 }, desc: 'The lanterns and bells you put down follow you about.' },
+  leash:    { name: 'Leash', way: 'leash', only: ['lantern', 'hang'], stats: { moreDmg: -8 }, g: { moreDmg: 3 }, desc: 'The lanterns and bells you put down follow you about.' },
   wake:     { name: 'Cold wake', way: 'wake', only: ['travel'], stats: { manaCost: 15 }, g: { cdr: 4 }, desc: 'A burst of cold where you set off and where you land, as strong as your main attack.' },
   refrain:  { name: 'Refrain', way: 'long', only: ['buff'], stats: { manaCost: 10 }, g: { cdr: 4 }, desc: 'The skill lasts two thirds longer.' },
 };

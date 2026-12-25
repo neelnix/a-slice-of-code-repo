@@ -49,6 +49,8 @@ export function usable(sid, s) {
   if (sk.tags.includes('proj')) return s.weapon.fam === 'ranged';
   return true;
 }
+// Skills that fire a stream and not a fan: each further projectile makes the stream a quarter thicker.
+const THICK = new Set(['rain', 'strafe', 'swing']); export const thicker = n => 1 + .25 * Math.max(0, n - 1);
 // Resolves one skill with its runes into the numbers used in play.
 export function skillNumbers(sid, ch, s, seal = false) {
   const v = wayOf(ch, sid), sk = skillOf(sid, v, seal), t = { ...s };
@@ -85,16 +87,16 @@ export function skillNumbers(sid, ch, s, seal = false) {
   const crit = g('noCrit') ? 0 : clamp(5.5 * (1 + (g('crit') + (tag('attack') ? 0 : 10)) / 100), 0, 85);
   const critMult = 1.5 + g('critMult') / 100;
   const time = sk.time / Math.max(.35, speed), cd = sk.cd / (1 + g('cdr') / 100);
-  const n = (sk.n || 1) + (tag('proj') && sk.n ? g('proj') : 0) + (sk.exec === 'castoff' ? g('hooks') : 0);
+  const n = (sk.n || 1) + (tag('proj') && (sk.n || THICK.has(sk.exec) || sk.exec === 'lamp') ? g('proj') : 0) + (sk.exec === 'castoff' ? g('hooks') : 0);
   const avg = total * (1 + crit / 100 * (critMult - 1));
-  const hits = (sk.ticks || 1) * (sk.every ? sk.dur / sk.every : 1);
+  const hits = (sk.ticks || 1) * (sk.every ? sk.dur / sk.every : 1) * (THICK.has(sk.exec) ? thicker(n) : 1);
   let main1 = 'phys'; for (const e of ELEMENTS) if (dmg[e] > dmg[main1]) main1 = e;
   return {
     id: sid, v, sk, f, dmg, total, avg, inc, crit, critMult, time, cd, el: main1,
     mana: Math.round(sk.mana * (1 + g('manaCost') / 100) * (1 + ch.lvl * .035)),
     n, pierce: (sk.pierce || 0) + g('pierce'), chains: (sk.chains || 0) + g('chain'),
     area: Math.sqrt(1 + g('areaSize') / 100), leech: g('leech'), echo: g('echo'), cull: g('cull'), ailment: 1 + g('ailment') / 100,
-    dps: sk.exec === 'moths' ? avg * sk.count / Math.max(time, cd) : sk.count ? avg * (sk.exec === 'summon' ? (sk.x === 'bosun' ? 1 + g('minions') / 3 : sk.count + g('minions')) * (1 + g('minionMore') / 100) : sk.count) / sk.every2 : avg * hits * (1 + g('echo')) / Math.max(time, cd || 0),
+    dps: sk.exec === 'moths' ? avg * sk.count * (1 + g('echo')) / Math.max(time, cd) : sk.count ? avg * (sk.exec === 'lamp' ? 1 + g('echo') : 1) * (sk.exec === 'summon' ? (sk.x === 'bosun' ? 1 + g('minions') / 3 : sk.count + g('minions')) * (1 + g('minionMore') / 100) : sk.count) / sk.every2 : avg * hits * (1 + g('echo')) / Math.max(time, cd || 0),
   };
 }
 // Damage taken after armour or resistance. Returns the final number.

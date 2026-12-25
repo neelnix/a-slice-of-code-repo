@@ -1,5 +1,6 @@
 // The six that come later, one to a class, in the middle of the story. Everybody plays the same cast from the same message,
 // so everybody sees it; as with every skill, only your own does harm on your screen.
+import { endOld } from './rng.js'; import { thicker } from './stats.js';
 import { hooksOf } from './hooks.js';
 import { crush } from './smash.js';
 import { FORTY } from './forty.js';
@@ -22,8 +23,8 @@ function heave(w, src, sk, ax, ay, n, own, r) {
 }
 // Shot after shot at whatever is nearest, while the feet do as they like.
 function strafe(w, src, sk, ax, ay, n, own) {
-  const a0 = Math.atan2(ay - src.y, ax - src.x), each = n.time / sk.ticks; let last = null;
-  for (let i = 0; i < sk.ticks; i++) w.after(i * each, () => {
+  const a0 = Math.atan2(ay - src.y, ax - src.x), many = Math.round(sk.ticks * thicker(n.n)), each = n.time / many; let last = null;
+  for (let i = 0; i < many; i++) w.after(i * each, () => {
     if (src.dead) return; const reach = sk.speed * sk.life, see = m => !m.duel && w.zone.sight(src.x, src.y, m.x, m.y); let who = nearest(w, src.x, src.y, reach, m => see(m) && m.awake && m !== last) || nearest(w, src.x, src.y, reach, see); if (!who) for (const m of w.near(src.x, src.y, reach)) if (m.duel) who = m;
     last = sk.x === 'both' ? who : null; const a = who ? Math.atan2(who.y - src.y, who.x - src.x) : a0 + (i % 3 - 1) * .12; src.face = a; if (src === w.me) src.left = Math.cos(a) - Math.sin(a) < 0;
     w.shots.push({ x: src.x, y: src.y, vx: Math.cos(a) * sk.speed, vy: Math.sin(a) * sk.speed, life: sk.life, r: sk.size, pierce: n.pierce, el: n.el, kind: 'harpoon', own, n, knock: sk.knock || 0, hitSet: new Set() }); if (i) w.fx.push({ t: 'sfx', k: 'proj', el: n.el, x: src.x, y: src.y });
@@ -35,7 +36,7 @@ function spout(w, src, sk, ax, ay, n, own, r) {
 }
 // Moths that burn. They go round you until something comes near enough to be worth it.
 function moths(w, src, sk, ax, ay, n, own) {
-  const lamps = w.lamps.filter(q => q.src === src && !q.sun && !q.bell).length, count = sk.count + lamps * 2, old = w.fields.find(f => f.k === 'moths' && f.who === src); if (old) old.t = old.dur;
+  const lamps = w.lamps.filter(q => q.src === src && !q.sun && !q.bell).length, count = sk.count + lamps * 2; endOld(w.fields, 'moths', src);
   w.fields.push({ k: 'moths', x: src.x, y: src.y, r: 1.5, t: 0, dur: sk.dur, el: n.el, who: src, sk, n, own, cd: .35, list: Array.from({ length: count }, (_, i) => ({ a: i / count * 6.283, h: 18 + i * 7 % 30, x: src.x, y: src.y, d: 0, to: null })) });
 }
 // Quiet. Nothing in the ring moves. Every ring of a bell meanwhile is put by, and it all sounds at the end.

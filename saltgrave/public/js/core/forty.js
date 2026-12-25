@@ -1,6 +1,7 @@
 // The last six, one to a class, from level 40. Each is about what its class does already: a Breaker stands there, a Harpooner
 // keeps moving, a Tidecaller joins things up, a Lamplighter lights them, a Bellringer rings, a Longliner has rope.
 // Played by everybody from the same cast, like the others; only your own do harm on your screen.
+import { endOld } from './rng.js'; import { thicker } from './stats.js';
 import { lay } from './hooks.js';
 import { crush } from './smash.js';
 const H = Math.hypot, C = Math.cos, S = Math.sin, TAU = Math.PI * 2;
@@ -28,7 +29,7 @@ function swing(w, src, sk, ax, ay, n, own) {
   const steps = 22, path = swingPath(w.zone, src.x, src.y, ax, ay, sk.turn * Math.PI, steps), each = n.time / steps, f = { k: 'swing', x: ax, y: ay, r: 1, t: 0, dur: Math.max(.3, path.length * each), el: n.el, who: src }; w.fields.push(f); if (src === w.me) { w.me.safe = Math.max(w.me.safe, f.dur + .15); w.me.dash = null; }
   const shot = (x, y) => { const a = Math.atan2(ay - y, ax - x); if (src !== w.me) src.face = a; w.shots.push({ x, y, vx: C(a) * sk.speed, vy: S(a) * sk.speed, life: Math.max(.25, (H(ax - x, ay - y) + 2.5) / sk.speed), r: sk.size, pierce: n.pierce, el: n.el, kind: 'harpoon', own, n, knock: 0, hitSet: new Set() }); w.fx.push({ t: 'sfx', k: 'proj', el: n.el, x, y }); };
   path.forEach(([x, y, a], i) => w.after(i * each, () => { if (src.dead) return; if (src === w.me) { Object.assign(w.me, { x, y, face: a + Math.PI, moving: true }); w.me.left = C(a + Math.PI) - S(a + Math.PI) < 0; } }));
-  for (let i = 0; i < sk.ticks; i++) w.after(.02 + i * n.time / sk.ticks, () => { if (src.dead) return; const at = path[Math.min(path.length - 1, Math.floor(i / sk.ticks * steps))] || [src.x, src.y]; shot(at[0], at[1]); }); // with no room to swing you stand and shoot
+  const many = Math.round(sk.ticks * thicker(n.n)); for (let i = 0; i < many; i++) w.after(.02 + i * n.time / many, () => { if (src.dead) return; const at = path[Math.min(path.length - 1, Math.floor(i / many * steps))] || [src.x, src.y]; shot(at[0], at[1]); }); // with no room to swing you stand and shoot
 }
 // ---------- Black ice ----------
 // Whatever you hit on it, everybody else on it feels some of.
@@ -43,7 +44,7 @@ export function iced(w, m, v, n) {
 // ---------- The sweep ----------
 // A tall light whose beam goes round. Every lantern you have standing sends out a shorter one of its own.
 function sweep(w, src, sk, ax, ay, n, own, r) {
-  const old = w.fields.find(f => f.k === 'sweep' && f.who === src); if (old) old.t = old.dur; const at = w.zone.nearestFree(ax, ay), a = Math.atan2(at.y - src.y, at.x - src.x), arms = [{ x: at.x, y: at.y, a, r, k: 1 }]; if (sk.x === 'two') arms.push({ x: at.x, y: at.y, a: a + Math.PI, r, k: 1 });
+  endOld(w.fields, 'sweep', src); const at = w.zone.nearestFree(ax, ay), a = Math.atan2(at.y - src.y, at.x - src.x), arms = [{ x: at.x, y: at.y, a, r, k: 1 }]; if (sk.x === 'two') arms.push({ x: at.x, y: at.y, a: a + Math.PI, r, k: 1 });
   for (const q of w.lamps.filter(q => q.src === src && !q.sun && !q.bell).slice(0, 4)) arms.push({ x: q.x, y: q.y, a: a + arms.length * 1.7, r: r * .62, k: .5, lamp: q }); w.fields.push({ k: 'sweep', x: at.x, y: at.y, r, t: 0, dur: sk.dur, el: n.el, who: src, sk, n, own, arms, cd: 0, hits: new Map() }); w.fx.push({ t: 'ring', x: at.x, y: at.y, r: 1.4, el: 'fire', slow: true });
 }
 const turnTo = (a, b, most) => { const d = ((b - a + Math.PI) % TAU + TAU) % TAU - Math.PI; return a + Math.max(-most, Math.min(most, d)); };
