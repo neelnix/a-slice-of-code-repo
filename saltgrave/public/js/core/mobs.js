@@ -49,6 +49,7 @@ export class MobBrain {
       if (m.dead || w.race && w.sealed(m)) continue; m.dmg = (m.dmg0 ||= m.dmg) * crowd;
       if (m.ign > 0) { m.ign -= dt; w.applyHit(m, m.ignD * dt, 0, m.ignBy); if (m.dead) continue; }
       m.chill -= dt; m.shock -= dt; if (m.pin > 0) { m.pin -= dt; m.st = 0; m.act = m.dash = null; continue; } // nailed to the floor
+      if (w.pike && m.add && w.pike.walk(m, dt)) continue; // keeps to the road
       if (m.def.still) { m.ret = m.st = 0; continue; } // held in place by whatever it belongs to
       m.quiet = (m.quiet || 0) + dt; if (m.regen && m.hp < 1 && m.awake && m.quiet > 2.5) m.hp = Math.min(1, m.hp + m.regen * dt);
       if (wiped && m.awake && (!m.add || m.tag || m.def.herself)) { if (!(m.ret > 0)) m.healTo = Math.min(1, m.hp + .15); m.ret = 6; } // everyone is down: go home instead of camping the body
