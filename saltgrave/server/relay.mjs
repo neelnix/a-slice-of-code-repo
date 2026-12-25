@@ -1,9 +1,10 @@
 // Serves the game and passes players' updates to each other. It holds no game state of its own.
-import http from 'node:http'; import { readFile } from 'node:fs/promises'; import path from 'node:path'; import { fileURLToPath } from 'node:url'; import { WebSocketServer } from 'ws';
+import http from 'node:http'; import { readFile } from 'node:fs/promises'; import path from 'node:path'; import { fileURLToPath } from 'node:url'; import { WebSocketServer } from 'ws'; import { gzip } from 'node:zlib'; import { promisify } from 'node:util';
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'public'), port = +process.env.PORT || 8080, MAX = +process.env.MAX_PARTY || 12;
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.svg': 'image/svg+xml' };
+const squeeze = promisify(gzip), small = /\.(html|js|css|svg)$/;
 const server = http.createServer(async (q, s) => {
-  try { let p = decodeURIComponent(new URL(q.url, 'http://x').pathname); if (p.endsWith('/')) p += 'index.html'; const f = path.normalize(path.join(root, p)); if (!f.startsWith(root + path.sep)) throw 0; const b = await readFile(f); s.writeHead(200, { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream', 'cache-control': 'no-cache' }); s.end(b); } catch { s.writeHead(404); s.end('Not found'); }
+  try { let p = decodeURIComponent(new URL(q.url, 'http://x').pathname); if (p.endsWith('/')) p += 'index.html'; const f = path.normalize(path.join(root, p)); if (!f.startsWith(root + path.sep)) throw 0; let b = await readFile(f); const z = small.test(f) && /\bgzip\b/.test(q.headers['accept-encoding'] || ''); if (z) b = await squeeze(b); s.writeHead(200, { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream', 'cache-control': 'no-cache', vary: 'accept-encoding', ...z ? { 'content-encoding': 'gzip' } : {} }); s.end(b); } catch { s.writeHead(404); s.end('Not found'); }
 });
 const rooms = new Map(), wss = new WebSocketServer({ server, path: '/relay', maxPayload: 8192 });
 wss.on('connection', ws => {

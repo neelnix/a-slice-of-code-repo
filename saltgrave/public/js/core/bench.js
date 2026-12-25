@@ -1,5 +1,5 @@
 // The long bench. Once a story is over, whoever was at the end of it comes and sits at the harbour. Two of them at a time, a new
-// two every day, and they talk to each other. Counts every character on this phone, so eleven stories make sixty-six conversations.
+// two every day, and they talk to each other. Counts every character on this phone, so twelve stories make seventy-eight conversations.
 import { PASTS } from './pasts.js';
 import { today } from './jobs.js';
 export const BENCH = { x: 8.3, y: 19.9 }, CLS = Object.keys(PASTS);
@@ -35,6 +35,18 @@ export const TALK = {
   'selkie+rigger': ['a: I do not care for nets.', 'b: It is a hammock.', 'a: It is a net with a pillow in it.'],
   'sharp+rigger': ['a: Tie my hands and I will still deal you an ace.', 'b: They are tied.', 'a: So they are. So they are.'],
   'fitter+rigger': ['b: Is that boiler meant to be held on with string?', 'a: That is not string, that is a gasket.', 'b: It is a clove hitch.'],
+  kiter: ['a: Is it always up?', 'b: It is always up.', 'a: What about indoors?', 'b: It is up indoors.'],
+  'breaker+kiter': ['a: Could it lift me?', 'b: Everybody asks that.', 'a: And could it?', 'b: You would have to put the hammer down.'],
+  'harpooner+kiter': ['a: I could bring that down with one throw.', 'b: You could.', 'a: I am only saying.', 'b: It can hear you.'],
+  'tidecaller+kiter': ['a: One is not on speaking terms with the wind.', 'b: It speaks very highly of you.', 'a: Does it?', 'b: No. It is the wind.'],
+  'lamplighter+kiter': ['b: You could hang a lamp on it. People would see it for miles.', 'a: And who would light it?', 'b: Ah.'],
+  'bellringer+kiter': ['a: CAN IT HEAR ME UP THERE?', 'b: Everybody can hear you up there.', 'a: SPLENDID.'],
+  'longliner+kiter': ['a: You fish upwards, then.', 'b: I suppose I do.', 'a: Catch much?', 'b: Two hats and a gull.'],
+  'dredger+kiter': ['a: I look down for a living. You look up.', 'b: We should have met in the middle.', 'a: We have. It is a bench.'],
+  'selkie+kiter': ['a: The gulls are frightened of it.', 'b: Is that good or bad?', 'a: I am a seal. It is WONDERFUL.'],
+  'sharp+kiter': ['a: I will play you for the kite.', 'b: It is not mine. It only stays because it wants to.', 'a: Nobody has ever got out of a game that way before.'],
+  'fitter+kiter': ['a: Hot air rises, you know.', 'b: I had heard.', 'a: I have a great deal of it.', 'b: I had heard that as well.'],
+  'rigger+kiter': ['a: Who taught you that knot?', 'b: Nobody. It is a bow.', 'a: It is a good bow.', 'b: It is. It was tied in a gale.'],
   'breaker+sharp': ['a: I do not hold with gambling.', 'b: You fought your own apprentice for a day off.', 'a: That was not a gamble. I knew I would lose.'],
   'harpooner+sharp': ['b: Do you play, Captain?', 'a: I put a ship in the sky after some whales.', 'b: So you do play.'],
   'tidecaller+sharp': ['a: The odds of three queens are about one in twenty.', 'b: Not with my sleeves.', 'a: I allowed for the sleeves.'],

@@ -88,6 +88,10 @@ export function buildTree() {
   const cleat = { id: nodes.length, r: 0, ang: 2.59, x: -65, y: 40, sector: 1, kind: 'start', cls: 10, stats: {}, name: 'Rigger', links: [] }; nodes.push(cleat);
   for (const n of rings[1].slice().sort((p, q) => Math.hypot(p.x - cleat.x, p.y - cleat.y) - Math.hypot(q.x - cleat.x, q.y - cleat.y)).slice(0, 3)) link(cleat, n);
   growBranches(nodes, link, 3);
+  // The kitewright, across from them, where there was room to run.
+  const mast = { id: nodes.length, r: 0, ang: Math.atan2(43, 68), x: 68, y: 43, sector: 0, kind: 'start', cls: 11, stats: {}, name: 'Kitewright', links: [] }; nodes.push(mast);
+  for (const n of rings[1].slice().sort((p, q) => Math.hypot(p.x - mast.x, p.y - mast.y) - Math.hypot(q.x - mast.x, q.y - mast.y)).slice(0, 3)) link(mast, n);
+  growBranches(nodes, link, 4);
   return nodes;
 }
 export const TREE = buildTree();

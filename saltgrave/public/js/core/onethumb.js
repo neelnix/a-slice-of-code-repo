@@ -3,7 +3,7 @@
 import { SKILLS } from './data.js'; import { handOf, rankOf } from './cards.js'; import { handsMax } from './graves.js'; import { hooksOf } from './hooks.js'; import { hidden } from './habits.js';
 export const AUTO = { '': 'You press everything', swing: 'The plain blow goes by itself', all: 'All but the dodge and the big one', own: 'They walk as well, where you have beaten the boss' }, autoOf = v => v === 'swing' || v === 'all' || v === 'own' ? v : '', handsOf = v => autoOf(v) === 'own' ? 'all' : autoOf(v);
 import { gauge } from './steam.js'; import { PINS, fenced, off as near, pinsOf, ropesOf } from './rope.js';
-const H = Math.hypot, dist = (a, b) => H(a.x - b.x, a.y - b.y), CLOSE = ['nova', 'spin', 'arc', 'hours', 'hush', 'clout', 'valve', 'knockoff', 'ropesend', 'boom', 'rigging'];
+const H = Math.hypot, dist = (a, b) => H(a.x - b.x, a.y - b.y), CLOSE = ['nova', 'spin', 'arc', 'hours', 'hush', 'clout', 'valve', 'knockoff', 'ropesend', 'boom', 'rigging', 'looper', 'bigkite'];
 // How far off a skill still lands, and what it is worth.
 export function reachOf(w, k) { const n = w.num(k), s = n.sk, a = n.area || 1; return s.exec === 'proj' ? s.speed * s.life * .9 : CLOSE.includes(s.exec) ? s.r * a * .9 : s.exec === 'strafe' ? s.speed * s.life * .8 : s.exec === 'moths' ? 6 : s.great ? s.exec === 'dawn' || s.exec === 'great' ? s.r * .8 : 8 : s.exec === 'slam' ? s.reach + s.r * a * .7 : s.range || 99; }
 export const worthOf = (w, k) => { const n = w.num(k); return n.dps * (n.sk.tags.includes('area') ? 2 : 1); };
@@ -33,7 +33,7 @@ export function oneThumb(w, mode, push = { x: 0, y: 0, l: 0 }) {
     if (push.l > .4 && d > .5 && ((m.x - me.x) * push.x + (m.y - me.y) * push.y) / d < -.2) continue; const v = d - m.r - (m.rar >= 2 ? .8 : 0) - (m.def.boss ? .5 : 0); if (v < bd && z.sight(me.x, me.y, m.x, m.y)) { bd = v; t = m; }
   }
   if (!t) return null; const d = Math.max(0, dist(t, me) - t.r), bar = w.body.bar, ok = i => bar[i] && !SKILLS[bar[i]].tags.includes('travel') && !((me.cds[bar[i]] || 0) > 0) && d < reachOf(w, bar[i]) && w.num(bar[i]).sk.exec;
-  if (mode === 'all') { const l = [1, 2, 3].filter(i => ok(i) && me.mana > w.num(bar[i]).mana + w.st.maxMana * .1 && timely(w, bar[i], t)), rank = i => ['buff', 'bell', 'summon', 'getup', 'valve', 'brew', 'heaveho', 'hammock'].includes(SKILLS[bar[i]].exec) ? 1e15 : worthOf(w, bar[i]); if (l.length) { const i = l.reduce((a, b) => rank(b) > rank(a) ? b : a); return { slot: i, x: t.x, y: t.y }; } }
+  if (mode === 'all') { const l = [1, 2, 3].filter(i => ok(i) && me.mana > w.num(bar[i]).mana + w.st.maxMana * .1 && timely(w, bar[i], t)), rank = i => ['buff', 'bell', 'summon', 'getup', 'valve', 'brew', 'heaveho', 'hammock', 'tandem'].includes(SKILLS[bar[i]].exec) ? 1e15 : worthOf(w, bar[i]); if (l.length) { const i = l.reduce((a, b) => rank(b) > rank(a) ? b : a); return { slot: i, x: t.x, y: t.y }; } }
   if (ok(0)) return { slot: 0, x: t.x, y: t.y };
   // Thumb off the glass and a close-up blow in hand: go to them, but not into anything about to land.
   if (push.l <= .14 && bar[0] && reachOf(w, bar[0]) < 3.2 && d < 4.5 && t.awake && !w.marks.some(k => k.foe && H(k.x - me.x, k.y - me.y) < (k.r || k.len || 2) + 1.2) && z.clear(me.x, me.y, t.x, t.y, .3)) return { step: Math.atan2(t.y - me.y, t.x - me.x) }; return null;

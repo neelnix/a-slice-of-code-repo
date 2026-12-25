@@ -1,4 +1,4 @@
-// The ten-minute tour: eleven heroes at level sixty, one after another, each dropped into the middle of something worth seeing.
+// The ten-minute tour: twelve heroes at level sixty, one after another, each dropped into the middle of something worth seeing.
 // It is for somebody who has never played, or who has a friend looking over their shoulder. The heroes are borrowed for as long
 // as the stop lasts and nothing is ever written down: a character marked `tour` cannot be saved (save.js looks at the mark).
 import { takeAll, fitRunes } from './advise.js'; import { fallId, newSeed } from './fall.js'; import { dineId } from './dine.js'; import { waiting } from './hands.js'; import { mobDmg, mobLife } from './data.js';
@@ -16,6 +16,7 @@ export const STOPS = [
   { id: 'dinner', cls: 'breaker', zone: 'dine', title: 'Everybody you ever beat', text: 'They have all come to dinner. They get up to fight you one course at a time.', how: 'Two courses will do. Between them, choose something off the menu.', goal: { n: 2, now: w => w.last?.phase === 'won' ? 2 : w.last?.n || 0, text: k => k === 1 ? 'One more course' : `${k} courses to go` } },
   { id: 'attic', cls: 'rigger', zone: 'attic', title: 'Mind the rope', text: 'Everything that was ever put away for later is up here, and it has got tired of waiting.', how: 'Drive pins in round them until the ropes make a ring. Then heave.', goal: kills(45) },
   { id: 'dig', cls: 'dredger', zone: 'fallow', title: 'Things left in the ground', text: 'A wood that asks questions, and a hero whose friends are mostly underneath it.', how: 'Whatever dies leaves a mound. Get something up out of the mounds and let it do the work.', goal: kills(45) },
+  { id: 'kite', cls: 'kiter', zone: 'dragons', title: 'Here be dragons', text: 'The part of the map where they ran out of facts. You have brought a kite.', how: 'Point, and it comes down there. Keep running and turning, and it swings into everybody behind you.', goal: kills(45) },
   { id: 'white', cls: 'bellringer', zone: 'blank', at: 'boss', title: 'Whoever is drawing this', text: 'The far corner of the map, where nobody has drawn anything yet. Somebody is about to.', how: 'Ring the bell. Every fourth ring is the big one, and there is a line round what is coming.', goal: boss('the pencil') },
 ];
 // Gets a borrowed hero ready: nothing in the bag, nothing waiting to be spent, and the mark that keeps them out of the save.

@@ -6,6 +6,7 @@ export const STARTS = [{ name: 'Level 1', text: 'From the beginning, with a stic
 // What they own stays theirs: nothing goes into the shared locker, onto the stall or across a table.
 export const isLent = ch => !!ch?.lent;
 export const LENT_WORDS = 'What a borrowed hero carries stays with them';
+// Nothing is left waiting to be spent: a stranger does not want a chore first.
 export async function borrow(cls, name, start = 1) {
-  const { LENT } = await (start === 2 ? import('./lentlate.js') : import('./lent.js')), { ch } = Object.hasOwn(LENT, cls) ? await fromCode(LENT[cls]) : {}; if (!ch) return null; ch.id = Math.random().toString(36).slice(2, 10) + Date.now().toString(36); if (name) ch.name = name; ch.lent = 1; const fresh = () => Math.random().toString(36).slice(2, 11); for (const it of [...ch.bag, ...Object.values(ch.gear)]) if (it?.id) it.id = fresh(); settleFeats(ch); return ch;
+  const { LENT } = await (start === 2 ? import('./lentlate.js') : import('./lent.js')), { ch } = Object.hasOwn(LENT, cls) ? await fromCode(LENT[cls]) : {}; if (!ch) return null; ch.id = Math.random().toString(36).slice(2, 10) + Date.now().toString(36); if (name) ch.name = name; ch.lent = 1; const fresh = () => Math.random().toString(36).slice(2, 11); for (const it of [...ch.bag, ...Object.values(ch.gear)]) if (it?.id) it.id = fresh(); const { takeAll } = await import('./advise.js'); takeAll(ch, 400); settleFeats(ch); return ch;
 }

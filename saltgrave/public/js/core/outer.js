@@ -15,6 +15,7 @@ export const BRANCHES = [
   { cls: 9, at: 270, late: true, slim: .78, small: [{ manaInc: 8 }, { resAll: 4 }, { manaRegen: 14 }], big: [['Good lungs', { breath: 20, lifeInc: 4 }], ['Second verse', { chorus: 30, manaInc: 6 }]], key: ['The whole choir', { choir: 6, moreDmg: -8 }, 'Somebody is flat. Nobody is saying who.'] },
   { cls: 10, at: 90, late: 2, slim: .62, small: [{ fireInc: 12 }, { meleeInc: 12 }, { lifeInc: 5 }], big: [['Good Welsh coal', { stoke: 18, fireInc: 18 }], ['Ear to the pipe', { ventMore: 14, areaSize: 10 }]], key: ['Running hot', { redMore: 22, lessLife: 8 }, 'It is fine. That is just what it sounds like now.'] },
   { cls: 11, at: 225, late: 3, slim: .62, small: [{ meleeInc: 12 }, { evasionInc: 14 }, { lifeInc: 5 }], big: [['Bowline', { ropeMore: 16, physInc: 16 }], ['Two half hitches', { heaveMore: 16, areaSize: 8 }]], key: ['Tied to it', { fenceMore: 22, move: -6 }, 'You are in the ring as well. That was rather the idea.'] },
+  { cls: 12, at: 310, late: 4, slim: .62, small: [{ meleeInc: 12 }, { move: 3 }, { lifeInc: 5 }], big: [['Bridle knot', { kiteMore: 18, physInc: 16 }], ['A drop of a hundred feet', { swoopMore: 14, areaSize: 8 }]], key: ['Kite fighting', { kiteMore: 45, dr: -5 }, 'There is glass on the string. There was always going to be glass on the string.'] },
 ];
 // Added after everything else, so every older node keeps its number. The late ones came after the late classes.
 export function growBranches(nodes, link, late = false) {

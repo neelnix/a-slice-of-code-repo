@@ -35,6 +35,10 @@ export const CALLINGS = {
     ['Good tarred hemp', { ropeMore: 28 }], ['One more for luck', { pegUp: 1 }], ['Come into the parlour', { fenceMore: 20 }], ['Mind your step', { tripHeal: 2, lifeInc: 8 }], ['Everybody out', { heaveMore: 26, areaSize: 8 }]] },
   bosun: { cls: 'rigger', name: 'Bosun', icon: 'boom', blurb: 'You have a very loud voice and a very short rope.', perks: [
     ['The short end', { meleeInc: 40, atkSpeed: 6 }], ['Sea legs', { evasionInc: 40, move: 8 }], ['All hands', { heaveMore: 30 }], ['Room to swing it', { areaSize: 18, areaInc: 25 }], ['Tough as old rope', { dr: 8, lifeInc: 10, bossDmg: 15 }]] },
+  aeronaut: { cls: 'kiter', name: 'Aeronaut', icon: 'updraft', blurb: 'The ground is somewhere you go to buy more string.', perks: [
+    ['Another forty yards', { stringInc: 20 }], ['Hardly touching it', { move: 9, evasionInc: 30 }], ['Round and round', { kiteMore: 45 }], ['Sea air', { liftHeal: .6, lifeInc: 8 }], ['Getting the hang of it', { dr: 8, bossDmg: 18 }]] },
+  stormchaser: { cls: 'kiter', name: 'Stormchaser', icon: 'kitekey', blurb: 'You have been struck eleven times. You are starting to look forward to it.', perks: [
+    ['Straight down', { swoopMore: 24 }], ['One more on the end', { tailUp: 1 }], ['Struck again', { stormInc: 45 }], ['A wider wing', { areaSize: 18, areaInc: 25 }], ['Rubber boots', { resAll: 8, lifeInc: 12 }]] },
   croupier: { cls: 'sharp', name: 'The House', icon: 'cardhouse', blurb: 'You are not lucky. You own the table.', perks: [
     ['The house edge', { callMore: 24 }], ['Up the sleeve', { sleeve: 2 }], ['Drinks are free', { callHeal: 6, lifeInc: 10 }], ['A bigger table', { areaSize: 20, areaInc: 25 }], ['Nobody storms out', { dr: 8, bossDmg: 18 }]] },
   mountebank: { cls: 'sharp', name: 'Mountebank', icon: 'riffle', blurb: 'Watch the hands. Not that one.', perks: [
