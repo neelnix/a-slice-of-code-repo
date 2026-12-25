@@ -4,6 +4,7 @@ import { ELEMENTS } from './data.js';
 import { GUESTS } from './crew.js';
 import { coatDef, trick } from './coats.js';
 import { tubDef } from './tub.js';
+import { lodgerDef } from './inn.js';
 export const MATES = {
   bran: { name: 'Bran', job: 'Deckhand', cost: 600, look: ['breaker', { coat: '#4a6b57', trim: '#e2c48a', skin: '#a86f4c' }, 'maul.1.bodyA.1'], life: 1.6, share: .22, every: 1.1, reach: 1.1, pull: .72, blurb: 'Stands in front. Things tend to go for him first, and he does not seem to mind.', does: 'Draws monsters away from you. Hits everything next to him.',
     say: { hired: ['Right. Which way is the trouble?'], enter: ['I had a cousin who came out here. He came back. Said not to.', 'Stay behind me. No, the other behind.', 'Smells like low tide and bad decisions.'], boss: ['That one is bigger than you said.', 'I will take the front. You take all the other sides.'], won: ['Is it dead? Hit it again. For manners.', 'Good. My feet hurt.'], rare: ['Ha! That one had a name.'], down: ['Just resting. On my face.', 'Oof. Carry on, carry on.'], up: ['Up again. Nobody saw that.'], low: ['You are leaking. Drink something red.'], idle: ['Do you ever think about soup?', 'My mother wanted me to be a cooper. Barrels do not bite.', 'If we find a boat, I am having the boat.'] } },
@@ -12,9 +13,9 @@ export const MATES = {
   oake: { name: 'Mother Oake', job: 'Ship\'s surgeon', cost: 1200, look: ['tidecaller', { coat: '#d8d0bc', trim: '#a8433f', skin: '#7a4b33' }, 'staff.1.bodyW.1'], life: 1, share: .13, every: 1.3, reach: 5.5, heal: .2, blurb: 'Forty years sewing sailors back together. Disappointed in all of them.', does: 'Heals a fifth of your life every seven seconds when you are hurt.',
     say: { hired: ['Show me your tongue. Hm. Well, we shall do what we can.'], enter: ['I packed bandages. I always pack too few.', 'Try to be hurt in one place this time.', 'Breathe through your nose in here.'], boss: ['Oh, that will leave a mark.', 'I have treated bites from smaller.'], won: ['Sit. Let me look at that arm.', 'Alive. Both of us. I shall write it down.'], rare: ['That one was not well. You could tell by the glowing.'], down: ['Physician, heal thyself. Yes, very funny.'], up: ['I have had worse from a ladder.'], low: ['Hold still. HOLD STILL.', 'You bleed like a man with somewhere to be.'], idle: ['Eat something green. Not that. That is moving.', 'I set Wick\'s nose, you know. Both times.', 'In my day the sea took your leg and you said thank you.'] } },
 };
-export const handOf = (k, ch) => k === 'coat' ? ch?.coat ? coatDef(ch.coat) : null : k === 'tub' ? ch?.tub ? tubDef(ch.tub) : null : Object.hasOwn(MATES, k || '') ? MATES[k] : Object.hasOwn(GUESTS, k || '') ? GUESTS[k] : null;
+export const handOf = (k, ch) => k === 'coat' ? ch?.coat ? coatDef(ch.coat) : null : k === 'tub' ? ch?.tub ? tubDef(ch.tub) : null : k === 'lodger' ? lodgerDef(ch) : Object.hasOwn(MATES, k || '') ? MATES[k] : Object.hasOwn(GUESTS, k || '') ? GUESTS[k] : null;
 export const HIRE_AFTER = 2; // quests done before anyone will work for you
-export const safeMate = raw => { const hired = [...new Set(Array.isArray(raw?.hired) ? raw.hired : [])].filter(k => handOf(k)); return { hired, now: hired.includes(raw?.now) || raw?.now === 'coat' || raw?.now === 'tub' ? raw.now : null }; };
+export const safeMate = raw => { const hired = [...new Set(Array.isArray(raw?.hired) ? raw.hired : [])].filter(k => handOf(k)); return { hired, now: hired.includes(raw?.now) || raw?.now === 'coat' || raw?.now === 'tub' || raw?.now === 'lodger' ? raw.now : null }; };
 export const hireCost = (ch, k) => !MATES[k] ? 0 : Math.round(MATES[k].cost * (1 + ch.lvl * .12));
 export function hire(ch, k) { if (!handOf(k) || !MATES[k] && !ch.last || ch.mate.hired.includes(k) || ch.quests.length < HIRE_AFTER || ch.salt < hireCost(ch, k)) return false; ch.salt -= hireCost(ch, k); ch.mate.hired.push(k); ch.mate.now = k; return true; }
 

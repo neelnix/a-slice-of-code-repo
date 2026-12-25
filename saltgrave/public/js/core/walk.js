@@ -4,7 +4,7 @@ import { dist } from './rng.js'; import { MINE as HEAP } from './snow.js';
 const LONG = 14, NEAR = 1.75;
 // What a thing at the harbour is for, in a few words, and which heap it goes in.
 const FOR = {
-  trader: ['a', 'Buys and sells'], bench: ['a', 'Better gear out of what you have'], stash: ['a', 'Shared by all your characters'], stall: ['a', 'Trade things with other players'], builder: ['a', 'Makes the harbour bigger'], crew: ['a', 'Somebody to come along'], coats: ['a', 'A coat that fights as well'], tub: ['b', 'Something lives in it'],
+  trader: ['a', 'Buys and sells'], bench: ['a', 'Better gear out of what you have'], stash: ['a', 'Shared by all your characters'], stall: ['a', 'Trade things with other players'], builder: ['a', 'Makes the harbour bigger'], crew: ['a', 'Somebody to come along'], coats: ['a', 'A coat that fights as well'], tub: ['b', 'Something lives in it'], inn: ['b', 'Rooms for the people you beat'],
   board: ['b', 'Small jobs for salt'], keeper: ['b', 'Knows what to do next'], way: ['b', 'Go somewhere'], cellars: ['b', 'Rooms under rooms'], slip: ['b', 'A ship, one part at a time'], fish: ['b', 'Something bites, sooner or later'], shells: ['b', 'Against Wick, or a friend'], band: ['b', 'Play something'], postrack: ['b', 'Of wherever you have been'], steed: ['b', 'He runs. You steer'], post: ['b', 'Somebody wrote it'], gift: ['b', 'Today\'s'],
 };
 const DOORS = { arcade: 'Four machines and prizes', galley: 'Something hot before you go', yard: 'How hard you really hit', loft: 'Everything you have done, on a wall' };
