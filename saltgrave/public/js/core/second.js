@@ -13,17 +13,17 @@ export function fit(ch, host) {
   for (const s of SLOTS) { const was = ch.full.gear[s]; if (!was || L < 3 && s !== 'weapon') continue; const rar = L < 6 ? 1 : 2; let best = null, bv = -1; for (let i = 0; i < 5; i++) { const it = makeItem({ lvl: L, rar, base: was.base, seed: L * 131 + i * 7 + s.length * 1009 + s.charCodeAt(0) }); if (itemReq(it) > L) continue; ch.gear[s] = it; const v = strength(ch); if (v > bv) { bv = v; best = it; } } if (best) ch.gear[s] = best; else delete ch.gear[s]; } return ch;
 }
 // Places for one: they put their feet up until you are back.
-export const alone = d => !!(d.fall || d.past || d.yard || d.cellar || d.loft || d.galley || d.arcade || d.under || d.slot);
+export const alone = d => !!(d.past || d.yard || d.cellar || d.loft || d.galley || d.arcade || d.under || d.slot);
 export class Second {
-  constructor(a, ch) { this.a = a; this.hub = new MemoryHub(); this.room = a.room = this.hub.join('here'); a.netT = 0; this.b = new World(ch, this.hub.join('here')); this.b.id2 = 1; this.far = this.down = this.up = 0; this.push = { x: 0, y: 0, l: 0 }; this.view = { w: 640, h: 380 }; this.z = 1; this.auto = false; this.out = false; }
+  constructor(a, ch) { this.a = a; this.hub = new MemoryHub(); this.room = a.room = this.hub.join('here'); a.netT = 0; this.b = new World(ch, this.hub.join('here')); this.b.id2 = 1; a.pal = this.b; this.far = this.down = this.up = 0; this.push = { x: 0, y: 0, l: 0 }; this.view = { w: 640, h: 380 }; this.z = 1; this.auto = false; this.out = false; }
   get ok() { return this.a.room === this.room; }
   // One moment for both, after yours has passed. drive(world) is whoever holds the other controls.
   step(dt, drive) {
     const { a, b } = this; if (!this.ok) return false; const me = b.me, z = a.zone; a.netT = Math.min(a.netT, 0); b.netT = 0;
     const out = alone(z.def); if (out !== this.out) { this.out = out; b.hidden = out; b.publish(); a.receive(); } if (out) { a.focus = null; b.fx.length = 0; b.time += dt; return true; }
-    if (b.zone.id !== z.id || b.zone.seed !== z.seed) { a.publish(); b.receive(); if (b.peers.get(a.id)?.zone !== z.id) return true; if (b.ch.lvl !== a.ch.lvl) { fit(b.ch, a.ch); b.refresh(); } b.ch.quests = [...a.ch.quests]; if (me.dead) this.rise(1); b.enter(z.id, { near: a.me }); this.beside(); this.far = 0; }
+    if (b.zone.id !== z.id || b.zone.seed !== z.seed) { a.publish(); b.receive(); if (b.peers.get(a.id)?.zone !== z.id) return true; if (b.ch.lvl !== a.ch.lvl) { fit(b.ch, a.ch); b.refresh(); } b.ch.quests = [...a.ch.quests]; if (me.dead && !z.def.fall) this.rise(1); if (b.ch.run && b.ch.run.s !== z.def.fall?.s && z.def.fall) delete b.ch.run; b.enter(z.id, { near: a.me }); this.beside(); this.far = 0; }
     this.mirror(); me.mx = me.my = 0; if (!me.dead) { drive?.(b); if (this.auto) this.fight(); sips(b, 'all'); } b.tick(dt); this.rules(dt); this.mirror(); this.show(dt);
-    for (const f of b.fx) if (f.t === 'num' && !f.me || f.t === 'heal') a.fx.push(f); b.fx.length = 0; this.share(); return true;
+    for (const f of b.fx) if (f.t === 'num' && !f.me || f.t === 'heal') a.fx.push(f); b.fx.length = 0; if (b.fall) b.ch.salt = 0; this.share(); return true;
   }
   fight() { const { b } = this, me = b.me, n = H(me.mx, me.my), q = oneThumb(b, 'all', { x: n ? me.mx / n : 0, y: n ? me.my / n : 0, l: Math.min(1, n) }); if (!q) return; if (q.step !== undefined) { me.mx = Math.cos(q.step); me.my = Math.sin(q.step); } else b.cast(q.slot, q.x, q.y); }
   // What you see is where things are, for both of you.
@@ -40,7 +40,7 @@ export class Second {
   beside() { const { a, b } = this, at = a.zone.nearestFree(a.me.x - .8, a.me.y + .8); if (a.zone.sight(a.me.x, a.me.y, at.x, at.y)) Object.assign(b.me, { x: at.x, y: at.y }); else Object.assign(b.me, { x: a.me.x, y: a.me.y }); b.me.dash = b.me.act = null; b.me.safe = Math.max(b.me.safe, .8); this.px = b.me.x; this.py = b.me.y; }
   rise(k) { const { b } = this; Object.assign(b.me, { dead: false, life: b.st.maxLife * k, mana: b.st.maxMana * k, safe: 2, heal: 0 }); this.down = 0; }
   rules(dt) {
-    const { a, b } = this, me = b.me; if (a.duel) return; if (a.derby) return this.tow(dt); if (me.dead) { this.down += dt; if (this.down > BACKUP && !a.me.dead) { this.rise(.5); this.beside(); a.fx.push({ t: 'ring', x: me.x, y: me.y, r: 1.6, el: 'heal' }); } return; } this.down = 0;
+    const { a, b } = this, me = b.me; if (a.duel) return; if (a.derby) return this.tow(dt); if (me.dead && a.fall) { this.down = this.up = 0; return; } if (me.dead) { this.down += dt; if (this.down > BACKUP && !a.me.dead) { this.rise(.5); this.beside(); a.fx.push({ t: 'ring', x: me.x, y: me.y, r: 1.6, el: 'heal' }); } return; } this.down = 0;
     if (this.lost) { this.far += dt; if (this.far > APART) { a.fx.push({ t: 'pop', x: me.x, y: me.y, el: 'cold', r: 1 }); this.beside(); a.fx.push({ t: 'pop', x: me.x, y: me.y, el: 'cold', r: 1 }); this.far = 0; } } else this.far = 0;
     const pal = b.peers.get(a.id); if (a.me.dead && !a.ch.fallen && pal && dist(me, a.me) < 1.8) { this.up += dt; if (this.up > HOLD) { this.up = 0; b.interact({ k: 'revive', p: pal }); } } else this.up = 0;
   }
@@ -52,5 +52,5 @@ export class Second {
   }
   // What they knock loose lies there for you, and the salt they pick up is yours.
   share() { const { a, b } = this; if (b.ground.some(g => g.item && !g.star || g.k === 'salt')) { for (const g of b.ground) if (!g.taken && (g.item && !g.star || g.k === 'salt')) a.ground.push(g); b.ground = b.ground.filter(g => !(g.item && !g.star || g.k === 'salt')); } if (b.ch.salt) { a.ch.salt += b.ch.salt; b.ch.salt = 0; } b.ch.bag.length = 0; }
-  leave() { const { a, b } = this; b.room.leave(); if (!this.ok) return; const own = a.owner || a.zone.def.town; a.receive(); a.room = soloRoom(); a.peers.clear(); a.inbox.clear(); a.claims.clear(); a.focus = a.pals = null; if (own) a.owner = true; else if (!a.owner) a.takeOver(true); }
+  leave() { const { a, b } = this; b.room.leave(); if (!this.ok) return; const own = a.owner || a.zone.def.town; a.receive(); a.room = soloRoom(); a.peers.clear(); a.inbox.clear(); a.claims.clear(); a.focus = a.pals = a.pal = null; if (own) a.owner = true; else if (!a.owner) a.takeOver(true); }
 }

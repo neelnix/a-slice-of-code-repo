@@ -279,3 +279,4 @@ dl div{display:flex;justify-content:space-between;gap:10px;padding:3px 0;border-
 .derby.shared.touch #use{left:50%;right:auto;bottom:14px;transform:translateX(-50%);min-height:56px;min-width:0}
 :is(.derby,.ballgame) :is(.vitals,#beside,#buffs){display:none}
 @media(max-width:560px){.shared.touch #use,.derby.shared.touch #use{bottom:72px}.shared #feed{bottom:136px}.shared #hud::after{bottom:150px}}
+#hud:has(#boons .btn) :is(#feed,#streak){visibility:hidden}

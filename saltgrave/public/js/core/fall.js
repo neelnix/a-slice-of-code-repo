@@ -105,6 +105,8 @@ export class Fall {
   fell() { const w = this.w, m = w.me, alone = !w.inZone().some(p => p.fresh && !p.dead); m.life = 0; m.dead = true; m.act = m.dash = null; m.buffs = []; w.minions = []; w.fx.push({ t: 'sfx', k: 'dead' }); if (!alone) w.fx.push({ t: 'dead', fall: true }); }
   end() { if (this.over) return; this.over = true; const w = this.w, pay = settleRun(w.ch, this.run); w.fx.push({ t: 'fallover', ...pay }, { t: 'save' }); }
 }
+// Whose turn it is to choose: yours first, then whoever is at this screen with you.
+export const chooser = w => [w.fall, w.pal?.fall].find(f => f?.clear && f.cards) || w.fall;
 // What the rope pays: by rooms cleared, at your own level, so nobody outgrows it.
 export const cleared = r => r.n - (r.done ? 0 : 1);
 export function settleRun(ch, r) {

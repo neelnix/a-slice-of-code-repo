@@ -294,3 +294,4 @@ Work through this from the top. Tick items when they are done, tested and pushed
 - [x] Leaving a beaten bottle by its way out: the button never came up, because a bottle has nowhere next. test/wayout.test.mjs stands at every way out there is.
 - [x] Every kind of place, two at a time: `npm run test:duo` (over the net, all nine classes in pairs, both must see the same creatures) and `npm run test:beside` (one phone).
 - [x] A creature that chased you, gave up and went home unhurt is still sent to your friend, who used to see it where it gave up (test/gonehome.test.mjs).
+- [x] The Plumb Line for two at this screen (core/second.js, `chooser` in core/fall.js): the powers come up for one and then the other, whoever goes down gets up when the room is quiet, and the rope pays the one whose hero it is. Bots alone get to fathom 10 or so, in pairs to 15.

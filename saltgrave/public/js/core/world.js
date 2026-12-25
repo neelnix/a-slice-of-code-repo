@@ -43,7 +43,7 @@ import { Under, climbOut, shutHatch } from './under.js';
 import { Cellar, TRAP } from './cellar.js';
 import { forage, gainFood, heardMeal, mealStats, mug, stepMeal } from './galley.js';
 import { heard, noteHit, noteLoss, noteWin, wary } from './rematch.js';
-import { Fall, settleRun } from './fall.js';
+import { Fall, chooser, settleRun } from './fall.js';
 import { REACT, R_KEYS, react } from './react.js';
 import { stepStreak, streakKill } from './streak.js';
 import { COSTS } from './harbour.js';
@@ -192,7 +192,7 @@ export class World {
     for (const c of zone.shrines) if (!c.used && dist(me.x, me.y, c.x, c.y) < 1.8) return { k: 'shrine', c, label: SHRINES[c.k].name };
     if (zone.exit && this.exitOpen() && dist(me.x, me.y, zone.exit.x, zone.exit.y) < 1.8) { const d = zone.def; return { k: 'exit', label: d.deep || d.base || d.watch || d.whale || d.sail || d.last || d.race || d.ring ? d.slot ? 'Climb out' : 'Return to Lantern Quay' : d.next && zoneDef(d.next) ? `Go to ${zoneDef(d.next).name}` : 'Return to Lantern Quay' }; }
     const found = this.under?.near() || this.snow?.near() || findNear(this) || looseNear(this) || sceneNear(this); if (found) return found;
-    if (this.fall?.clear && this.fall.cards) return { k: 'cards', label: 'Choose a power' };
+    if (this.fall?.clear && chooser(this).cards) return { k: 'cards', label: 'Choose a power' };
     if (this.shellAsk) return { k: 'shellask', label: `Play shells with ${this.shellAsk.name}` };
     if (this.asked) return { k: 'trade', label: `Trade with ${this.asked.name}` };
     return sightNear(this);
