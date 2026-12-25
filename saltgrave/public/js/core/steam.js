@@ -24,15 +24,17 @@ export function stoke(w, v) {
   const g = gauge(w), m = w.me; if (m.dead || v > 0 && w.time < g.wet) return; g.p = Math.max(0, g.p + (v > 0 ? v * (1 + (w.st.stoke || 0) / 100) : v)); if (v > 0) g.at = w.time;
   if (full(w)) { g.p = Math.min(TOP - 1, Math.max(92, g.p)); return; } if (g.p >= most(w)) { if (w.st.nolid) g.p = OVER; else bursts(w); }
 }
+// Said once each, the first time it happens, to somebody who is still finding out.
+const once = (w, k, text, tone) => { const t = w.ch.tips; if (!t || t[k]) return; t[k] = 1; w.say(text, tone); };
 // It was always going to.
 function bursts(w) {
   const g = gauge(w), m = w.me, st = w.st; g.p = 0; g.wet = w.time + DAMP; const n = w.num('valve'); if (st.burstHeal) m.life = Math.min(st.maxLife, m.life + st.maxLife * st.burstHeal / 100); else m.life = Math.max(1, m.life - st.maxLife * SCALD);
-  w.bursts = (w.bursts || 0) + 1; w.play('valve', m.x + C(m.face || 0), m.y + S(m.face || 0), { ...times(n, 2.1 * (1 + (st.burstMore || 0) / 100)), chains: BLOWN });
+  once(w, 'burst', st.burstHeal ? 'The boiler let itself out, all round you' : 'The boiler let itself out, and took a tenth of your life with it. Open the valve sooner', st.burstHeal ? 'good' : 'bad'); w.bursts = (w.bursts || 0) + 1; w.play('valve', m.x + C(m.face || 0), m.y + S(m.face || 0), { ...times(n, 2.1 * (1 + (st.burstMore || 0) / 100)), chains: BLOWN });
 }
 // A blow is about to be struck. In the red it is a harder one, and every one of them is another shovelful.
 export function stoked(w, act, n) {
   const sk = n.sk; if (!sk.tags.includes('steam')) return n; const g = gauge(w), st = w.st, was = g.p, on = busy(w), free = full(w); let k = was >= RED ? 1.15 * (1 + (st.redMore || 0) / 100) : 1;
-  if (sk.exec === 'valve') { k = worth(was) * (1 + (st.ventMore || 0) / 100) * (was >= RED ? 1 + (st.redMore || 0) / 100 : 1); if (!free) g.p = was * Math.min(80, st.keepSteam || 0) / 100; if (was >= RED && st.ventHeal) w.me.life = Math.min(st.maxLife, w.me.life + st.maxLife * st.ventHeal / 100); if (was >= RED && on) w.past?.deed('fitter'); w.me.vented = { p: was, t: w.time }; }
+  if (sk.exec === 'valve') { k = worth(was) * (1 + (st.ventMore || 0) / 100) * (was >= RED ? 1 + (st.redMore || 0) / 100 : 1); if (!free) g.p = was * Math.min(80, st.keepSteam || 0) / 100; if (was >= RED && st.ventHeal) w.me.life = Math.min(st.maxLife, w.me.life + st.maxLife * st.ventHeal / 100); if (was >= RED && on) w.past?.deed('fitter'); if (was >= HEAD && on) once(w, 'fullhead', 'A full head of steam, and nobody in it can move. That is the time to do it', 'good'); w.me.vented = { p: was, t: w.time }; }
   else if (sk.exec === 'brew') { if (!free) g.p = Math.max(0, was - sk.spend); }
   else if (sk.exec === 'knockoff') { if (on) { g.p = Math.max(was, HEAD + 3); g.at = w.time; } }
   else if (sk.coal && on) stoke(w, sk.coal);
@@ -42,7 +44,7 @@ export function stepSteam(w, dt) {
   const m = w.me; if (lit(w)) {
     const g = gauge(w), st = w.st; if (m.dead || w.zone.def.town) g.p = 0; if (g.p > 0 && w.time - g.at > HOLD && !full(w)) g.p = Math.max(0, g.p - COOL * dt);
     if (g.p > TOP && !m.dead) m.life = Math.max(1, m.life - st.maxLife * .03 * dt);
-    const red = g.p >= RED, has = m.buffs.some(b => b.id === FEEL.id); if (red && !has) { w.buff({ ...FEEL, dur: 1e6 }); if (!m.dead) w.fx.push({ t: 'sfx', k: 'inred' }); } else if (!red && has) { m.buffs = m.buffs.filter(b => b.id !== FEEL.id); w.refresh(); }
+    const red = g.p >= RED, has = m.buffs.some(b => b.id === FEEL.id); if (red && !has) { w.buff({ ...FEEL, dur: 1e6 }); if (!m.dead) { w.fx.push({ t: 'sfx', k: 'inred' }); once(w, 'inred', 'In the red. You are quicker and hit harder, but open the valve before the needle gets to the end', 'good'); } } else if (!red && has) { m.buffs = m.buffs.filter(b => b.id !== FEEL.id); w.refresh(); }
   }
   for (const f of w.fields) {
     if (f.k === 'cloud') { if (f.own && (f.cd -= dt) <= 0 && f.t < f.dur - .2) { f.cd += .4; for (const q of w.near(f.x, f.y, f.r)) w.hit(q, f.n, { mult: 1 }); } }

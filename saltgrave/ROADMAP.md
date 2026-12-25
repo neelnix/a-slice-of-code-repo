@@ -310,3 +310,5 @@ Work through this from the top. Tick items when they are done, tested and pushed
 - [x] A tenth class, the Boilermaker (core/steam.js, render/steam.js, test/steam.test.mjs): a lit boiler on their back. Every blow builds pressure, past seventy you are quicker and hit harder, opening the valve lets all of it out at whoever is in front, and at a hundred it lets itself out. A gauge at your feet, a train on rails nobody laid, tea, a story in three chapters, two callings, an outer branch and four uniques. One-thumb play knows how to work the valve.
 - [x] The name and Begin stay at the bottom of the screen while a new character is chosen: with ten classes they had slipped a page and a half down on a phone.
 - [x] The Selkie kept up with nobody after level sixty (twice as long on every boss, the most deaths). A harder bite, a thicker hide and a better mend on changing skins.
+- [x] The Boilermaker's needle explains itself, once each: the first time in the red, the first burst, the first full head let out.
+- [x] The Cardsharp and the Boilermaker start with the one skill they are built on already on the bar. Both had to be found on the Skills page before.

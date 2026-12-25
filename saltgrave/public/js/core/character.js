@@ -57,7 +57,8 @@ export function newCharacter(name, cls, one = false, season = false) {
     open: ['quay', 'flats'], quests: [], deep: 0, teeth: 0, kills: 0, deaths: 0, played: 0, filter: 0, tips: {}, calling: null, jobs: [], jobN: 0, book: {}, day: '', found: [], fish: {}, letters: [], mate: { now: null, hired: [] }, watch: 0, high: 0, cats: [], map: null, chart: [], race: null, medals: [0, 0, 0], duels: 0,
   };
   if (one) ch.one = true; if (season) join(ch);
-  if (cls === 'tidecaller') ch.bar[4] = 'blink'; if (c.travel) ch.bar[4] = c.travel;
+  if (cls === 'tidecaller') ch.bar[4] = 'blink'; if (c.travel) ch.bar[4] = c.travel; // a hand is no use without calling it, nor a boiler without a valve
+  if (SKILLS[c.skills[1]].lvl === 1) ch.bar[1] = c.skills[1];
   ch.gear.weapon = makeItem({ lvl: 1, base: c.weapon, seed: 7 });
   ch.gear.body = makeItem({ lvl: 1, base: c.body || ['bodyA', 'bodyE', 'bodyW'][c.start] || 'bodyW', seed: 8 });
   return ch;
