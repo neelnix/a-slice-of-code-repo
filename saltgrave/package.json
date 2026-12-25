@@ -17,6 +17,7 @@
     "test:solo": "node test/solo.mjs",
     "test:open": "node test/open.mjs",
     "test:thumbs": "node test/thumbs.mjs",
+    "test:tour": "node test/tour.mjs",
     "balance": "node tools/balance.mjs"
   },
   "dependencies": { "ws": "^8.18.0" }

@@ -19,7 +19,7 @@ export async function loadCloud() {
     cloud = 'cloud'; write(); return true; } catch (e) { console.warn('cloud save unavailable', e); return false; }
 }
 const push = (id, v) => { if (!db) return; clearTimeout(timer[id]); timer[id] = setTimeout(() => db.doc(`data/users/${uid}/${id}`).set(v).catch(e => console.warn('cloud save failed', e)), 400); };
-export function save(ch, up = true) { ch.at = Date.now(); const i = store.chars.findIndex(c => c.id === ch.id); if (i < 0) store.chars.push(ch); else store.chars[i] = ch; write(); if (up) push(ch.id, { json: JSON.stringify(ch), at: ch.at }); }
+export function save(ch, up = true) { if (ch.tour) return; ch.at = Date.now(); const i = store.chars.findIndex(c => c.id === ch.id); if (i < 0) store.chars.push(ch); else store.chars[i] = ch; write(); if (up) push(ch.id, { json: JSON.stringify(ch), at: ch.at }); }
 export function saveStash() { store.at = Date.now(); write(); push('stash', { kind: 'stash', json: JSON.stringify(store.stash), at: store.at }); }
 export function remove(ch) { store.chars = store.chars.filter(c => c.id !== ch.id); write(); push(ch.id, { json: JSON.stringify({ id: ch.id }), gone: true, at: Date.now() }); }
 export const saveSettings = write;
