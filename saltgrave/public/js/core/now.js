@@ -8,7 +8,7 @@ import { held } from './galley.js';
 import { pastGoal, pastOf, pastReady } from './past.js'; import { PASTS } from './pasts.js';
 import { LOOSE_ZONES, looseCount, looseLeft } from './loose.js';
 import { KEEPS, mailWaits, penOf, wantKeep } from './pen.js';
-import { ZONES, HIGH, RUNES, SKILLS } from './data.js';
+import { ZONES, HIGH, RUNES, SKILLS } from './data.js'; import { toPut } from './marks.js';
 import { nextQuest, nextHigh, highId, passivePoints } from './character.js';
 import { giftReady } from './almanac.js'; import { HEIR_AFTER, heirloom } from './heirloom.js'; import { STEED_AFTER, TRUST, ate, scraps } from './steed.js'; import { WATCH_AFTER } from './watch.js'; import { WHALE_AFTER } from './whale.js'; import { redOpen, redPlace } from './red.js'; import { lineOpen } from './powder.js'; import { bankOpen } from './bank.js'; import { canLast } from './last.js'; import { countLoads } from './hull.js'; import { HIRE_AFTER } from './mate.js'; import { jarsHeld } from './bottles.js'; import { FALL_AFTER } from './fall.js'; import { SITES, stepsDone, costOf } from './harbour.js'; import { runeSlots, runeFits } from './stats.js'; import { callingPoints } from './callings.js';
 const it = (id, title, text, act, main = false) => ({ id, title, text, act, main });
@@ -21,6 +21,7 @@ export function whatNow(ch, { day = null, better = 0, keep = new Set() } = {}) {
   if (day?.festival && /-12-31$/.test(day.date)) l.push(it('eve', 'Tonight is the last night of the year', 'Be on the pier at midnight, by your own clock. Bring whoever you like.', null));
   if (day?.festival && !ch.snow?.man) l.push(it('snow', 'Roll a salt-man', 'There is a heap of salt on the pier, by the wayfinder. It throws well, too. Until 2 January.', ['walk', 'snow']));
   if (pts > 0) l.push(it('points', `${pts} point${pts > 1 ? 's' : ''} to spend`, 'Each one makes you stronger for good. The game can pick for you.', ['show', 'tree'], pts > 2));
+  if (toPut(ch) > 0) l.push(it('marks', `${toPut(ch)} mark${toPut(ch) > 1 ? 's' : ''} on the doorframe`, 'You are still learning things after level sixty. Each is a small point, and you can move them whenever you like.', ['show', 'marks'], toPut(ch) > 4));
   if (call > 0) l.push(it('calling', ch.calling ? 'A new gift from your calling' : 'Choose a calling', 'Two paths for your class. Each changes how you fight.', ['show', 'calling'], true));
   if (better) l.push(it('gear', 'Better gear in your bag', `${better} thing${better > 1 ? 's' : ''} you carry beat${better > 1 ? '' : 's'} what you wear.`, ['show', 'gear'], true));
   if (rune) l.push(it('rune', 'A rune with nowhere to be', `${RUNES[rune.r].name} fits a skill you use, and there is room for it.`, ['show', 'skills']));

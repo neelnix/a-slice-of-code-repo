@@ -4,7 +4,7 @@ import { mayBe, seasonTitle } from './honour.js';
 import { folkDone } from './cellar.js';
 import { looseCount } from './loose.js';
 import { allStars, played } from './band.js';
-import { MONSTERS, UNIQUES, MAX_LEVEL } from './data.js';
+import { MONSTERS, UNIQUES, MAX_LEVEL } from './data.js'; import { marksOf } from './marks.js';
 import { SITES, stepOf } from './harbour.js';
 import { ORDER, beaten } from './shells.js';
 import { MEMORIES, heirloom } from './heirloom.js';
@@ -23,7 +23,7 @@ const t = (ch, k) => ch.tally?.[k] || 0, q = (ch, id) => ch.quests.includes(id) 
 // [id, what you are called, what it took, how far you are, how far it is]
 export const FEATS = [
   ['act1', 'the Unmoored', 'Finish the first act', ch => q(ch, 'q6'), 1], ['act2', 'the Glasswalker', 'Finish the second act', ch => q(ch, 'q9'), 1], ['act3', 'the Moonlit', 'Finish the third act', ch => q(ch, 'q12'), 1], ['act4', 'the Far Traveller', 'Finish the fourth act', ch => q(ch, 'q15'), 1], ['act5', 'the Downstream', 'Finish the fifth act', ch => q(ch, 'q18'), 1], ['act6', 'the Late Checkout', 'Finish the sixth act', ch => q(ch, 'q21'), 1], ['act7', 'Home Before Dark', 'Finish the seventh act', ch => q(ch, 'q24'), 1], ['act8', 'Off the Map', 'Finish the eighth act', ch => q(ch, 'q27'), 1],
-  ['dry', 'the Dry', 'Finish the first act without drowning once', ch => q(ch, 'q6') && !ch.deaths ? 1 : 0, 1], ['once', 'Who Went Once', 'Finish the first act on a single life', ch => ch.one && !ch.fallen ? q(ch, 'q6') : 0, 1], ['top', 'the Tidemaster', `Reach level ${MAX_LEVEL}`, ch => ch.lvl, MAX_LEVEL], ['pattern', 'the Pattern Maker', 'Learn twenty patterns at the bench', ch => Object.keys(ch.pats || {}).length, 20], ['shelf', 'the Shopkeeper', 'Leave ten things at the Honesty Stall', ch => ch.sold || 0, 10], ['drown', 'the Often Drowned', 'Drown twenty-five times and come back', ch => ch.deaths, 25],
+  ['dry', 'the Dry', 'Finish the first act without drowning once', ch => q(ch, 'q6') && !ch.deaths ? 1 : 0, 1], ['once', 'Who Went Once', 'Finish the first act on a single life', ch => ch.one && !ch.fallen ? q(ch, 'q6') : 0, 1], ['top', 'the Tidemaster', `Reach level ${MAX_LEVEL}`, ch => ch.lvl, MAX_LEVEL], ['mark1', 'the Measured', 'Make ten marks on the doorframe', ch => marksOf(ch), 10], ['mark2', 'Who Kept Growing', 'Make a hundred marks on the doorframe', ch => marksOf(ch), 100], ['pattern', 'the Pattern Maker', 'Learn twenty patterns at the bench', ch => Object.keys(ch.pats || {}).length, 20], ['shelf', 'the Shopkeeper', 'Leave ten things at the Honesty Stall', ch => ch.sold || 0, 10], ['drown', 'the Often Drowned', 'Drown twenty-five times and come back', ch => ch.deaths, 25],
   ['kills', 'the Harbour Broom', 'Beat 2,500 creatures', ch => ch.kills, 2500], ['kills2', 'the Low Tide', 'Beat 20,000 creatures', ch => ch.kills, 20000], ['book', 'the Naturalist', 'Meet every creature in the Logbook', ch => Object.keys(MONSTERS).filter(k => ch.book[k]).length, Object.keys(MONSTERS).length],
   ['streak1', 'the Undertow', 'Beat 25 in a row', ch => t(ch, 'streak'), 25], ['streak2', 'the Flood', 'Beat 100 in a row', ch => t(ch, 'streak'), 100],
   ['smash1', 'the Clumsy', 'Break 100 things', ch => t(ch, 'smash'), 100], ['smash2', 'Terror of Jars', 'Break 2,000 things', ch => t(ch, 'smash'), 2000],

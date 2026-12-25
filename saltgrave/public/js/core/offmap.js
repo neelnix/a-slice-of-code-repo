@@ -10,7 +10,7 @@ export const OWN = {
   // points four ways at once, and then the four between. It is only being thorough
   rose(b, m, p, d, dt) {
     if (!near(b, m, p, d, dt) || m.hop > 0) return; const w = b.w, def = m.def; m.hop = def.rest + 2.8; m.st = 2; m.t = def.wind + .7; m.act = null; m.turn = !m.turn;
-    const a0 = Math.atan2(p.y - m.y, p.x - m.x); for (const [o, late] of [[0, 0], [.7854, 750]]) for (let i = 0; i < 4; i++) strip(w, m.x, m.y, a0 + o + i * 1.5708, def.range + .8, 1.3, 900 + late, m.dmg, m.lvl, def.el);
+    const a0 = Math.atan2(p.y - m.y, p.x - m.x); for (const [o, late] of [[0, 0], [.7854, 750]]) for (let i = 0; i < 4; i++) strip(w, m.x, m.y, a0 + o + i * 1.5708, def.range + .8, 1.2, 900 + late, m.dmg * .85, m.lvl, def.el);
   },
   // up it goes, and down it comes, where you were standing
   thump(b, m, p, d, dt) {
@@ -20,7 +20,7 @@ export const OWN = {
   // fills its cheeks. Three breaths side by side, the middle one last
   bluster(b, m, p, d, dt) {
     if (!near(b, m, p, d, dt) || m.hop > 0) return; const w = b.w, def = m.def, a = Math.atan2(p.y - m.y, p.x - m.x); m.hop = def.rest + 2.6; m.st = 2; m.t = def.wind + .4; m.act = null;
-    for (const [o, late] of [[-.34, 0], [.34, 0], [0, 520]]) strip(w, m.x, m.y, a + o, def.range + 1, 1.5, def.wind * 1000 + 250 + late, m.dmg, m.lvl, def.el);
+    for (const [o, late] of [[-.46, 0], [.46, 0], [0, 520]]) strip(w, m.x, m.y, a + o, def.range + 1, 1.25, def.wind * 1000 + 250 + late, m.dmg, m.lvl, def.el);
   },
   // in, and out, and in, and out: each loop of it nearer than the last
   loops(b, m, p, d, dt) {

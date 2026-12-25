@@ -1,4 +1,5 @@
 // A simple player that can finish the game. Used by the co-op tests and the balance report.
+import { spread } from '../public/js/core/marks.js';
 import { WHEELS } from '../public/js/core/gates.js';
 import { handOf, rankOf } from '../public/js/core/cards.js';
 import { handsMax } from '../public/js/core/graves.js';
@@ -23,7 +24,7 @@ const FAM = { breaker: 'melee', harpooner: 'ranged', tidecaller: 'caster', lampl
 export class Bot {
   constructor(cls, room = soloRoom(), { reaction = .25, name = 'Bot', calling } = {}) { this.calling = calling ?? Object.keys(CALLINGS).filter(k => CALLINGS[k].cls === cls)[Math.random() * 2 | 0]; this.ch = newCharacter(name, cls); if (process.env.SEASON) { if (process.env.SEASON === 'odds') setClock(() => Date.UTC(2027, 1, 5)); join(this.ch); } this.w = new World(this.ch, room); this.think = 0; this.reaction = reaction; this.log = []; this.stuck = 0; this.tune(); }
   power(ch) { const s = computeStats(ch), main = ch.bar[0], n = skillNumbers(main, ch, s); const ehp = (s.maxLife + s.maxWard) * (1 + s.armourT / 700) * (1 + s.evasionT / 900) * (1 + (s.rFire + s.rCold + s.rStorm) / 400); return (usable(main, s) ? n.dps : 0) ** .62 * ehp ** .5; }
-  tune() {
+  tune() { spread(this.ch);
     const ch = this.ch; let again = true;
     while (again) { again = false; const now = this.power(ch); for (const it of [...ch.bag]) { if (itemReq(it) > ch.lvl) continue; const slot = slotOf(it); if (slot === 'weapon' && baseOf(it).fam !== FAM[ch.cls]) continue; for (const k of slot === 'ring' ? ['ring1', 'ring2'] : [slot]) if (this.power({ ...ch, gear: { ...ch.gear, [k]: it } }) > now * 1.01) { equip(ch, it.id, k); again = true; break; } if (again) break; } }
     // What is about to be sold teaches first, and what helps most is stamped on what is worn. BOOK=0 leaves the pattern book shut.
