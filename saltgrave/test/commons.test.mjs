@@ -1,0 +1,4 @@
+import test from 'node:test'; import assert from 'node:assert/strict'; import { COMMON, commonsArt } from '../public/js/render/commons.js'; import { MONSTERS } from '../public/js/core/data.js';
+const art = commonsArt({ P() {}, fill() {}, dot() {}, limb() {}, clipShade() {}, shade: () => '#000', INK: '#000' });
+test('every one of them is a creature of the game, and is drawn', () => { assert.deepEqual(Object.keys(art).sort(), [...COMMON].sort()); for (const k of COMMON) { assert.ok(MONSTERS[k] && !MONSTERS[k].boss, k); assert.equal(MONSTERS[k].col.length, 3); } });
+test('nobody ordinary is left with a figure shared with somebody else', () => { const by = {}; for (const [k, m] of Object.entries(MONSTERS)) if (!m.boss && !COMMON.includes(k)) (by[m.body] ||= []).push(k); for (const b of ['human', 'robe', 'blob', 'bird', 'eel']) assert.ok(!by[b], `${b}: ${by[b]}`); });

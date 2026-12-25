@@ -10,6 +10,7 @@ const base = (a, b, lvl) => ({ id: newId(), lvl: Math.min(99, Math.max(a.lvl, b.
 const q = it => it.q || 100;
 // What putting these two together would give, or null. Nothing is used up here.
 export function together(a, b) {
+  if (a?.sea || b?.sea) return null;
   if (!a || !b || a === b || a.id === b.id || a.rar !== 3 || b.rar !== 3 || a.h || b.h || a.lock || b.lock) return null;
   if (a.u === b.u) { const best = Math.max(q(a), q(b)); return best >= BEST_Q ? null : { ...base(a, b, 1), base: uniqueById[a.u].base, u: a.u, q: Math.min(BEST_Q, best + 6) }; }
   const u = recipeOf(a.u, b.u); return u ? { ...base(a, b, u.lvl), base: u.base, u: u.id, q: Math.min(BEST_Q, Math.round((q(a) + q(b)) / 2) + 5) } : null;

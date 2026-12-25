@@ -21,7 +21,7 @@ export const stampCost = it => Math.round(it.lvl * [45, 60, 110][it.rar] / 10) *
 const worth = (m, it) => m.v / affixTop(byId[m.a], it);
 // How a pattern would go on an item: { v, over } where over is the place it takes, or null when it cannot.
 export function stamping(ch, it, id) {
-  const a = byId[id], known = ch.pats?.[id]; if (!a || !known || !it || it.h || it.rar > 2 || !affixPool(it).includes(a)) return null;
+  const a = byId[id], known = ch.pats?.[id]; if (!a || !known || !it || it.h || it.sea || it.rar > 2 || !affixPool(it).includes(a)) return null;
   const v = fit(a, Math.min(known * wide(a, it), affixTop(a, it) * COPY)), at = it.mods.findIndex(m => m.s), same = it.mods.findIndex(m => m.a === id);
   if (same >= 0) { if (it.mods[same].v >= v || at >= 0 && at !== same) return null; return { v, over: same }; } if (at >= 0) { const old = byId[it.mods[at].a]; if (old?.k === a.k) return { v, over: at }; }
   const room = it.rar === 2 ? 3 : 1, kind = it.mods.map((m, i) => ({ m, i })).filter(q => byId[q.m.a]?.k === a.k && q.i !== at); if (kind.length < room) return { v, over: at };

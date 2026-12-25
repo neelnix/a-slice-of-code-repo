@@ -10,6 +10,7 @@ import { callingStats } from './callings.js';
 import { clamp } from './rng.js';
 import { FORKS, MASTER, mastered, skillOf, wayOf } from './hands.js';
 import { plainly, skillShare } from './outer.js';
+import { KNOTS, knotOf } from './knots.js';
 
 // Adds up gear, passives and buffs into one flat table of totals.
 export function computeStats(ch, buffs = []) {
@@ -63,6 +64,7 @@ export function skillNumbers(sid, ch, s, seal = false) {
       if (k === 'moreDmg') more *= 1 + v / 100; else t[k] = (t[k] || 0) + v;
     }
   }
+  const knot = knotOf(runes); if (knot) for (const [k, x] of Object.entries(KNOTS[knot].st || {})) if (k === 'moreDmg') more *= 1 + x / 100; else t[k] = (t[k] || 0) + x;
   if (v) { const w = FORKS[sid][v - 1]; if (w.way) f[w.way] = 1; for (const k in w.st) if (k === 'moreDmg') more *= 1 + w.st[k] / 100; else t[k] = (t[k] || 0) + w.st[k]; }
   if (mastered(ch, sid)) { if (sk.eff || sk.base) more *= 1 + MASTER / 100; else t.cdr = (t.cdr || 0) + MASTER * 2; }
   const g = k => t[k] || 0, tag = k => sk.tags.includes(k);
@@ -92,7 +94,7 @@ export function skillNumbers(sid, ch, s, seal = false) {
   const hits = (sk.ticks || 1) * (sk.every ? sk.dur / sk.every : 1) * (THICK.has(sk.exec) ? thicker(n) : 1);
   let main1 = 'phys'; for (const e of ELEMENTS) if (dmg[e] > dmg[main1]) main1 = e;
   return {
-    id: sid, v, sk, f, dmg, total, avg, inc, crit, critMult, time, cd, el: main1,
+    id: sid, v, sk, f, ...knot && { knot, kn: KNOTS[knot].kn }, dmg, total, avg, inc, crit, critMult, time, cd, el: main1,
     mana: Math.round(sk.mana * (1 + g('manaCost') / 100) * (1 + ch.lvl * .035)),
     n, pierce: (sk.pierce || 0) + g('pierce'), chains: (sk.chains || 0) + g('chain'),
     area: Math.sqrt(1 + g('areaSize') / 100), leech: g('leech'), echo: g('echo'), cull: g('cull'), ailment: 1 + g('ailment') / 100,

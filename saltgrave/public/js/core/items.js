@@ -1,3 +1,4 @@
+import { safeSea, seaGift, swollen } from './ninth.js';
 import { faceCode } from './face.js';
 import { dyeCode } from './dyes.js';
 import { dressed } from './looks.js';
@@ -97,6 +98,7 @@ export function itemStats(it) {
     const u = uniqueById[it.u].stats, q = (it.q || 100) / 100;
     for (const k in u) add(k, FIXED.includes(k) ? u[k] : Math.round(u[k] * q * (u[k] > 0 ? temper(it) : 1) * 10) / 10);
   } else for (const m of it.mods) { const a = AFFIXES.find(x => x.id === m.a); if (a) add(a.stat, Math.round(m.v * temper(it) * 10) / 10); }
+  { const g = seaGift(it); if (g) add(g[0], g[1]); }
   if (it.h) { const m = heirStats(it); for (const k in m) add(k, m[k]); }
   return out;
 }
@@ -107,7 +109,7 @@ export function setInfo(it, gear) { const id = uniqueById[it.u]?.set; if (!id) r
 export const defenceOf = it => { const b = baseOf(it); return b.def ? Math.round((b.def === 'ward' ? 4 + it.lvl * 1.3 : 9 + it.lvl * 4) * b.k * temper(it)) : 0; };
 // Tempering: salt makes everything on an item a little stronger, ten times over.
 export const TEMPER = 10, TEMPER_STEP = 3;
-export const temper = it => 1 + (it.t || 0) * TEMPER_STEP / 100;
+export const temper = it => (1 + (it.t || 0) * TEMPER_STEP / 100) * swollen(it);
 export const temperCost = it => Math.round(40 * it.lvl * 1.55 ** (it.t || 0) * [.6, .8, 1, 1.5][it.rar] / 10) * 10;
 export const weaponInfo = it => { const b = baseOf(it); return { dmg: weaponDmg(it.lvl) * b.dmg * (it.rar === 3 ? 1.15 : 1) * temper(it), rate: b.rate, fam: b.fam }; };
 export const statText = (k, v) => (STATS[k] || `${k} #`).replace('#', String(Math.abs(v) >= 10 ? Math.round(v) : Math.round(v * 10) / 10)).replace('+-', '-').replace(/^-([\d.]+)% increased/, '$1% reduced').replace(/^-([\d.]+)% more/, '$1% less').replace(/^-([\d.]+)% less/, '$1% more');
@@ -125,7 +127,7 @@ export function safeItem(raw) {
   if (!raw || typeof raw !== 'object' || !BASES.some(b => b.id === raw.base)) return null;
   const n = (v, a, b) => typeof v === 'number' && isFinite(v) ? Math.min(b, Math.max(a, v)) : a, it = { id: Math.random().toString(36).slice(2, 11), base: raw.base, lvl: Math.round(n(raw.lvl, 1, 200)), rar: Math.round(n(raw.rar, 0, 3)), mods: [] };
   if (it.rar === 3) { if (!uniqueById[raw.u] || uniqueById[raw.u].base !== raw.base) return null; it.u = raw.u; if (raw.q !== undefined) it.q = n(raw.q, 50, 150); }
-  if (raw.t) it.t = Math.round(n(raw.t, 0, 10));
+  if (raw.t) it.t = Math.round(n(raw.t, 0, 10)); { const s = safeSea(raw.sea, it); if (s) it.sea = s; }
   for (const m of Array.isArray(raw.mods) ? raw.mods.slice(0, 6) : []) { const a = AFFIXES.find(x => x.id === m?.a); if (a && typeof m.v === 'number' && isFinite(m.v)) it.mods.push({ ...Object.fromEntries(Object.entries(m).filter(([, v]) => typeof v === 'number')), a: a.id, v: Math.min(m.v, a.hi * (a.wm || 1) * 1.5) }); }
   if (it.rar === 2) it.nm = typeof raw.nm === 'string' && raw.nm ? raw.nm.slice(0, 24) : 'Nameless find'; return it;
 }
@@ -135,7 +137,7 @@ export const itemReq = it => it.h ? 1 : Math.min(MAX_LEVEL, Math.max(1, Math.flo
 // ---------- crafting ----------
 export function craft(it, cur, seed = randomSeed()) {
   const c = CURRENCY[cur];
-  if (!c || !c.from.includes(it.rar)) return null;
+  if (!c || it.sea || !c.from.includes(it.rar)) return null;
   const rng = new Rng(seed), n = { ...it, mods: it.mods.map(m => ({ ...m })) };
   if (cur === 'turning') { n.rar = 1; rollMods(n, rng); }
   else if (cur === 'making') { n.rar = 2; rollMods(n, rng); }

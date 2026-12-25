@@ -1,5 +1,6 @@
 // What now? Looks at a character and says what is worth doing next: things ready to be used, the story, whoever has it in
 // for you, and then whatever is open and has never been tried. The first line is always the best one.
+import { KNOTS, KNOT_IDS, KNOT_LEVEL } from './knots.js';
 import { inSeason } from './season.js'; import { AFTER_FROM } from './after.js'; import { PATTERN_FROM } from './patterns.js';
 import { FROM } from './cellar.js'; import { LEAST as GATES_FROM, canGates } from './gates.js';
 import { SIZES, beaten } from './dine.js'; import { TUB_AFTER, eaten } from './tub.js'; import { innOpen, rentDue } from './inn.js'; import { BALL_AFTER } from './ball.js'; import { laid, quiltOf, quiltOpen, ready } from './quilt.js';
@@ -44,6 +45,7 @@ export function whatNow(ch, { day = null, better = 0, keep = new Set() } = {}) {
   if (n >= STEED_AFTER && ate(ch) < TRUST) { const f = scraps(ch, keep).length; fresh.push(it('crab', ch.crab ? 'The crab is still hungry' : 'There is a very large crab on the pier', f ? `It eats plain gear, and you have ${f} piece${f > 1 ? 's' : ''}. Feed it ten and you may ride it.` : 'It eats plain gear. Feed it ten pieces and you may ride it.', ['show', 'steed'])); }
   if (ch.run) fresh.unshift(it('fall', 'You left a rope hanging', `The Plumb Line, fathom ${ch.run.n}. Go on, or pull it up and take the pay.`, ['show', 'fall'])); else if (n >= FALL_AFTER && !ch.fall) fresh.push(it('fall', 'Go down the Plumb Line', 'Start with nothing, pick a power after every room, see how deep you get. Nothing is lost.', ['show', 'fall']));
   if (n >= 2 && ch.lvl >= 8 && !ch.yard) fresh.push(it('yard', 'Hit a straw man', 'There is a practice yard by the harbour, where somebody counts what you do. Good for trying out a new weapon.', ['go', 'yard']));
+  if (ch.lvl >= KNOT_LEVEL && !ch.knots && KNOT_IDS.some(k => KNOTS[k].of.every(r => ch.runes[r]))) fresh.unshift(it('knot', 'Three runes tie a knot', 'You own three that belong together. Put them on one skill, in any order. The Logbook has a riddle for each knot.', ['show', 'book', 'knots']));
   if (n >= STEED_AFTER && !ch.derby) fresh.push(it('derby', 'Race a crab', 'Three laps, five rivals and a bucket of ink. They lend you the crab.', ['show', 'derby']));
   if (n >= HIRE_AFTER && !ch.mate.hired.length) fresh.push(it('mate', 'You could hire some help', 'Ruda knows people who will come along and fight.', ['show', 'crew']));
   if (n >= HIRE_AFTER && ch.mate.hired.length && !ch.coat && !ch.tips?.coat) fresh.push(it('coat', 'Somebody left a coat on the rack', 'It gets up and fights the way its owner did. A different one every day, and your other characters hang theirs there too.', ['show', 'coats']));

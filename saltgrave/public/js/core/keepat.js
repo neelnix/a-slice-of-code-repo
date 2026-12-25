@@ -3,7 +3,7 @@
 import { CURRENCY } from './data.js';
 import { affixPool, affixTop, craft } from './items.js';
 export const GOOD = .8, WANT = 3, SWAPS = [['turning', 10, 'making'], ['churn', 10, 'chaos'], ['lye', 10, 'chaos'], ['chaos', 5, 'growth']];
-export const canKeepAt = it => !!it && !it.h && it.rar < 3;
+export const canKeepAt = it => !!it && !it.h && !it.sea && it.rar < 3;
 // What each go costs from here: the cheapest thing to hand first, and a strip and a pearl once the black ones are gone.
 export const nextRoll = (it, cur) => it.rar === 0 ? cur.making > 0 ? ['making'] : null : it.rar === 1 ? cur.churn > 0 ? ['churn'] : null : cur.chaos > 0 ? ['chaos'] : cur.lye > 0 && cur.making > 0 ? ['lye', 'making'] : null;
 export function goes(it, cur) { const c = k => Math.max(0, cur[k] || 0); if (it.rar === 1) return c('churn'); const m = c('making'); return it.rar === 0 ? m > 0 ? 1 + c('chaos') + Math.min(c('lye'), m - 1) : 0 : c('chaos') + Math.min(c('lye'), m); }
