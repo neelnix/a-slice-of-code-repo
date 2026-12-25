@@ -53,7 +53,7 @@ import { COSTS } from './harbour.js';
 import { blow } from './recap.js';
 import { takeGrudge, stepGrudge, readTag, settle } from './grudge.js';
 import { checkFeats, titleOf } from './feats.js';
-import { checkGoals, grow, inSeason, seed } from './season.js'; import { arrive, betStats, bossDown, drank, lose, struck, used, watchBet } from './wagers.js';
+import { checkGoals, grow, inSeason, seed } from './season.js'; import { overBoss, sparkHeard } from './spark.js'; import { arrive, betStats, bossDown, drank, lose, struck, used, watchBet } from './wagers.js';
 import { stepStrays } from './stray.js';
 import { crush } from './smash.js';
 import { TWISTS, Twist } from './twist.js';
@@ -425,7 +425,7 @@ export class World {
     if (z0(this) === 'payday' && m.rar < 3) this.drop([{ k: 'salt', n: Math.round((4 + m.lvl * 2.4) * [1, 2, 9][m.rar]) }], m.x, m.y); else this.drop(rollLoot({ lvl: m.lvl, rank: m.rar, rarity: st.rarity, bossLoot: m.rar === 3 ? m.def.loot : null, bonus: this.zone.def.eff?.bonus }), m.x, m.y); if (this.zone.def.jar && m.def.boss && !self.dead) emptied(this, m);
     maybeGuest(this, m); { const q = lawKill(ch, this.zone.id.split('+')[0]); if (q) { this.fx.push({ t: 'got', text: `For the constable: ${q[3].replace(/^./, c => c.toLowerCase())}`, rune: true }, { t: 'save' }); this.say(q[4], 'good'); } } if (m.def.boss && !self.dead) night(ch);
     if (m.def.boss) {
-      noteWin(this, m); skyBoss(this, m); if (this.bet) bossDown(this, m); if (!self.dead) for (const p of this.inZone()) if (p.fresh) mug(ch, p, 'b'); if (this.zone.def.deep) { this.twist?.won(m); const prize = winDaily(ch, this.zone.id, m.lvl); if (prize) { this.drop([{ k: 'item', item: prize }], m.x, m.y); this.say('Today\'s Sounding is done', 'good'); } if (ch.deep <= this.zone.def.deep) { ch.deep = this.zone.def.deep + (charted(this, 'skip') && ch.deep === this.zone.def.deep ? 2 : 1); this.say(`Sounding ${ch.deep} is open`, 'good'); } if (this.zone.def.deep > 4 && Math.random() < (.3 + this.zone.def.deep * .015) * (charted(this, 'tooth') ? 2 : 1)) { ch.teeth = (ch.teeth || 0) + 1; this.say(`You found a black tooth. You have ${ch.teeth}.`, 'good'); this.fx.push({ t: 'sfx', k: 'unique' }); } }
+      noteWin(this, m); skyBoss(this, m); overBoss(this); if (this.bet) bossDown(this, m); if (!self.dead) for (const p of this.inZone()) if (p.fresh) mug(ch, p, 'b'); if (this.zone.def.deep) { this.twist?.won(m); const prize = winDaily(ch, this.zone.id, m.lvl); if (prize) { this.drop([{ k: 'item', item: prize }], m.x, m.y); this.say('Today\'s Sounding is done', 'good'); } if (ch.deep <= this.zone.def.deep) { ch.deep = this.zone.def.deep + (charted(this, 'skip') && ch.deep === this.zone.def.deep ? 2 : 1); this.say(`Sounding ${ch.deep} is open`, 'good'); } if (this.zone.def.deep > 4 && Math.random() < (.3 + this.zone.def.deep * .015) * (charted(this, 'tooth') ? 2 : 1)) { ch.teeth = (ch.teeth || 0) + 1; this.say(`You found a black tooth. You have ${ch.teeth}.`, 'good'); this.fx.push({ t: 'sfx', k: 'unique' }); } }
       else if (this.zone.def.high) {
         const n = this.zone.def.high, q = finishHigh(ch, n); if (q || Math.random() < .2) { const all = UNIQUES.filter(u => u.high), left = all.filter(u => !ch.found.includes(u.id)), u = (left.length ? left : all)[Math.random() * (left.length || all.length) | 0]; this.drop([{ k: 'item', item: makeItem({ lvl: m.lvl, unique: u.id, seed: randomSeed() }) }], m.x, m.y); }
         if (q) { this.fx.push({ t: 'quest', q }); this.refresh(); if (n === HIGH.length) this.after(4, () => this.fx.push({ t: 'highend' })); }
@@ -659,7 +659,7 @@ export class World {
     else if (k === 'k') { const o = this.mobs.get(m[1]); if (o) this.onKill(o, m[2]); }
     else if (k === 's') this.addMob(m);
     else if (k === 'ul') this.under?.heard(num(m[1]));
-    else if (k === 'ub' || k === 'uf') this.twist?.heard(m, num); else if (k === 'rd') this.red?.heard(m, p.id); else if (k === 'pl') this.powder?.heard(m); else if (k === 'pk') this.pike?.heard(m); else if (k === 'wh') this.lane?.heard(m); else if (k === 'bk') this.bank?.heard(m);
+    else if (k === 'ub' || k === 'uf') this.twist?.heard(m, num); else if (k === 'rd') this.red?.heard(m, p.id); else if (k === 'pl') this.powder?.heard(m); else if (k === 'pk') this.pike?.heard(m); else if (k === 'wh') this.lane?.heard(m); else if (k === 'sk') sparkHeard(this, m); else if (k === 'bk') this.bank?.heard(m);
     else if (k === 'ml') heardMeal(this, p, m[1]);
     else if (k === 'bl' || k === 'bs' || k === 'ba') heardBand(this, p, m);
     else if (k === 'sb' || k === 'sbh') this.snow?.heard(p, m);
