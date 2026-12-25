@@ -9,7 +9,7 @@ import { potPos } from '../public/js/core/solos.js';
 import { World } from '../public/js/core/world.js';
 import { soloRoom } from '../public/js/net/transports.js';
 import { CALLINGS, callingPoints, chooseCalling, takePerk } from '../public/js/core/callings.js';
-import { newCharacter, equip, sell, passivePoints, startOf, looseFrom, takeNode, setSkill, socket } from '../public/js/core/character.js';
+import { ownSkill, newCharacter, equip, sell, passivePoints, startOf, looseFrom, takeNode, setSkill, socket } from '../public/js/core/character.js';
 import { SETTINGS, TREE, pathTo } from '../public/js/core/passives.js';
 import { eyesOf, setGlass } from '../public/js/core/glass.js'; import { putCork } from '../public/js/core/corks.js';
 import { computeStats, skillNumbers, usable, runeFits, runeSlots } from '../public/js/core/stats.js';
@@ -21,7 +21,7 @@ import { accept } from '../public/js/core/wagers.js'; import { join, setClock, t
 import { PATTERN_FROM, fitting, learn, lessons, stamp, stampCost } from '../public/js/core/patterns.js';
 
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
-const FAM = { breaker: 'melee', harpooner: 'ranged', tidecaller: 'caster', lamplighter: 'caster', bellringer: 'caster', longliner: 'ranged', dredger: 'caster', selkie: 'melee', sharp: 'ranged', fitter: 'melee' };
+const FAM = Object.fromEntries(Object.entries(CLASSES).map(([k, c]) => [k, c.fam]));
 export class Bot {
   constructor(cls, room = soloRoom(), { reaction = .25, name = 'Bot', calling } = {}) { this.calling = calling ?? Object.keys(CALLINGS).filter(k => CALLINGS[k].cls === cls)[Math.random() * 2 | 0]; this.ch = newCharacter(name, cls); if (process.env.SEASON) { if (process.env.SEASON === 'odds') setClock(() => Date.UTC(2027, 1, 5)); join(this.ch); } this.w = new World(this.ch, room); this.think = 0; this.reaction = reaction; this.log = []; this.stuck = 0; this.tune(); }
   power(ch) { const s = computeStats(ch), main = ch.bar[0], n = skillNumbers(main, ch, s); const ehp = (s.maxLife + s.maxWard) * (1 + s.armourT / 700) * (1 + s.evasionT / 900) * (1 + (s.rFire + s.rCold + s.rStorm) / 400); return (usable(main, s) ? n.dps : 0) ** .62 * ehp ** .5; }
@@ -41,7 +41,7 @@ export class Bot {
     }
     while (passivePoints(ch) > 0) { let best = null; for (const n of TREE) { if (n.kind === 'small' || n.kind === 'start' || n.kind === 'keystone' || n.kind === 'setting' || ch.tree.includes(n.id)) continue; const p = pathTo(ch.tree, startOf(ch), n.id, eyesOf(ch)); if (!p) continue; const gain = this.power({ ...ch, tree: [...ch.tree, ...p] }) / this.power(ch); const v = (gain - 1) / p.length; if (!best || v > best.v) best = { v, p }; } if (!best || !takeNode(ch, best.p[0])) break; }
     if (this.calling && callingPoints(ch) > 0) { chooseCalling(ch, this.calling); for (let i = 0; i < 5; i++) takePerk(ch, i); }
-    const s = computeStats(ch), opts = Object.keys(SKILLS).filter(k => ch.lvl >= SKILLS[k].lvl && usable(k, s) && SKILLS[k].exec !== 'buff' && !SKILLS[k].great && !SKILLS[k].tags.includes('travel') && (CLASSES[ch.cls].likes ? CLASSES[ch.cls].likes.includes(k) : !SKILLS[k].tags.includes('spell') && !SKILLS[k].tags.includes('hook'))).sort((a, b) => this.worth(b) - this.worth(a));
+    const s = computeStats(ch), opts = Object.keys(SKILLS).filter(k => ch.lvl >= SKILLS[k].lvl && usable(k, s) && SKILLS[k].exec !== 'buff' && !SKILLS[k].great && !SKILLS[k].tags.includes('travel') && ownSkill(ch.cls, k)).sort((a, b) => this.worth(b) - this.worth(a));
     ch.bar = [ch.bar[0], null, null, null, ch.bar[4], ch.bar[5]]; let i = 1; for (const o of opts) if (i < 4 && o !== ch.bar[0]) setSkill(ch, i++, o);
     for (const k of ch.bar) if (k) { let j = 0; for (const r of ['brute', 'gale', 'reach', 'volley', 'ember', 'static', 'rime', 'leeching', 'keen']) if (ch.runes[r] && runeFits(r, k) && j < runeSlots(ch.lvl)) socket(ch, k, j++, r); }
     for (const k of waiting(ch)) takeWay(ch, k, 1 + (Math.random() * 2 | 0)); this.w.nums = {}; this.w.refresh();

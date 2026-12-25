@@ -4,7 +4,7 @@ import { crusted } from './season.js'; import { crustOf } from './honour.js';
 import { hatCode } from './arcade.js';
 import { Rng, clamp, randomSeed } from './rng.js';
 import { heirStats } from './heirloom.js';
-import { AFFIXES, BASES, UNIQUES, STATS, CURRENCY, RUNES, weaponDmg, SETS, MAX_LEVEL } from './data.js';
+import { AFFIXES, BASES, CLASSES, UNIQUES, STATS, CURRENCY, RUNES, weaponDmg, SETS, MAX_LEVEL } from './data.js';
 
 const FIXED = ['proj', 'chain', 'pierce', 'wardToDmg', 'dashKeg', 'minions', 'returning', 'fifth', 'lamps', 'bells', 'quick', 'spread', 'moonpull', 'undying', 'rage', 'toast', 'double', 'swell', 'selfring', 'stayput']; // never scaled by a unique's quality
 const baseById = Object.fromEntries(BASES.map(b => [b.id, b]));
@@ -65,6 +65,11 @@ export function makeItem({ lvl, rar = 0, slot, base, unique, seed = randomSeed()
   rollMods(it, rng);
   return it;
 }
+// What a class is built round. About half the plain weapons anybody finds are their own kind; without this only one in fourteen was,
+// and a Harpooner finished the story throwing cards.
+const ARMS = { breaker: ['cleaver', 'maul'], harpooner: ['launcher', 'pistol'], tidecaller: ['staff', 'wand'] }, OWN_KIND = .45;
+export const armsOf = cls => ARMS[cls] || [CLASSES[cls].weapon];
+export function forHands(it, cls, rnd = Math.random) { const own = armsOf(cls); if (it.u || it.h || baseOf(it).slot !== 'weapon' || own.includes(it.base) || rnd() >= OWN_KIND) return it; return makeItem({ lvl: it.lvl, rar: it.rar, base: own[rnd() * own.length | 0] }); }
 export const itemName = it => plainName(it) + (it.t ? ` +${it.t}` : '');
 // Only what sort of thing it is, for when there is little room.
 export const kindName = it => baseOf(it).names[band(it.lvl)];

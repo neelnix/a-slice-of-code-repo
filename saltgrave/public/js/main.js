@@ -22,7 +22,7 @@ import { fullName } from './core/feats.js';
 import { HOLD_ON, SHOW, gradeOf } from './core/streak.js';
 import { dayOf } from './core/almanac.js'; import { gauge } from './core/outer.js'; import { GATE, against } from './core/yard.js';
 import { meet } from './core/visitors.js';
-import { itemName, makeItem, lookCode } from './core/items.js';
+import { armsOf, itemName, makeItem, lookCode } from './core/items.js';
 import { zoneDef, FLOOR, WALL, POOL } from './core/zone.js';
 import { soloRoom, tabRoom, socketRoom, claudeRoom } from './net/transports.js';
 import { Renderer, RAR } from './render/renderer.js';
@@ -115,7 +115,7 @@ class Game {
   }
   quit(fresh) { this.coatHome(); this.world.returnGifts(); this.persist(); this.beside.go(true); this.world.room.leave(); bossMusic(null); this.openUp(false); this.world = null; this.party = ''; this.making = fresh || undefined; if (fresh) this.pickSn = true; this.title(); }
   persist() { if (this.world) save(this.world.ch); }
-  restock() { const l = this.world.ch.lvl, m = !!this.world.today?.market; this.shop = Array.from({ length: m ? 12 : 8 }, (_, i) => makeItem({ lvl: Math.max(1, l), rar: i < (m ? 4 : 5) ? 1 : 2, slot: ['weapon', 'helm', 'body', 'boots', 'ring', 'weapon', 'amulet', 'belt', 'gloves', 'weapon', 'ring', 'body'][i] })); }
+  restock() { const l = this.world.ch.lvl, m = !!this.world.today?.market; this.shop = Array.from({ length: m ? 12 : 8 }, (_, i) => makeItem({ lvl: Math.max(1, l), rar: i < (m ? 4 : 5) ? 1 : 2, slot: ['weapon', 'helm', 'body', 'boots', 'ring', 'weapon', 'amulet', 'belt', 'gloves', 'weapon', 'ring', 'body'][i], ...(i === 0 || i === 5 ? { base: armsOf(this.world.ch.cls)[Math.random() * armsOf(this.world.ch.cls).length | 0] } : {}) })); }
   async joinParty(name) {
     const ch = this.world.ch; this.world.returnGifts(); if (!name) { this.party = ''; this.openUp(false); this.start(ch, soloRoom()); return null; } const id = partyId(name); if (id === 'p-') return 'Use at least one letter or number.';
     let room; try { if (window.claude?.use) room = await claudeRoom(id); else { try { room = await socketRoom(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/relay`, id); } catch { room = tabRoom(id); } } } catch (e) { return e.message; }

@@ -324,3 +324,4 @@ Work through this from the top. Tick items when they are done, tested and pushed
 - [x] The Logbook names the right place for every unique: 25 of them said the Long Dark and came from somewhere else (whereFrom in core/items.js, test/where.test.mjs)
 - [x] A clear passive tree: names never lie on a node or on each other, and only your own class's beginning is drawn large (ui/names.js, test/names.test.mjs)
 - [x] An eleventh class, the Rigger (core/rope.js, render/rope.js, test/rope.test.mjs): pins in the ground, ropes between them that trip and cut, three pins make a ring and whoever is inside is hurt more, then heave. Two callings, a weapon, four uniques, a story, and a stop on the tour
+- [x] About half the plain weapons you find are ones your class is built round (`forHands` in core/items.js, test/arms.test.mjs), two of the shop's three as well; the ready-made heroes hold their own kind and use their own skills

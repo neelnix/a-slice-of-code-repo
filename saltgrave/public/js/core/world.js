@@ -69,7 +69,7 @@ import { skyBoss, skyStats, skyTake, stepSky } from './sky.js';
 import { stepCrew, crewBeaten, joinUp } from './crew.js';
 import { sightNear, lookOut, stepView } from './sights.js';
 import { findNear, useFind, stepFinds, maybeMap, homeCats } from './finds.js';
-import { rollLoot, itemName, makeItem, safeItem, lookCode, uniqueById } from './items.js';
+import { forHands, rollLoot, itemName, makeItem, safeItem, lookCode, uniqueById } from './items.js';
 import { NAMES as SONGBOOK, SHANTIES, holdBack, louder, readSong, songState, songStats, stepSongs } from './shanty.js';
 import { gainXp, xpFactor, finishQuest, finishHigh, findUnique, BAG } from './character.js';
 import { MobBrain, makeMob, RANK_LIFE } from './mobs.js';
@@ -432,7 +432,7 @@ export class World {
     if (m.rar === 2) { if (charted(this, 'spoils')) more(2); if (charted(this, 'teeth') && Math.random() < 1 / 30) { this.ch.teeth = (this.ch.teeth || 0) + 1; this.say(`You found a black tooth. You have ${this.ch.teeth}.`, 'good'); this.fx.push({ t: 'sfx', k: 'unique' }); } }
     if (m.def.boss) { if (charted(this, 'spare')) more(2); if (charted(this, 'maps')) maybeMap(this, m, true); }
   }
-  drop(list, x, y) { list.forEach((d, i) => { const a = i * 2.4 + Math.random(), q = Math.min(1.9, .4 + i * .16), p = this.zone.nearestFree(x + Math.cos(a) * q, y + Math.sin(a) * q, .2); this.ground.push({ ...d, x: p.x, y: p.y, fx: x, fy: y, t: 0, uid: Math.random(), ...(d.k === 'item' && starred(this.ch, d.item) ? { star: true } : {}) }); if (d.k === 'item' && this.ground.at(-1).star) this.fx.push({ t: 'sfx', k: 'wished' }); else if (d.k === 'item' && d.item.rar >= 2) this.fx.push({ t: 'sfx', k: d.item.rar === 3 ? 'unique' : 'rare' }); }); }
+  drop(list, x, y) { list.forEach((d, i) => { if (d.k === 'item' && !d.sure) d = { ...d, item: forHands(d.item, this.ch.cls) }; const a = i * 2.4 + Math.random(), q = Math.min(1.9, .4 + i * .16), p = this.zone.nearestFree(x + Math.cos(a) * q, y + Math.sin(a) * q, .2); this.ground.push({ ...d, x: p.x, y: p.y, fx: x, fy: y, t: 0, uid: Math.random(), ...(d.k === 'item' && starred(this.ch, d.item) ? { star: true } : {}) }); if (d.k === 'item' && this.ground.at(-1).star) this.fx.push({ t: 'sfx', k: 'wished' }); else if (d.k === 'item' && d.item.rar >= 2) this.fx.push({ t: 'sfx', k: d.item.rar === 3 ? 'unique' : 'rare' }); }); }
   pickup(g, forced) {
     const ch = this.ch;
     if (g.k === 'item') { if (!forced && g.item.rar < ch.filter && !g.star) return false; if (ch.bag.length >= BAG) { if (this.time - (this.fullT || -9) > 4) { this.fullT = this.time; this.say('Your bag is full', 'bad'); } return false; } ch.bag.push(g.item); if (findUnique(ch, g.item)) this.say(`New unique: ${uniqueById[g.item.u].name}`, 'good'); this.fx.push({ t: 'got', text: itemName(g.item), rar: g.item.rar, star: g.star }); }
