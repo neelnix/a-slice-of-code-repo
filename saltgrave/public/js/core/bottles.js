@@ -38,7 +38,7 @@ export function maybeJar(w, m, rnd = Math.random) {
 }
 // The boss is down: the bottle is empty, and its little ship is yours.
 export function emptied(w, m) {
-  const ch = w.ch, k = w.zone.def.jar, j = ch.jars ||= { have: {}, done: {} }, first = !j.done[k]; j.done[k] = (j.done[k] || 0) + 1; const items = [{ k: 'salt', n: Math.round((40 + m.lvl * 22) * (k === 'payday' ? 6 : 1)) }]; for (let i = 0; i < (first ? 2 : 1); i++) items.push({ k: 'item', item: makeItem({ lvl: m.lvl, rar: 2 }) });
+  const ch = w.ch, k = w.zone.def.jar, j = ch.jars ||= { have: {}, done: {} }, first = !j.done[k] && !w.id2; j.done[k] = (j.done[k] || 0) + 1; const items = [{ k: 'salt', n: Math.round((40 + m.lvl * 22) * (k === 'payday' ? 6 : 1)) }]; for (let i = 0; i < (first ? 2 : 1); i++) items.push({ k: 'item', item: makeItem({ lvl: m.lvl, rar: 2 }) });
   const all = first && KINDS.every(q => j.done[q]); if (all) items.push({ k: 'item', item: makeItem({ lvl: m.lvl, rar: 3 }) }); w.drop(items, m.x, m.y); w.fx.push({ t: 'sfx', k: first ? 'quest' : 'unique' }); w.say(all ? 'All eight bottles stand in the Lamp Room' : first ? 'The ship from this bottle now stands in the Lamp Room' : 'The bottle is empty', 'good');
 }
 // ---------- the rules themselves ----------

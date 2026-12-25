@@ -28,7 +28,7 @@ export class Slot {
     if (phase === 'won') this.win();
   }
   win() {
-    const w = this.w, ch = w.ch, a = purse(ch), lvl = w.zone.def.lvl, first = !a.deep; w.zone.exit = { x: MID + .5, y: 26.5 }; w.bossDead = true; w.fx.push({ t: 'sfx', k: 'unique' }, { t: 'ring', x: MID, y: 24, r: 5, el: 'fire', slow: true }); if (w.me.dead && !first) return; a.deep = Math.min(9999, (a.deep || 0) + 1); a.p = Math.min(999, a.p + 10); tickets(ch, first ? 40 : 15); if (!a.hats.includes('claw')) a.hats.push('claw');
+    const w = this.w, ch = w.ch, a = purse(ch), lvl = w.zone.def.lvl, first = !a.deep && !w.id2; w.zone.exit = { x: MID + .5, y: 26.5 }; w.bossDead = true; w.fx.push({ t: 'sfx', k: 'unique' }, { t: 'ring', x: MID, y: 24, r: 5, el: 'fire', slow: true }); if (w.me.dead && !first) return; a.deep = Math.min(9999, (a.deep || 0) + 1); a.p = Math.min(999, a.p + 10); tickets(ch, first ? 40 : 15); if (!a.hats.includes('claw')) a.hats.push('claw');
     w.xp(mobXp(lvl) * 60, lvl); const have = new Set(ch.found), pool = HOARD.filter(u => !have.has(u)), u = pool.length ? pool : HOARD; if (first || Math.random() < .35) w.drop([{ k: 'item', item: makeItem({ lvl: lvl + 1, rar: 3, unique: u[Math.random() * u.length | 0] }) }], MID, 24); for (let i = 0; i < 3; i++) w.drop(rollLoot({ lvl: lvl + 1, rank: 2, rarity: w.st.rarity, bonus: 60 }), MID - 1.5 + i * 1.5, 25);
     w.say(first ? 'Forty tickets, and a hat nobody can buy. Winkle has it at the counter' : 'Fifteen tickets, and ten pennies that were down here', 'good'); w.fx.push({ t: 'save' });
   }

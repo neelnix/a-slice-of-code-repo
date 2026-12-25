@@ -295,3 +295,6 @@ Work through this from the top. Tick items when they are done, tested and pushed
 - [x] Every kind of place, two at a time: `npm run test:duo` (over the net, all nine classes in pairs, both must see the same creatures) and `npm run test:beside` (one phone).
 - [x] A creature that chased you, gave up and went home unhurt is still sent to your friend, who used to see it where it gave up (test/gonehome.test.mjs).
 - [x] The Plumb Line for two at this screen (core/second.js, `chooser` in core/fall.js): the powers come up for one and then the other, whoever goes down gets up when the room is quiet, and the rope pays the one whose hero it is. Bots alone get to fathom 10 or so, in pairs to 15.
+- [x] Down the Side takes two at this screen, and a borrowed guest is never paid for a first time (slot, last, dine, bottles, whales): what they find is yours, so it would have paid you again every evening.
+- [x] Damage numbers and words no longer print over each other when several creatures are hit at once (`spread` in render/tidy.js).
+- [x] A new player who followed the arrow was offered the practice yard, not the flats, and the hint never let go of the straw man. The way out wins when you stand at it, and the yard waits until the first kill.

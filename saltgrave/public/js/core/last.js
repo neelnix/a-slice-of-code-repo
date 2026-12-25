@@ -33,7 +33,7 @@ export class Last {
     if (phase === 'won') this.win();
   }
   win() {
-    const w = this.w, ch = w.ch; for (const k of CREW_IDS) this.sit(k); this.chat(CREW_IDS.map(k => [k, END[k]])); w.zone.exit = { x: MIDL, y: MIDL + 5 }; w.bossDead = true; w.fx.push({ t: 'sfx', k: 'unique' }); const first = !ch.last, lvl = w.zone.def.lvl; if (w.me.dead && !first) return;
+    const w = this.w, ch = w.ch; for (const k of CREW_IDS) this.sit(k); this.chat(CREW_IDS.map(k => [k, END[k]])); w.zone.exit = { x: MIDL, y: MIDL + 5 }; w.bossDead = true; w.fx.push({ t: 'sfx', k: 'unique' }); const first = !ch.last && !w.id2, lvl = w.zone.def.lvl; if (w.me.dead && !first) return;
     ch.last = Math.min(9999, (ch.last || 0) + 1); w.xp(mobXp(lvl) * 60, lvl); const have = new Set(ch.found), pool = HOARD.filter(u => !have.has(u)), u = pool.length ? pool : HOARD; if (first || Math.random() < .35) w.drop([{ k: 'item', item: makeItem({ lvl: lvl + 1, rar: 3, unique: u[Math.random() * u.length | 0] }) }], MIDL, MIDL);
     for (let i = 0; i < 3; i++) w.drop(rollLoot({ lvl: lvl + 1, rank: 2, rarity: w.st.rarity, bonus: 60 }), MIDL - 1.5 + i * 1.5, MIDL + 1); w.say(first ? 'They will come along whenever you ask now. Ruda has their names' : 'Good fight. Everybody says so', 'good'); w.fx.push({ t: 'save' });
   }

@@ -8,6 +8,8 @@ export function tidyNames(names, most, [mx, my]) {
 }
 // Numbers that come up in the same spot at nearly the same time go one above the other, up to five high.
 export function laneOf(nums, f) { let used = 0; for (const n of nums) if (n.t < .3 && !!n.me === !!f.me && Math.abs(n.x - f.x) < .9 && Math.abs(n.y - f.y) < .9) used |= 1 << (n.up || 0); for (let i = 0; i < 5; i++) if (!(used & 1 << i)) return i; return nums.length % 5; }
+// Two creatures side by side still print over each other, so whatever would land on a number goes above it. Lowest first; q.w and q.h are the size of the words.
+export function spread(list, most = 110) { const put = []; for (const q of [...list].sort((a, b) => b.Y - a.Y)) { let y = q.Y; for (let go = 0; go < 9; go++) { const o = put.find(o => Math.abs(o.X - q.X) < (o.w + q.w) / 2 && y > o.y - o.h && y - q.h < o.y); if (!o) break; y = o.y - o.h - 1; } q.lift = Math.min(most, q.Y - y); put.push({ X: q.X, y: q.Y - q.lift, w: q.w, h: q.h }); } return list; }
 // Too many at once: the smallest of the plain ones goes first. Your own are never dropped for somebody else's.
 export function fewer(nums, most) { while (nums.length > most) { let at = 0, low = Infinity; nums.forEach((n, i) => { const v = n.me ? 1e12 + i : (n.crit ? 1e9 : 0) + (typeof n.v === 'number' ? n.v : 1e8) - n.t * 1e4; if (v < low) { low = v; at = i; } }); nums.splice(at, 1); } }
 // One running total for each creature, not a number for every blow: it grows and jumps while you keep at it, and a pause starts a new one.
