@@ -62,7 +62,7 @@ import { Powder, findKeg } from './powder.js'; import { Pike } from './pike.js';
 import { Bank } from './bank.js';
 import { Quilt, findPatch } from './quilt.js';
 import { Ball, heardLegs } from './ball.js'; import { LENT_WORDS, isLent } from './lend.js'; import { inLight, leaveLamp } from './lamplit.js';
-import { findPenny } from './arcade.js'; import { inCode, maybeGuest, night, offerRoom, outCode } from './inn.js';
+import { findPenny } from './arcade.js'; import { lawKill } from './cases.js'; import { inCode, maybeGuest, night, offerRoom, outCode } from './inn.js';
 import { haul, takeUp, snapped, shaken, smelled, sceneNear, useScene, begin, done, pipSays, stepScenes, sceneState, followScenes } from './scenes.js';
 import { shieldedBy, SHIELDED, grieve, split } from './powers.js';
 const WAYS = ['seek', 'fork', 'mirror', 'glow', 'leash', 'wake', 'long', 'seal', 'ghost', 'back', 'orbit', 'skip']; // rune effects that friends can see too
@@ -423,7 +423,7 @@ export class World {
     if (m.def.whale && !self.dead) { ch.whales = (ch.whales || 0) + 1; this.fx.push({ t: 'sfx', k: 'whalesong' }); for (const rank of [2, 2]) this.drop(rollLoot({ lvl: m.lvl, rank, rarity: st.rarity, bonus: 40 }), m.x, m.y); }
     if (m.def.hoard && (!m.def.whale || ch.whales === 1 && !this.id2 || Math.random() < .4)) this.drop([{ k: 'item', item: makeItem({ lvl: m.lvl, unique: m.def.hoard[Math.random() * m.def.hoard.length | 0], seed: randomSeed() }) }], m.x, m.y);
     if (z0(this) === 'payday' && m.rar < 3) this.drop([{ k: 'salt', n: Math.round((4 + m.lvl * 2.4) * [1, 2, 9][m.rar]) }], m.x, m.y); else this.drop(rollLoot({ lvl: m.lvl, rank: m.rar, rarity: st.rarity, bossLoot: m.rar === 3 ? m.def.loot : null, bonus: this.zone.def.eff?.bonus }), m.x, m.y); if (this.zone.def.jar && m.def.boss && !self.dead) emptied(this, m);
-    maybeGuest(this, m); if (m.def.boss && !self.dead) night(ch);
+    maybeGuest(this, m); { const q = lawKill(ch, this.zone.id.split('+')[0]); if (q) { this.fx.push({ t: 'got', text: `For the constable: ${q[3].replace(/^./, c => c.toLowerCase())}`, rune: true }, { t: 'save' }); this.say(q[4], 'good'); } } if (m.def.boss && !self.dead) night(ch);
     if (m.def.boss) {
       noteWin(this, m); skyBoss(this, m); if (this.bet) bossDown(this, m); if (!self.dead) for (const p of this.inZone()) if (p.fresh) mug(ch, p, 'b'); if (this.zone.def.deep) { this.twist?.won(m); const prize = winDaily(ch, this.zone.id, m.lvl); if (prize) { this.drop([{ k: 'item', item: prize }], m.x, m.y); this.say('Today\'s Sounding is done', 'good'); } if (ch.deep <= this.zone.def.deep) { ch.deep = this.zone.def.deep + (charted(this, 'skip') && ch.deep === this.zone.def.deep ? 2 : 1); this.say(`Sounding ${ch.deep} is open`, 'good'); } if (this.zone.def.deep > 4 && Math.random() < (.3 + this.zone.def.deep * .015) * (charted(this, 'tooth') ? 2 : 1)) { ch.teeth = (ch.teeth || 0) + 1; this.say(`You found a black tooth. You have ${ch.teeth}.`, 'good'); this.fx.push({ t: 'sfx', k: 'unique' }); } }
       else if (this.zone.def.high) {

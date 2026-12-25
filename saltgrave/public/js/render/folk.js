@@ -21,6 +21,7 @@ export const FACES = {
   'Mr Tagg': { g: 'cardigan', h: 1.02, hair: ['bald', GREY], face: ['specs', 'tash', 'lines'], col: GREY, r: 'label', l: 'umbrella' },
   'Joan': { g: 'apron', w: 1.06, hair: ['curls', '#2a2226'], hat: ['flat', '#5f8fb0'], face: ['smile', 'cheeks'], r: 'wave', l: 'milk' },
   'Mrs. Cuttle': { g: 'apron', w: 1.16, hair: ['buns', '#7a5a6a'], face: ['specs', 'rings', 'smile', 'cheeks'], r: 'keys', l: 'pillow' },
+  'Constable Tench': { g: 'uniform', w: 1.18, hair: ['fringe', BROWN], hat: ['guard', '#2f3f5c'], face: ['walrus', 'brows', 'cheeks'], col: BROWN, r: 'glass', l: 'tallybook' },
   // whoever the day brings
   'Marrable': { g: 'waist', w: 1.2, hair: ['bald', BROWN], face: ['chops', 'smirk'], col: BROWN, r: 'scales', l: 'purse' },
   'Ansel': { g: 'oil', h: 1.05, hair: ['fringe', GREY], hat: ['gull', '#fff'], face: ['stub', 'brows'], r: 'glass', l: 'tallybook' },

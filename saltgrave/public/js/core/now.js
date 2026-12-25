@@ -3,7 +3,7 @@
 import { KNOTS, KNOT_IDS, KNOT_LEVEL } from './knots.js';
 import { inSeason } from './season.js'; import { AFTER_FROM } from './after.js'; import { PATTERN_FROM } from './patterns.js';
 import { FROM } from './cellar.js'; import { LEAST as GATES_FROM, canGates } from './gates.js';
-import { SIZES, beaten } from './dine.js'; import { TUB_AFTER, eaten } from './tub.js'; import { innOpen, rentDue } from './inn.js'; import { BALL_AFTER } from './ball.js'; import { laid, quiltOf, quiltOpen, ready } from './quilt.js';
+import { SIZES, beaten } from './dine.js'; import { TUB_AFTER, eaten } from './tub.js'; import { innOpen, rentDue } from './inn.js'; import { caseOpen, cluesOf } from './cases.js'; import { BALL_AFTER } from './ball.js'; import { laid, quiltOf, quiltOpen, ready } from './quilt.js';
 import { waiting } from './hands.js';
 import { held } from './galley.js';
 import { pastGoal, pastOf, pastReady } from './past.js'; import { PASTS } from './pasts.js';
@@ -49,6 +49,7 @@ export function whatNow(ch, { day = null, better = 0, keep = new Set() } = {}) {
   if (n >= STEED_AFTER && !ch.derby) fresh.push(it('derby', 'Race a crab', 'Three laps, five rivals and a bucket of ink. They lend you the crab.', ['show', 'derby']));
   if (n >= HIRE_AFTER && !ch.mate.hired.length) fresh.push(it('mate', 'You could hire some help', 'Ruda knows people who will come along and fight.', ['show', 'crew']));
   if (n >= HIRE_AFTER && ch.mate.hired.length && !ch.coat && !ch.tips?.coat) fresh.push(it('coat', 'Somebody left a coat on the rack', 'It gets up and fights the way its owner did. A different one every day, and your other characters hang theirs there too.', ['show', 'coats']));
+  if (caseOpen(ch)) { const q = ch.law; if (!q) fresh.push(it('law', 'The constable has a question', 'Somebody at the harbour has done something annoying. One person on his bench is lying.', ['show', 'case'])); else if (!q.end && cluesOf(q).length === 3) fresh.unshift(it('law', 'All three clues are in', `Case ${q.n}. Somebody on the constable\'s bench is lying, and now you can tell who.`, ['show', 'case'])); }
   if (innOpen(ch)) { const i = ch.inn, q = i?.w.length || 0, due = rentDue(ch); if (q) fresh.unshift(it('inn', `${q === 1 ? 'Somebody is' : `${q} people are`} waiting for a room`, 'At Mrs. Cuttle\'s. Everybody has two wishes about who is next door.', ['show', 'inn'])); else if (i?.n >= 3 && due) l.push(it('inn', `${due} salt in rent at Mrs. Cuttle\'s`, `${i.n} nights since you were last in. Somebody may have signed the book.`, ['show', 'inn'])); else if (!i?.r.length) fresh.push(it('inn', 'There are rooms to let at the harbour', 'Some of what you beat is only tired. When one sits there with stars round its head, walk over to it.', ['show', 'inn'])); }
   if (n >= TUB_AFTER && !(ch.tub && eaten(ch.tub))) fresh.push(it('tub', 'Something lives in a bucket on the pier', 'Feed it what you do not need. What it eats decides what it grows into, and then it comes along and fights.', ['show', 'tub']));
   if (n >= 2 && ch.bag.length > 24 && !ch.sold) fresh.push(it('stall', 'Leave something at the Honesty Stall', 'Your bag is filling up. Put a thing out for your friends, at a price or for nothing. Two things are left out for you every day.', ['show', 'stall']));
