@@ -76,6 +76,8 @@ export class Ball {
   toward(a) { const b = this.spot(), q = Math.atan2(b.y - this.w.me.y, b.x - this.w.me.x), d = dist(b.x, b.y, this.w.me.x, this.w.me.y); return d < 4 && away(a, q) < 1.2 ? q : a; }
   dive(o, at, a) { o.slide = SLIDE; o.cd = 1.5; o.dir = a; at.face = a; }
   hop() { const m = this.me; if (m.cd > 0) return; m.cd = 1.5; m.slide = .22; m.dir = this.w.me.mx || this.w.me.my ? Math.atan2(this.w.me.my, this.w.me.mx) : this.w.me.face; m.feint = true; this.w.fx.push({ t: 'sfx', k: 'dash' }); }
+  // A thumb that flicks across the glass: a shot that way if the ball is at your feet.
+  flick(a) { const m = this.me; if (this.phase !== 'play' || this.side < 0 || m.down > 0 || this.b.by !== this.w.id) return false; m.aim = a; m.held = CHARGE * .8; this.loose(); return true; }
   // Let go of the button: a tap finds a friend, a hold is a shot.
   loose() {
     const m = this.me, w = this.w, k = clamp(m.held / CHARGE, 0, 1), s = this.side; m.held = 0; if (this.b.by !== w.id) return; const me = { x: w.me.x, y: w.me.y, side: s, id: w.id }, shot = this.shape(me, m.aim, k); w.me.face = shot.a; this.boot(w.id, shot.vx, shot.vy, shot.vz); if (!w.owner) { this.mineT = w.time; w.send(['bx', R(shot.vx), R(shot.vy), R(shot.vz)]); }

@@ -12,6 +12,8 @@ export function keepTaps(doc = document) {
   doc.addEventListener('pointercancel', () => { q = null; }, true);
   doc.addEventListener('click', e => { if (!q || of(e) !== q.b) return; if (e.isTrusted && q.ours && performance.now() - q.ours < 700) { e.stopImmediatePropagation(); e.preventDefault(); q = null; } else q.clicked = true; }, true); // the real one, late: once is enough
 }
+// Which way out there a push across the glass points.
+export const glass = f => Math.atan2(f.y / 16 - f.x / 32, f.x / 32 + f.y / 16);
 export class Input {
   constructor(game) {
     keepTaps();
@@ -20,7 +22,7 @@ export class Input {
     const cv = game.canvas; cv.addEventListener('contextmenu', e => e.preventDefault());
     cv.addEventListener('pointerdown', e => { game.wake(); this.pad.set(false); if (e.pointerType === 'touch') this.setTouch(true); else this.setTouch(false); if (e.pointerType === 'touch') { if (game.beside?.grab(e)) return; if (!this.stick) { this.stick = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0, t: e.timeStamp }; cv.setPointerCapture(e.pointerId); this.drawStick(); } return; } this.mouse = { x: e.clientX, y: e.clientY }; if (e.button === 0 && game.tapWorld(e.clientX, e.clientY)) return; this.held.set('m' + e.button, { slot: e.button === 2 ? 1 : 0 }); });
     cv.addEventListener('pointermove', e => { if (game.beside?.drag(e)) return; if (this.stick?.id === e.pointerId) { const s = this.stick; let dx = e.clientX - s.x, dy = e.clientY - s.y; const l = Math.hypot(dx, dy), m = 52; if (l > m) { s.x += dx * (1 - m / l) * .6; s.y += dy * (1 - m / l) * .6; dx *= m / l; dy *= m / l; } s.dx = dx / m; s.dy = dy / m; s.far = Math.max(s.far || 0, l); this.drawStick(); } else if (e.pointerType !== 'touch') { this.mouse = { x: e.clientX, y: e.clientY }; if (Math.hypot(e.movementX, e.movementY) > 3) this.pad.set(false); } });
-    const up = e => { if (game.beside?.drop(e)) return; this.release('m' + e.button); if (this.stick?.id === e.pointerId) { const s = this.stick; this.stick = null; this.drawStick(); const quick = e.timeStamp - s.t; if ((s.far || 0) < 10 && quick < 260) { game.tapWorld(e.clientX, e.clientY); game.beside?.tap(0, e.timeStamp); } else if ((autoOf(store.set.auto) || game.beside?.shared) && s.far > 40 && quick < 210) this.flick = { x: s.dx, y: s.dy, until: performance.now() + GRACE }; } }; addEventListener('pointerup', up); addEventListener('pointercancel', up);
+    const up = e => { if (game.beside?.drop(e)) return; this.release('m' + e.button); if (this.stick?.id === e.pointerId) { const s = this.stick; this.stick = null; this.drawStick(); const quick = e.timeStamp - s.t; if ((s.far || 0) < 10 && quick < 260) { game.tapWorld(e.clientX, e.clientY); game.beside?.tap(0, e.timeStamp); } else if ((autoOf(store.set.auto) || game.beside?.shared || game.world?.ball) && s.far > 40 && quick < 210) this.flick = { x: s.dx, y: s.dy, until: performance.now() + GRACE }; } }; addEventListener('pointerup', up); addEventListener('pointercancel', up);
   }
   setTouch(v) { if (v !== this.touch) { this.touch = v; document.body.classList.toggle('touch', v); } }
   // A tap that came while your hero was still busy is not thrown away: it waits a moment for its turn.
@@ -45,6 +47,7 @@ export class Input {
     const l = Math.hypot(sx, sy); if (l > .14) { // screen direction to world direction, at full speed whatever the angle
       const wx = sx / 32 + sy / 16, wy = sy / 16 - sx / 32, n = Math.hypot(wx, wy) || 1, m = Math.min(1, l * 1.15); w.me.mx = wx / n * m; w.me.my = wy / n * m; } else w.me.mx = w.me.my = 0;
     const now = performance.now(); for (const [q, h] of this.held) if (h.until && h.until < now) this.held.delete(q); const list = [...this.held.values()].sort((a, b) => b.slot - a.slot); for (const h of list) { if (l <= .14 && h.btn && this.stepIn(w, h)) continue; const aim = this.aim(w, r, h); if (w.cast(h.slot, aim.x, aim.y)) { h.done = true; if (h.until) for (const [q, o] of this.held) if (o === h) this.held.delete(q); break; } }
+    if (this.flick && w.ball) { w.ball.flick(glass(this.flick)) || w.cast(4, w.me.x, w.me.y); this.flick = null; }
     const mode = this.g.beside?.shared ? 'all' : handsOf(store.set.auto), own = autoOf(store.set.auto) === 'own'; if (list.length || l > .14 || this.flick) { this.mine = now; w.ownStop = null; } if (own && !w.ownStop && now - (this.mine || 0) > REST * 1000 && !this.g.ui.open && !w.errand && mayRoam(w)) this.walks(w, now); else if (mode) this.alone(w, mode, list.length, l, now); this.ownT = now;
     if (this.pad.on) { const q = this.pad.look; if (q.l && !w.me.act) w.me.face = Math.atan2(q.y / 16 - q.x / 32, q.x / 32 + q.y / 16); } else if (!this.touch && !w.me.act && w.me.mx === 0 && w.me.my === 0) { const p = r.toWorld(this.mouse.x, this.mouse.y); w.me.face = Math.atan2(p.y - w.me.y, p.x - w.me.x); }
   }
@@ -52,7 +55,7 @@ export class Input {
   walks(w, now) { const q = ownWay(w, Math.min(.1, Math.max(.001, (now - (this.ownT || now)) / 1000))); this.ownT = now; if (q?.use) this.g.use(q.use); else if (q?.stop) { w.ownStop = q.stop; w.me.mx = w.me.my = 0; const k = w.zone.id + q.stop; if (w.ownSaid !== k) { w.ownSaid = k; w.say(WHY[q.stop], 'chat'); } } }
   // One thumb: a flick dodges, and with nothing else held your hero sees to the fighting.
   alone(w, mode, busy, l, now) {
-    const f = this.flick, me = w.me; if (f) { if (f.until < now) this.flick = null; else { const wx = f.x / 32 + f.y / 16, wy = f.y / 16 - f.x / 32, n = Math.hypot(wx, wy) || 1; if (w.cast(4, me.x + wx / n * 6, me.y + wy / n * 6)) this.flick = null; else return; } }
+    const f = this.flick, me = w.me; if (f) { if (f.until < now) this.flick = null; else { const a = glass(f); if (w.cast(4, me.x + Math.cos(a) * 6, me.y + Math.sin(a) * 6)) this.flick = null; else return; } }
     if (busy) return; sips(w, mode); const n = Math.hypot(me.mx, me.my) || 1, q = oneThumb(w, mode, { x: me.mx / n, y: me.my / n, l: l > .14 ? Math.min(1, l) : 0 }); if (!q) return; if (q.step !== undefined) { me.mx = Math.cos(q.step); me.my = Math.sin(q.step); } else w.cast(q.slot, q.x, q.y);
   }
   // Holding a close-up attack with nobody in reach walks to the nearest one, so a thumb on one button is enough to fight.
