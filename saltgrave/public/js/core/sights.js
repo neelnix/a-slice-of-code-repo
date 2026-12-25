@@ -27,6 +27,9 @@ export const SIGHTS = {
   halt: ['The Station Clock', 'It is right twice a day, and both times it is twenty to ten.'],
   fallow: ['The Swing', 'Two sets of initials, and a third, lower down, that somebody started and did not finish.'],
   house: ['The Top Shelf', 'Plum, plum, plum, quince, plum. Out of reach, on purpose.'],
+  paper: ['The Pin', 'Stuck in, a long time ago, by somebody who meant to come back to this bit.'],
+  dragons: ['The Fifth Wind', 'There are four of them. This one was drawn in later, small, blowing the other way.'],
+  blank: ['Yours', 'A pair of boots, drawn very carefully, over and over, until they came out right.'],
 };
 export const SIGHT_IDS = Object.keys(SIGHTS), VIEW = 6.5, OUT = 1.1, NEAR = 3.9;
 export const safeSights = v => { const l = [...new Set(Array.isArray(v) ? v : [])].filter(k => Object.hasOwn(SIGHTS, k)); return l.length ? l : undefined; };

@@ -8,7 +8,7 @@ import { rollLoot, makeItem } from './items.js';
 import { Rng } from './rng.js';
 export const GUESTS = ZONE_ORDER.map(z => ZONES[z].boss).filter(b => b && b !== 'longdark' && LINES[b]), NAPKINS = 3, LEAST = 8, REST = 14, HOARD = ['dine1', 'dine2', 'dine3'];
 export const SIZES = [{ k: 'supper', name: 'Supper', n: 3, need: 3 }, { k: 'dinner', name: 'Dinner', n: 6, need: 6 }, { k: 'banquet', name: 'The whole table', n: 99, need: 9 }];
-const letter = i => String.fromCharCode(97 + i), PH = ['wait', 'fight', 'rest', 'won'], R = v => Math.round(v * 100) / 100;
+const letter = i => String.fromCharCode(i < 26 ? 97 + i : 39 + i), chairOf = c => c.charCodeAt(0) - (c < 'a' ? 39 : 97), PH = ['wait', 'fight', 'rest', 'won'], R = v => Math.round(v * 100) / 100;
 export const beaten = ch => GUESTS.filter(b => Object.hasOwn(ch.book || {}, b) && ch.book[b] > 0);
 // Who comes tonight: the same people until the day or the dinner changes, and the last to arrive is always from the latest place you have cleared.
 export function invite(ch, size, day = '') {
@@ -19,7 +19,7 @@ export const dineId = (lvl, guests) => `dine${Math.max(LEAST, Math.min(99, lvl))
 // A character who has just reached the end of the story is not as far ahead of a boss as one half way.
 const late = lvl => Math.max(0, Math.min(1, (lvl - 32) / 24));
 export function dineDef(lvl, code) {
-  const l = [...code].map(c => GUESTS[c.charCodeAt(0) - 97]); if (l.length < 3 || l.some(g => !g) || new Set(l).size !== l.length) return null;
+  const l = [...code].map(c => GUESTS[chairOf(c)]); if (l.length < 3 || l.some(g => !g) || new Set(l).size !== l.length) return null;
   return { name: 'The Long Table', last: true, dine: l, lvl, top: lvl + 1, set: 'hall', gen: 'arena', size: 44, packs: 0, mobs: [], boss: null, next: null, prev: 'quay', blurb: 'Everybody came.', eff: { hp: R(1.7 - .95 * late(lvl)), dmg: R(1.42 + .25 * late(lvl)), spd: 1.05, packs: 1, rares: 1, bonus: 0 } };
 }
 // One, one, then twos, and threes once there is a crowd.
@@ -39,13 +39,13 @@ export const DISHES = {
 export const SAT = {
   pinch: 'Click. Pass the butter.', morrow: 'My hat stays on.', bishop: 'For what we have received.', gaoler: 'I had the key all along.', crucible: 'THIS SOUP IS COLD.', fathom: 'Eat something, dear.', anglermother: 'Who dimmed my light?',
   saint: 'I will have what they are having.', returning: 'I went out. I came back in.', halloran: 'Did anybody bring a plug?', tidewinder: 'Four minutes. Acceptable.', moon: 'I am full.', quartermaster: 'One plate, chipped. Noted.', postmistress: 'I shall put it in writing.',
-  farkeeper: 'Too many candles.', bellow: 'Excuse me. That was me.', beekeeper: 'There is honey in everything.', longwinter: 'I will take the seat by the window.', punch: 'Who hid the sausages?', nightman: 'Shall I put it on your room?', august: 'Is there ice cream?', ninefourty: 'I can stop for four minutes.', asker: 'Who made this?', halfknown: 'It wants a little salt.',
+  farkeeper: 'Too many candles.', bellow: 'Excuse me. That was me.', beekeeper: 'There is honey in everything.', longwinter: 'I will take the seat by the window.', punch: 'Who hid the sausages?', nightman: 'Shall I put it on your room?', august: 'Is there ice cream?', ninefourty: 'I can stop for four minutes.', asker: 'Who made this?', halfknown: 'It wants a little salt.', surveyor: 'This table is two inches out.', margin: 'I shall sit in the corner.', drawing: 'Hold still. Nearly got you.',
 };
 const SAY = ['Good evening. Please do not feed the guests to each other.', 'The Long Dark sends its regrets. It would not fit through the door.'], NTH = ['To begin', 'To follow', 'The fish course', 'The main', 'Seconds', 'The cheese', 'Afters', 'More afters', 'Coffee', 'And finally'];
 const names = l => l.map(k => MONSTERS[k].name).join(', ').replace(/, ([^,]*)$/, ' and $1');
 // The table runs along the two back walls, with the guests behind it and the butler in the corner.
 export const EDGE = 13, FAR = 33, CORNER = 10.6;
-export function seat(i, n) { const side = i % 2, k = i >> 1, per = Math.ceil(n / 2), gap = Math.min(3.4, (FAR - 1.2 - 14) / Math.max(1, per - 1)), a = 14 + (per < 5 ? 2 : 0) + k * gap; return side ? { x: CORNER, y: a } : { x: a, y: CORNER }; }
+export function seat(i, n) { const side = i % 2, k = i >> 1, per = Math.ceil(n / 2), from = per > 12 ? 13.2 : 14, gap = Math.min(3.4, (FAR - 1.2 - from) / Math.max(1, per - 1)), a = from + (per < 5 ? 2 : 0) + k * gap; return side ? { x: CORNER, y: a } : { x: a, y: CORNER }; }
 
 export class Dine {
   constructor(w) { this.w = w; this.dine = true; this.guests = w.zone.def.dine; this.list = courses(this.guests); this.phase = 'wait'; this.n = 0; this.t = 6; this.clock = 0; this.out = new Set(); this.done = new Set(); this.taken = []; this.choice = null; this.napkins = NAPKINS; this.used = 0; this.gap = 0; this.lines = SAY.map((s, i) => [w.time + 1 + i * 3.2, s]); }

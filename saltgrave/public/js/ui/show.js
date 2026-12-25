@@ -3,7 +3,7 @@ import { PICTURES } from '../render/pictures.js';
 import { sprite, playerLook } from '../render/sprites.js';
 import { CLASSES } from '../core/data.js';
 import { lookCode } from '../core/items.js';
-import { END, END2, END3, END4, END5, HIGHEND } from '../core/story.js';
+import { END, END2, END3, END4, END5, END6, HIGHEND } from '../core/story.js';
 import { sfx } from '../audio.js';
 
 // after: the quest that opens it in the list of old ones.
@@ -16,6 +16,7 @@ export const STORIES = {
   end3: { name: 'It is only a small one', after: 'q18', of: [['icebreak', END3[0]], ['firstdrop', END3[1]], ['meeting', END3[2]]] },
   end4: { name: 'The first of September', after: 'q21', of: [['lastlight', END4[0]], ['folding', END4[1]], ['firstrain', END4[2]]] },
   end5: { name: 'Home before dark', after: 'q24', of: [['stairs', END5[0]], ['foglamp', END5[1]], ['smallhouse', END5[2]], ['jamjar', END5[3]]] },
+  end6: { name: 'Off the map', after: 'q27', of: [['bighand', END6[0]], ['nightdesk', END6[1]], ['rubout', END6[2]], ['openmap', END6[3]]] },
   highend: { name: 'As high as it goes', high: true, of: [['highmark', HIGHEND[0]], ['pencil', HIGHEND[1] + ' ' + HIGHEND[2]]] },
 };
 export const seenStories = (ch, high) => Object.keys(STORIES).filter(k => STORIES[k].high ? high : !STORIES[k].after || ch.quests.includes(STORIES[k].after));

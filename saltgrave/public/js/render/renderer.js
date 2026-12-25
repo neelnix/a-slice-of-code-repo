@@ -12,7 +12,7 @@ import { twistAbove, twistGround } from './twist.js';
 import { bankLight, bankParts, drawBank } from './bank.js';
 import { DRESSED, KINDS, dressTile, wallGlow } from './dress.js'; import { drawBlast, drawSlash, shares } from './blast.js';
 import { quiltGround } from './quilt.js';
-import { drawTrain, railTile } from './homeward.js';
+import { drawTrain, railTile } from './homeward.js'; import { MSETS, chartSea } from './offmap.js';
 import { ballGround, ballParts, ballSky, drawBall } from './ball.js';
 import { drawPowder, powderGround, powderParts, powderWords } from './powder.js';
 import { drawRed, pearls, redParts, redSet, throwPearls } from './red.js';
@@ -140,7 +140,7 @@ export class Renderer {
     if (this.pace.step(dt)) this.resize(); const lite = this.lite = !!this.pace.now.lite;
     const far = viewAt(w.view); this.s = this.s0 * (1 - (lite ? .26 : .42) * (this.calm ? +(far > 0) : far * far * (3 - 2 * far))) * (w.focus ? w.focus.z ?? .92 : w.derby || w.ball ? .86 : 1); let [tx, ty] = iso(me.x, me.y); ty -= 18; if (w.derby) { const [ax, ay] = iso(w.derby.me.vx, w.derby.me.vy); tx += ax * .3; ty += ay * .34; } if (w.ball) { const q = w.ball.spot(), [ax, ay] = iso(q.x, q.y); tx += Math.max(-150, Math.min(150, (ax - tx) * .4)); ty += Math.max(-110, Math.min(110, (ay - ty) * .4)); } if (w.focus) { [tx, ty] = iso(w.focus.x, w.focus.y); ty -= 14; } if (w.view) { const [ax, ay] = iso(z.vista.x, z.vista.y); tx += (ax - tx) * far; ty += (ay - 90 - ty) * far; } if (this.snap) { this.cam.x = tx; this.cam.y = ty; this.snap = false; } const k = 1 - Math.exp(-dt * 11); this.cam.x += (tx - this.cam.x) * k; this.cam.y += (ty - this.cam.y) * k; this.shake = Math.max(0, this.shake - dt * 2.6);
     const sh = this.calm ? 0 : this.shake * 9, ox = (Math.random() - .5) * sh, oy = (Math.random() - .5) * sh, sc = this.s * this.d;
-    c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = z.def.town && !z.def.loft && !z.def.galley && !z.def.arcade ? SETS[z.tide ? 'quay' : 'quaydry'].pool[0] : z.def.sail ? S.pool[0] : S.void; c.fillRect(0, 0, this.cv.width, this.cv.height); if (z.def.set === 'above') this.stars(c); c.setTransform(sc, 0, 0, sc, this.cv.width / 2 - (this.cam.x + ox) * sc, this.cv.height / 2 - (this.cam.y + oy) * sc);
+    c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = z.def.town && !z.def.loft && !z.def.galley && !z.def.arcade ? SETS[z.tide ? 'quay' : 'quaydry'].pool[0] : z.def.sail ? S.pool[0] : S.void; c.fillRect(0, 0, this.cv.width, this.cv.height); if (z.def.set === 'above') this.stars(c); else if (MSETS[z.def.set]) chartSea(c, z.def.set, this.cv.width, this.cv.height, this.cam.x + ox, this.cam.y + oy, sc, this.calm ? 0 : this.t); c.setTransform(sc, 0, 0, sc, this.cv.width / 2 - (this.cam.x + ox) * sc, this.cv.height / 2 - (this.cam.y + oy) * sc);
     const vw = this.W / this.s / 2 + 70, vh = this.H / this.s / 2 + 90, L = this.cam.x - vw, R = this.cam.x + vw, T = this.cam.y - vh, B = this.cam.y + vh, vis = (x, y) => { const X = (x - y) * 32, Y = (x + y) * 16; return X > L && X < R && Y > T && Y < B + 60; };
     // floor
     if (w.voyage) drawSea(this, c, w, dt, vis); const n = w.voyage ? 0 : Math.ceil(z.w / CH); for (let cy = 0; cy < n; cy++) for (let cx = 0; cx < n; cx++) { const X = (cx - cy) * CH * 32, Y = (cx + cy) * CH * 16; if (X + CH * 32 < L || X - CH * 32 > R || Y + CH * 32 < T || Y > B) continue; const s = this.chunk(z, cx, cy); if (!s.none) c.drawImage(s.cv, s.x, s.y, s.w, s.h); }

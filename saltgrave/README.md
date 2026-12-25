@@ -12,7 +12,7 @@ Works with one thumb if you like (the Auto button: you walk, your hero fights; p
 
 ## What is in it
 
-Nine classes with two callings each, 81 skills that each split two ways, 24 runes, twelve shanties to share with a party, a 200-node passive tree with 19 keystones, ten outer branches and eight settings for sea glass, which changes the nodes round it, 26 item bases, 35 modifiers, 145 uniques (sixteen of them change a rule) and 4 item sets, 11 corks that change what a flask does, 6 crafting reagents, 106 kinds of creature (bosses included) and a quest line through 24 quests in seven acts, with an endless endgame called the Soundings.
+Nine classes with two callings each, 81 skills that each split two ways, 24 runes, twelve shanties to share with a party, a 200-node passive tree with 19 keystones, ten outer branches and eight settings for sea glass, which changes the nodes round it, 26 item bases, 35 modifiers, 154 uniques (sixteen of them change a rule) and 4 item sets, 11 corks that change what a flask does, 6 crafting reagents, 122 kinds of creature (bosses included) and a quest line through 27 quests in eight acts, with an endless endgame called the Soundings.
 
 Each class also has a story of its own in three chapters, about who you were before, with an ending you choose.
 

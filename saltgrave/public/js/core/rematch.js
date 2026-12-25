@@ -35,6 +35,9 @@ export const LINES = {
   ninefourty: ['MIND the DOORS.', 'On the platform again, I see.', 'It is the 9.40. It is always 9.40.'],
   asker: ['Who? No. Do not tell me. You.', 'You came back. Who comes back?', 'I know your feet. Not your name.'],
   halfknown: ['Did you wipe your boots?', 'You were here before. Colder hands.', 'There was a lamp. Was that you?'],
+  surveyor: ['You have got shorter.', 'Two paces to the left of last time.', 'I had you down as a hill.'],
+  margin: ['Nobody comes to the corner twice.', 'You are not in the drawing.', 'Did they send you to colour me in?'],
+  drawing: ['You again. Hold still.', 'I did this bit already.', 'I had you going left.'],
 };
 export const remembers = def => !!def && !def.town && !def.watch && !def.whale && !def.sail && !def.ring && !def.race && !def.fall && !def.jar;
 const int = (v, a, b) => Math.max(a, Math.min(b, Math.round(+v) || a));

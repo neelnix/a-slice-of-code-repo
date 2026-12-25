@@ -337,6 +337,11 @@ export const UNIQUES = [
   { id: 'railtime', name: 'Railway Time', base: 'belt', lvl: 52, stats: { move: 12, cdr: 12, life: 95, resAll: 10 }, text: 'Four minutes ahead of everybody else, and never once early.' },
   { id: 'hercoat', name: 'Her Winter Coat', base: 'bodyW', lvl: 54, stats: { ward: 150, lifeInc: 12, resCold: 35, dr: 5 }, text: 'There is a shopping list in the pocket. String, matches, plums if they have them.' },
   { id: 'plumlabel', name: 'Plum, for Tuesday', base: 'amulet', lvl: 55, stats: { lifeInc: 14, regenPct: 1, rarity: 25, resAll: 12 }, text: 'A jam label, in handwriting he would know anywhere.' },
+  { id: 'compasses', name: 'A Pair of Dividers', base: 'netknife', lvl: 57, stats: { physInc: 128, crit: 70, atkSpeed: 14, critMult: 25 }, text: 'Two points, and whatever is between them.' },
+  { id: 'inkfingers', name: 'Ink to the Elbow', base: 'glovesE', lvl: 58, stats: { spellInc: 42, castSpeed: 14, life: 85, crit: 25 }, text: 'It does not come off. She has tried lemon.' },
+  { id: 'legend', name: 'The Legend', base: 'belt', lvl: 57, stats: { all: 26, resAll: 14, life: 90 }, text: 'Explains everything, if you can read the small writing.' },
+  { id: 'oilsheet', name: 'Oilcloth Chart', base: 'bodyE', lvl: 59, stats: { evasionInc: 115, life: 135, move: 8, resStorm: 30 }, text: 'Somebody has drawn a fish on the back of it, with eyelashes.' },
+  { id: 'truenorth', name: 'True North', base: 'amulet', lvl: 60, stats: { moreDmg: 12, crit: 40, move: 6, resAll: 10 }, text: 'It points at whatever you were going to do anyway.' },
   // one for each place you can wear something, and one weapon for each class. Each changes a rule: see laws.js
   { id: 'slack', name: 'A Bit of Slack', base: 'belt', lvl: 50, stats: { slack: 140, life: 125, manaRegen: 40, armourInc: 40 }, text: 'The rope that is doing nothing is the rope that saves you.' },
   { id: 'toast', name: 'Absent Friends', base: 'amulet', lvl: 51, stats: { toast: 1, flask: 40, all: 30, life: 45, dmgInc: 22 }, text: 'Raise it. They would have raised it to you.' },
@@ -536,6 +541,22 @@ export const MONSTERS = {
   ninefourty:{ name: 'The 9.40', late: 4, boss: true, hp: 78, dmg: 1.5, spd: 2.9, r: 1, range: 2.6, wind: .55, rest: .5, el: 'fire', res: { fire: .35, phys: .2 }, body: 'loco', big: 2.3, col: ['#2f5a4a', '#1a2f2a', '#e8c25a'], moves: ['through', 'charge', 'kegs', 'nova', 'summon', 'cross'], adds: 'stationbird', loot: 'railtime' },
   asker:    { name: 'The Owl Who Keeps Asking', late: 4, boss: true, hp: 78, dmg: 1.5, spd: 2.3, r: .9, range: 2.5, wind: .5, rest: .5, el: 'cold', res: { cold: .3, storm: .2 }, body: 'owl', big: 2.4, col: ['#8a6a4a', '#5a4230', '#ffc84a'], moves: ['gaze', 'fan', 'leap', 'summon', 'rain', 'pull'], adds: 'dustbunny', loot: 'foxgloves' },
   halfknown:{ name: 'Somebody He Nearly Remembers', late: 4, boss: true, hp: 92, dmg: 1.55, spd: 2.1, r: .85, range: 2.5, wind: .55, rest: .5, el: 'cold', res: { cold: .3, phys: .1, storm: .1 }, body: 'halfknown', big: 2.4, col: ['#4a5f8a', '#2f3d5c', '#f3e3cf'], moves: ['waltz', 'stars', 'hands', 'summon', 'spiral', 'walls'], adds: 'slippers', loot: 'plumlabel' },
+  // Off the Map: how they behave is in core/offmap.js
+  paperboat:{ name: 'Paper boat', late: 5, ai: 'ride', hp: .95, dmg: 1.3, spd: 4.2, r: .36, range: 4.6, wind: .45, rest: 1, res: { fire: -.25 }, body: 'paperboat', col: ['#f6f0de', '#c9b98e', '#c8483a'] },
+  foldbird: { name: 'Folded gull', late: 5, ai: 'melee', hp: .45, dmg: .95, spd: 4.8, r: .28, range: 1.1, wind: .3, rest: .45, res: { fire: -.25 }, fly: true, body: 'foldbird', col: ['#fbf7ea', '#d6caa6', '#3f7d8c'] },
+  bearing:  { name: 'Compass rose', late: 5, ai: 'rose', hp: 1.6, dmg: 1.3, spd: 2, r: .4, range: 5.6, wind: .8, rest: 1.3, el: 'storm', res: { storm: .2 }, body: 'bearing', big: 1.1, col: ['#c8483a', '#f6ecd0', '#2f5f73'] },
+  paperweight:{ name: 'Paperweight', late: 5, ai: 'thump', hp: 2, dmg: 1.45, spd: 1.8, r: .42, range: 6.5, wind: .6, rest: 1.3, res: { phys: .3 }, body: 'paperweight', big: 1.05, col: ['#b98a3a', '#7a5520', '#f0d48a'] },
+  bluster:  { name: 'Fair-weather wind', late: 5, ai: 'bluster', hp: 1.2, dmg: 1.25, spd: 2.8, r: .4, range: 6.5, wind: .75, rest: 1.3, el: 'cold', res: { cold: .25 }, fly: true, body: 'bluster', big: 1.1, col: ['#e9d3a6', '#b98f5c', '#8a5a34'] },
+  loopworm: { name: 'Sea serpent, not to scale', late: 5, ai: 'loops', hp: 1.6, dmg: 1.35, spd: 2.4, r: .42, range: 6.5, wind: .7, rest: 1.2, el: 'cold', body: 'loopworm', big: 1.15, col: ['#5f8a6a', '#e3cf9a', '#a8432f'] },
+  triton:   { name: 'Man with a fish for a hat', late: 5, ai: 'lunger', hp: 1.3, dmg: 1.3, spd: 3.1, r: .36, range: 4.6, wind: .5, rest: .9, body: 'triton', col: ['#c9966a', '#5f8a6a', '#a8432f'] },
+  spoutfish:{ name: 'Spouting fish', late: 5, ai: 'caster', hp: 1.1, dmg: 1.4, spd: 2.2, r: .38, range: 7.5, wind: .5, rest: 1.4, el: 'cold', tele: 1.7, delay: .9, body: 'spoutfish', big: 1.05, col: ['#8fa86a', '#e9dbab', '#a8432f'] },
+  scribble: { name: 'Scribble', late: 5, ai: 'melee', hp: .5, dmg: 1, spd: 4.7, r: .28, range: 1.1, wind: .3, rest: .45, body: 'scribble', col: ['#3a4048', '#8b9098', '#c8483a'] },
+  rubber:   { name: 'Rubber', late: 5, ai: 'rub', hp: 1.7, dmg: 1.4, spd: 2.5, r: .42, range: 6, wind: .5, rest: 1.1, res: { storm: .4 }, body: 'rubber', big: 1.05, col: ['#e08a94', '#4a78a8', '#f7f3ea'] },
+  pencil:   { name: 'Pencil, well chewed', late: 5, ai: 'scrawl', hp: 1.05, dmg: 1.3, spd: 3.3, r: .34, range: 6, wind: .55, rest: 1.2, res: { fire: -.2 }, body: 'pencil', big: 1.05, col: ['#f0b43a', '#e9cfa0', '#c8483a'] },
+  firstdraft:{ name: 'First draft', late: 5, ai: 'ranged', hp: 1.15, dmg: 1.05, spd: 2.8, r: .34, range: 7.5, wind: .5, rest: 1.3, el: 'phys', ps: 9, n: 3, spread: .36, body: 'firstdraft', col: ['#fbfaf4', '#6d747d', '#c8483a'] },
+  surveyor: { name: 'The Surveyor', late: 5, boss: true, hp: 82, dmg: 1.55, spd: 2.4, r: .9, range: 2.6, wind: .55, rest: .5, el: 'phys', res: { phys: .3, storm: .1 }, body: 'surveyor', big: 2.3, col: ['#c79a3a', '#7a5520', '#2f5f73'], moves: ['dividers', 'cross', 'charge', 'summon', 'fan', 'walls'], adds: 'foldbird', loot: 'compasses' },
+  margin:   { name: 'The Beast in the Margin', late: 5, boss: true, hp: 82, dmg: 1.55, spd: 2.5, r: 1, range: 2.6, wind: .5, rest: .5, el: 'cold', res: { cold: .3, fire: .1 }, body: 'margin', big: 2.4, col: ['#7f9a5a', '#e3cf9a', '#a8432f'], moves: ['flourish', 'leap', 'nova', 'summon', 'rain', 'spiral'], adds: 'triton', loot: 'oilsheet' },
+  drawing:  { name: 'Whoever Is Drawing This', late: 5, boss: true, hp: 98, dmg: 1.6, spd: 2.2, r: .95, range: 2.6, wind: .55, rest: .5, el: 'storm', res: { cold: .15, phys: .15, storm: .2 }, body: 'drawing', big: 2.4, col: ['#e3b48e', '#3f6f8c', '#20262c'], moves: ['strokes', 'stars', 'walls', 'summon', 'nova', 'fan'], adds: 'scribble', loot: 'truenorth' },
   whale:    { name: 'Old Lament', late: true, boss: true, whale: true, hp: 96, dmg: 3, spd: 0, r: 1.6, range: 0, wind: .5, rest: .5, el: 'cold', res: { cold: .3 }, body: 'whale', big: 3, col: ['#4f7486', '#2b4757', '#c9d3c6'], moves: [], hoard: ['lament1', 'lament2', 'lament3', 'lament4'] },
   grasp:    { name: 'The Undertow', late: true, boss: true, sail: true, still: true, hp: 40, dmg: 2, spd: 0, r: 2.4, range: 0, wind: .5, rest: .5, el: 'cold', res: { cold: .3, fire: -.1 }, body: 'whale', big: 3, col: ['#a8485a', '#7d3044', '#f0c9b8'], moves: [], hoard: ['under1', 'under2', 'under3', 'under4'] },
   scarlet:  { name: 'Scarlet', late: true, boss: true, herself: true, hp: 160, dmg: 1.5, spd: 2.3, r: .95, range: 2.4, wind: .55, rest: .5, el: 'fire', res: { fire: .3, cold: .2 }, body: 'scarlet', big: 2.2, col: ['#d9384e', '#8f1b38', '#f4dcd4'], moves: ['threads', 'curtsy', 'waltz', 'rim', 'summon', 'fan'], adds: 'drip', hoard: ['red1', 'red2', 'red3', 'red4'] },
@@ -596,10 +617,13 @@ export const ZONES = {
   sands:    { name: 'The Thirty-First', lvl: 55, top: 57, set: 'sands', gen: 'sands', size: 68, packs: 32, mobs: ['deckchair', 'castle', 'cone', 'sunburn'], boss: 'august', next: 'halt', prev: 'hotel', hazard: 'glare', blurb: 'Four in the afternoon. Still.' },
   halt:     { name: 'Nowhere Halt', lvl: 57, top: 58, set: 'halt', gen: 'rails', size: 68, packs: 32, mobs: ['signal', 'leftbrolly', 'inspector', 'stationbird'], boss: 'ninefourty', next: 'fallow', prev: 'sands', hazard: 'express', blurb: 'There has never been a railway here.' },
   fallow:   { name: 'The Fallow Wood', lvl: 58, top: 59, set: 'fallow', gen: 'fallow', size: 72, packs: 32, mobs: ['fox', 'toadstool', 'leafheap', 'hedgehog'], boss: 'asker', next: 'house', prev: 'halt', hazard: 'gust', blurb: 'It is always nearly dark.' },
-  house:    { name: 'The Light Left On', lvl: 59, top: 60, set: 'house', gen: 'house', size: 66, packs: 33, mobs: ['clock', 'coatstand', 'slippers', 'dustbunny'], boss: 'halfknown', prev: 'fallow', hazard: 'doorlight', blurb: 'It was a small house. You were smaller.' },
+  house:    { name: 'The Light Left On', lvl: 59, top: 60, set: 'house', gen: 'house', size: 66, packs: 33, mobs: ['clock', 'coatstand', 'slippers', 'dustbunny'], boss: 'halfknown', next: 'paper', prev: 'fallow', hazard: 'doorlight', blurb: 'It was a small house. You were smaller.' },
+  paper:    { name: 'The Paper Coast', lvl: 60, top: 61, set: 'paper', gen: 'paper', size: 70, packs: 33, mobs: ['paperboat', 'foldbird', 'bearing', 'paperweight'], boss: 'surveyor', next: 'dragons', prev: 'house', hazard: 'crease', blurb: 'Off the edge of the map. Mind the fold.' },
+  dragons:  { name: 'Here Be Dragons', lvl: 61, top: 62, set: 'dragons', gen: 'dragons', size: 72, packs: 32, mobs: ['bluster', 'loopworm', 'triton', 'spoutfish'], boss: 'margin', next: 'blank', prev: 'paper', hazard: 'windy', blurb: 'Nobody had been, so they guessed.' },
+  blank:    { name: 'The White Part', lvl: 62, top: 63, set: 'blank', gen: 'blank', size: 66, packs: 33, mobs: ['scribble', 'rubber', 'pencil', 'firstdraft'], boss: 'drawing', prev: 'dragons', hazard: 'blot', blurb: 'Not finished yet.' },
   maw:      { name: 'The Long Dark', lvl: 40, top: 40, set: 'brink', gen: 'arena', size: 46, packs: 0, mobs: ['angler'], boss: 'longdark', next: 'quay', prev: 'quay', blurb: 'It was asleep.' },
 };
-export const ZONE_ORDER = ['quay', 'flats', 'wreck', 'chapel', 'crypt', 'foundry', 'throne', 'shelf', 'glass', 'brink', 'drain', 'works', 'above', 'raft', 'post', 'farquay', 'reeds', 'orchard', 'spring', 'pier', 'hotel', 'sands', 'halt', 'fallow', 'house'];
+export const ZONE_ORDER = ['quay', 'flats', 'wreck', 'chapel', 'crypt', 'foundry', 'throne', 'shelf', 'glass', 'brink', 'drain', 'works', 'above', 'raft', 'post', 'farquay', 'reeds', 'orchard', 'spring', 'pier', 'hotel', 'sands', 'halt', 'fallow', 'house', 'paper', 'dragons', 'blank'];
 // Endgame: 'deep' zones are built from these by tier.
 export const SHRINES = {
   fury: { name: 'Bone of fury', text: 'You hit far harder', col: '#ff7a55', dur: 30, stats: { moreDmg: 35, atkSpeed: 20, castSpeed: 20 } },
@@ -657,6 +681,9 @@ export const QUESTS = [
   { id: 'q22', zone: 'halt', boss: 'ninefourty', title: 'There is no railway here', text: 'Find out what stops at Nowhere Halt.', points: 2 },
   { id: 'q23', zone: 'fallow', boss: 'asker', title: 'Who?', text: 'Cross the Fallow Wood, and answer the owl.', points: 2 },
   { id: 'q24', zone: 'house', boss: 'halfknown', title: 'Home before dark', text: 'There is one light on. See who left it.', points: 3 },
+  { id: 'q25', zone: 'paper', boss: 'surveyor', title: 'Not to scale', text: 'Walk off the edge of your map, on to the Paper Coast.', points: 2 },
+  { id: 'q26', zone: 'dragons', boss: 'margin', title: 'Here be', text: 'Find out what they were all so worried about.', points: 2 },
+  { id: 'q27', zone: 'blank', boss: 'drawing', title: 'What comes next', text: 'Go into the white part and see who is holding the pen.', points: 3 },
 ];
 
 // ---------- curves ----------

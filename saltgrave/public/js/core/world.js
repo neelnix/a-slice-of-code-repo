@@ -87,7 +87,7 @@ const NET = 1 / 15;
 const utf8 = typeof TextEncoder !== 'undefined' ? new TextEncoder() : null;
 // How many are at your side: friends within seven steps, three at most, or whoever you brought along.
 const besides = w => Math.min(3, w.inZone().filter(p => !p.dead && p.fresh && dist(p.x, p.y, w.me.x, w.me.y) < 7).length + (w.mate?.up && dist(w.mate.x, w.mate.y, w.me.x, w.me.y) < 7 ? 1 : 0));
-export const PROTOCOL = 66; // goes up whenever zones or messages change, so mixed versions do not meet
+export const PROTOCOL = 67; // goes up whenever zones or messages change, so mixed versions do not meet
 
 // The Breaker's own: what you keep hitting comes apart. Yours alone, and it closes up if you leave it.
 export const CRACKS = 8;
@@ -422,7 +422,7 @@ export class World {
       else if (this.zone.def.high) {
         const n = this.zone.def.high, q = finishHigh(ch, n); if (q || Math.random() < .2) { const all = UNIQUES.filter(u => u.high), left = all.filter(u => !ch.found.includes(u.id)), u = (left.length ? left : all)[Math.random() * (left.length || all.length) | 0]; this.drop([{ k: 'item', item: makeItem({ lvl: m.lvl, unique: u.id, seed: randomSeed() }) }], m.x, m.y); }
         if (q) { this.fx.push({ t: 'quest', q }); this.refresh(); if (n === HIGH.length) this.after(4, () => this.fx.push({ t: 'highend' })); }
-      } else { const q = finishQuest(ch, m.type); if (q) { this.fx.push({ t: 'quest', q }); this.refresh(); { const k = SONGBOOK.find(k => SHANTIES[k].need === ch.quests.length); if (k) this.after(6, () => { this.say(`A new shanty: ${SHANTIES[k].name}. It is on the skills page`, 'good'); this.fx.push({ t: 'shanty', k, soft: true }); }); } { const k = { q6: 'act1', q9: 'act2' }[q.id]; if (k) this.after(4, () => this.fx.push({ t: 'story', k })); } if (q.id === 'q12') this.after(4, () => this.fx.push({ t: 'end' })); if (q.id === 'q15') this.after(4, () => this.fx.push({ t: 'end2' })); if (q.id === 'q18') this.after(4, () => this.fx.push({ t: 'end3' })); if (q.id === 'q21') this.after(4, () => this.fx.push({ t: 'end4' })); if (q.id === 'q24') this.after(4, () => this.fx.push({ t: 'end5' })); } }
+      } else { const q = finishQuest(ch, m.type); if (q) { this.fx.push({ t: 'quest', q }); this.refresh(); { const k = SONGBOOK.find(k => SHANTIES[k].need === ch.quests.length); if (k) this.after(6, () => { this.say(`A new shanty: ${SHANTIES[k].name}. It is on the skills page`, 'good'); this.fx.push({ t: 'shanty', k, soft: true }); }); } { const k = { q6: 'act1', q9: 'act2' }[q.id]; if (k) this.after(4, () => this.fx.push({ t: 'story', k })); } if (q.id === 'q12') this.after(4, () => this.fx.push({ t: 'end' })); if (q.id === 'q15') this.after(4, () => this.fx.push({ t: 'end2' })); if (q.id === 'q18') this.after(4, () => this.fx.push({ t: 'end3' })); if (q.id === 'q21') this.after(4, () => this.fx.push({ t: 'end4' })); if (q.id === 'q24') this.after(4, () => this.fx.push({ t: 'end5' })); if (q.id === 'q27') this.after(4, () => this.fx.push({ t: 'end6' })); } }
       this.fx.push({ t: 'save' });
     }
   }
