@@ -1,7 +1,7 @@
-// How hard is a zone for one to four players? node tools/party.mjs <zone> <level> [runs]
+// How hard is a zone for one to four players? node tools/party.mjs <zone> <level> [runs] [sizes, as in 1,4]
 import { Bot } from './bot.mjs'; import { MemoryHub } from '../public/js/net/transports.js'; import { gainXp, equip } from '../public/js/core/character.js'; import { makeItem, slotOf } from '../public/js/core/items.js'; import { CLASSES, xpNeed, BASES } from '../public/js/core/data.js';
-const [zone = 'throne', lvl = 20, runs = 2] = process.argv.slice(2), order = ['breaker', 'tidecaller', 'harpooner', 'lamplighter'];
-for (const size of [1, 2, 3, 4]) {
+const [zone = "throne", lvl = 20, runs = 2] = process.argv.slice(2), order = ['breaker', 'tidecaller', 'harpooner', 'lamplighter'];
+for (const size of (process.argv[5] || "1,2,3,4").split(",").map(Number)) {
   let mins = 0, deaths = 0, boss = 0, all = 0;
   for (let r = 0; r < +runs; r++) {
     const hub = new MemoryHub({ loss: .02 }), bots = Array.from({ length: size }, (_, i) => new Bot(order[(i + r) % 4], hub.join('p'), { name: 'B' + i }));
