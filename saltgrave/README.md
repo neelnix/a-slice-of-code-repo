@@ -5,7 +5,7 @@ A 2D isometric action RPG for the browser, in the tradition of Diablo and Path o
 ## Play
 
 - **Published page:** open it, choose Menu, Play together, and type the same party name as your friends.
-- **At one screen:** Menu, Play together, Two at this screen. Somebody beside you joins with a gamepad or the arrow keys, as a borrowed hero of your level.
+- **At one screen:** Menu, Play together, Two at this screen. Somebody beside you joins with a gamepad or the arrow keys, as a borrowed hero of your level. On a phone it takes no gamepad: a thumb each, left half and right half.
 - **Your own server:** `npm install && npm start`, then open http://localhost:8080. Friends on the same network open your machine's address.
 
 Works with one thumb if you like (the Auto button: you walk, your hero fights; press it again in a place you have beaten and they go alone), with touch, or mouse and keyboard (WASD, mouse aim, 1 to 4, Space, E, F and G, I K P M).
@@ -42,6 +42,7 @@ node tools/soak.mjs 1    # random party play with lost messages, looks for crash
 node tools/worth.mjs      # is every unique worth wearing (FIGHT=8 to fight with them; also: runes, stones)
 node tools/skills.mjs 20 # how fast each skill clears a pack and a tough enemy at level 20
 npm run test:monkey      # random tapping for a minute, looks for errors on the page
+npm run test:thumbs      # two people on one phone, a thumb each
 npm run test:browser     # two real pages: party, fight, loot, save, reload
 npm run test:solo        # one person on a phone pressing the buttons of every menu
 npm run test:pair        # two people doing everything two people can, by pressing the buttons
