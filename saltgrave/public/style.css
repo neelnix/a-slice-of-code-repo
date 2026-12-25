@@ -28,7 +28,7 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--coral)}input[type
 .class.on{border-color:var(--coral);background:var(--raise)}.class b,.play b{font:700 21px/1.1 Grenze,serif}.class span,.class small,.play span{font-size:14px;line-height:1.25;color:var(--dim)}.class small{color:var(--sand)}
 .face{width:min(112px,100%);height:auto;aspect-ratio:1}
 .chars{max-height:44vh;overflow:auto}.del{width:100%;min-height:40px;font-size:14px;color:var(--dim)}
-#make #charname{flex:1 1 150px}
+#charname{flex:1 1 150px;min-width:0}.beginbar{position:sticky;bottom:0;z-index:2;display:flex;gap:10px;margin:12px -16px -16px;padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));background:#0a2329;border-top:1px solid #2f5a5e;border-radius:0 0 8px 8px}.beginbar .btn{flex:none;min-width:96px}
 claude-share{align-self:flex-end;--claude-background:#0f2b31;--claude-color:#efe9dc}
 @media(min-width:900px){#ship,#lampg{transform:translateX(330px)}.title-in{margin:0 0 0 max(4vw,20px);width:min(540px,48vw);justify-content:center;gap:28px}.class span{display:none}}
 @media(max-width:899px){#ship,#lampg{transform:translateY(-60px)}}

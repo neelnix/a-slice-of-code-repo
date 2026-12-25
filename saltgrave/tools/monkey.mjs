@@ -6,7 +6,7 @@ const b = await chromium.launch(), pair = +process.env.PAIR || 1, errs = new Map
 async function play(who) {
 const phone = (seed + who) % 2 === 1, p = await (await b.newContext(phone ? { viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true } : { viewport: { width: 1100, height: 680 } })).newPage(), log = [];
 const bad = m => { if (!errs.has(m)) errs.set(m, log.slice(-6).join(' > ')); }; p.on('pageerror', e => bad(e.message + ' @ ' + (e.stack.split('\n')[1] || '').trim())); p.on('console', m => { if (m.type() === 'error' && !/ERR_|Failed to load/.test(m.text())) bad('console: ' + m.text().slice(0, 200)); });
-await p.goto('http://localhost:8145/'); await p.waitForSelector('#charname'); if (process.env.CLS) await p.click('[data-cls=' + process.env.CLS + ']'); await p.fill('#charname', 'Monkey' + who); await p.click('#make .btn.main'); await p.waitForFunction(() => window.saltgrave.world);
+await p.goto('http://localhost:8145/'); await p.waitForSelector('#charname'); if (process.env.CLS) await p.click('[data-cls=' + process.env.CLS + ']'); await p.fill('#charname', 'Monkey' + who); await p.click('.beginbar .btn.main'); await p.waitForFunction(() => window.saltgrave.world);
 if (file) await p.evaluate(async raw => { const ch = (await import('/js/core/character.js')).loadCharacter(raw), w = saltgrave.world; for (const k in w.ch) if (!['id', 'name'].includes(k)) delete w.ch[k]; Object.assign(w.ch, ch, { name: 'Monkey' + saltgrave.world.ch.name.slice(6), id: w.ch.id }); w.refresh(); saltgrave.buildBar(); w.enter('quay'); }, JSON.parse(fs.readFileSync(file, 'utf8')));
 await p.evaluate(() => { const w = saltgrave.world, c = w.ch; c.salt += 5e5; for (const k of Object.keys(c.cur)) c.cur[k] += 20; });
 if (process.env.ZONE) await p.evaluate(z => { const w = saltgrave.world; if (w.ch.quests.length < 12) w.ch.quests = Array.from({ length: 12 }, (_, i) => 'q' + (i + 1)); w.ch.hold = { oak: 30, iron: 30, cloth: 20 }; saltgrave.ui.close(); setTimeout(() => saltgrave.world.enter(z), 1500 + Math.random() * 500); }, process.env.ZONE);
@@ -23,7 +23,7 @@ while (Date.now() < end) {
     for (let i = 0; i < 6; i++) w.cast(z * 6 | 0, w.me.x + x * 4 - 2, w.me.y + y * 4 - 2); w.me.mx = x * 2 - 1; w.me.my = z * 2 - 1; return 'fight'; }, [R(), R(), R()]).catch(e => { bad('evaluate: ' + e.message.split('\n')[0]); return 'x'; });
   log.push(r); const k = r.split(':').slice(0, 2).join(':'); seen.set(k, (seen.get(k) || 0) + 1); n++; if (n % 5 === 0) await p.waitForTimeout(20);
   if (await p.evaluate(() => !document.querySelector('#hud') && !document.querySelector('#charname')).catch(() => true)) { bad('page lost'); break; }
-  if (await p.$('#make:not([hidden]) #charname').then(e => e?.isVisible()).catch(() => false)) { await p.reload(); await p.waitForTimeout(500); const c = await p.$('[data-play],[data-do=play]'); if (c) await c.click(); else break; }
+  if (await p.$('#charname').then(e => e?.isVisible()).catch(() => false)) { await p.reload(); await p.waitForTimeout(500); const c = await p.$('[data-play],[data-do=play]'); if (c) await c.click(); else break; }
 }
 const state = await p.evaluate(() => { const w = saltgrave.world; return w && { zone: w.zone.id, lvl: w.ch.lvl, salt: w.ch.salt, nan: JSON.stringify(w.ch).includes('null,null,null,null,null,null') || [w.me.x, w.me.life, w.ch.salt, w.ch.xp].some(v => !Number.isFinite(v)) }; }).catch(() => null);
 if (process.env.PAIR && state) Object.assign(state, await p.evaluate(() => ({ peers: saltgrave.world.peers.size, own: saltgrave.world.owner })));
