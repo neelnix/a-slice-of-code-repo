@@ -78,7 +78,7 @@ const REDS = {}, redTo = k => REDS[k] ||= redSet(SETS[k]);
 const iso = (x, y) => [(x - y) * 32, (x + y) * 16];
 const DROWNED = { body: 'human', col: ['#7fd0d6', '#2f7f8c', '#d8fbf6'], skin: '#a9ece6', head: null, weapon: 'cleaver' };
 // Two of them do not stay as they were: one is something else each time you look, and one is bigger every time it is told.
-const form = m => m.def.forms ? m.hp > .66 ? 0 : m.hp > .33 ? 1 : 2 : 0, swell = m => 1 + form(m) * (m.def.swells || 0);
+const form = m => m.def.forms === 2 ? +(m.hp <= .5) : m.def.forms ? m.hp > .66 ? 0 : m.hp > .33 ? 1 : 2 : 0, swell = m => 1 + form(m) * (m.def.swells || 0);
 const looks = new Map(); const look = m => { const f = form(m); let l = looks.get(m.type + (f || '')); if (!l) looks.set(m.type + (f || ''), l = m.def.forms ? { ...lookOf(m.type, m.def), v: f } : m.def.guise ? playerLook(...m.def.guise) : m.def.crew ? playerLook(CREW[m.def.crew].cls, CREW[m.def.crew].look, CREW[m.def.crew].code) : lookOf(m.type, m.def)); return l; };
 
 const PIP = { coat: '#c8963a', trim: '#fff1cf', skin: '#8a5a3c' };

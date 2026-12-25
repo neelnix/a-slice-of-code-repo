@@ -3,6 +3,7 @@
 //   - you own your character: position, life, dodging, loot
 //   - the zone owner (whoever has been there longest) owns the monsters
 //   - your hits are worked out on your screen and sent to the owner as claims
+import { turning } from './firsts.js';
 import { starred } from './after.js'; import { marksOf } from './marks.js';
 import { heated } from './within.js';
 import { lateCast, ringsBy, stepLate } from './late.js';
@@ -541,7 +542,7 @@ export class World {
 
   // ---------- time ----------
   tick(dt) {
-    dt = Math.min(dt, .25); this.netT -= dt; if (this.netT <= 0) { this.netT = NET; this.receive(); this.publish(); } dt = breath(this, dt); stepSongs(this, dt);
+    dt = Math.min(dt, .25); this.netT -= dt; if (this.netT <= 0) { this.netT = NET; this.receive(); this.publish(); } dt = breath(this, dt); stepSongs(this, dt); turning(this);
     while (dt > 0) { const s = Math.min(dt, .034); this.step(s); dt -= s; }
   }
   step(dt) {
