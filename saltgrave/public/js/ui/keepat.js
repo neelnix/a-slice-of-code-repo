@@ -1,4 +1,5 @@
 // The page for rolling a thing until what you want turns up.
+import { piecePic } from '../render/stones.js';
 import { affixPool, affixTop, baseName, describe, itemName, statText } from '../core/items.js';
 import { SLOTS } from '../core/character.js';
 import { CURRENCY, RARITIES } from '../core/data.js';
@@ -21,7 +22,7 @@ export function rollPage(ui) {
     <div class="rollbar"><p>${want.length ? `It comes up <b>${oneIn(p)}</b>. ` : ''}${n ? `You have enough for ${n.toLocaleString('en')} go${n === 1 ? '' : 'es'}, the next with ${what}.` : `Nothing to roll it with. It takes ${it.rar === 1 ? 'churning shells' : it.rar === 0 ? 'a white pearl' : 'black pearls, or lye and white pearls'}.`}</p>
     <div class="row"><button class="btn main" data-do="rollgo" data-n="1000" ${want.length && n ? '' : 'disabled'}>Until it turns up</button><button class="btn" data-do="rollgo" data-n="10" ${want.length && n ? '' : 'disabled'}>Ten goes at most</button></div></div>
     <p class="dim">What it has now goes with the first roll. If it runs out before it turns up, you keep whatever came last.</p><button class="btn" data-do="rollback">Back to the bench</button>
-    <h3>Change what you have</h3><div class="swaps">${SWAPS.map(([a, k, b], i) => { const c = ch.cur[a] || 0; return `<div><span class="cur c-${a}"><i></i><b>${k}</b></span><span>${esc(CURRENCY[a].name)}<small>You have ${c.toLocaleString('en')}</small></span><span class="to">for one</span><span class="cur c-${b}"><i></i></span><span>${esc(CURRENCY[b].name)}<small>You have ${(ch.cur[b] || 0).toLocaleString('en')}</small></span><button class="btn" data-do="rollswap" data-i="${i}" ${c < k ? 'disabled' : ''}>One</button><button class="btn" data-do="rollswap" data-i="${i}" data-all="1" ${c < k * 2 ? 'disabled' : ''}>All</button></div>`; }).join('')}</div>`];
+    <h3>Change what you have</h3><div class="swaps">${SWAPS.map(([a, k, b], i) => { const c = ch.cur[a] || 0; return `<div><span class="cur c-${a}"><i>${piecePic(a)}</i><b>${k}</b></span><span>${esc(CURRENCY[a].name)}<small>You have ${c.toLocaleString('en')}</small></span><span class="to">for one</span><span class="cur c-${b}"><i>${piecePic(b)}</i></span><span>${esc(CURRENCY[b].name)}<small>You have ${(ch.cur[b] || 0).toLocaleString('en')}</small></span><button class="btn" data-do="rollswap" data-i="${i}" ${c < k ? 'disabled' : ''}>One</button><button class="btn" data-do="rollswap" data-i="${i}" data-all="1" ${c < k * 2 ? 'disabled' : ''}>All</button></div>`; }).join('')}</div>`];
 }
 export function rollDo(ui, k, d) {
   const { ch } = ui, stay = () => { const y = ui.body.scrollTop; ui.render(); ui.body.scrollTop = y; };

@@ -443,14 +443,14 @@ export class World {
   pickup(g, forced) {
     const ch = this.ch;
     if (g.k === 'item') { if (!forced && g.item.rar < ch.filter && !g.star) return false; if (ch.bag.length >= BAG) { if (this.time - (this.fullT || -9) > 4) { this.fullT = this.time; this.say('Your bag is full', 'bad'); } return false; } ch.bag.push(g.item); if (findUnique(ch, g.item)) this.fx.push({ t: 'found', it: g.item }); this.fx.push({ t: 'got', text: itemName(g.item), rar: g.item.rar, star: g.star, it: g.item }); }
-    else if (g.k === 'cur') { ch.cur[g.id] = (ch.cur[g.id] || 0) + g.n; this.fx.push({ t: 'got', text: CURRENCY[g.id].name, cur: true }); }
+    else if (g.k === 'cur') { ch.cur[g.id] = (ch.cur[g.id] || 0) + g.n; this.fx.push({ t: 'got', text: CURRENCY[g.id].name, cur: true, pic: g.id }); }
     else if (g.k === 'salt') { if (this.today?.salt && !g.dayd) { g.n *= this.today.salt; g.dayd = true; } ch.salt += g.n; this.fx.push({ t: 'got', text: `${g.n} salt`, salt: g.n }); }
     else if (g.k === 'food') gainFood(this, g.id);
     else if (g.k === 'guest') { if (!offerRoom(this, g)) return false; this.fx.push({ t: 'got', text: `${MONSTERS[g.id].name}: will come and see the room`, rune: true }, { t: 'save' }); if (!ch.tips.guest) { ch.tips.guest = 1; this.say('Off to Mrs. Cuttle\'s, at the harbour. Go and find them a room when you are back', 'good'); } }
     else if (g.k === 'cork') { const first = !ch.corks, r = gainCork(ch, g.id); this.fx.push({ t: 'got', text: r ? `${CORKS[g.id].name}${r > 1 ? `, better: ${r} of 3` : ''}. ${corkText(g.id, r)}` : 'A cork you have three of already', rune: true }); if (first) this.say('A cork for your flask. It is in already: drink, and see. You can change it from your bag', 'good'); }
     else if (g.k === 'glass') { const s = gainGlass(ch, g.g); this.fx.push({ t: 'got', text: s ? `${glassName(g.g)}, ground down for ${s} salt` : `Sea glass: ${glassName(g.g)}`, rune: true }); if (!ch.tips.glass) { ch.tips.glass = 1; this.say('Sea glass. Set it in the passive tree and it changes everything round it', 'good'); } }
     else if (g.k === 'jar') { gainJar(ch, g.id); this.fx.push({ t: 'got', text: `A bottle: ${BOTTLES[g.id].name}`, rune: true }); if (!ch.tips.jar) { ch.tips.jar = 1; this.say('There is a sea in this bottle. Uncork it from the Map, at the harbour', 'good'); } }
-    else if (g.k === 'rune') { ch.runes[g.id] = Math.min(10, (ch.runes[g.id] || 0) + 1); this.fx.push({ t: 'got', text: `Rune: ${RUNES[g.id].name}${ch.runes[g.id] > 1 ? ` rank ${ch.runes[g.id]}` : ''}`, rune: true }); this.refresh(); }
+    else if (g.k === 'rune') { ch.runes[g.id] = Math.min(10, (ch.runes[g.id] || 0) + 1); this.fx.push({ t: 'got', text: `Rune: ${RUNES[g.id].name}${ch.runes[g.id] > 1 ? ` rank ${ch.runes[g.id]}` : ''}`, rune: true, pic: g.id }); this.refresh(); }
     this.fx.push({ t: 'sfx', k: 'pick' }); g.taken = true; return true;
   }
   drink(i) { const m = this.me; if (m.dead || m.flask[i] < 1) return; m.flask[i]--; const v = (i ? this.st.maxMana : this.st.maxLife) * .5 * (1 + (this.st.flask || 0) / 100); if (i) m.healM = v; else m.heal = v; this.fx.push({ t: 'sfx', k: 'drink' }); toast(this); if (this.bet) drank(this); uncork(this, i); }
