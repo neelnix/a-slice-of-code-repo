@@ -5,6 +5,7 @@ A 2D isometric action RPG for the browser, in the tradition of Diablo and Path o
 ## Play
 
 - **Published page:** open it, choose Menu, Play together, and type the same party name as your friends.
+- **At one screen:** Menu, Play together, Two at this screen. Somebody beside you joins with a gamepad or the arrow keys, as a borrowed hero of your level.
 - **Your own server:** `npm install && npm start`, then open http://localhost:8080. Friends on the same network open your machine's address.
 
 Works with one thumb if you like (the Auto button: you walk, your hero fights; press it again in a place you have beaten and they go alone), with touch, or mouse and keyboard (WASD, mouse aim, 1 to 4, Space, E, F and G, I K P M).
