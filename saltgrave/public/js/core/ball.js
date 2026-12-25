@@ -4,13 +4,13 @@ import { clamp, dist } from './rng.js';
 import { rollLoot } from './items.js';
 export const BALL_AFTER = 3, SIDE = 3, GOALS = 5, LONG = 150, X0 = 6, X1 = 34, Y0 = 6, Y1 = 22, MID = { x: 20, y: 14 }, MOUTH = 3, DEEP = 1.7, RUN = 5.1, REACH = .8, CHARGE = .75, SLIDE = .42, WAVE = 26, GULLS = [38, 84, 124];
 const C = Math.cos, S = Math.sin, R = v => Math.round(v * 100) / 100, PH = ['wait', 'count', 'play', 'goal', 'end'], pick = l => l[Math.random() * l.length | 0], away = (a, b) => Math.abs(Math.atan2(S(a - b), C(a - b)));
-const lad = (name, coat, trim, skin, say, head) => ({ name, say, look: { coat, trim, skin, head } });
+const lad = (name, coat, trim, skin, say, f) => ({ name, say, look: { coat, trim, skin, f } });
 export const COLOURS = ['#ffd65a', '#ff6a55'];
 export const LADS = {
-  joss: lad('Joss Limpet', '#d9a83a', '#26323a', '#c98e66', ['Mine!', 'Here! HERE!']), wyn: lad('Wyn Under', '#d9a83a', '#f3ead2', '#7a4b33', ['Good ball.', 'Man on!']), tib: lad('Old Tib', '#d9a83a', '#8a3f3a', '#e2b696', ['My knees.', 'I am open. I am always open.']),
-  pell: lad('Pell', '#6f8f5a', '#f3ead2', '#d8a27c', ['Is this the ball?', 'Sorry!']), dot: lad('Dot Marrable', '#6f8f5a', '#e2c48a', '#8a5a3c', ['I brought oranges.', 'Oh, well done you.']), gus: lad('Gus the Post', '#6f8f5a', '#40565f', '#a96f4b', ['I have hands. Can I use my hands?', 'Oof.']),
-  nettie: lad('Nettie Grapnel', '#3f6a8a', '#f0d9a6', '#8a5a3c', ['Item one: score.', 'Tick.']), hob: lad('Hob Dunnage', '#3f6a8a', '#e2c48a', '#d8a27c', ['Sorry! Coming through! Sorry!', 'Was that your leg?']), isla: lad('Isla Farrow', '#3f6a8a', '#e8dcc4', '#e2b696', ['I do not miss.', 'Wind.']),
-  punch: lad('Mr. Tenter', '#8a2c4a', '#ffd65a', '#d8a27c', ['Roll up!', 'Everyone a loser!']), candy: lad('Floss', '#8a2c4a', '#ffb8c8', '#7a4b33', ['Too slow, sweetie.', 'Sticky feet!']), wheel: lad('Big Annet', '#8a2c4a', '#f3ead2', '#a86f4c', ['Down you go.', 'BOTH feet!']),
+  joss: lad('Joss Limpet', '#d9a83a', '#26323a', '#c98e66', ['Mine!', 'Here! HERE!'], 'joss'), wyn: lad('Wyn Under', '#d9a83a', '#f3ead2', '#7a4b33', ['Good ball.', 'Man on!'], 'wyn'), tib: lad('Old Tib', '#d9a83a', '#8a3f3a', '#e2b696', ['My knees.', 'I am open. I am always open.'], 'tib'),
+  pell: lad('Pell', '#6f8f5a', '#f3ead2', '#d8a27c', ['Is this the ball?', 'Sorry!'], 'Pell'), dot: lad('Dot Marrable', '#6f8f5a', '#e2c48a', '#8a5a3c', ['I brought oranges.', 'Oh, well done you.'], 'Dot'), gus: lad('Gus the Post', '#6f8f5a', '#40565f', '#a96f4b', ['I have hands. Can I use my hands?', 'Oof.'], 'gus'),
+  nettie: lad('Nettie Grapnel', '#3f6a8a', '#f0d9a6', '#8a5a3c', ['Item one: score.', 'Tick.'], 'nettie'), hob: lad('Hob Dunnage', '#3f6a8a', '#e2c48a', '#d8a27c', ['Sorry! Coming through! Sorry!', 'Was that your leg?'], 'hob'), isla: lad('Isla Farrow', '#3f6a8a', '#e8dcc4', '#e2b696', ['I do not miss.', 'Wind.'], 'isla'),
+  punch: lad('Mr. Tenter', '#8a2c4a', '#ffd65a', '#d8a27c', ['Roll up!', 'Everyone a loser!'], 'tenter'), candy: lad('Floss', '#8a2c4a', '#ffb8c8', '#7a4b33', ['Too slow, sweetie.', 'Sticky feet!'], 'floss'), wheel: lad('Big Annet', '#8a2c4a', '#f3ead2', '#a86f4c', ['Down you go.', 'BOTH feet!'], 'annet'),
 };
 const HOME = ['joss', 'wyn', 'tib'];
 export const FIXTURES = [

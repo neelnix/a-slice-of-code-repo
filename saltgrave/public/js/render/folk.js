@@ -46,6 +46,24 @@ export const FACES = {
   'Mrs. Lovell': { g: 'shawl', hair: ['bun', BROWN], face: ['sad', 'lines'], r: 'letter', l: 'sleeve' },
   'Miss Tansy Bell': { g: 'uniform', hair: ['bob', '#2a2226'], hat: ['vane', '#5a7a6a'], face: ['specs', 'smile'], r: 'umbrella', l: 'tallybook' },
 };
+// The same heads for people who walk, fight, ride and play: only the head and how tall and wide they are; the rest is a player's figure.
+// A look says whose with `f` ({ coat, trim, skin, f: 'nettie' }).
+export const HEADS = {
+  nettie: { hair: ['plaits', BLACK], hat: ['sou', '#4a7a9c'], face: ['specs', 'brows', 'smirk'] }, hob: { w: 1.14, h: 1.05, hair: ['crop', RED], hat: ['bobble', '#6d5a8a'], face: ['full', 'cheeks', 'sad'], col: RED }, isla: { w: .95, h: 1.05, hair: ['tail', '#d9b36a'], hat: ['tri', '#8a3f3a'], face: ['freckles', 'smirk'] },
+  perpetua: { h: 1.04, hair: ['set', GREY], hat: ['mortar', '#3f3266'], face: ['specs', 'lines'] }, wim: { w: 1.05, hair: ['fringe', BROWN], hat: ['candle', '#d9a441'], face: ['curl', 'brows', 'cheeks'], col: BROWN }, audrey: { w: 1.12, hair: ['curls', WHITE], hat: ['bell', '#d3a045'], face: ['lines', 'smile', 'cheeks', 'rings'] },
+  nan: { hair: ['tuft', RED], hat: ['band', '#e2b64a'], face: ['patch', 'gap', 'freckles'] }, tidy: { h: 1.06, w: .94, hair: ['bun', GREY], hat: ['cloche', '#5a6f9a'], face: ['specs', 'lines', 'smile'] }, half: { w: 1.16, h: .96, hair: ['curls', BLACK], hat: ['jockey', '#5f8a4a'], face: ['gap', 'cheeks'] },
+  vicar: { hair: ['tonsure', WHITE], face: ['brows', 'smile', 'cheeks'] }, twins: { h: .95, hair: ['tuft', SAND], hat: ['jockey', '#d9a23a'], face: ['freckles', 'gap'] }, twin: { h: .95, hair: ['tuft', SAND], hat: ['jockey', '#3f7d9a'], face: ['freckles', 'smirk'] },
+  joss: { hair: ['fringe', BLACK], hat: ['band', '#26323a'], face: ['smile', 'stub'] }, wyn: { hair: ['buns', BLACK], face: ['smile', 'rings'] }, tib: { w: 1.05, h: .95, hair: ['bald', WHITE], face: ['full', 'lines', 'brows'], col: WHITE }, gus: { w: 1.12, h: 1.1, hair: ['crop', BLACK], hat: ['flat', '#40565f'], face: ['walrus', 'brows'], col: BLACK },
+  tenter: { h: 1.05, hair: ['fringe', BLACK], hat: ['topper', '#8a2c4a'], face: ['curl', 'smile'], col: BLACK }, floss: { hair: ['curls', '#f29ac0'], face: ['cheeks', 'smile'] }, annet: { w: 1.2, h: 1.08, hair: ['plaits', RED], face: ['brows', 'smirk', 'rings'] }, pip: { hair: ['tuft', BLACK], face: ['gap', 'cheeks'] },
+  garrity: { w: 1.14, h: 1.04, hair: ['crop', GREY], hat: ['guard', '#c9943a'], face: ['walrus', 'brows', 'lines'], col: GREY }, vane: { h: 1.05, hair: ['long', BLACK], hat: ['tri', '#22343a'], face: ['patch', 'smirk'] }, marrow: { h: 1.07, w: .95, hair: ['long', WHITE], hat: ['mortar', '#2f3f6a'], face: ['specs', 'goatee', 'brows'], col: WHITE },
+  brandt: { w: 1.08, hair: ['fringe', GREY], hat: ['candle', '#7d2f2f'], face: ['full', 'brows'], col: GREY }, clement: { hat: ['wimple', '#7a3d34'], face: ['lines', 'brows'] }, brother: { w: 1.06, hair: ['curls', BLACK], hat: ['sou', '#c98a3a'], face: ['beard', 'brows'], col: BLACK }, young: { hair: ['curls', BLACK], hat: ['sou', '#c98a3a'], face: ['smile', 'freckles'] },
+  prynne: { h: 1.06, w: .94, hair: ['bald', GREY], hat: ['topper', '#2f3a30'], face: ['sad', 'lines', 'goatee'], col: GREY }, nine: { h: 1.04, w: .94, hair: ['bald', GREY], hat: ['topper', '#4b5a48'], face: ['sleepy', 'lines'] }, orla: { hair: ['set', BLACK], hat: ['brim', '#5a2f4a'], face: ['smirk', 'rings'] }, piano: { hair: ['fringe', BLACK], hat: ['bowler', '#2b2f3a'], face: ['tash', 'smile'], col: BLACK },
+  tull: { w: 1.15, hair: ['fringe', GREY], hat: ['peak', '#2f3a4a'], face: ['walrus', 'brows', 'cheeks'], col: GREY }, alfie: { h: .94, hair: ['tuft', SAND], hat: ['flat', '#6b7f6a'], face: ['mud', 'gap'] }, hallett: { w: 1.1, h: 1.05, hair: ['tail', GREY], hat: ['band', '#c9d3d6'], face: ['full', 'patch'], col: GREY }, davey: { hair: ['curls', SAND], hat: ['watch', '#8a6a3f'], face: ['smile', 'freckles'] },
+  fairweather: { h: 1.06, hair: ['fringe', GREY], hat: ['vane', '#3a4a6a'], face: ['curl', 'specs'], col: GREY }, observer: { hair: ['tail', BLACK], hat: ['gog', '#8a5a2f'], face: ['smile', 'cheeks'] }, tobin: { hair: ['tuft', SAND], hat: ['band', '#5e7a80'], face: ['smile', 'freckles'] }, lookout: { hair: ['crop', BLACK], hat: ['bobble', '#3f6a8a'], face: ['smile'] },
+  minnow: { h: .93, hair: ['bob', BLACK], hat: ['mortar', '#4f7f98'], face: ['specs', 'smile'] }, second: { hair: ['fringe', BROWN], hat: ['candle', '#6a7a4f'], face: ['smile', 'stub'] }, treble: { h: .95, hair: ['plaits', SAND], hat: ['bell', '#c9a04a'], face: ['freckles', 'smile'] },
+};
+export const headFor = k => typeof k !== 'string' ? null : Object.hasOwn(HEADS, k) ? HEADS[k] : Object.hasOwn(FACES, k) ? FACES[k] : null;
+export let headOf = null; // (c, f, skin, back): made by folkArt below, for the figure in sprites.js
 export const faceOf = name => { if (!name) return null; const w = name.replace(/,.*/, '').split(' '); for (let i = w.length; i; i--) { const k = w.slice(0, i).join(' '); if (Object.hasOwn(FACES, k)) return FACES[k]; } return null; };
 // Which picture of somebody standing about: 0 still, 1 blinking, 2 and 3 shifting their feet, 8 to 13 a wave when you come near.
 export function idle(st, t, near, id = 0) {
@@ -136,6 +154,13 @@ export function folkArt({ P, fill, dot, limb, clipShade, shade, INK }) {
     sou(c, q) { P(c, [[-8, -5], [-8, -13, 0, -13.6], [8, -13, 8, -5]]); fill(c, q, 1.3); P(c, [[-13, 1], [-9, -7, 0, -7.4], [9, -7, 13, 1], [6, -3, 0, -3.4], [-6, -3, -13, 1]]); fill(c, q, 1.3); },
     veil(c, q) { dot(c, 0, -9, 8, 3.4, q, 1.3); P(c, [[3, -11], [9, -19], [8, -10]]); fill(c, '#5a4a6a', 1); c.globalAlpha = .34; P(c, [[-9, -8], [9, -8], [10, 5], [0, 7.6, -10, 5]]); fill(c, q, 0); c.globalAlpha = 1; },
     cloche(c, q) { P(c, [[-10, -1], [-10.6, -12, 0, -12.8], [10.6, -12, 10, -1], [0, -5.4, -10, -1]]); fill(c, q, 1.4); P(c, [[-9.6, -4], [0, -8, 9.6, -4], [9.8, -6.4], [0, -10.4, -9.8, -6.4]]); fill(c, shade(q, -.35), .9); dot(c, 7.6, -6.4, 2.6, 2.6, '#f0d9a6', 1); },
+    tri(c, q) { P(c, [[-15, -3], [-10, -9, -6, -12], [0, -16, 6, -12], [10, -9, 15, -3], [0, -8.4, -15, -3]]); fill(c, q, 1.4); ln(c, 1.3, '#e8c25a', [[-13, -4], [0, -9, 13, -4]]); P(c, [[7, -11], [13, -21, 19, -17], [15, -12, 9, -9]]); fill(c, '#f6f0de', 1.1); },
+    mortar(c, q) { P(c, [[-8.6, -3], [-8, -9], [8, -9], [8.6, -3], [0, -6.4, -8.6, -3]]); fill(c, q, 1.3); P(c, [[-14, -11], [0, -16.4], [14, -11], [0, -6.4]]); fill(c, shade(q, .1), 1.4); ln(c, 1.3, '#e8c25a', [[0, -11.4], [11, -9.4], [11.6, -2]]); dot(c, 11.6, -1, 1.7, 2.4, '#e8c25a', .8); },
+    candle(c, q) { P(c, [[-9, -4], [-9.6, -13, 0, -13.6], [9.6, -13, 9, -4]]); fill(c, q, 1.4); P(c, [[-12, -3], [0, -8, 12, -3], [8, -.8, 0, -3], [-8, -.8, -12, -3]]); fill(c, shade(q, -.16), 1.2); box(c, -2.2, -20, 4.4, 7.4, '#f7efdc', 1.1); dot(c, 0, -23.4, 2.2, 3.8, '#ffb347', 1); dot(c, 0, -22.6, 1, 1.9, '#fff3c4', 0); },
+    bell(c, q) { P(c, [[-12.6, -2], [-9, -5, -9, -11], [-8, -18, 0, -18.4], [8, -18, 9, -11], [9, -5, 12.6, -2], [0, -5.4, -12.6, -2]]); fill(c, q, 1.4); ln(c, 1.4, shade(q, -.36), [[-9.6, -6.6], [0, -9.4, 9.6, -6.6]]); ln(c, 1.5, '#fbe6a8', [[-4.6, -10], [-5, -14, -1.6, -15.8]]); dot(c, 0, -20, 2.3, 2.3, '#8a5f2c', 1.1); },
+    gog(c, q, back) { P(c, [[-9, 3], [-10, -11, 0, -11.8], [10, -11, 9, 3], [7, -3], [0, -6.6, -7, -3]]); fill(c, q, 1.4); for (const s of [-1, 1]) { P(c, [[s * 9, 1], [s * 10.6, 6, s * 8, 9], [s * 6.8, 3]]); fill(c, shade(q, -.14), 1.1); if (back) continue; dot(c, s * 3.8, -7.8, 3.5, 3.1, '#e2b64a', 1.2); dot(c, s * 3.8, -7.8, 2, 1.7, '#8fd0e0', 0); } },
+    jockey(c, q) { P(c, [[-8.8, -3], [-9.4, -12, 0, -12.6], [9.4, -12, 8.8, -3], [0, -6.6, -8.8, -3]]); fill(c, q, 1.3); P(c, [[-2.6, -6], [-3, -12.4], [3, -12.4], [2.6, -6]]); fill(c, '#f6f0de', .8); P(c, [[2, -5.6], [12, -7, 14, -2.4], [8, -3.4, 2, -3.2]]); fill(c, shade(q, -.2), 1.2); dot(c, 0, -12.8, 1.4, 1.2, q, .9); },
+    watch(c, q) { P(c, [[-8.8, -3], [-9.4, -13, 0, -14], [9.4, -13, 8.8, -3]]); fill(c, q, 1.3); box(c, -9.6, -6.4, 19.2, 4.6, shade(q, .14), 1.2, 2); for (const x of [-6, -2, 2, 6]) ln(c, .8, shade(q, -.24), [[x, -5.6], [x, -2.6]]); },
     vane(c, q) { HAT.flat(c, q); ln(c, 1.3, INK, [[0, -11], [0, -19]]); P(c, [[-6, -19], [2, -19], [2, -21], [7, -18], [2, -15], [2, -17], [-6, -17]]); fill(c, '#e2b64a', 1); },
   };
   function face(c, f, skin, i, hair) {
@@ -155,6 +180,11 @@ export function folkArt({ P, fill, dot, limb, clipShade, shade, INK }) {
     if (F.has('specs')) { for (const s of [-1, 1]) { c.beginPath(); c.arc(s * 3.2 + .4, -.8, 2.7, 0, 7); c.fillStyle = '#dff2f544'; c.fill(); c.strokeStyle = '#3a3026'; c.lineWidth = 1; c.stroke(); } ln(c, 1, '#3a3026', [[-.2, -1], [1, -1]]); }
     if (F.has('rings')) for (const s of [-1, 1]) dot(c, s * 7.6, 4, 1.3, 1.6, '#e2b64a', .8);
   }
+  headOf = (c, f, skin, back) => {
+    c.scale(1.08, 1.08); const [cut, hue] = f.hair || []; if (!back) HAIR[cut]?.(c, hue, 0); for (const s of [-1, 1]) dot(c, s * 7.4, .4, 1.8, 2.4, skin, 1.1); dot(c, 0, 0, 7.6, 8.2, skin);
+    if (back) { if (cut && !['bald', 'tonsure'].includes(cut)) { P(c, [[-8.4, 1], [-9.6, -10, 0, -10.6], [9.6, -10, 8.4, 1], [7, 6.4, 0, 6.8], [-7, 6.4, -8.4, 1]]); fill(c, hue, 1.3); } HAIR[cut]?.(c, hue, 0); if (cut === 'bun') dot(c, 0, -10.6, 4.4, 4, hue, 1.3); } else { HAIR[cut]?.(c, hue, 1); face(c, f, skin, 0, hue); }
+    if (f.hat) HAT[f.hat[0]](c, f.hat[1], back); if (back && f.hat?.[0] === 'wimple') dot(c, 0, 0, 7.8, 9.4, f.hat[1], 0);
+  };
   return {
     person(c, o, p, a) {
       const f = o.f, i = Math.round(p * 8), [coat, dark, trim] = o.col, skin = o.skin || trim, W = f.w || 1, wave = a > 0 && !['bell', 'scales'].includes(f.r) || f.r === 'wave' && a > 0, k = a > 0 ? S(a * 15) : i === 2 ? .5 : i === 3 ? -.5 : 0, sway = i === 2 ? .7 : i === 3 ? -.7 : 0, g = f.g, long = LONG.has(g);

@@ -334,5 +334,5 @@ Work through this from the top. Tick items when they are done, tested and pushed
 - [x] The first nine bosses are somebody (render/firsts.js, core/firsts.js, test/firsts.test.mjs): drawn as themselves instead of as large versions of ordinary creatures, with a second look from half life on, something to say at that moment, and a move of their own for the second half that can be walked out of and leaves them out of breath. Fights of the first two acts are a little longer; bots drown no more than before
 - [x] The next nine bosses, acts three to five, the same way (render/middles.js, core/middles.js): Halloran with his plug, a Moon with another side, a proper frog. Eighteen bosses now change at half life
 - [x] The last sixteen, acts six to ten and the Long Dark (render/lasts.js, core/lasts.js): a second look over the first, a line, and a move kept for the second half. Every story boss has one now
-- [ ] On a phone, a big boss standing above you has its head behind its own name bar: lean the camera towards the boss in a fight (renderer.js, where `glance` is), portrait first
-- [ ] Faces for whoever is still drawn plainly: Pip, Nib, the derby riders, the ball players, the hired crew
+- [x] On a phone, a big boss standing above you has its head behind its own name bar: lean the camera towards the boss in a fight (renderer.js, where `glance` is), portrait first
+- [x] Faces for whoever is still drawn plainly: Pip, Nib, the derby riders, the ball players, the hired crew, everybody out of your past. The Rigger and the Kitewright have hats like the other ten
