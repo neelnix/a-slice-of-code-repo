@@ -27,7 +27,7 @@ import { LATE_KINDS, aloft, lateGround, lateStand } from './late.js';
 import { hand as graveHand, mounds } from './graves.js';
 import { LIE } from '../core/graves.js';
 import { SEAL, rolling } from './skins.js';
-import { cardShot, drawHouse as houseOfCards, handHud } from './cards.js';
+import { cardShot, drawHouse as houseOfCards, handHud } from './cards.js'; import { dial, puffing } from './steam.js';
 import { courtAt } from '../core/cards.js';
 import { shortName } from '../core/walk.js';
 import { cellarGround, cellarStand, drawCellar } from './cellar.js';
@@ -203,7 +203,7 @@ export class Renderer {
     }
     if (w.red) pearls(this, c, w, dt); if (w.last?.slot) dropping(c, w, this.calm); if (w.twist) twistAbove(c, iso, w);
     if (w.band) rising(c, w.time - w.band.t0, this.calm);
-    this.rain(c, w); this.light(c, w, z, S, sc); this.glowPass(c, w, dt); if (!w.me.dead) { handHud(this, c, w, ...iso(w.me.x, w.me.y)); this.onTop(c, w, dt); } if (w.derby) derbySky(this, c, w); if (w.ball) ballSky(this, c, w); weather(this, c, w); if (this.skyT > 0) { this.skyT -= dt; if (!this.calm) { c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = `rgba(214,232,255,${Math.max(0, this.skyT).toFixed(3)})`; c.fillRect(0, 0, c.canvas.width, c.canvas.height); c.restore(); } } if (z.def.jar) { c.save(); c.setTransform(this.d, 0, 0, this.d, 0, 0); insideGlass(c, this.W, this.H, z.def.jar, w.held); c.restore(); } if (w.view) { c.save(); c.setTransform(this.d, 0, 0, this.d, 0, 0); viewWords(c, w.view, this.W, this.H, FONT); c.restore(); } else this.labels(c, w, dt);
+    this.rain(c, w); this.light(c, w, z, S, sc); this.glowPass(c, w, dt); if (!w.me.dead) { handHud(this, c, w, ...iso(w.me.x, w.me.y)); dial(this, c, w, ...iso(w.me.x, w.me.y)); this.onTop(c, w, dt); } if (w.derby) derbySky(this, c, w); if (w.ball) ballSky(this, c, w); weather(this, c, w); if (this.skyT > 0) { this.skyT -= dt; if (!this.calm) { c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = `rgba(214,232,255,${Math.max(0, this.skyT).toFixed(3)})`; c.fillRect(0, 0, c.canvas.width, c.canvas.height); c.restore(); } } if (z.def.jar) { c.save(); c.setTransform(this.d, 0, 0, this.d, 0, 0); insideGlass(c, this.W, this.H, z.def.jar, w.held); c.restore(); } if (w.view) { c.save(); c.setTransform(this.d, 0, 0, this.d, 0, 0); viewWords(c, w.view, this.W, this.H, FONT); c.restore(); } else this.labels(c, w, dt);
   }
   // The water or the lack of it: pier legs, and either ripples, moonlight and jumping fish, or crabs on dry mud.
   harbour(c, z, dt, vis) {
@@ -287,6 +287,7 @@ export class Renderer {
     if (self) { const [X, Y] = iso(p.x, p.y); c.strokeStyle = 'rgba(174,243,238,.55)'; c.lineWidth = 1.6; c.beginPath(); c.ellipse(X, Y, 15, 7.5, 0, 0, 7); c.stroke(); this.beats(c, w, X, Y); if (a?.recall) { const k = 1 - a.t / a.dur; c.strokeStyle = '#aef3ee'; c.lineWidth = 3; c.beginPath(); c.ellipse(X, Y, 24, 12, 0, 0, k * 6.28); c.stroke(); } }
     const D = w.duel, hp = D ? self ? D.hp : D.life(p) ?? 0 : 1, out = D && D.phase !== 'wait' && hp <= 0; if (D && !out && D.phase !== 'wait') { const [X, Y] = iso(p.x, p.y), y = Y - 62 - up; c.fillStyle = '#0c1418cc'; c.fillRect(X - 26, y, 52, 7); c.fillStyle = self ? '#6fcf9a' : '#ff6a55'; c.fillRect(X - 24.5, y + 1.5, 49 * hp, 4); }
     if (p.seal && d?.roll && !out) return rolling(this, c, cls + base, l, p, d, fx < 0, fy < -.3); if (d && !d.leap && !d.surf) { c.globalAlpha = .3; this.body(c, cls + base, l, p.x - (d.tx - d.sx) * .16, p.y - (d.ty - d.sy) * .16, f, fy < -.3, fx < 0, 1); c.globalAlpha = 1; }
+    if (cls === 'fitter' && !p.seal && !this.thin) { const [X, Y] = iso(p.x, p.y); puffing(this, c, p, self, w, X, Y - up, fx < 0); }
     if (out) c.globalAlpha = .35; this.body(c, cls + base, l, p.x, p.y, f, fy < -.3, fx < 0, 1, self ? p.hurt > .12 && !this.thin ? 'hit' : null : D && w.mobs.get('duel:' + p.id)?.flash > 0 ? 'hit' : null, up); c.globalAlpha = 1; if (w.snow && (self ? w.time < w.snow.cold : p.sn?.cold)) { const [X, Y] = iso(p.x, p.y); capOf(c, X, Y - up); } { const i = self ? w.part : p.part; if (i >= 0 && w.zone.def.town) { const [X, Y] = iso(p.x, p.y); instrument(pen(c), i, X, Y - 20, .85, w.band ? struck(w.band.song, i, w.time - w.band.t0) : 0); } } { const n = self ? w.st.held && !p.dead ? w.ch.song?.length : 0 : p.song?.length; if (n && !w.duel && !w.ball && !w.derby && !w.fall) this.notes(c, p, n, up); } if (w.derby) { const [X, Y] = iso(p.x, p.y), q = self ? w.derby.me : null, b = p.dr?.[3] || 0; halo(this, c, X, Y, up, { bubble: q ? q.bubble > 0 : b & 1, spin: q ? q.spin > 0 : b & 2 }); } const ward = self ? p.ward > 1 : 0; if (ward) { const [X, Y] = iso(p.x, p.y); c.globalAlpha = .12 + .22 * p.ward / w.st.maxWard; c.strokeStyle = '#bfe3ff'; c.lineWidth = 2; c.beginPath(); c.ellipse(X, Y - 24, 19, 30, 0, 0, 7); c.stroke(); c.globalAlpha = 1; }
   }
   // In the thick of it you are drawn once more, over the flames and the crowd.

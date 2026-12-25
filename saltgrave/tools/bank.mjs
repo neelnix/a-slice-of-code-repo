@@ -22,7 +22,7 @@ export class Thief {
     const s = this.p?.steps; if (s) { while (s.length > 1 && dist(s[0].x, s[0].y, me.x, me.y) < .35) s.shift(); const t = s[0], lit = !hot && q.lamps.some(l => dist(l.x, l.y, me.x, me.y) < 11 && inLight(w.zone, l, t.x, t.y, 6)); if (!lit && t) { const d = dist(t.x, t.y, me.x, me.y) || 1; me.mx = (t.x - me.x) / d; me.my = (t.y - me.y) / d; } if (hot && !me.dash && Math.random() < .1) w.dodge?.(); } w.fx.length = 0; w.tick(dt);
   }
 }
-if (process.argv[1].endsWith('bank.mjs')) for (const cls of only !== 'all' ? only.split(',') : ['breaker', 'harpooner', 'tidecaller', 'lamplighter', 'bellringer', 'longliner', 'dredger', 'selkie', 'sharp']) {
+if (process.argv[1].endsWith('bank.mjs')) for (const cls of only !== 'all' ? only.split(',') : ['breaker', 'harpooner', 'tidecaller', 'lamplighter', 'bellringer', 'longliner', 'dredger', 'selkie', 'sharp', 'fitter']) {
   const keep = {}; playthrough(cls, { zones: ZONE_ORDER.slice(1, +done + 1), keep }); const b = keep.bot, w = b.w, ch = b.ch, out = [];
   for (let f = 0; f < +visits; f++) { w.enter('quay'); const id = bankId(ch); w.enter(id); b.tune(); const q = w.bank, th = new Thief(b, +greed), d0 = ch.deaths, n0 = ch.bank?.n || 0; let t = 0, lockT = 0, seen = 0, top = 0; while (w.zone.def.bank && t < 600) { th.step(.05); t += .05; top = Math.max(top, q.alarm); if (q.seen >= 1) seen += .05; if (q.phase === 'lock') lockT += .05; } out.push(`${Math.round(t)}s took ${q.mine}${q.open.has(0) ? 'V' : ''} keys ${q.keys} alarm ${Math.round(top)} seen ${seen.toFixed(1)} lock ${Math.round(lockT)} ${ch.deaths - d0}d${(ch.bank?.n || 0) > n0 ? '' : ' CAUGHT'}`); if (t >= 600) out.push('STUCK'); }
   console.log(cls.padEnd(12), ch.lvl, out.join(' | '), 'gilt', ch.bank?.g);

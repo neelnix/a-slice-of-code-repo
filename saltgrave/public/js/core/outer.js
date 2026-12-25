@@ -13,11 +13,12 @@ export const BRANCHES = [
   { cls: 4, at: 22.5, small: [{ armourInc: 16 }, { areaInc: 12 }, { spellInc: 12 }], big: [['A louder bell', { pealMore: 18, areaSize: 12 }], ['Harbour wall', { dr: 4, armourInc: 25, wardInc: 25 }]], key: ['In the thick of it', { crowd: 8, aloneLess: 15 }, 'You can hear yourself think in here.'] },
   { cls: 8, at: 46, late: true, small: [{ dmgInc: 8 }, { atkSpeed: 5 }, { crit: 18 }], big: [['A straight face', { callMore: 14, crit: 25 }], ['Nothing to lose', { lowDmg: 16, lifeInc: 6 }]], key: ['Double or nothing', { doubled: 38, duds: 18 }, 'Again. Go on. Again.'] },
   { cls: 9, at: 270, late: true, slim: .78, small: [{ manaInc: 8 }, { resAll: 4 }, { manaRegen: 14 }], big: [['Good lungs', { breath: 20, lifeInc: 4 }], ['Second verse', { chorus: 30, manaInc: 6 }]], key: ['The whole choir', { choir: 6, moreDmg: -8 }, 'Somebody is flat. Nobody is saying who.'] },
+  { cls: 10, at: 90, late: 2, slim: .62, small: [{ fireInc: 12 }, { meleeInc: 12 }, { lifeInc: 5 }], big: [['Good Welsh coal', { stoke: 18, fireInc: 18 }], ['Ear to the pipe', { ventMore: 14, areaSize: 10 }]], key: ['Running hot', { redMore: 22, lessLife: 8 }, 'It is fine. That is just what it sounds like now.'] },
 ];
 // Added after everything else, so every older node keeps its number. The late ones came after the late classes.
 export function growBranches(nodes, link, late = false) {
   const rim = nodes.filter(n => n.r === 6 && n.kind === 'small');
-  for (const b of BRANCHES) if (!!b.late === late) {
+  for (const b of BRANCHES) if ((b.late || false) === late) {
     const want = deg(b.at), off = n => Math.abs(Math.atan2(Math.sin(n.ang - want), Math.cos(n.ang - want))), from = rim.reduce((p, q) => off(q) < off(p) ? q : p), a0 = from.ang;
     const put = (r, side, kind, name, stats, text) => { const ang = a0 + side * (b.slim || 1) / r, n = { id: nodes.length, r: 0, ang, x: Math.cos(ang) * r, y: Math.sin(ang) * r, sector: 8, branch: b.cls, kind, name, stats, links: [] }; if (text) n.text = text; nodes.push(n); return n; };
     const gate = put(690, 0, 'small', 'Small passive', b.small[0]), left = put(752, -58, 'small', 'Small passive', b.small[1]), right = put(752, 58, 'small', 'Small passive', b.small[2]);

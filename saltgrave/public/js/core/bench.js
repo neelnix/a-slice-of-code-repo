@@ -1,5 +1,5 @@
 // The long bench. Once a story is over, whoever was at the end of it comes and sits at the harbour. Two of them at a time, a new
-// two every day, and they talk to each other. Counts every character on this phone, so nine stories make forty-five conversations.
+// two every day, and they talk to each other. Counts every character on this phone, so ten stories make fifty-five conversations.
 import { PASTS } from './pasts.js';
 import { today } from './jobs.js';
 export const BENCH = { x: 8.3, y: 19.9 }, CLS = Object.keys(PASTS);
@@ -14,6 +14,16 @@ export const TALK = {
   dredger: ['a: You are sitting on my left again, Arthur.', 'b: Am I? I was aiming for the right.', 'a: Stay there. I have got used to it.'],
   selkie: ['b: Eoin.', 'a: Muirne.', 'b: I have decided only to bite you a little.', 'a: That is very good of you.'],
   sharp: ['a: Is this seat taken?', 'b: What will you give me for it?', 'a: A bun.', 'b: Sit down, Percy.'],
+  fitter: ['a: Is that thing safe?', 'b: Certainly not. It has a teapot on it.', 'a: Then I will have two sugars.'],
+  'breaker+fitter': ['b: You took the Perpetual apart? Lovely engines.', 'a: They are in the yard. In rows.', 'b: May I come and look at them?', 'a: You may bring sandwiches.'],
+  'harpooner+fitter': ['a: Sail, sir. Never anything but sail.', 'b: And on the days with no wind?', 'a: We talked about the days with no wind.'],
+  'tidecaller+fitter': ['b: It is only water, you know. Water that has made up its mind.', 'a: I have been trying to say that for forty years.', 'b: You can have it.'],
+  'lamplighter+fitter': ['a: Does yours ever go out?', 'b: Twice. We do not discuss it.', 'a: No. Nor do we.'],
+  'bellringer+fitter': ['a: IS THAT A WHISTLE?', 'b: Pardon?', 'a: PARDON?', 'b: I said pardon.'],
+  'longliner+fitter': ['a: I was very sorry to hear about the Lady Maud.', 'b: You owed her nine crossings.', 'a: I was very sorry about that as well.'],
+  'dredger+fitter': ['a: Can you warm a grave with one of those?', 'b: You could take the chill off.', 'a: They would be ever so pleased.'],
+  'selkie+fitter': ['a: You are very warm.', 'b: It is the boiler.', 'a: I am going to sit on this side of you now.'],
+  'sharp+fitter': ['a: What does it say when it is about to go off?', 'b: Nothing. That is how you know.', 'a: I have played against people like that.'],
   'breaker+sharp': ['a: I do not hold with gambling.', 'b: You fought your own apprentice for a day off.', 'a: That was not a gamble. I knew I would lose.'],
   'harpooner+sharp': ['b: Do you play, Captain?', 'a: I put a ship in the sky after some whales.', 'b: So you do play.'],
   'tidecaller+sharp': ['a: The odds of three queens are about one in twenty.', 'b: Not with my sleeves.', 'a: I allowed for the sleeves.'],

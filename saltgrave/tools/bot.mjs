@@ -1,4 +1,5 @@
 // A simple player that can finish the game. Used by the co-op tests and the balance report.
+import { gauge } from '../public/js/core/steam.js';
 import { spread } from '../public/js/core/marks.js';
 import { WHEELS } from '../public/js/core/gates.js';
 import { handOf, rankOf } from '../public/js/core/cards.js';
@@ -20,7 +21,7 @@ import { accept } from '../public/js/core/wagers.js'; import { join, setClock, t
 import { PATTERN_FROM, fitting, learn, lessons, stamp, stampCost } from '../public/js/core/patterns.js';
 
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
-const FAM = { breaker: 'melee', harpooner: 'ranged', tidecaller: 'caster', lamplighter: 'caster', bellringer: 'caster', longliner: 'ranged', dredger: 'caster', selkie: 'melee', sharp: 'ranged' };
+const FAM = { breaker: 'melee', harpooner: 'ranged', tidecaller: 'caster', lamplighter: 'caster', bellringer: 'caster', longliner: 'ranged', dredger: 'caster', selkie: 'melee', sharp: 'ranged', fitter: 'melee' };
 export class Bot {
   constructor(cls, room = soloRoom(), { reaction = .25, name = 'Bot', calling } = {}) { this.calling = calling ?? Object.keys(CALLINGS).filter(k => CALLINGS[k].cls === cls)[Math.random() * 2 | 0]; this.ch = newCharacter(name, cls); if (process.env.SEASON) { if (process.env.SEASON === 'odds') setClock(() => Date.UTC(2027, 1, 5)); join(this.ch); } this.w = new World(this.ch, room); this.think = 0; this.reaction = reaction; this.log = []; this.stuck = 0; this.tune(); }
   power(ch) { const s = computeStats(ch), main = ch.bar[0], n = skillNumbers(main, ch, s); const ehp = (s.maxLife + s.maxWard) * (1 + s.armourT / 700) * (1 + s.evasionT / 900) * (1 + (s.rFire + s.rCold + s.rStorm) / 400); return (usable(main, s) ? n.dps : 0) ** .62 * ehp ** .5; }
@@ -45,7 +46,7 @@ export class Bot {
     for (const k of ch.bar) if (k) { let j = 0; for (const r of ['brute', 'gale', 'reach', 'volley', 'ember', 'static', 'rime', 'leeching', 'keen']) if (ch.runes[r] && runeFits(r, k) && j < runeSlots(ch.lvl)) socket(ch, k, j++, r); }
     for (const k of waiting(ch)) takeWay(ch, k, 1 + (Math.random() * 2 | 0)); this.w.nums = {}; this.w.refresh();
   }
-  reach(k) { const s = this.w.num(k).sk; return s.exec === 'proj' ? s.speed * s.life * .9 : ['nova', 'spin', 'arc', 'hours', 'hush'].includes(s.exec) ? s.r * .9 : s.exec === 'strafe' ? s.speed * s.life * .8 : s.exec === 'moths' ? 6 : s.great ? s.exec === 'dawn' || s.exec === 'great' ? s.r * .8 : 8 : s.exec === 'slam' ? s.reach + s.r * .7 : s.range || 99; }
+  reach(k) { const s = this.w.num(k).sk; return s.exec === 'proj' ? s.speed * s.life * .9 : ['nova', 'spin', 'arc', 'hours', 'hush', 'clout', 'valve', 'knockoff'].includes(s.exec) ? s.r * .9 : s.exec === 'strafe' ? s.speed * s.life * .8 : s.exec === 'moths' ? 6 : s.great ? s.exec === 'dawn' || s.exec === 'great' ? s.r * .8 : 8 : s.exec === 'slam' ? s.reach + s.r * .7 : s.range || 99; }
   // Hauling is worth it once enough lines run through something; stringing once there are corners to string.
   hooked(k, t) { const e = SKILLS[k].exec, w = this.w, me = w.me; if (e !== 'haul' && e !== 'string') return true; const l = hooksOf(w, me); if (e === 'string') return l.filter(q => dist(q, t) < 5).length >= 3; const foes = [...w.mobs.values()].filter(m => !m.dead && dist(m, me) < 9); let n = 0; for (const q of l) { const L = dist(q, me) || 1, ux = (q.x - me.x) / L, uy = (q.y - me.y) / L; for (const m of foes) { const f = (m.x - me.x) * ux + (m.y - me.y) * uy, s = Math.abs((m.x - me.x) * uy - (m.y - me.y) * ux); if (f > 0 && f < L && s < .45 + m.r) n++; } } return n >= 4; }
   worth(k) { const n = this.w.num(k); return n.dps * (n.sk.tags.includes('area') ? 2 : 1); }
@@ -100,7 +101,7 @@ export class Bot {
     if (d < range + (melee ? t.r : 1) && see) {
       if (st.barbs && t.brb > 5 && me.mana > 8 && w.cast(4, me.x * 2 - t.x, me.y * 2 - t.y)) return;
       if (ch.cls === 'selkie' && w.time - (me.turned ?? -9) > 2.4 && d < 3 && w.cast(4, t.x, t.y)) return; // in and out
-      const opts = [1, 2, 3, 5].filter(i => ch.bar[i] && !(ch.bar[i] === 'callit' && !(rankOf(handOf(w)) > 1 || handOf(w).length > 4 && (t.hp < .5 || Math.random() < .02))) && this.hooked(ch.bar[i], t) && !(i === 5 && t.hp < .3) && !(SKILLS[ch.bar[i]].exec === 'summon' && w.minions.length > 1) && !(SKILLS[ch.bar[i]].exec === 'getup' && w.minions.filter(o => o.kind === 1 && !o.extra && o.t > 5).length >= handsMax(ch.lvl, st, w.num('getup').sk.x)) && !(SKILLS[ch.bar[i]].exec === 'bell' && w.lamps.filter(q => q.own && q.t < q.dur - 2 && dist(q, me) < 6).length > 1) && d < this.reach(ch.bar[i]) + t.r).sort((a, b) => (b === 5) - (a === 5) || (SKILLS[ch.bar[b]].exec === 'bell') - (SKILLS[ch.bar[a]].exec === 'bell') || this.worth(ch.bar[b]) - this.worth(ch.bar[a])); for (const i of opts) if (me.mana > w.num(ch.bar[i]).mana + st.maxMana * .1 && w.cast(i, t.x, t.y)) return; w.cast(0, t.x, t.y);
+      const opts = [1, 2, 3, 5].filter(i => ch.bar[i] && !(ch.bar[i] === 'valve' && gauge(w).p < (t.hp < .25 && !t.def.boss ? 45 : 82)) && !(ch.bar[i] === 'brew' && me.life > st.maxLife * .7) && !(ch.bar[i] === 'coals' && gauge(w).p > 80) && !(ch.bar[i] === 'callit' && !(rankOf(handOf(w)) > 1 || handOf(w).length > 4 && (t.hp < .5 || Math.random() < .02))) && this.hooked(ch.bar[i], t) && !(i === 5 && t.hp < .3) && !(SKILLS[ch.bar[i]].exec === 'summon' && w.minions.length > 1) && !(SKILLS[ch.bar[i]].exec === 'getup' && w.minions.filter(o => o.kind === 1 && !o.extra && o.t > 5).length >= handsMax(ch.lvl, st, w.num('getup').sk.x)) && !(SKILLS[ch.bar[i]].exec === 'bell' && w.lamps.filter(q => q.own && q.t < q.dur - 2 && dist(q, me) < 6).length > 1) && d < this.reach(ch.bar[i]) + t.r).sort((a, b) => (b === 5) - (a === 5) || (SKILLS[ch.bar[b]].exec === 'bell') - (SKILLS[ch.bar[a]].exec === 'bell') || this.worth(ch.bar[b]) - this.worth(ch.bar[a])); for (const i of opts) if (me.mana > w.num(ch.bar[i]).mana + st.maxMana * .1 && w.cast(i, t.x, t.y)) return; w.cast(0, t.x, t.y);
       if (!melee && d < 3) { me.mx = me.x - t.x; me.my = me.y - t.y; }
     } else this.dest = t;
     const p = this.last || me; if (dist(p, me) < .05 && !me.act) { if (++this.stuck > 6) { me.mx = Math.random() - .5; me.my = Math.random() - .5; } } else this.stuck = 0; this.last = { x: me.x, y: me.y };

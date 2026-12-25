@@ -1,9 +1,9 @@
-// Sixteen late finds that change a rule rather than a number: one for every place you can wear something, and one weapon for
+// Seventeen late finds that change a rule rather than a number: one for every place you can wear something, and one weapon for
 // each class. All of it is worked out by whoever wears it; what friends should see, they work out from the letters in your look.
 import { SKILLS, ELEMENTS } from './data.js';
 import { WALL, VOID } from './zone.js';
 const H = Math.hypot;
-export const LAWS = ['slack', 'toast', 'double', 'slate', 'refrain', 'goodmoney', 'tides', 'longway', 'nomiss', 'longbreath', 'bothends', 'nobodyrang', 'fetch', 'unpaid', 'twoskins', 'fifthace'];
+export const LAWS = ['slack', 'toast', 'double', 'slate', 'refrain', 'goodmoney', 'tides', 'longway', 'nomiss', 'longbreath', 'bothends', 'nobodyrang', 'fetch', 'unpaid', 'twoskins', 'fifthace', 'watchedpot'];
 export const REST = 1, TIDE = 6, FARE = 20, OWED = 4, STRUCK = .25, BREATHS = 10, TURNS = 2;
 // Is another player wearing it? Their look comes from their own game, so it only ever changes a picture.
 export const wears = (p, id) => String(p?.wep || '').split('.')[11]?.split('-').includes(id) || false;
@@ -70,5 +70,5 @@ export const toast = w => { if (!w.st.toast) return; let n = 0; for (const s in 
 export function forget(w) { w.debt = 0; w.doubles = []; w.sung = null; w.lastAny = w.time; }
 // ---------- what it is worth ----------
 // A rule does not show in the numbers, so this says roughly how much more you do and how much longer you last. Measured, then rounded.
-const DOES = { slack: 1.03, toast: 1.05, refrain: 1.3, pay: 1.13, tides: 1.11, quake: 1.3, ricochet: 1.6, returning: 1.45, swell: 1.3, flareup: 1.35, selfring: 1.4, stayput: 1.25, unpaid: 1.2, twoskins: 1.3, handUp: 1.25 }, LASTS = { toast: 1.1, double: 1.35, owed: 1.35, tides: 1.12 };
+const DOES = { slack: 1.03, toast: 1.05, refrain: 1.3, pay: 1.13, tides: 1.11, quake: 1.3, ricochet: 1.6, returning: 1.45, swell: 1.3, flareup: 1.35, selfring: 1.4, stayput: 1.25, unpaid: 1.2, twoskins: 1.3, handUp: 1.25, nolid: 1.3 }, LASTS = { toast: 1.1, double: 1.35, owed: 1.35, tides: 1.12 };
 export const worth = s => [DOES, LASTS].map(t => Object.entries(t).reduce((v, [k, x]) => s[k] ? v * x : v, 1));

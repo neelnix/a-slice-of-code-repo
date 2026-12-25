@@ -1,7 +1,7 @@
 // Bots in the Patchwork: node tools/quilt.mjs [class|all] [places finished] [visits] [patches]. They sew what gains most, walk to the nearest room, and wait for what comes.
 import { playthrough } from './bot.mjs'; import { ZONE_ORDER } from '../public/js/core/data.js'; import { CELLS, fits, mid, offers, pays, put, quiltId, quiltOf, sew } from '../public/js/core/quilt.js'; import { dist } from '../public/js/core/rng.js';
 const [only = 'all', done = '8', visits = '3', many = '12'] = process.argv.slice(2);
-for (const cls of only !== 'all' ? only.split(',') : ['breaker', 'harpooner', 'tidecaller', 'lamplighter', 'bellringer', 'longliner', 'dredger', 'selkie', 'sharp']) {
+for (const cls of only !== 'all' ? only.split(',') : ['breaker', 'harpooner', 'tidecaller', 'lamplighter', 'bellringer', 'longliner', 'dredger', 'selkie', 'sharp', 'fitter']) {
   const keep = {}; playthrough(cls, { zones: ZONE_ORDER.slice(1, +done + 1), keep }); const b = keep.bot, w = b.w, ch = b.ch, out = []; let got = 0;
   for (let f = 0; f < +visits; f++) {
     w.enter('quay'); const q = quiltOf(ch); q.p = +many; while (q.p) { let best = null; const now = pays(q.b).sum; offers(ch).forEach((s, i) => { for (let c = 0; c < CELLS; c++) if (fits(q.b, c)) { const v = pays(put(q.b, c, s)).sum - now; if (!best || v > best.v) best = { v, i, c }; } }); sew(ch, best.i, best.c); }

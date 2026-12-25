@@ -27,6 +27,10 @@ export const CALLINGS = {
     ['Shallow work', { graveMore: 45 }], ['Grave goods', { graveHeal: 2.5 }], ['No rest', { raise: 25 }], ['Parting gift', { minionBurst: 320 }], ['Heavy clay', { areaSize: 18, armourInc: 25, resAll: 8 }]] },
   beach: { cls: 'selkie', name: 'Beachmaster', icon: 'colony', blurb: 'It is your beach. You have the scars to prove it, and so does everybody else.', perks: [
     ['Bull weight', { sealMore: 26 }], ['Blubber', { sealDr: 14, lifeInc: 10 }], ['Bigger family', { pups: 2 }], ['Teeth', { leech: 2, bossDmg: 22 }], ['Room to turn round', { areaSize: 20, areaInc: 25 }]] },
+  chief: { cls: 'fitter', name: 'Chief Engineer', icon: 'valve', blurb: 'You know what every dial means, and what every noise means, and which ones to worry about.', perks: [
+    ['A good seal', { keepSteam: 25 }], ['Full bore', { ventMore: 26 }], ['Bleed the pipes', { ventHeal: 4, lifeInc: 8 }], ['Wide bore', { areaSize: 18, areaInc: 25 }], ['Regular servicing', { dr: 8, bossDmg: 18 }]] },
+  runaway: { cls: 'fitter', name: 'Runaway', icon: 'fullsteam', blurb: 'The brakes came off a while ago. You have been meaning to mention it.', perks: [
+    ['More coal', { stoke: 30, atkSpeed: 6 }], ['It does that', { burstMore: 60, burstHeal: 5 }], ['Red is a colour like any other', { redMore: 20 }], ['No brakes', { move: 9, cdr: 12 }], ['Cast iron', { armourInc: 45, lifeInc: 12, thorns: 30 }]] },
   croupier: { cls: 'sharp', name: 'The House', icon: 'cardhouse', blurb: 'You are not lucky. You own the table.', perks: [
     ['The house edge', { callMore: 24 }], ['Up the sleeve', { sleeve: 2 }], ['Drinks are free', { callHeal: 6, lifeInc: 10 }], ['A bigger table', { areaSize: 20, areaInc: 25 }], ['Nobody storms out', { dr: 8, bossDmg: 18 }]] },
   mountebank: { cls: 'sharp', name: 'Mountebank', icon: 'riffle', blurb: 'Watch the hands. Not that one.', perks: [

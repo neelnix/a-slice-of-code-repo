@@ -80,6 +80,10 @@ export function buildTree() {
   const seat = { id: nodes.length, r: 0, ang: Math.atan2(32, -175), x: -175, y: 32, sector: 5, kind: 'start', cls: 8, stats: {}, name: 'Cardsharp', links: [] }; nodes.push(seat);
   for (const n of [...rings[1], ...rings[2]].sort((p, q) => Math.hypot(p.x - seat.x, p.y - seat.y) - Math.hypot(q.x - seat.x, q.y - seat.y)).slice(0, 3)) link(seat, n);
   growBranches(nodes, link, true);
+  // And then the boilermaker, right in the middle, because it is warm there.
+  const hob = { id: nodes.length, r: 0, ang: -Math.PI / 2, x: 0, y: -75, sector: 3, kind: 'start', cls: 9, stats: {}, name: 'Boilermaker', links: [] }; nodes.push(hob);
+  for (const n of rings[1].slice().sort((p, q) => Math.hypot(p.x - hob.x, p.y - hob.y) - Math.hypot(q.x - hob.x, q.y - hob.y)).slice(0, 3)) link(hob, n);
+  growBranches(nodes, link, 2);
   return nodes;
 }
 export const TREE = buildTree();
