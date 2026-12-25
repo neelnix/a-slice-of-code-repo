@@ -40,7 +40,7 @@ export function computeStats(ch, buffs = []) {
 }
 export const runeSlots = lvl => RUNE_SLOT_LEVELS.filter(l => lvl >= l).length;
 export function runeFits(rid, sid) {
-  const r = RUNES[rid], sk = SKILLS[sid]; if (r.no?.includes(sid)) return false; if (r.only) return r.only.some(k => k === sid || k === sk.exec || sk.tags.includes(k));
+  const r = RUNES[rid], sk = SKILLS[sid]; if (r.no?.includes(sid)) return false; if (r.exec) return r.exec.includes(sk.exec) && !sk.great; if (r.only) return r.only.some(k => k === sid || k === sk.exec || sk.tags.includes(k));
   return (!r.needs || sk.tags.includes(r.needs)) && !(r.not || []).some(t => sk.tags.includes(t)) && !(sk.tags.includes('buff') || sk.tags.includes('travel') && !sk.eff ? !['quicken', 'thrift', 'gale'].includes(rid) : false);
 }
 export function usable(sid, s) {

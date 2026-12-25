@@ -212,6 +212,13 @@ export const RUNES = {
   leash:    { name: 'Leash', way: 'leash', only: ['lantern', 'hang'], stats: { moreDmg: -8 }, g: { moreDmg: 3 }, desc: 'The lanterns and bells you put down follow you about.' },
   wake:     { name: 'Cold wake', way: 'wake', only: ['travel'], stats: { manaCost: 15 }, g: { cdr: 4 }, desc: 'A burst of cold where you set off and where you land, as strong as your main attack.' },
   refrain:  { name: 'Refrain', way: 'long', only: ['buff'], stats: { manaCost: 10 }, g: { cdr: 4 }, desc: 'The skill lasts two thirds longer.' },
+  // And these change who does the work (core/rigs.js). 'odd' ones are never fitted for you: they ask you to fight another way.
+  homeward: { name: 'Homeward', way: 'back', exec: ['proj'], no: ['brine', 'tide'], stats: { moreDmg: -20 }, g: { moreDmg: 3 }, desc: 'Shots turn round at the end and come back to you, through whatever is in the way.' },
+  standin:  { name: 'Stand-in', way: 'stand', odd: 1, exec: ['arc', 'slam', 'spin', 'proj', 'keg', 'chain', 'nova', 'drag'], no: ['turn', 'knell', 'toll'], stats: { moreDmg: -45 }, g: { moreDmg: 3 }, desc: 'You put up a scarecrow that does it for you, over and over, for eight seconds. Two at a time.' },
+  tripwire: { name: 'Tripwire', way: 'trip', odd: 1, exec: ['arc', 'slam', 'spin', 'proj', 'keg', 'chain', 'nova', 'drag'], no: ['turn', 'knell', 'toll'], stats: { moreDmg: 26 }, g: { moreDmg: 4 }, desc: 'It waits on the ground and goes off under the first thing to step on it. Five can wait.' },
+  round:    { name: 'In the round', way: 'round', not: ['travel', 'buff', 'minion', 'great'], stats: { moreDmg: -6 }, g: { moreDmg: 2 }, desc: 'Every fourth use sets off your next skill along as well, free, if it rests four seconds or less.' },
+  skipping: { name: 'Skipping stone', way: 'skip', not: ['travel', 'buff', 'minion', 'great'], stats: { moreDmg: -6 }, g: { moreDmg: 2 }, desc: 'Every hit skips on to something close by, for two fifths as much.' },
+  carousel: { name: 'Carousel', way: 'orbit', odd: 1, exec: ['proj'], no: ['brine', 'tide'], stats: { moreDmg: -34 }, g: { moreDmg: 3 }, desc: 'Shots go round and round you instead of away.' },
 };
 export const RUNE_SLOT_LEVELS = [4, 12, 22];
 

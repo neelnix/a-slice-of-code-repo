@@ -4,7 +4,7 @@ import { baseOf, itemName, statText } from '../core/items.js';
 import { ITEM_WORDS, letGoItems } from '../core/tubgift.js';
 import { EL_NAME, FORMS, FULL_GROWN, NAMES, STEPS, TOP_RANK, MUNCH, dietOf, eaten, feed, flavourOf, fresh, leaning, letGo, raised, rankOf, stageOf, tasteOf, tubDef, tubStats, worthOf } from '../core/tub.js';
 import { creature } from '../render/tub.js';
-import { itemIcon } from './icons.js';
+import { goodIcon } from './goods.js';
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), FOOD = ['iron', 'cloth', 'shine'];
 const again = ui => { const y = ui.body.scrollTop; ui.render(); ui.body.scrollTop = y; };
 const pips = r => `<span class="pips" role="img" aria-label="Size ${r + 1} of ${TOP_RANK + 1}">${Array.from({ length: TOP_RANK + 1 }, (_, i) => `<i class="${i <= r ? 'on' : ''}"></i>`).join('')}</span>`;
@@ -20,9 +20,9 @@ export function tubPage(ui) {
     ${gives ? `<h3>While it is with you</h3><ul class="tubgives">${gives}</ul>${taste ? '' : '<p class="dim">Feed it a unique and a little of that rubs off as well.</p>'}` : ''}
     <div class="row">${n ? `<button class="btn${out ? '' : ' main'}" data-do="${out ? 'tubhome' : 'tubtake'}" ${home || out ? '' : 'disabled'}>${out ? 'Leave it here' : 'Take it along'}</button>` : ''}<button class="btn" data-do="tubname">Another name</button>${s === 2 ? '<button class="btn" data-do="tubsure">Let it go</button>' : ''}</div>${n ? '<p class="dim">It comes when you go out alone, in place of anybody you have hired.</p>' : ''}
     <h3>Feed it</h3>${near ? `<p class="dim">Weapons are iron and grow teeth. Clothes grow a shell. Rings, amulets and belts make it shine. Fire, cold or storm on a thing goes in too, and rarer things fill it up more.</p>
-      ${pick ? `<div class="tubpick r${pick.rar}">${itemIcon(baseOf(pick))}<div><b>${esc(itemName(pick))}</b><span>${FOOD[dietOf(pick)].replace(/^./, c => c.toUpperCase())}${flavourOf(pick) ? ` and ${EL_NAME[flavourOf(pick)].toLowerCase()}` : ''}, worth ${worthOf(pick)}</span></div><button class="btn main" data-do="tubfeed" data-id="${esc(pick.id)}">Feed it this</button></div>` : ''}
+      ${pick ? `<div class="tubpick r${pick.rar}">${goodIcon(pick)}<div><b>${esc(itemName(pick))}</b><span>${FOOD[dietOf(pick)].replace(/^./, c => c.toUpperCase())}${flavourOf(pick) ? ` and ${EL_NAME[flavourOf(pick)].toLowerCase()}` : ''}, worth ${worthOf(pick)}</span></div><button class="btn main" data-do="tubfeed" data-id="${esc(pick.id)}">Feed it this</button></div>` : ''}
       ${plain.length ? `<div class="row"><button class="btn${n || pick ? '' : ' main'}" data-do="tubplain">Feed it ${plain.length} plain ${plain.length > 1 ? 'things' : 'thing'}</button></div>` : ''}
-      ${bag.length ? `<div class="grid">${bag.map(i => `<button class="cell r${i.rar}${pick === i ? ' on' : ''}" data-do="tubpick" data-id="${esc(i.id)}" aria-label="${esc(itemName(i))}">${itemIcon(baseOf(i))}</button>`).join('')}</div>` : '<p class="dim">Your bag has nothing in it that it could eat.</p>'}` : '<p class="dim">It is back at the harbour, being hungry.</p>'}
+      ${bag.length ? `<div class="grid">${bag.map(i => `<button class="cell r${i.rar}${pick === i ? ' on' : ''}" data-do="tubpick" data-id="${esc(i.id)}" aria-label="${esc(itemName(i))}">${goodIcon(i)}</button>`).join('')}</div>` : '<p class="dim">Your bag has nothing in it that it could eat.</p>'}` : '<p class="dim">It is back at the harbour, being hungry.</p>'}
     <h3>What came out of it <span>${got}/12</span></h3><div class="tubbook">${FORMS.map((f, g) => { const v = ch.tubs?.[g] || (t.g === g ? r + 1 : 0); return `<div class="${v ? '' : 'no'}"><canvas width="150" height="130" data-form="${g}" data-got="${v}" aria-hidden="true"></canvas><b>${v ? esc(f.name) : '?'}</b>${v ? pips(v - 1) : `<small>${FOOD[g / 4 | 0]}${g % 4 ? ` and ${EL_NAME[g % 4].toLowerCase()}` : ', nothing fancy'}</small>`}</div>`; }).join('')}</div>${got ? '' : '<p class="dim">Let a grown one go and it stays in here for good.</p>'}</div>`];
 }
 export function afterTub(ui) {

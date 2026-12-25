@@ -2,7 +2,7 @@
 import { ENDS, NINTH_FROM, canGive, give, giftsFor, seaLines } from '../core/ninth.js';
 import { CURRENCY, UNIQUES } from '../core/data.js';
 import { describe, itemName, statText, baseOf } from '../core/items.js';
-import { itemIcon } from './icons.js';
+import { goodIcon } from './goods.js';
 import { sfx } from '../audio.js';
 import { store } from '../save.js';
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -11,7 +11,7 @@ export const ninthBtn = (ch, it) => ch.wave > 0 && canGive(it) ? `<button class=
 export const ninthNote = ch => ch.wave === undefined ? '' : `<p class="dim">Bottles with the ninth wave in: <b>${ch.wave}</b>. Pick something and give it to the sea, once. Bosses from level ${NINTH_FROM} have more.</p>`;
 export function ninthPage(ui) {
   const n = ui.nine; if (!n) return ['The ninth wave', '<p class="dim">Nothing on the line.</p>']; const it = n.it;
-  if (n.at === 'ask') return ['The ninth wave', `<div class="talk ninth"><div class="ninthing r${it.rar}">${itemIcon(baseOf(it))}<b>${esc(itemName(it))}</b></div><p>Tie it to the line, open the bottle, and count. What the ninth wave does cannot be undone, and nothing about the thing can be changed afterwards.</p><ul class="ends">${ENDS.map(e => `<li class="e-${e.id}"><b>${e.w}%</b><span>${esc(e.name)}<small>${esc(e.text)}</small></span></li>`).join('')}</ul><details class="notes"><summary>What the sea might give this</summary><ul>${giftsFor(it).map(([k, v]) => `<li>${esc(statText(k, v))}</li>`).join('')}</ul></details><div class="row"><button class="btn main" data-do="ninthgo">Let it go</button><button class="btn" data-do="ninthno">Keep hold of it</button></div></div>`];
+  if (n.at === 'ask') return ['The ninth wave', `<div class="talk ninth"><div class="ninthing r${it.rar}">${goodIcon(it)}<b>${esc(itemName(it))}</b></div><p>Tie it to the line, open the bottle, and count. What the ninth wave does cannot be undone, and nothing about the thing can be changed afterwards.</p><ul class="ends">${ENDS.map(e => `<li class="e-${e.id}"><b>${e.w}%</b><span>${esc(e.name)}<small>${esc(e.text)}</small></span></li>`).join('')}</ul><details class="notes"><summary>What the sea might give this</summary><ul>${giftsFor(it).map(([k, v]) => `<li>${esc(statText(k, v))}</li>`).join('')}</ul></details><div class="row"><button class="btn main" data-do="ninthgo">Let it go</button><button class="btn" data-do="ninthno">Keep hold of it</button></div></div>`];
   if (n.at === 'out') return ['The ninth wave', '<div class="talk ninth"><canvas class="nine" width="720" height="440" role="img" aria-label="The sea at the end of the pier"></canvas><p class="count" aria-live="polite">&nbsp;</p><button class="btn" data-do="ninthskip">Skip</button></div>'];
   const o = n.o, e = ENDS.find(q => q.id === o.end); return ['The ninth wave', `<div class="talk ninth"><h3 class="e-${o.end}">${esc(e.name)}</h3>${o.item ? `<div class="ninthcard r${o.item.rar}"><h3>${esc(itemName(o.item))}</h3><ul>${[...describe(o.item).imp, ...describe(o.item).mods].map(l => `<li>${esc(l)}</li>`).join('')}${seaLines(o.item).map(l => `<li class="sea">${esc(l)}</li>`).join('')}</ul></div>` : `<p>The line comes up light. There is a small bag on the end of it, tied with somebody's idea of a bow: ${Object.entries(o.pay).map(([k, v]) => `${v} ${esc(CURRENCY[k].name.toLowerCase())}s`).join(' and ')}.</p>`}<div class="row"><button class="btn main" data-do="ninthno">Back to the bench</button></div></div>`];
 }
@@ -29,7 +29,7 @@ export function ninthDo(ui, k) {
 const told = ui => { const o = ui.nine.o; sfx({ wet: 'equip', gift: 'unique', swell: 'quest', turned: 'rune', kept: 'wave' }[o.end]); };
 const WORDS = ['One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'], EACH = [.62, .62, .6, .58, .55, .55, .6, .95, 2.1], AT = EACH.reduce((l, v) => [...l, l.at(-1) + v], [0]), END = AT.at(-1);
 export function afterNinth(ui) {
-  const cv = ui.body.querySelector('canvas.nine'), n = ui.nine; if (!cv || !n) return; const c = cv.getContext('2d'), line = ui.body.querySelector('.count'), img = new Image(), svg = itemIcon(baseOf(n.it)), col = ['#d8d2c4', '#8fb8ff', '#ffd76a', '#ff9a4d'][n.it.rar]; img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg.replace('<svg', `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" style="color:${col}"`));
+  const cv = ui.body.querySelector('canvas.nine'), n = ui.nine; if (!cv || !n) return; const c = cv.getContext('2d'), line = ui.body.querySelector('.count'), img = new Image(), svg = goodIcon(n.it), col = ['#d8d2c4', '#8fb8ff', '#ffd76a', '#ff9a4d'][n.it.rar]; img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg.replace('<svg', `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" style="color:${col}"`));
   const step = () => {
     if (ui.nine !== n || n.at !== 'out' || !cv.isConnected) return; const t = (performance.now() - n.t0) / 1000; let i = 0; while (i < 8 && t > AT[i + 1]) i++; if (n.said <= i) { n.said = i + 1; line.textContent = WORDS[i] + (i === 8 ? '.' : ''); sfx(i === 8 ? 'wave' : 'whoosh'); }
     if (t > END) { n.at = 'done'; told(ui); return ui.render(); } sea(c, cv.width, cv.height, t, i, Math.min(1, (t - AT[i]) / EACH[i]), img); requestAnimationFrame(step);

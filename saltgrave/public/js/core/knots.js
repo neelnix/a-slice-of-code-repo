@@ -28,6 +28,12 @@ export const KNOTS = {
   cow: { name: 'Cow hitch', of: ['wake', 'quicken', 'gale'], kn: { back: 1 }, text: 'Everything you kill, with whatever you like, brings it back a second sooner.', hint: 'Cold where you were, cold where you are, and off again.', w: [3, 7, 10] },
   carrick: { name: 'Carrick bend', of: ['mirror', 'volley', 'brute'], kn: { crowd: 7 }, text: '7% more damage for everything within reach of you, up to 42%.', hint: 'In front, behind, a great many, and heavily.', w: [7, 8, 9] },
   mast: { name: 'Lamp hitch', of: ['leash', 'quicken', 'ember'], st: { moreDmg: 24, cdr: 15 }, text: '24% more damage, and ready again sooner.', hint: 'It comes when you call, it comes early, and it is warm.', w: [4, 9, 11] },
+  zeppelin: { name: 'Zeppelin bend', of: ['homeward', 'spike', 'keen'], kn: { home: 60 }, text: 'Shots hit 60% harder on the way back.', hint: 'It goes a long way through, has a think, and comes home sharper.', w: [2, 5, 11] },
+  packer: { name: 'Packer\'s knot', of: ['standin', 'gale', 'thrift'], kn: { more: 1 }, text: 'Room for a third stand-in.', hint: 'Somebody to do it for you, fast, and for hardly any money.', w: [3, 5, 11] },
+  trucker: { name: 'Trucker\'s hitch', of: ['tripwire', 'brute', 'quicken'], kn: { twice: 1 }, text: 'Every tripwire goes off twice.', hint: 'Watch your step. It is heavy, and it was ready before you were.', w: [5, 6, 13] },
+  surgeon: { name: 'Surgeon\'s loop', of: ['round', 'quicken', 'gale'], kn: { often: 1 }, text: 'Every third use sets off the next skill, not every fourth.', hint: 'One starts, the next joins in, early and fast.', w: [3, 7, 13] },
+  diamond: { name: 'Diamond knot', of: ['skipping', 'static', 'reach'], kn: { hops: 1 }, text: 'Every hit skips on twice.', hint: 'Flat, thrown wide, and it crackles where it touches.', w: [4, 7, 13] },
+  turns: { name: 'Round turn', of: ['carousel', 'volley', 'rime'], kn: { shield: 1 }, text: 'Shots going round you knock enemy shots out of the air.', hint: 'Many, cold, and always coming round again.', w: [5, 8, 13] },
 };
 export const KNOT_IDS = Object.keys(KNOTS), KNOT_LEVEL = RUNE_SLOT_LEVELS[2];
 const KEY = new Map(KNOT_IDS.map(k => [[...KNOTS[k].of].sort().join(), k]));

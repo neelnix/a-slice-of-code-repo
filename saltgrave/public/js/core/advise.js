@@ -23,6 +23,6 @@ export function runeWorth(ch, st, sid, set) {
 export function fitRunes(ch, dry = false) {
   const st = computeStats(ch), slots = runeSlots(ch.lvl), out = [], at = {};
   for (const sid of new Set(ch.bar)) { if (!sid || !SKILLS[sid]) continue; const set = at[sid] = [...(ch.sockets[sid] || [])];
-    for (let i = 0; i < slots; i++) { if (set[i]) continue; let best = null, bv = 0; for (const r in ch.runes) { if (!RUNES[r] || !ch.runes[r] || set.includes(r) || !runeFits(r, sid)) continue; const v = dry ? 1 : runeWorth(ch, st, sid, Object.assign([...set], { [i]: r })); if (v > bv) { bv = v; best = r; } } if (!best) break; set[i] = best; out.push([sid, best]); if (!dry) socket(ch, sid, i, best); } }
+    for (let i = 0; i < slots; i++) { if (set[i]) continue; let best = null, bv = 0; for (const r in ch.runes) { if (!RUNES[r] || RUNES[r].odd || !ch.runes[r] || set.includes(r) || !runeFits(r, sid)) continue; const v = dry ? 1 : runeWorth(ch, st, sid, Object.assign([...set], { [i]: r })); if (v > bv) { bv = v; best = r; } } if (!best) break; set[i] = best; out.push([sid, best]); if (!dry) socket(ch, sid, i, best); } }
   return out;
 }
