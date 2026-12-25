@@ -30,6 +30,9 @@ export const SIGHTS = {
   paper: ['The Pin', 'Stuck in, a long time ago, by somebody who meant to come back to this bit.'],
   dragons: ['The Fifth Wind', 'There are four of them. This one was drawn in later, small, blowing the other way.'],
   blank: ['Yours', 'A pair of boots, drawn very carefully, over and over, until they came out right.'],
+  luggage: ['Number 4,011', 'The tallest pile in the place, and right at the top of it, where nobody could ever reach, one very small red wellington boot.'],
+  attic: ['The Dolls\' House', 'It is this house. There is an attic in it, and in the attic there is a dolls\' house, with the light on.'],
+  well: ['The Sky, From Here', 'A round of blue about as big as a plate. Every so often somebody leans over and it is a round of somebody.'],
 };
 export const SIGHT_IDS = Object.keys(SIGHTS), VIEW = 6.5, OUT = 1.1, NEAR = 3.9;
 export const safeSights = v => { const l = [...new Set(Array.isArray(v) ? v : [])].filter(k => Object.hasOwn(SIGHTS, k)); return l.length ? l : undefined; };

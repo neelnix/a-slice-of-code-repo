@@ -6,7 +6,7 @@ import { usePowers } from './powers.js';
 import { fetchHelp, noticeAt, stroll } from './habits.js';
 import { opening, recall, remind } from './rematch.js';
 import { crewThink } from './crew.js';
-import { OWN as RESORT_OWN, MOVES as RESORT_MOVES, COOL as RESORT_COOL, PASSING as RESORT_PASSING } from './resort.js'; import { OWN as HOME_OWN, MOVES as HOME_MOVES, COOL as HOME_COOL, PASSING as HOME_PASSING } from './homeward.js'; import { OWN as MAP_OWN, MOVES as MAP_MOVES, COOL as MAP_COOL, PASSING as MAP_PASSING } from './offmap.js';
+import { OWN as RESORT_OWN, MOVES as RESORT_MOVES, COOL as RESORT_COOL, PASSING as RESORT_PASSING } from './resort.js'; import { OWN as HOME_OWN, MOVES as HOME_MOVES, COOL as HOME_COOL, PASSING as HOME_PASSING } from './homeward.js'; import { OWN as MAP_OWN, MOVES as MAP_MOVES, COOL as MAP_COOL, PASSING as MAP_PASSING } from './offmap.js'; import { OWN as LOST_OWN, MOVES as LOST_MOVES, COOL as LOST_COOL, PASSING as LOST_PASSING } from './lost.js';
 import { CLAW_COOL, CLAW_MOVES } from './slot.js'; import { GATE_COOL, GATE_MOVES } from './gates.js';
 import { RED_COOL, RED_MOVES } from './red.js';
 import { QUILT_COOL, QUILT_MOVES } from './quilt.js';
@@ -28,8 +28,8 @@ export function makeMob(spec, eff) {
 }
 const R = v => Math.round(v * 100) / 100;
 
-const OWN = { ...RESORT_OWN, ...HOME_OWN, ...MAP_OWN }, COOL = { ...RESORT_COOL, ...HOME_COOL, ...MAP_COOL }, PASSING = { ...RESORT_PASSING, ...HOME_PASSING, ...MAP_PASSING };
-const MOVES = { ...RESORT_MOVES, ...HOME_MOVES, ...MAP_MOVES, ...CLAW_MOVES, ...RED_MOVES, ...QUILT_MOVES, ...GATE_MOVES };
+const OWN = { ...RESORT_OWN, ...HOME_OWN, ...MAP_OWN, ...LOST_OWN }, COOL = { ...RESORT_COOL, ...HOME_COOL, ...MAP_COOL, ...LOST_COOL }, PASSING = { ...RESORT_PASSING, ...HOME_PASSING, ...MAP_PASSING, ...LOST_PASSING };
+const MOVES = { ...RESORT_MOVES, ...HOME_MOVES, ...MAP_MOVES, ...LOST_MOVES, ...CLAW_MOVES, ...RED_MOVES, ...QUILT_MOVES, ...GATE_MOVES };
 export class MobBrain {
   constructor(world) { this.w = world; this.fields = new Map(); this.time = 0; }
   // Distance field around a player, so monsters walk around walls.

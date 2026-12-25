@@ -37,6 +37,7 @@ export const DISHES = {
 };
 // What they say when they sit back down.
 export const SAT = {
+  lostclerk: 'I have kept you a seat. I have kept all of them.', undersheet: 'It was only ever the chairs.', gotaway: 'The one before this was bigger.',
   pinch: 'Click. Pass the butter.', morrow: 'My hat stays on.', bishop: 'For what we have received.', gaoler: 'I had the key all along.', crucible: 'THIS SOUP IS COLD.', fathom: 'Eat something, dear.', anglermother: 'Who dimmed my light?',
   saint: 'I will have what they are having.', returning: 'I went out. I came back in.', halloran: 'Did anybody bring a plug?', tidewinder: 'Four minutes. Acceptable.', moon: 'I am full.', quartermaster: 'One plate, chipped. Noted.', postmistress: 'I shall put it in writing.',
   farkeeper: 'Too many candles.', bellow: 'Excuse me. That was me.', beekeeper: 'There is honey in everything.', longwinter: 'I will take the seat by the window.', punch: 'Who hid the sausages?', nightman: 'Shall I put it on your room?', august: 'Is there ice cream?', ninefourty: 'I can stop for four minutes.', asker: 'Who made this?', halfknown: 'It wants a little salt.', surveyor: 'This table is two inches out.', margin: 'I shall sit in the corner.', drawing: 'Hold still. Nearly got you.',
@@ -45,7 +46,7 @@ const SAY = ['Good evening. Please do not feed the guests to each other.', 'The 
 const names = l => l.map(k => MONSTERS[k].name).join(', ').replace(/, ([^,]*)$/, ' and $1');
 // The table runs along the two back walls, with the guests behind it and the butler in the corner.
 export const EDGE = 13, FAR = 33, CORNER = 10.6;
-export function seat(i, n) { const side = i % 2, k = i >> 1, per = Math.ceil(n / 2), from = per > 12 ? 13.2 : 14, gap = Math.min(3.4, (FAR - 1.2 - from) / Math.max(1, per - 1)), a = from + (per < 5 ? 2 : 0) + k * gap; return side ? { x: CORNER, y: a } : { x: a, y: CORNER }; }
+export function seat(i, n) { const side = i % 2, k = i >> 1, per = Math.ceil(n / 2), from = per > 14 ? 12.1 : per > 12 ? 13.2 : 14, gap = Math.min(3.4, (FAR - (per > 14 ? 1 : 1.2) - from) / Math.max(1, per - 1)), a = from + (per < 5 ? 2 : 0) + k * gap; return side ? { x: CORNER, y: a } : { x: a, y: CORNER }; }
 
 export class Dine {
   constructor(w) { this.w = w; this.dine = true; this.guests = w.zone.def.dine; this.list = courses(this.guests); this.phase = 'wait'; this.n = 0; this.t = 6; this.clock = 0; this.out = new Set(); this.done = new Set(); this.taken = []; this.choice = null; this.napkins = NAPKINS; this.used = 0; this.gap = 0; this.lines = SAY.map((s, i) => [w.time + 1 + i * 3.2, s]); }

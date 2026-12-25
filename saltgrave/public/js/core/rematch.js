@@ -38,6 +38,9 @@ export const LINES = {
   surveyor: ['You have got shorter.', 'Two paces to the left of last time.', 'I had you down as a hill.'],
   margin: ['Nobody comes to the corner twice.', 'You are not in the drawing.', 'Did they send you to colour me in?'],
   drawing: ['You again. Hold still.', 'I did this bit already.', 'I had you going left.'],
+  lostclerk: ['Name? No. I have you written down.', 'You left something here, last time.', 'I kept your place in the queue.'],
+  undersheet: ['Do not look.', 'You looked, last time.', 'It is something else now.'],
+  gotaway: ['They say you were this big.', 'I hear you tell it differently.', 'Go on. Tell them how it ended.'],
 };
 export const remembers = def => !!def && !def.town && !def.watch && !def.whale && !def.sail && !def.ring && !def.race && !def.fall && !def.jar;
 const int = (v, a, b) => Math.max(a, Math.min(b, Math.round(+v) || a));
