@@ -1,6 +1,7 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { World } from '../public/js/core/world.js'; import { MemoryHub, soloRoom } from '../public/js/net/transports.js'; import { newCharacter, loadCharacter, gainXp } from '../public/js/core/character.js'; import { zoneDef } from '../public/js/core/zone.js'; import { MONSTERS, UNIQUES } from '../public/js/core/data.js';
-import { DRY, GATE_COOL, GATE_MOVES, HOARD, PART, RISE, SHARE, WHEELS, canGates, marked, safeGates } from '../public/js/core/gates.js';
+import { DRY, GATE_COOL, GATE_MOVES, HOARD, PART, RISE, SHARE, WHEELS, canGates, marked, safeGates, WRONG, gateId, weekly, wrongOf } from '../public/js/core/gates.js';
+import { weekNow } from '../public/js/core/race.js';
 const hero = (n = 'T', cls = 'breaker') => { const ch = newCharacter(n, cls); gainXp(ch, 1.2e5); ch.quests = ['q1', 'q2', 'q3']; return ch; }, tick = w => { w.me.life = w.st.maxLife = 1e8; w.tick(.05); }, until = (w, f, s = 60, each) => { for (let t = 0; t < s && !f(); t += .05) { each?.(); tick(w); } assert.ok(f(), 'waited too long'); };
 const go = () => { const w = new World(hero(), soloRoom()); w.enter('gate20'); return w; }, find = (w, k) => w.last.up.find(m => m.type === k);
 const two = (n = 2) => { const hub = new MemoryHub({ lag: .05 }), l = Array.from({ length: n }, (_, i) => new World(hero('P' + i, ['breaker', 'tidecaller', 'sharp', 'selkie'][i]), hub.join('r'))), all = s => { for (let t = 0; t < s; t += .05) for (const w of l) tick(w); }; all(1); l[0].enter('gate20'); all(1.5); for (const w of l.slice(1)) w.enter('gate20'); all(2); return { l, all }; };
@@ -37,4 +38,19 @@ test('a borrowed guest is never paid for a first time', () => { let n = 0; for (
 test('garbled news from another player is ignored', () => { const w = go(), v = w.last; until(w, () => v.phase === 'fight', 9); const was = JSON.stringify(v.state); for (const s of [null, 'x', [9, 0, 1], [1, 7, 1], [1, .5, 1], ['a', 'b'], [0, 0, 5]]) v.follow(s); assert.equal(JSON.stringify(v.state), was); v.follow([1, 1, NaN, 'z', 'q', Infinity, -4, 1e99, {}, 77]); assert.equal(v.n, 1); for (const k of ['t', 'clock', 'left', 'hold', 'round', 'open', 'want']) assert.ok(Number.isFinite(v[k]), k); assert.ok(v.wheels.length <= 4); for (const e of [['gs', 'nobody', 1, 1, 1, 'cold'], ['gs'], ['gp', 'x', null]]) w.onAttack(e); for (let i = 0; i < 40; i++) tick(w); assert.ok(Number.isFinite(w.me.life)); });
 test('better with company: the two new kinds of modifier count friends close by', () => {
   const { l: [a, b], all } = two(); for (const m of a.mobs.values()) m.dead = true; a.last.phase = b.last.phase = 'won'; const near = () => { b.me.x = a.me.x + 1; b.me.y = a.me.y; all(.5); }, far = () => { b.me.x = a.me.x > 21 ? 12 : 30; b.me.y = 12; all(.5); }, took = () => { let s = 0; for (let i = 0; i < 60; i++) { a.me.life = 1e8; a.me.ward = 0; a.me.safe = 0; a.me.blowT = -9; const was = a.me.life; a.hurt(1000, 'phys', 20); s += was - a.me.life; } return s; }; a.me.x = 15; a.me.y = 25; a.st.shelter = 0; near(); a.st.shelter = 40; const n = took(); far(); a.st.shelter = 40; const f = took(); assert.ok(n < f * .75, n + ' ' + f);
+});
+const inWeek = (keys, lvl = 20) => { const n = Array.from({ length: 15 }, (_, i) => i + 1).find(i => keys.every(k => wrongOf(i).includes(k))); const w = new World(hero(), soloRoom()); w.enter(`gate${lvl}w${n}`); return w; };
+test('two things wrong each week, never the same as last week, and all fifteen pairs come round', () => {
+  const all = new Set(); for (let k = 2900; k < 2915; k++) { const [a, b] = wrongOf(weekly(k)); assert.ok(WRONG[a] && WRONG[b] && a !== b); all.add(a + b); assert.notEqual(weekly(k), weekly(k + 1)); assert.equal(zoneDef(gateId(20, k)).wrong.join(), a + ',' + b); } assert.equal(all.size, 15);
+  assert.equal(zoneDef('gate20w16'), null); assert.equal(zoneDef('gate20w0'), null); assert.equal(zoneDef('gate20').wrong, null); assert.ok(gateId(20, 5).startsWith('gate20w'));
+});
+test('what is wrong is really wrong', () => {
+  const seen = (w, s = 25) => { const got = {}, was = w.attack.bind(w); w.attack = e => { got[e[0] + (e[0] === 'a' ? e[3] : e[0] === 'z' ? e[2] : '')] = 1; was(e); }; for (let t = 0; t < s; t += .05) tick(w); return got; };
+  const a = seen(inWeek(['leak', 'tide'])); assert.ok(a['a1.35'] && a.z3200); const b = seen(inWeek(['stiff', 'words'])); assert.ok(!b['a1.35'] && !b.z3200);
+  const c = inWeek(['crabs', 'dark']); assert.ok(c.zone.dim); seen(c); assert.ok([...c.mobs.values()].some(m => m.type === 'crab'));
+  const d = inWeek(['stiff', 'words']); until(d, () => find(d, 'ebb'), 9); d.kill(find(d, 'ebb'), d.id); until(d, () => d.last.down === 'ebb', 1); assert.ok(d.last.left < 10 && d.last.left > 7);
+});
+test('the first time each week always has something for you, and the week is kept', () => {
+  const ch = hero(); ch.gates = { n: 4, best: 99, clean: 0, most: 1 }; const wk = weekNow(), w = new World(ch, soloRoom()); w.enter(gateId(20, wk)); until(w, () => w.last.phase === 'fight', 9); w.last.win?.(); assert.equal(ch.gates.wk, wk); assert.equal(ch.gates.weeks, 1); w.enter('quay'); w.enter(gateId(20, wk)); until(w, () => w.last.phase === 'fight', 9); w.last.win(); assert.equal(ch.gates.weeks, 1);
+  assert.deepEqual(safeGates({ n: 3, best: 50, clean: 0, most: 2, weeks: 2, wk: 7 }), { n: 3, best: 50, clean: 0, most: 2, weeks: 2, wk: 7 }); assert.ok(!('weeks' in safeGates({ n: 3, best: 50, clean: 0, most: 2 })));
 });

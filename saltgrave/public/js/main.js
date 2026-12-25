@@ -121,8 +121,8 @@ class Game {
     this.openUp(false); this.party = name.slice(0, 20); this.start(ch, room); return null;
   }
   // An open party is on a list that anybody with this page can see, for as long as you are in it and say so.
-  async openParty() { const err = await this.joinParty(partyNameFor(this.world.ch.name)); return err || (await this.openUp(true) ? null : 'Nobody can see it on the list just now, but its name works.'); }
-  openUp(on, beat) { clearTimeout(this.callT); this.openly = !!on && !!this.party; if (!this.openly) { callOff(); return Promise.resolve(false); } const w = this.world, d = w.zone.def; this.callT = setTimeout(() => this.world && this.openUp(this.openly, true), EACH); return callOut({ n: w.ch.name, p: this.party, c: w.ch.cls, l: w.ch.lvl, m: 1 + w.peers.size, w: d.name || '' }).then(ok => { if (!ok && !beat) this.openly = false; return ok; }); }
+  async openParty(f) { const err = await this.joinParty(partyNameFor(this.world.ch.name)); this.errand = err ? undefined : f; return err || (await this.openUp(true) ? null : 'Nobody can see it on the list just now, but its name works.'); }
+  openUp(on, beat) { clearTimeout(this.callT); this.openly = !!on && !!this.party; if (!this.openly) { this.errand = undefined; callOff(); return Promise.resolve(false); } const w = this.world, d = w.zone.def; this.callT = setTimeout(() => this.world && this.openUp(this.openly, true), EACH); return callOut({ n: w.ch.name, p: this.party, c: w.ch.cls, l: w.ch.lvl, m: 1 + w.peers.size, w: d.name || '', ...(this.errand ? { f: this.errand } : {}) }).then(ok => { if (!ok && !beat) this.openly = false; return ok; }); }
   // Alone at the harbour: is anybody else playing?
   listen(w) { if (w.room.kind !== 'solo' || this.beside.on || !w.zone.def.town) return; readCalls().then(() => { const l = openParties(calls.rows, calls.me), q = l.find(q => !(this.heard ||= new Set()).has(q.k)); if (!q || this.world !== w) return; this.heard.add(q.k); w.say(`${q.who[0]} has a party open. Menu, then Play together`, 'good'); w.fx.push({ t: 'sfx', k: 'quest' }); }); }
   travel(id) { if (id === 'quay') this.world.recall(); else this.world.enter(id); }
@@ -209,7 +209,7 @@ class Game {
   // At the gates: how long you have for the second keeper, or how far round the wheels have gone.
   gatesHud(v) {
     const el = $('#watch'), set = (e, t) => { if (e.textContent !== t) e.textContent = t; }, f = v.phase === 'fight'; el.classList.remove('race', 'duel', 'fall', 'sail'); el.hidden = v.phase === 'won' || f && (v.n === 2 || v.n === 0 && !v.down) || !!this.ui.open || performance.now() < (this.titleTill || 0) && innerWidth <= 900; if (el.hidden) return; if (this.boonHtml !== '') { this.boonHtml = ''; $('#boons').innerHTML = ''; }
-    const bar = f && (v.n === 0 || v.n === 1), k = !f ? 0 : v.n === 0 ? v.left / (v.folk > 1 ? 10 : 15) : v.open > 0 ? v.open / (v.folk > 1 ? 10 : 12) : v.hold; $('#watch .meter').hidden = !bar; $('#watch .meter').classList.toggle('low', f && v.n === 0 && k < .4); $('#lamp-hp').style.transform = `scaleX(${Math.max(0, Math.min(1, k)).toFixed(3)})`;
+    const bar = f && (v.n === 0 || v.n === 1), k = !f ? 0 : v.n === 0 ? v.left / (v.folk > 1 ? 10 : 15) / (v.is('words') ? .6 : 1) : v.open > 0 ? v.open / (v.folk > 1 ? 10 : 12) : v.hold; $('#watch .meter').hidden = !bar; $('#watch .meter').classList.toggle('low', f && v.n === 0 && k < .4); $('#lamp-hp').style.transform = `scaleX(${Math.max(0, Math.min(1, k)).toFixed(3)})`;
     const held = v.wheels.filter(i => v.held(i)).length; set($('#watch b'), !f ? `The ${['first', 'second', 'last'][v.n]} gate in ${Math.ceil(v.t)}` : v.n === 0 ? `${v.down === 'ebb' ? 'Now Mr Flow' : 'Now Mrs Ebb'}: ${Math.ceil(v.left)}` : v.open > 0 ? `Open for ${Math.ceil(v.open)}` : v.want > 1 ? `Hold ${v.want} wheels: ${held} held` : 'Hold the wheel'); set($('#watch small'), '');
   }
   slotHud(v) { // toys to go, or how long until there are more

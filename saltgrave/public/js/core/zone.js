@@ -36,7 +36,7 @@ import { STALL, STALL_FROM } from './stall.js';
 import { TRAP, cellarDef, cellarsOpen, makeCellar } from './cellar.js';
 import { watchDef, SPOT } from './watch.js';
 import { lastDef, makeLast } from './last.js';
-import { makeSlot, slotDef } from './slot.js'; import { gatesDef, makeGates } from './gates.js';
+import { makeSlot, slotDef } from './slot.js'; import { gatesDef, makeGates, wrongOf } from './gates.js';
 import { dineDef, makeDine } from './dine.js';
 import { STAND } from './band.js';
 import { makeDeck, sailDef } from './voyage.js';
@@ -55,7 +55,7 @@ export function zoneDef(id) {
   }
   if (id.startsWith('red.')) return redDef(id); if (id.startsWith('line.')) return lineDef(id); if (id.startsWith('bank')) return bankDef(id); if (id.startsWith('quilt.')) return quiltDef(id); if (id.startsWith('under.')) return underDef(id, zoneDef); if (id.startsWith('cellar.')) return cellarDef(id); if (id.startsWith('race')) return raceDef(id); if (id.startsWith('jar.')) return jarDef(id); if (id.startsWith('fall.')) return fallDef(id);
   const wh = /^whale([1-9]\d?)$/.exec(id); if (wh) return whaleDef(+wh[1]);
-  const la = /^last([1-9]\d?)$/.exec(id); if (la) return lastDef(+la[1]); const so = /^slot([1-9]\d?)$/.exec(id); if (so) return slotDef(+so[1]); const ga = /^gate([1-9]\d?)$/.exec(id); if (ga) return gatesDef(+ga[1]); const di = /^dine([1-9]\d?)\.([a-z]{3,26})$/.exec(id); if (di) return dineDef(+di[1], di[2]);
+  const la = /^last([1-9]\d?)$/.exec(id); if (la) return lastDef(+la[1]); const so = /^slot([1-9]\d?)$/.exec(id); if (so) return slotDef(+so[1]); const ga = /^gate([1-9]\d?)(?:w([1-9]\d?))?$/.exec(id); if (ga) return ga[2] && !wrongOf(+ga[2]) ? null : gatesDef(+ga[1], ga[2] ? wrongOf(+ga[2]) : null); const di = /^dine([1-9]\d?)\.([a-z]{3,26})$/.exec(id); if (di) return dineDef(+di[1], di[2]);
   const sl = /^sail([1-9]\d?)$/.exec(id); if (sl) return sailDef(+sl[1]);
   const n = /^watch([1-9]\d?)$/.exec(id); if (n) return watchDef(+n[1]);
   const m = /^deep(\d{1,3})(?:\.([a-z]*))?(?:\.([a-z]*))?(?:\.([A-Z]{0,12}))?(?:\.([a-z]))?$/.exec(id); if (!m || m[5] && !byLetter(m[5])) return null; // deep<tier>.<wagers>.<boss>.<marks on the chart>.<an extra twist>

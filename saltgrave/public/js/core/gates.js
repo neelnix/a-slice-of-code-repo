@@ -3,17 +3,27 @@
 // Third: what the gates were holding back, with blows to share, blows to carry away from the others, and water to stand clear of.
 // It can all be done alone: one wheel instead of several, longer to finish the second keeper, and nothing to share.
 // Whoever owns the zone runs it; every device works out for itself who was standing where when a blow lands on its own hero.
-import { mobXp } from './data.js';
+import { mobDmg, mobXp } from './data.js';
 import { rollLoot, makeItem } from './items.js';
-import { dist } from './rng.js';
+import { dist } from './rng.js'; import { weekNow } from './race.js';
 export const LEAST = 12, NEED = 3, STAGES = 3, HOARD = ['gate1', 'gate2', 'gate3', 'gate4'], LO = 10, HI = 32, MID = 21;
 export const KEEPERS = ['ebb', 'flow'], TOGETHER = [15, 10], RISE = .4, HOLD = 2.4, OPEN = [12, 10], NEAR = 1.75, SHARE = 2.5, PART = 2.6;
 export const WHEELS = [[14.5, 15.5], [27.5, 26.5], [27.5, 15.5], [14.5, 26.5]], DOORS = [15, 21, 27], DRY = [[15.5, 20], [26.5, 21], [21, 27.5], [20.5, 14.5]];
 const MOST = 3; // with four of you one is free to look after the others
 export const canGates = ch => ch.quests.length >= NEED;
-export const gatesDef = lvl => ({ name: 'The Three Gates', last: true, gates: true, lvl, top: lvl + 1, set: 'lock', gen: 'arena', size: 42, packs: 0, mobs: [], boss: null, next: null, prev: 'quay', blurb: 'Somebody has to hold it shut.', eff: null });
+// Every week something is wrong with it, and with fifteen pairs of things it is a while before you see the same week twice.
+export const WRONG = {
+  stiff: ['Stiff with rust', 'The wheels take half as long again to turn'], leak: ['Leaking badly', 'It drips on you, all the time'], tide: ['Spring tide', 'The water comes up at every gate'],
+  crabs: ['Crabs in the works', 'They come out of the walls at every gate'], dark: ['No lamps', 'Nobody has lit anything'], words: ['They have had words', 'Each keeper is quicker to pick the other up'],
+};
+const PAIRS = Object.keys(WRONG).flatMap((a, i, l) => l.slice(i + 1).map(b => [a, b]));
+// The same for everybody all week, and never one of last week's two again if it can be helped.
+export const weekly = week => (Math.abs(week | 0) * 7) % PAIRS.length + 1;
+export const wrongOf = n => PAIRS[n - 1] || null;
+export const gateId = (lvl, week) => `gate${lvl}${week === undefined ? '' : 'w' + weekly(week)}`;
+export const gatesDef = (lvl, wrong = null) => ({ name: 'The Three Gates', last: true, gates: true, wrong, lvl, top: lvl + 1, set: 'lock', gen: 'arena', size: 42, packs: 0, mobs: [], boss: null, next: null, prev: 'quay', blurb: wrong ? wrong.map(k => WRONG[k][0]).join('. ') + '.' : 'Somebody has to hold it shut.', eff: null });
 const PH = ['wait', 'fight', 'rest', 'won'], R = v => Math.round(v * 100) / 100, int = (x, hi = 9999) => Math.max(0, Math.min(hi, x | 0));
-export const safeGates = v => v && typeof v === 'object' && v.n > 0 ? { n: int(v.n), best: int(v.best, 36000), clean: int(v.clean), most: int(v.most, 8) } : null;
+export const safeGates = v => v && typeof v === 'object' && v.n > 0 ? { n: int(v.n), best: int(v.best, 36000), clean: int(v.clean), most: int(v.most, 8), ...(v.weeks > 0 ? { weeks: int(v.weeks), wk: int(v.wk, 99999) } : {}) } : null;
 const SAY = ['Mrs Ebb and Mr Flow. They go down together or not at all', 'Nothing gets through it. Hold the wheels', 'What they were holding back'];
 const REST = ['', 'The first gate is open', 'The second gate is open. The last one is bulging'];
 const BLOW = ['Only one of them is down', 'On your feet, dear', 'Up you get, love'];
@@ -21,7 +31,8 @@ const BLOW = ['Only one of them is down', 'On your feet, dear', 'Up you get, lov
 export const marked = (round, folk) => { const n = Math.min(WHEELS.length, Math.max(1, folk)), r = round % 4; return n === 1 ? [r] : n === 2 ? round % 2 ? [2, 3] : [0, 1] : n === 3 ? [0, 1, 2, 3].filter(i => i !== r) : [0, 1, 2, 3]; };
 
 export class Gates {
-  constructor(w) { this.w = w; this.gates = true; this.phase = 'wait'; this.n = 0; this.t = 6; this.clock = 0; this.fell = 0; this.reset(); }
+  constructor(w) { this.w = w; this.gates = true; this.phase = 'wait'; this.n = 0; this.t = 6; this.clock = 0; this.fell = 0; this.drip = 4; this.crab = 5; this.water = 14; this.reset(); }
+  is(k) { return !!this.w.zone.def.wrong?.includes(k); }
   reset() { this.down = null; this.left = 0; this.seen = false; this.hold = 0; this.round = 0; this.open = 0; this.want = 1; this.gap = 1.5; this.at = []; }
   get up() { return [...this.w.mobs.values()].filter(m => m.def.gate && !m.dead); }
   get folk() { return 1 + this.w.inZone().filter(p => p.fresh).length; }
@@ -43,24 +54,31 @@ export class Gates {
   clear() { for (const m of this.w.mobs.values()) if (!m.dead) { m.dead = m.gone = true; m.hp = 0; this.w.fx.push({ t: 'pop', x: m.x, y: m.y, el: 'cold', r: .8 }); } }
   win() {
     const w = this.w, ch = w.ch, lvl = w.zone.def.lvl, g = ch.gates ||= { n: 0, best: 0, clean: 0, most: 0 }, first = !g.n && !w.id2, t = Math.max(1, Math.round(this.clock)), folk = this.folk; w.zone.exit = { x: MID, y: MID + 5 }; w.bossDead = true;
-    w.fx.push({ t: 'sfx', k: 'unique' }, { t: 'ring', x: MID, y: MID, r: 6, el: 'cold', heavy: true }); if (w.me.dead && !first) return; const record = !g.best || t < g.best; g.n = Math.min(9999, g.n + 1); if (record) g.best = t; if (!this.fell) g.clean = Math.min(9999, g.clean + 1); g.most = Math.max(g.most, Math.min(8, folk));
-    w.xp(mobXp(lvl) * 90, lvl); const have = new Set(ch.found), pool = HOARD.filter(u => !have.has(u)), u = pool.length ? pool : HOARD, drop = [{ k: 'salt', n: Math.round(60 + lvl * 25) }]; if (first || Math.random() < (this.fell ? .4 : .6)) drop.push({ k: 'item', item: makeItem({ lvl: lvl + 1, rar: 3, unique: u[Math.random() * u.length | 0] }) }); w.drop(drop, MID, MID);
+    w.fx.push({ t: 'sfx', k: 'unique' }, { t: 'ring', x: MID, y: MID, r: 6, el: 'cold', heavy: true }); if (w.me.dead && !first) return; const record = !g.best || t < g.best; g.n = Math.min(9999, g.n + 1); if (record) g.best = t; if (!this.fell) g.clean = Math.min(9999, g.clean + 1); g.most = Math.max(g.most, Math.min(8, folk)); const wk = weekNow(), fresh = !!w.zone.def.wrong && !w.id2 && g.wk !== wk; if (fresh) { g.wk = wk; g.weeks = Math.min(9999, (g.weeks || 0) + 1); }
+    w.xp(mobXp(lvl) * 90, lvl); const have = new Set(ch.found), pool = HOARD.filter(u => !have.has(u)), u = pool.length ? pool : HOARD, drop = [{ k: 'salt', n: Math.round(60 + lvl * 25) }]; if (first || fresh || Math.random() < (this.fell ? .4 : .6)) drop.push({ k: 'item', item: makeItem({ lvl: lvl + 1, rar: 3, unique: u[Math.random() * u.length | 0] }) }); w.drop(drop, MID, MID);
     for (let i = 0; i < 4 + (this.fell ? 0 : 1); i++) w.drop(rollLoot({ lvl: lvl + 1, rank: i ? 2 : 3, rarity: w.st.rarity, bonus: 60 }), MID - 2 + i, MID + 2);
     w.say(`${folk > 1 ? 'The three of them are open, and you are all still here' : 'All three open, and only you to do it'}. ${t / 60 | 0}:${String(t % 60).padStart(2, '0')}${record && g.n > 1 ? ', your quickest' : ''}`, 'good'); w.fx.push({ t: 'save' });
   }
   put(type, x, y, hp = 1) { const w = this.w, l = w.zone.def.lvl + 1; w.summon(type, x, y, l, 3); const m = this.up.find(m => m.type === type); if (m) { m.awake = true; m.hp = hp; } return m; }
   step(dt) {
-    const w = this.w; if (this.phase === 'won') return; if (w.me.dead && !this.lay) this.fell++; this.lay = w.me.dead; this.t = Math.max(0, this.t - dt); if (this.phase === 'fight') this.clock += dt; for (const m of this.up) { m.awake = true; this.seen = true; }
+    const w = this.w; if (this.phase === 'won') return; if (!this.told && w.zone.def.wrong) { this.told = true; for (const k of w.zone.def.wrong) w.say(`${WRONG[k][0]}. ${WRONG[k][1]}`, 'bad'); } if (w.me.dead && !this.lay) this.fell++; this.lay = w.me.dead; this.t = Math.max(0, this.t - dt); if (this.phase === 'fight') this.clock += dt; for (const m of this.up) { m.awake = true; this.seen = true; }
     if (!w.owner) { if (this.open > 0) this.open -= dt; if (this.left > 0) this.left = Math.max(.01, this.left - dt); return; }
     if (this.phase !== 'fight') { if (this.t <= 0) this.go('fight', this.n); return; }
     // Everybody is down: they wait, and get some of their strength back, and so may you.
     if (!this.heads().length) { this.hold = 0; for (const m of this.up) m.hp = Math.min(1, m.hp + dt * .03); }
-    [() => this.pair(dt), () => this.locked(dt), () => this.sea(dt)][this.n]();
+    this.trouble(dt); [() => this.pair(dt), () => this.locked(dt), () => this.sea(dt)][this.n]();
+  }
+  // What is wrong this week, whichever gate you are at.
+  trouble(dt) {
+    const w = this.w, lvl = w.zone.def.lvl, l = w.targets(); if (!w.zone.def.wrong || !l.length) return; const t = l[Math.random() * l.length | 0], hit = k => Math.round(mobDmg(lvl) * k);
+    if (this.is('leak') && (this.drip -= dt) <= 0) { this.drip = 2.6 / Math.sqrt(l.length); w.attack(['a', R(t.x + (Math.random() - .5) * 5), R(t.y + (Math.random() - .5) * 5), 1.35, 1250, hit(1.1), lvl, 'cold']); }
+    if (this.is('tide') && (this.water -= dt) <= 0) { this.water = 21; const a = Math.random() * DRY.length | 0; w.attack(['z', [...DRY[a], ...DRY[(a + 2) % DRY.length]], 3200, hit(2.6), lvl, 'cold']); }
+    if (this.is('crabs') && this.n !== 1 && (this.crab -= dt) <= 0) { this.crab = 5; const n = [...w.mobs.values()].filter(m => m.add && !m.dead && !m.def.gate).length; if (n < 2 + this.folk) { const p = w.zone.nearestFree(LO + 1.5 + Math.random() * 19, Math.random() < .5 ? LO + 1.5 : HI - 2.5, .5); w.summon('crab', p.x, p.y, lvl, Math.random() < .1 ? 1 : 0); } }
   }
   pair(dt) {
     if (!this.seen) { this.seen = true; this.put('ebb', DOORS[0] + 1, LO + 4); this.put('flow', DOORS[0] + 5, LO + 4); return; }
     const up = this.up, off = KEEPERS.filter(k => !up.some(m => m.type === k)); if (!off.length) { this.left = 0; this.down = null; for (const m of up) this.at[KEEPERS.indexOf(m.type)] = [m.x, m.y]; return; } if (off.length === 2) return this.go('rest', 1);
-    if (this.down !== off[0]) { this.down = off[0]; this.left = TOGETHER[Math.min(1, this.folk - 1)]; this.w.say(BLOW[0], 'bad'); this.w.fx.push({ t: 'sfx', k: 'clank' }); return; }
+    if (this.down !== off[0]) { this.down = off[0]; this.left = TOGETHER[Math.min(1, this.folk - 1)] * (this.is('words') ? .6 : 1); this.w.say(BLOW[0], 'bad'); this.w.fx.push({ t: 'sfx', k: 'clank' }); return; }
     this.left -= dt; if (this.left > 0) return; const k = this.down, [x, y] = this.at[KEEPERS.indexOf(k)] || [MID, MID], other = up[0]; this.down = null; this.left = 0; this.put(k, x, y, RISE);
     this.w.bubbles.set('gate' + other.type, { text: BLOW[k === 'flow' ? 1 : 2], t: this.w.time, x: other.x, y: other.y, m: other }); this.w.attack(['u', R(other.x), R(other.y), R(x), R(y)]);
   }
@@ -68,7 +86,7 @@ export class Gates {
     const w = this.w, lvl = w.zone.def.lvl; if (!this.seen) { this.seen = true; this.want = Math.min(MOST, this.folk); this.put('sluice', DOORS[1], LO + 5); return; } const b = this.boss; if (!b) return this.go('rest', 2);
     if (this.open > 0) { this.open -= dt; if (this.open <= 0) { this.open = 0; this.round++; this.hold = 0; this.want = Math.min(MOST, this.folk); w.fx.push({ t: 'sfx', k: 'drag' }); w.say('It has shut again', 'bad'); } return; }
     this.want = Math.min(this.want, Math.max(1, this.heads().length)); // somebody is down or has left: do not ask for more hands than there are
-    const l = this.wheels; if (l.every(i => this.held(i))) this.hold += dt / HOLD; else this.hold = Math.max(0, this.hold - dt * .35);
+    const l = this.wheels; if (l.every(i => this.held(i))) this.hold += dt / HOLD / (this.is('stiff') ? 1.5 : 1); else this.hold = Math.max(0, this.hold - dt * .35);
     if (this.hold >= 1) { this.hold = 0; this.open = OPEN[Math.min(1, this.folk - 1)]; this.freed(); return; }
     this.gap -= dt; const adds = [...w.mobs.values()].filter(m => m.add && !m.dead && !m.def.gate).length; if (this.gap <= 0 && adds < 2 + this.folk * 2 && this.heads().length) { this.gap = 2.6; const [x, y] = WHEELS[l[Math.random() * l.length | 0]], a = Math.random() * 6.283; const p = w.zone.nearestFree(x + Math.cos(a) * 3.6, y + Math.sin(a) * 3.6, .5); w.summon(['sump', 'eel', 'leech', 'crab'][Math.random() * 4 | 0], p.x, p.y, lvl, Math.random() < .12 ? 1 : 0); }
   }
@@ -106,6 +124,6 @@ export function makeGates(z, def, seed, FLOOR, WALL, POOL) {
   Object.assign(z, { def, seed, mobs: [], chests: [], shrines: [], finds: [], scenes: [], smash: [], props: [], lights: [], npcs: [], exit: null });
   for (let y = LO - 1; y <= HI; y++) for (let x = LO - 1; x <= HI; x++) z.set(x, y, x < LO || y < LO || x === HI || y === HI ? WALL : FLOOR);
   for (const [x, y] of [[LO, HI - 1], [HI - 1, LO], [HI - 1, HI - 1], [LO, LO]]) { z.set(x, y, POOL); z.props.push({ k: 'candles', x: x + .5, y: y + .5, v: 1, solid: true }); }
-  for (const [x, y] of [[21, 21], [14, 14], [28, 14], [14, 28], [28, 28], [21, 12], [12, 21]]) z.lights.push({ x, y, r: 7, k: 'candles' });
+  z.dim = !!def.wrong?.includes('dark'); for (const [x, y] of z.dim ? [[LO + .5, HI - .5], [HI - .5, LO + .5], [HI - .5, HI - .5], [LO + .5, LO + .5]] : [[21, 21], [14, 14], [28, 14], [14, 28], [28, 28], [21, 12], [12, 21]]) z.lights.push({ x, y, r: 7, k: 'candles' });
   z.spawn = { x: MID, y: MID - 2.5 }; z.bossAt = { x: MID, y: MID }; z.area = (HI - LO) ** 2; return z;
 }
