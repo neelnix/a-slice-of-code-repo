@@ -10,10 +10,10 @@ function door(ch) {
 }
 export function marksPage(ui) {
   const ch = ui.ch, n = marksOf(ch), left = toPut(ch), on = ch.marks?.on || ROWS.map(() => 0), full = on.every(v => v >= ROW);
-  return ['The doorframe', `<div class="marks">${door(ch)}<div><p>You are as tall as you are going to get. What you learn now goes on the doorframe instead, a pencil line at a time.</p>
+  return ['The doorframe', `<div class="frame">${door(ch)}<div><p>You are as tall as you are going to get. What you learn now goes on the doorframe instead, a pencil line at a time.</p>
     <p class="dim">${n >= MOST ? 'All two hundred. There is no more frame.' : `${n ? `${n} line${n === 1 ? '' : 's'} so far. ` : ''}${say(need(n) * (1 - partWay(ch)))} experience to the next.`}</p>
     <div class="pay"><button class="btn${left ? ' main' : ''}" data-do="markall" ${left && !full ? '' : 'disabled'}>${left ? `Share out ${left}` : 'Nothing to share out'}</button><button class="btn" data-do="markwipe" ${spent(ch) ? '' : 'disabled'}>Rub them all out</button></div></div></div>
-    <div class="markrows">${ROWS.map(([, name, k, v], i) => `<div class="markrow"><span><b>${name}</b><small>${statText(k, on[i] ? on[i] * v : v)}${on[i] ? '' : ' for each'}</small></span><i class="tally"><i style="width:${on[i] / ROW * 100}%"></i><u>${on[i]} of ${ROW}</u></i><button class="btn" data-do="markput" data-i="${i}" ${left && on[i] < ROW ? '' : 'disabled'} aria-label="Put one in ${name}">+1</button></div>`).join('')}</div>
+    <div class="markrows">${ROWS.map(([, name, k, v], i) => `<div class="markrow"><span><b>${name}</b><small>${statText(k, on[i] ? on[i] * v : v)}${on[i] ? '' : ' for each'}</small></span><i class="notch"><i style="width:${on[i] / ROW * 100}%"></i><u>${on[i]} of ${ROW}</u></i><button class="btn" data-do="markput" data-i="${i}" ${left && on[i] < ROW ? '' : 'disabled'} aria-label="Put one in ${name}">+1</button></div>`).join('')}</div>
     <p class="dim">Rubbing out is free, and you can put them back differently.</p><button class="btn" data-do="totree">Back to the tree</button>`];
 }
 export function marksDo(ui, k, d) {

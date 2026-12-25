@@ -35,7 +35,7 @@ export class Pad {
     const $ = s => document.querySelector(s), g = this.in.g; if (g.tour.card) return g.tour.el; if (g.ui.open) return $('#panel .card') || $('#panel');
     if (!$('#dead').hidden && g.world?.me.dead) return $('#dead'); return $('#title').hidden ? null : $('#title-body');
   }
-  things(box) { return [...box.querySelectorAll('button,input,select')].filter(e => !e.disabled && e.offsetParent && !(e.dataset.do === 'close' && e.closest('header'))); }
+  things(box) { return [...box.querySelectorAll('button,input,select,summary')].filter(e => { const f = e.closest('details:not([open])'); return !f || e.tagName === 'SUMMARY' && e.parentNode === f; }).filter(e => !e.disabled && e.offsetParent && !(e.dataset.do === 'close' && e.closest('header'))); }
   focus(e) { if (!e) return; e.focus({ preventScroll: true }); e.scrollIntoView({ block: 'nearest', inline: 'nearest' }); const r = e.getBoundingClientRect(); this.spot = { name: nameOf(e), x: r.x + r.width / 2, y: r.y + r.height / 2 }; }
   // Pages are redrawn after every choice, so find our place again: same button, else the closest one.
   current(box, list) {

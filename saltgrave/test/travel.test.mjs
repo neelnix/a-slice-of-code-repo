@@ -1,0 +1,8 @@
+import { test } from 'node:test'; import assert from 'node:assert/strict';
+import { ACTS, actNow, travelList } from '../public/js/ui/travel.js'; import { QUESTS, ZONE_ORDER } from '../public/js/core/data.js'; import { newCharacter } from '../public/js/core/character.js';
+const row = id => `[${id}]`, upTo = n => { const ch = newCharacter('T', 'breaker'); ch.quests = QUESTS.slice(0, n).map(q => q.id); ch.open = ZONE_ORDER.slice(0, Math.min(ZONE_ORDER.length, n + 2)); return ch; };
+const opened = h => [...h.matchAll(/data-act="(\d+)" open/g)].map(m => +m[1]);
+test('every place is in one act, in order', () => { assert.deepEqual(ACTS.flat(), ZONE_ORDER.slice(1)); assert.ok(ACTS.slice(1).every(a => a.length === 3)); });
+test('somebody new sees a short list with nothing to unfold', () => { const h = travelList(upTo(0), row, {}); assert.ok(!h.includes('<details')); assert.ok(h.includes('[quay]') && h.includes('[flats]') && h.includes('[wreck]') && !h.includes('[chapel]')); });
+test('the act you are in is open and the rest are folded, all the way through', () => { for (let n = 6; n <= QUESTS.length; n++) { const ch = upTo(n), h = travelList(ch, row, {}), want = ACTS.findIndex(a => a.includes(QUESTS[Math.min(n, QUESTS.length - 1)].zone)); assert.equal(actNow(ch), want, 'after ' + n); assert.deepEqual(opened(h), [want]); for (const id of ch.open.slice(1)) assert.ok(h.includes(`[${id}]`), id); } });
+test('a friend out there opens that act, and what you fold by hand stays folded', () => { const ch = upTo(QUESTS.length); assert.deepEqual(opened(travelList(ch, row, {}, ['wreck'])).sort(), [0, ACTS.length - 1]); assert.deepEqual(opened(travelList(ch, row, { [ACTS.length - 1]: false, 2: true }, [])), [2]); });
