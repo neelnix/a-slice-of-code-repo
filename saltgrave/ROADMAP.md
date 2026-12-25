@@ -312,3 +312,6 @@ Work through this from the top. Tick items when they are done, tested and pushed
 - [x] The Selkie kept up with nobody after level sixty (twice as long on every boss, the most deaths). A harder bite, a thicker hide and a better mend on changing skins.
 - [x] The Boilermaker's needle explains itself, once each: the first time in the red, the first burst, the first full head let out.
 - [x] The Cardsharp and the Boilermaker start with the one skill they are built on already on the bar. Both had to be found on the Skills page before.
+- [x] Found by playing the first seven minutes as somebody new on a phone: the game said "put a rune into a skill" and the page it opened showed no runes. They are now under the picture of the skill, with a button that fits every empty slot (core/advise.js `fitRunes`, test/fit.test.mjs); a skill ready to go one of two ways says so before its numbers; and three or more passive points can be spent at once.
+- [x] The same message twice refreshes the one on screen instead of standing on it. Choosing a gift on the Season page was silent (no such sound): now every sound the code can ask for is checked, both sides of a choice too.
+- [x] Two copies on the real room service fight in one party for a while and see the same creatures in the same places; the Three Gates opened for both.
