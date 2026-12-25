@@ -12,7 +12,7 @@ Works with one thumb if you like (the Auto button: you walk, your hero fights; p
 
 ## What is in it
 
-Nine classes with two callings each, 81 skills that each split two ways, 24 runes, twelve shanties to share with a party, a 201-node passive tree with 19 keystones, ten outer branches and eight settings for sea glass, which changes the nodes round it, 26 item bases, 35 modifiers, 145 uniques (sixteen of them change a rule) and 4 item sets, 11 corks that change what a flask does, 6 crafting reagents, 106 kinds of creature (bosses included) and a quest line through 24 quests in seven acts, with an endless endgame called the Soundings.
+Nine classes with two callings each, 81 skills that each split two ways, 24 runes, twelve shanties to share with a party, a 200-node passive tree with 19 keystones, ten outer branches and eight settings for sea glass, which changes the nodes round it, 26 item bases, 35 modifiers, 145 uniques (sixteen of them change a rule) and 4 item sets, 11 corks that change what a flask does, 6 crafting reagents, 106 kinds of creature (bosses included) and a quest line through 24 quests in seven acts, with an endless endgame called the Soundings.
 
 Each class also has a story of its own in three chapters, about who you were before, with an ending you choose.
 
@@ -43,6 +43,7 @@ node tools/worth.mjs      # is every unique worth wearing (FIGHT=8 to fight with
 node tools/skills.mjs 20 # how fast each skill clears a pack and a tough enemy at level 20
 npm run test:monkey      # random tapping for a minute, looks for errors on the page
 npm run test:thumbs      # two people on one phone, a thumb each
+npm run test:places      # opens every kind of place and listens for drawing errors
 npm run test:browser     # two real pages: party, fight, loot, save, reload
 npm run test:solo        # one person on a phone pressing the buttons of every menu
 npm run test:pair        # two people doing everything two people can, by pressing the buttons

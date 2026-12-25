@@ -34,5 +34,6 @@ export function drawDerby(r, c, o, w) {
   halo(r, c, X, Y, up, { bubble: o.bubble > 0, spin: o.spin > 0 }); r.text(c, o.name, X, Y - 92, 12, '#ffe2a3'); if (o.said && w.time - o.saidT < 2.2) r.text(c, o.said, X, Y - 110, 13, '#ffffff');
 }
 export function derbySky(r, c, w) { // gulls on their way down
+  if (w.pals) for (const [m, k] of w.pals) { if (!k) continue; const [X, Y] = r.iso(m.x, m.y), t = TRICKS[k][0], z = 1 / Math.max(.6, w.focus?.z || 1); c.font = `700 ${Math.round(12 * z)}px "Alegreya Sans", sans-serif`; const W = c.measureText(t).width + 12 * z, H = 17 * z, y = Y + 20; c.fillStyle = '#10252be0'; c.beginPath(); c.roundRect(X - W / 2, y, W, H, 5); c.fill(); c.fillStyle = '#ffe2a3'; c.textAlign = 'center'; c.fillText(t, X, y + H * .74); }
   for (const b of w.derby.birds || []) { const at = b.id === w.id ? w.me : w.derby.ai.find(a => a.id === b.id) || w.peers.get(b.id); if (!at) continue; const [X, Y] = r.iso(at.x, at.y), k = b.t / .55, x = X - (1 - k) * 90, y = Y - 70 - (1 - Math.min(1, k)) * 130 - Math.max(0, k - 1) * 90, u = r.calm ? 0 : Math.sin(b.t * 26) * 9, p = pen(c); p.poly('#f3f6f6', [[x, y], [x - 22, y - 8 - u], [x - 8, y + 3]], 2); p.poly('#f3f6f6', [[x, y], [x + 22, y - 8 - u], [x + 8, y + 3]], 2); p.oval('#ffffff', x, y, 9, 6, 2); p.poly('#f0a03a', [[x + 8, y - 1], [x + 15, y + 1], [x + 8, y + 3]], 1.4); }
 }
