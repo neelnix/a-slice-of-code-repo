@@ -151,6 +151,8 @@ export class Renderer {
     let want = 0; if (!w.view && !w.focus && !w.derby && !w.ball) for (const m of w.mobs.values()) { if (!m.def.boss || !m.awake || m.dead || m.straw || Math.hypot(m.x - w.me.x, m.y - w.me.y) > 10) continue; const top = iso(m.x, m.y)[1] - 98 * (m.def.big || 1) * swell(m), edge = ty - (this.H / 2 - (this.W <= 640 ? 236 : 92)) / this.s; want = Math.max(want, Math.min(edge - top, this.H * .15 / this.s)); }
     this.lean = (this.lean || 0) + (want - (this.lean || 0)) * (1 - Math.exp(-dt * 2.4)); return this.lean = this.lean < .2 && !want ? 0 : this.lean;
   }
+  /** One thing that cannot be drawn is left out. The rest of the picture goes on. */
+  spoilt(c, plain, err) { console.error(err); c.restore(); c.setTransform(plain); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; c.setLineDash([]); this.thin = 0; }
   draw(w, dt) { this.w = w; this.shotN = w.shots.length;
     const c = this.c, z = w.zone, me = w.me, set = z.def.set, S = z.def.red && !z.redOut ? redTo(set) : SETS[set]; this.t += dt;
     if (this.zone !== z) { this.zone = z; this.reset(); dealOut(z.props); z.propAt = new Set([...z.props.filter(p => ['crate', 'lamp'].includes(p.k) || p.solid), ...z.npcs].map(p => (p.x | 0) + (p.y | 0) * z.w)); if (z.vista) for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) z.propAt.add((z.vista.x | 0) + i + ((z.vista.y | 0) + j) * z.w); }
@@ -207,7 +209,7 @@ export class Renderer {
     if (w.voyage) shipOrder(list, w); else if (z.id === 'quay' && w.ch.quests.length >= HULL_AFTER) list.push({ s: buildAt, k: 23, o: { what: 'build' } });
     if (w.whale?.shown || w.whale?.phase === 'dead') whaleOrder(list, w.whale);
     list.sort((a, b) => a.s - b.s); const ms = me.x + me.y;
-    for (const e of list) {
+    const plain = c.getTransform(); for (const e of list) try {
       const o = e.o;
       if (e.k === 0) { const wv = (Math.imul(e.x, 7919) ^ Math.imul(e.y, 104729)) >>> 4 & KINDS - 1, s = wallSprite(set, wv), lit = !this.lite && wallGlow(set, wv), X = (e.x - e.y) * 32, Y = (e.x + e.y) * 16, over = e.s > ms && e.s < ms + 5.5 && Math.abs((e.x - e.y) - (me.x - me.y)) < 2.4; if (over) c.globalAlpha = .34; c.drawImage(s.cv, X - s.ox, Y - s.H - 1, s.w, s.h); if (over) c.globalAlpha = 1; if (lit) for (const q of [1, 0]) if (z.at(e.x + q, e.y + 1 - q) !== WALL) { if (z.at(e.x + q, e.y + 1 - q) === FLOOR) this.panes.push([e.x + (q ? 1.1 : .5), e.y + (q ? .5 : 1.1)]); c.globalCompositeOperation = 'lighter'; c.globalAlpha = over ? .12 : .34; c.drawImage(this.halo(lit), X + (q ? 16 : -16) - 34, Y - s.H * .1 - 34 + 12, 68, 68); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; } }
       else if (e.k === 1) { if (o.k === 'fish') { this.rod(c, o); continue; } if (o.k === 'lighthouse') { this.beacon(c, o, e.s > ms && e.s < ms + 9 && Math.abs((o.x - o.y) - (me.x - me.y)) < 2.6); continue; } const s = propIn(set, o.k, o.look ?? (o.v || 0)), [X, y0] = iso(o.x, o.y), Y = y0 + (z.tide && (o.k === 'boat' || o.k === 'mast') && !this.calm ? Math.sin(this.t * 1.3 + o.x * 2) * 2.4 : 0), tall = ['mast', 'pillar'].includes(o.k) && e.s > ms && e.s < ms + 5 && Math.abs((o.x - o.y) - (me.x - me.y)) < 1.6; if (tall) c.globalAlpha = .4; c.drawImage(s.cv, X - s.ox, Y - s.oy, s.w, s.h); c.globalAlpha = 1; }
@@ -227,7 +229,7 @@ export class Renderer {
       else if (e.k === 8 && o.house) houseOfCards(this, c, o); else if (e.k === 8 && o.src) this.leftBehind(c, o, w); else if (e.k === 8 && o.kind) graveHand(this, c, o);
       else if (e.k === 8) { const bob = Math.sin(this.t * 4 + o.x) * 1.5, end = o.t < 2 ? .35 + .3 * Math.abs(Math.sin(o.t * 6)) : .8; c.globalAlpha = end; this.body(c, 'drowned', DROWNED, o.x, o.y, o.swing > 0 ? 8 + Math.min(5, Math.floor((.35 - o.swing) / .35 * 6)) : o.moving ? Math.floor(o.walk * 4) % 8 : 0, false, o.left, .92, null, 2 + bob, 0, bearing(o, this.t, { left: o.left, x: o.x, y: o.y, moving: o.moving, act: o.swing > 0 ? 1 - o.swing / .35 : 0, calm: this.calm })); c.globalAlpha = 1; }
       else { quieter(c, o.pal ? this.pals : 1); this.shot(c, o); quieter(c); }
-    }
+    } catch (err) { this.spoilt(c, plain, err); }
     if (w.red) pearls(this, c, w, dt); if (w.last?.slot) dropping(c, w, this.calm); if (w.twist) twistAbove(c, iso, w);
     if (w.band) rising(c, w.time - w.band.t0, this.calm);
     this.rain(c, w); this.light(c, w, z, S, sc); this.glowPass(c, w, dt); if (!w.me.dead) { handHud(this, c, w, ...iso(w.me.x, w.me.y)); dial(this, c, w, ...iso(w.me.x, w.me.y)); this.onTop(c, w, dt); } if (w.derby) derbySky(this, c, w); if (w.ball) ballSky(this, c, w); if (w.games) gamesSky(this, c, w); if (w.duel?.tug) tugSky(this, c, w); if (w.dive) diveSky(this, c, w, L, R, T, B); weather(this, c, w); if (this.skyT > 0) { this.skyT -= dt; if (!this.calm) { c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = `rgba(214,232,255,${Math.max(0, this.skyT).toFixed(3)})`; c.fillRect(0, 0, c.canvas.width, c.canvas.height); c.restore(); } } if (z.def.jar) { c.save(); c.setTransform(this.d, 0, 0, this.d, 0, 0); insideGlass(c, this.W, this.H, z.def.jar, w.held); c.restore(); } if (w.view) { c.save(); c.setTransform(this.d, 0, 0, this.d, 0, 0); viewWords(c, w.view, this.W, this.H, FONT); c.restore(); } else this.labels(c, w, dt); if (w.games?.hide) shut(this, c, w);

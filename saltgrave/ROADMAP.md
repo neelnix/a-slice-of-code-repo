@@ -404,3 +404,5 @@ Work through this from the top. Tick items when they are done, tested and pushed
 - [x] The Old Mine: one has the mine, the others the book, and they have to talk. Six kinds of part, ten sizes, and a new book every time (`core/fuse.js`, `ui/fuse.js`)
 - [x] The snail's house: a runaway snail that is caught sometimes leaves its shell with the door open, and inside is a spiral of everything it took, forty-two seconds deep (`core/hoard.js`)
 - [x] A bingo card every week: sixteen squares out of thirty-six, drawn, each something the game already counts, ten lines that pay (`core/bingo.js`, `ui/bingo.js`, `render/bingopics.js`)
+- [x] The Dead Man's Sale: an auction of seven lots, four bidders with habits you can read, friends may walk in (`core/sale.js`, `ui/sale.js`, `render/salepics.js`, `tools/sale.mjs`)
+- [x] Quiz Night: ten questions made out of the game's own creatures, places, labels and lines, three regulars, friends may walk in (`core/quiz.js`, `ui/quiz.js`)
