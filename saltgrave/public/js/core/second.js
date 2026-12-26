@@ -13,7 +13,7 @@ export function fit(ch, host) {
   for (const s of SLOTS) { const was = ch.full.gear[s]; if (!was || L < 3 && s !== 'weapon') continue; const rar = L < 6 ? 1 : 2; let best = null, bv = -1; for (let i = 0; i < 5; i++) { const it = makeItem({ lvl: L, rar, base: was.base, seed: L * 131 + i * 7 + s.length * 1009 + s.charCodeAt(0) }); if (itemReq(it) > L) continue; ch.gear[s] = it; const v = strength(ch); if (v > bv) { bv = v; best = it; } } if (best) ch.gear[s] = best; else delete ch.gear[s]; } return ch;
 }
 // Places for one: they put their feet up until you are back.
-export const alone = d => !!(d.past || d.yard || d.cellar || d.loft || d.galley || d.arcade || d.under || d.tug !== undefined || d.villain);
+export const alone = d => !!(d.past || d.yard || d.cellar || d.loft || d.galley || d.arcade || d.under || d.tug !== undefined || d.villain || d.hide);
 export class Second {
   constructor(a, ch) { this.a = a; this.hub = new MemoryHub(); this.room = a.room = this.hub.join('here'); a.netT = 0; this.b = new World(ch, this.hub.join('here')); this.b.id2 = 1; /* a guest: nothing is their first time */ a.pal = this.b; this.far = this.down = this.up = 0; this.push = { x: 0, y: 0, l: 0 }; this.view = { w: 640, h: 380 }; this.z = 1; this.auto = false; this.out = false; }
   get ok() { return this.a.room === this.room; }

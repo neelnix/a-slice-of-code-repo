@@ -1,9 +1,10 @@
 // The Harbour Games, drawn: a round raft on barrels with a bench at the back, and whatever tonight's contest needs put out on it.
-import { EVENTS, FALLS, FLY, M, SIZE, WIDE, barrelsAt, boomAt, kingAt, pinchAt, spars } from '../core/games.js'; import { LADS } from '../core/ball.js'; import { npcLook } from './sprites.js'; import { pen } from './arcade.js';
+import { EVENTS, FALLS, FLY, M, SIZE, WIDE, barrelsAt, boomAt, kingAt, pinchAt, spars } from '../core/games.js'; import { LADS } from '../core/ball.js'; import { npcLook } from './sprites.js'; import { pen } from './arcade.js'; import { drawHide, hideGround, hideParts, hideSky } from './hide.js';
 const INK = '#10252b', C = Math.cos, S = Math.sin, TAU = Math.PI * 2, YOU = '#ffd65a', THEM = '#8fd0da', hot = k => k > .75 ? '#ff4a35' : k > .4 ? '#ff9a4a' : '#ffd65a';
 const ring = (c, iso, x, y, r) => { const [X, Y] = iso(x, y); c.beginPath(); c.ellipse(X, Y, r * 45.2, r * 22.6, 0, 0, 7); }, quad = (c, iso, pts) => { c.beginPath(); for (const [x, y] of pts) c.lineTo(...iso(x, y)); c.closePath(); };
 const rnd = (x, y, n) => { const v = S(x * 12.9898 + y * 78.233 + n * 37.7) * 43758.5453; return v - Math.floor(v); }, going = G => G.phase === 'play' || G.phase === 'show' || G.phase === 'tally';
 export function gamesGround(r, c, w) {
+  if (w.games.hide) return void hideGround(r, c, w);
   const G = w.games, iso = r.iso, t = r.calm ? 0 : r.t, T = G.gone, ev = going(G) ? G.ev : null; c.save(); c.lineCap = c.lineJoin = 'round';
   if (ev !== 'ice') { for (const [k, col] of [[WIDE - .5, '#f7efd955'], [3, '#f7efd933']]) { ring(c, iso, M, M, k); c.strokeStyle = col; c.lineWidth = 5; c.stroke(); } }
   if (ev === 'ice') for (let y = 6; y < SIZE - 6; y++) for (let x = 6; x < SIZE - 6; x++) { if (Math.hypot(x + .5 - M, y + .5 - M) >= WIDE) continue; const h = G.heat.get(x + y * SIZE) || 0, p = [[x, y], [x + 1, y], [x + 1, y + 1], [x, y + 1]]; quad(c, iso, p); if (h >= 1) { c.fillStyle = '#0c3b4d'; c.fill(); c.strokeStyle = '#dff5fa'; c.lineWidth = 2; c.stroke(); const [X, Y] = iso(x + .5, y + .62); c.strokeStyle = '#4aa0b566'; c.lineWidth = 2; c.beginPath(); c.ellipse(X, Y, 13, 5, 0, .3 + t, 2.4 + t); c.stroke(); continue; } c.fillStyle = h > .66 ? '#a9d3e0' : (x + y) % 2 ? '#dcf1f7' : '#cde9f2'; c.fill(); c.strokeStyle = '#ffffff88'; c.lineWidth = 1; c.stroke(); if (h > .3) { const [X, Y] = iso(x + .5, y + .5), n = h > .66 ? 5 : 3; c.strokeStyle = h > .66 ? '#2f6f86' : '#6fa9bc'; c.lineWidth = h > .66 ? 2 : 1.4; for (let i = 0; i < n; i++) { const a = i / n * TAU + rnd(x, y, 1) * 6, d = .55 + rnd(x, y, i + 2) * .4; c.beginPath(); c.moveTo(X, Y); c.lineTo(X + C(a + .3) * 12 * d, Y + S(a + .3) * 6 * d); c.lineTo(X + C(a) * 25 * d, Y + S(a) * 12 * d); c.stroke(); } } }
@@ -17,6 +18,7 @@ export function gamesGround(r, c, w) {
 }
 /** Things that stand up, in with everybody else by how far back they are. */
 export function gamesParts(w) {
+  if (w.games.hide) return hideParts(w);
   const G = w.games, out = G.lads.map(o => ({ s: o.x + o.y, o })), ev = going(G) ? G.ev : null, T = G.gone, play = G.phase === 'play', add = (what, x, y, more) => out.push({ s: x + y, o: { what, x, y, ...more } });
   for (let i = 0; i < 5; i++) add('fan', M - 11 + (i - 2) * 1.5, M - 11 - (i - 2) * 1.5, { i });
   if (ev === 'boom') { const at = play ? boomAt(T) : boomAt(0); add('post', M, M); for (let i = 0; i < (play ? spars(T) : 1); i++) for (let k = 0; k < 6; k++) { const a = at + i * Math.PI, d = 1 + k * 1.24; add('spar', M + C(a) * (d + .62), M + S(a) * (d + .62), { a, k }); } }
@@ -30,6 +32,7 @@ export function gamesParts(w) {
 }
 const FANS = [['#b5523a', '#c98e66', 'flatcap'], ['#5a6f9a', '#e0b48c', null], ['#5f8a4a', '#8a5a3c', 'souwester'], ['#7a5fae', '#d8a27c', 'beard'], ['#d9a23a', '#7a4b33', null]];
 export function drawGames(r, c, o, w) {
+  if (w.games.hide) return void drawHide(r, c, o, w);
   const G = w.games, [X, Y] = r.iso(o.x, o.y), t = r.calm ? 0 : r.t, p = pen(c); if (o.k && LADS[o.k]) { const f = o.moving ? Math.floor(o.walk * 4) % 8 : 0, fx = C(o.face) - S(o.face), fy = C(o.face) + S(o.face), wob = G.ev === 'barrels' && G.data.s?.some(q => q[0] === o.id) ? 18 : 0; return void r.body(c, 'npcball' + o.k, npcLook({ look: LADS[o.k].look }), o.x, o.y, f, fy < -.3, fx < 0, 1, null, wob, o.slide > 0 ? .6 : 0); }
   if (o.what === 'fan') { const [coat, skin, head] = FANS[o.i], up = G.phase === 'tally' ? Math.abs(S(t * 8 + o.i)) * 10 : 0; return void r.body(c, 'npcgamesfan' + o.i, npcLook({ look: { coat, trim: '#f3ead2', skin, head } }), o.x, o.y, 0, false, o.i % 2 === 1, 1, null, up); }
   if (o.what === 'post') { p.oval('#0a141855', X, Y, 34, 16, 0); p.oval('#7a4a30', X, Y - 6, 28, 13, 2.6); p.box('#a47a4e', X - 9, Y - 62, 18, 56, 4, 2.6); p.box('#4c5a5e', X - 12, Y - 34, 24, 14, 3, 2.6); return void p.oval('#d8362a', X, Y - 66, 10, 10, 2.6); }
@@ -45,6 +48,7 @@ export function drawGames(r, c, o, w) {
 }
 // Who has the kettle, what is said, and the names, over everything.
 export function gamesSky(r, c, w) {
+  if (w.games.hide) return void hideSky(r, c, w);
   const G = w.games, t = r.calm ? 0 : r.t; for (const l of G.lads) { const [X, Y] = r.iso(l.x, l.y); r.text(c, l.name.replace(/^(Mr\.|Old|Big|Dame) /, '').split(' ')[0], X, Y - 66, 13, THEM); }
   if (G.phase !== 'play') return; const list = G.all(), p = pen(c), over = (o, up, f) => { const [X, Y] = r.iso(o.x, o.y); f(X, Y - up); };
   if (G.ev === 'kettle') { const o = list.find(o => o.id === G.data.h && !o.out); if (o) over(o, 98, (X, Y) => { const k = Math.max(0, Math.min(1, 1 - (G.data.b - G.gone) / 8)), j = k > .5 && !r.calm ? S(t * 40) * (k - .4) * 5 : 0; c.save(); c.translate(X + j, Y); for (let i = 0; i < 3; i++) { const q = (t * (.8 + k * 2) + i / 3) % 1; c.fillStyle = `rgba(255,255,255,${(1 - q) * (.25 + k * .5)})`; c.beginPath(); c.arc(24 + q * 16, -10 - q * 26, 4 + q * 9, 0, 7); c.fill(); } p.poly(hot(k), [[12, 2], [26, -11], [29, -7], [15, 12]], 2.6); c.strokeStyle = INK; c.lineWidth = 7; c.beginPath(); c.arc(0, -8, 15, Math.PI, 0); c.stroke(); c.strokeStyle = '#5a3d23'; c.lineWidth = 3.4; c.stroke(); p.oval(hot(k), 0, 4, 19, 15, 3); p.oval('#ffffff66', -7, -1, 4, 3, 0); p.oval(INK, 0, -12, 3.6, 3.6, 0); c.restore(); }); }

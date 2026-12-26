@@ -4,7 +4,7 @@
 //   - the zone owner (whoever has been there longest) owns the monsters
 //   - your hits are worked out on your screen and sent to the owner as claims
 import { favourDone } from './bonds.js'; import { HURT, broken as cutShort, fellIn, heardCall, shaken as cutIn } from './pack.js';
-import { mount } from './helter.js'; import { Golf, heardGolf } from './golf.js'; import { Games, heardGames } from './games.js'; import { findWave } from './ninth.js';
+import { mount } from './helter.js'; import { Golf, heardGolf } from './golf.js'; import { Games, heardGames } from './games.js'; import { Hide } from './hide.js'; import { findWave } from './ninth.js';
 import { cleated, hauled, tieNew, tied } from './knots.js'; import { bend, circle, heardRig, homeward, launch, plant, round, skips, stepRigs } from './rigs.js';
 import { turning } from './firsts.js';
 import { starred } from './after.js'; import { marksOf } from './marks.js';
@@ -94,7 +94,7 @@ const utf8 = typeof TextEncoder !== 'undefined' ? new TextEncoder() : null;
 // How many are at your side: friends within seven steps, three at most, or whoever you brought along.
 const besides = w => Math.min(3, w.inZone().filter(p => !p.dead && p.fresh && dist(p.x, p.y, w.me.x, w.me.y) < 7).length + (w.mate?.up && dist(w.mate.x, w.mate.y, w.me.x, w.me.y) < 7 ? 1 : 0));
 const PALS = ['fx', 'fields', 'marks', 'shots', 'lamps', 'hooks'];
-export const PROTOCOL = 86; // goes up whenever zones or messages change, so mixed versions do not meet
+export const PROTOCOL = 87; // goes up whenever zones or messages change, so mixed versions do not meet
 
 // The Breaker's own: what you keep hitting comes apart. Yours alone, and it closes up if you leave it.
 export const CRACKS = 8;
@@ -161,7 +161,7 @@ export class World {
     if (near && friend) Object.assign(m, this.zone.nearestFree(near.x, near.y)); else if (back) Object.assign(m, this.zone.nearestFree(li.x, li.y)); else { m.x = this.zone.spawn.x; m.y = this.zone.spawn.y; }
     if (back) { for (const i of li.dead) { const q = this.mobs.get(i); if (q) { q.dead = true; q.gone = true; } } for (const c of this.zone.chests) if (li.chests.includes(c.id)) c.open = true; for (const c of this.zone.shrines) if (li.shrines.includes(c.id)) c.used = true; if (this.race) { this.race.t = li.rt + this.time - li.at; this.race.over = li.ro; if (this.mobs.get(0).dead) this.bossDead = this.race.over = true; } }
     this.part = -1; this.band = null; m.dash = m.act = null; m.safe = 2.5; m.path = null; for (const o of this.minions) Object.assign(o, this.zone.nearestFree(m.x + Math.random() - .5, m.y + Math.random() - .5));
-    this.owner = !friend; this.enteredAt = this.time; this.zt = Date.now(); if (this.zone.def.derby) this.derby = new Derby(this); if (this.zone.def.ball) this.ball = new Ball(this); if (this.zone.def.games) this.games = new Games(this); if (this.zone.def.golf) this.golf = new Golf(this);
+    this.owner = !friend; this.enteredAt = this.time; this.zt = Date.now(); if (this.zone.def.derby) this.derby = new Derby(this); if (this.zone.def.ball) this.ball = new Ball(this); if (this.zone.def.games) this.games = this.zone.def.hide ? new Hide(this) : new Games(this); if (this.zone.def.golf) this.golf = new Golf(this);
     if (!this.ch.open.includes(id) && !zoneDef(id).deep && !zoneDef(id).base && !zoneDef(id).watch && !zoneDef(id).whale && !zoneDef(id).sail && !zoneDef(id).last && !zoneDef(id).race && !zoneDef(id).jar && !zoneDef(id).ring && !zoneDef(id).yard && !zoneDef(id).past && !zoneDef(id).loft && !zoneDef(id).galley && !zoneDef(id).arcade && !zoneDef(id).under && !zoneDef(id).bank && !zoneDef(id).quilt && !zoneDef(id).dive && !deep) this.ch.open.push(id);
     this.fx.push({ t: 'zone', id, name: this.zone.def.name, blurb: this.zone.def.blurb }); { const i = keepHere(this.ch, id); if (i >= 0) this.after(4, () => this.say(`${KEEPS[i].look}. It is marked on your map`, 'chat')); } placeLoose(this); if (this.zone.def.red) this.red = new RedHour(this); this.past = new Past(this); this.bench = this.zone.def.town ? new Bench(this) : null; if (this.past.g || this.past.door) this.after(3, () => this.say(this.past.g ? 'Somebody you know is here, walking about' : 'Somebody you know is through here somewhere. It is on your map', 'good')); { const l = this.loose; if (l.length) { const zn = this.zone; this.after(7, () => { const o = l.find(q => !q.gone); if (this.zone === zn && o) this.say(LOOSE[id][o.i].hint, 'chat'); }); } }
     if (this.twist && !back) for (const [i, k] of this.zone.def.twists.entries()) { const zn = this.zone; this.after(2.2 + i * 2.6, () => this.zone === zn && this.say(TWISTS[k].text, 'chat')); }
@@ -674,7 +674,7 @@ export class World {
     else if (k === 'sb' || k === 'sbh') this.snow?.heard(p, m);
     else if (k === 'rm') { if (p.ow) heard(this, m); }
     else if (k === 'dh') { if (m[1] === this.id) this.duel?.struck(p, num(m[2]), num(m[3]), num(m[4]), m[5]); }
-    else if (k === 'ds' || k === 'dg') this.derby?.heard(m); else if (k === 'bt' || k === 'bx' || k === 'bc') this.ball?.heard(m, p.id); else if (k === 'gv' || k === 'gc' || k === 'gf' || k === 'gl') this.games?.heard(m, p.id);
+    else if (k === 'ds' || k === 'dg') this.derby?.heard(m); else if (k === 'bt' || k === 'bx' || k === 'bc') this.ball?.heard(m, p.id); else if (k === 'gv' || k === 'gc' || k === 'gf' || k === 'gl' || k === 'hw') this.games?.heard(m, p.id);
     else if (k === 'do') { if (this.duel?.felled) this.duel.felled(p, String(m[1])); else if (this.duel && m[1] === this.id) this.say(`You knocked out ${p.name}`, 'good'); }
     else if (k === 'sn' || k === 'su') heardNight(this, p, m);
     else if (k === 'gk') { if (p.ow) heardQuick(this, m[1], m[2], m[3]); }

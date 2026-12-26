@@ -57,6 +57,10 @@ export class Games {
     return out.concat(this.lads.map(l => ({ id: l.id, lad: l, x: l.x, y: l.y, vx: l.vx, vy: l.vy, out: l.out || this.outs[l.id] || 0, v: l.v, slide: l.slide > 0 })));
   }
   up() { return this.all().filter(o => !o.out); }
+  /** Whether somebody is only a thing just now (core/hide.js), and whether you may be told. */
+  hidden() { return false; }
+  veils() { return false; }
+  mark(ch, place) { const q = ch.games ||= { n: 0, w: 0, f: {} }; q.n = Math.min(99999, q.n + 1); if (!place) q.w = Math.min(99999, q.w + 1); for (const k of this.firsts || []) q.f[k] = Math.min(99999, (q.f[k] || 0) + 1); }
   // ---------- the running order ----------
   start(seed = Math.random() * 1e6 | 0) {
     const w = this.w; if (!w.owner || this.phase !== 'wait' && this.phase !== 'end') return; this.seed = seed; this.men = [w.id, ...this.others().map(p => p.id)].sort().slice(0, 8); const r = new Rng('who' + seed), l = [...WHO]; this.lads = []; while (this.men.length + this.lads.length < FULL) { const k = l.splice(r.int(0, l.length - 1), 1)[0]; this.lads.push(legs({ id: '*' + k, k, name: LADS[k].name, x: M, y: M, face: 0, sharp: r.range(.35, .9) })); }
@@ -152,7 +156,7 @@ export class Games {
   /** First to last, with what each of them has. */
   table() { return this.ids().map(id => ({ id, name: this.name(id), n: this.pts[id] || 0, me: id === this.w.id, k: this.lads.find(l => l.id === id)?.k, out: this.phase === 'play' && !!(this.outs[id] || (id === this.w.id ? this.me.out : this.all().find(o => o.id === id)?.out)) })).sort((a, b) => b.n - a.n); }
   settle() {
-    const w = this.w, ch = w.ch; if (this.done || !this.in) return; this.done = true; const l = this.table(), my = this.pts[w.id] || 0, place = l.filter(o => o.n > my).length; this.place = place; const q = ch.games ||= { n: 0, w: 0, f: {} }; q.n = Math.min(99999, q.n + 1); if (!place) q.w = Math.min(99999, q.w + 1); for (const k of this.firsts || []) q.f[k] = Math.min(99999, (q.f[k] || 0) + 1); this.pay = Math.round((60 + ch.lvl * 14) * ([2.4, 1.6, 1.2][place] || .8)); ch.salt += this.pay; w.xp(Math.round(ch.lvl * ch.lvl * ([5, 3, 2][place] || 1) + 20), ch.lvl); this.won = null;
+    const w = this.w, ch = w.ch; if (this.done || !this.in) return; this.done = true; const l = this.table(), my = this.pts[w.id] || 0, place = l.filter(o => o.n > my).length; this.place = place; this.mark(ch, place); this.pay = Math.round((60 + ch.lvl * 14) * ([2.4, 1.6, 1.2][place] || .8)); ch.salt += this.pay; w.xp(Math.round(ch.lvl * ch.lvl * ([5, 3, 2][place] || 1) + 20), ch.lvl); this.won = null;
     if (!place) { const g = rollLoot({ lvl: Math.max(2, ch.lvl), rank: 2, rarity: 100, bonus: 80 }).find(q => q.k === 'item'); if (g) { this.won = g.item; if (!w.pickup(g, true)) w.drop([g], w.me.x, w.me.y); } } this.firsts = []; w.fx.push({ t: 'sfx', k: place ? 'peal' : 'unique' }, { t: 'games', k: 'over' }, { t: 'save' });
   }
 }
