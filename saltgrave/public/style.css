@@ -461,3 +461,6 @@ body.touch:not(.golfing,.ballgame,.derby) #watch>:is(b,small){background:#0c1c24
 .bewho{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr);gap:16px;align-items:center;margin:6px 0 14px}.bewho>canvas{width:100%;aspect-ratio:1;display:block}.bewho h3{margin:0 0 4px}.bemoves{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:7px}.bemoves li{display:flex;gap:9px;align-items:center;line-height:1.2}.bemoves svg{flex:0 0 30px;width:30px;height:30px}
 @media(max-width:560px){.bewho{grid-template-columns:minmax(0,1fr);gap:4px}.bewho>canvas{width:min(190px,60%);margin:0 auto}}
 .bossing :is([class~=flask],#beside,#auto,#guide,#arrow,#quest,#streak){display:none!important}
+.menuwrap p+.btn{margin-top:4px}.menuwrap .btn+p{margin-top:16px}.menuwrap .opt+p{margin-top:4px}
+@media(min-width:1500px) and (min-height:840px){body:not(.touch) #hud>:is(.vitals,#party,nav,#quest,#streak,#watch,#boss,#feed,#actions,#side,#banner,#meet,#found){zoom:1.22}}
+@media(min-width:2300px) and (min-height:1200px){body:not(.touch) #hud>:is(.vitals,#party,nav,#quest,#streak,#watch,#boss,#feed,#actions,#side,#banner,#meet,#found){zoom:1.5}}

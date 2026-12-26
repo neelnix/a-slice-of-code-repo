@@ -379,6 +379,8 @@ Work through this from the top. Tick items when they are done, tested and pushed
 - [x] Look closer: pinch or mouse wheel brings the camera nearer or further, and it stays that way (`render/renderer.js`, `ui/input.js`)
 - [x] A phone held sideways: nothing covers anything, and `npm run test:places` now checks that on six phone shapes for both hands
 - [x] The scratch crew have stories: beat things together and each of the twelve tells you something, asks one favour (a named foe that only turns up with them along), gives you a keepsake to carry, and ends as an old friend (`core/bonds.js`, `ui/bonds.js`)
+- [x] The menu in three tabs (Play, Settings, Controls) in place of one long page, and a larger display on big monitors
+- [x] Checked: knots, ninth-wave gifts and keepsakes together make a hero 1.5 to 2.3 times stronger, and the Soundings still stop everybody between 31 and 47 after five hours
 - [x] Loot names on plates, the best with an edge; tap a name and your hero walks over and takes it (`fetchIt`). Chests and dug-up crates are never empty
 - [x] The pretend network can be late (`lag`, `wobble`, `HUBLAG=.2 npm test`); a party of three agrees on every kill at 1.5 s of delay (`node tools/lag.mjs`)
 - [x] The other side: be any boss you have beaten while the scratch crew, or your friends, come through the door (`core/villain.js`, `ui/villain.js`, `node tools/villain.mjs`). A gift between parties, borrowed moves, a best night for each boss
