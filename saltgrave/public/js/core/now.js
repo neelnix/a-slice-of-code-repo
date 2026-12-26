@@ -5,7 +5,7 @@ import { sparksOpen } from './spark.js';
 import { KNOTS, KNOT_IDS, KNOT_LEVEL } from './knots.js';
 import { inSeason } from './season.js'; import { AFTER_FROM } from './after.js'; import { PATTERN_FROM } from './patterns.js';
 import { FROM } from './cellar.js'; import { LEAST as GATES_FROM, canGates } from './gates.js';
-import { SIZES, beaten } from './dine.js'; import { TUB_AFTER, eaten } from './tub.js'; import { innOpen, rentDue } from './inn.js'; import { caseOpen, cluesOf } from './cases.js'; import { BALL_AFTER } from './ball.js'; import { GAMES_AFTER } from './games.js'; import { laid, quiltOf, quiltOpen, ready } from './quilt.js';
+import { SIZES, beaten } from './dine.js'; import { TUB_AFTER, eaten } from './tub.js'; import { innOpen, rentDue } from './inn.js'; import { caseOpen, cluesOf } from './cases.js'; import { BALL_AFTER } from './ball.js'; import { GAMES_AFTER } from './games.js'; import { POTS_AFTER } from './potluck.js'; import { laid, quiltOf, quiltOpen, ready } from './quilt.js';
 import { waiting } from './hands.js';
 import { held } from './galley.js';
 import { pastGoal, pastOf, pastReady } from './past.js'; import { PASTS } from './pasts.js';
@@ -16,7 +16,9 @@ import { nextQuest, nextHigh, highId, passivePoints } from './character.js';
 import { giftReady } from './almanac.js'; import { HEIR_AFTER, heirloom } from './heirloom.js'; import { STEED_AFTER, TRUST, ate, scraps } from './steed.js'; import { WATCH_AFTER } from './watch.js'; import { WHALE_AFTER } from './whale.js'; import { redOpen, redPlace } from './red.js'; import { lineOpen } from './powder.js'; import { pikeOpen } from './pike.js'; import { WHO, walkOpen } from './escort.js'; import { bankOpen } from './bank.js'; import { canLast } from './last.js'; import { countLoads } from './hull.js'; import { HIRE_AFTER } from './mate.js'; import { jarsHeld } from './bottles.js'; import { FALL_AFTER } from './fall.js'; import { SITES, stepsDone, costOf } from './harbour.js'; import { runeSlots, runeFits } from './stats.js'; import { callingPoints } from './callings.js';
 const it = (id, title, text, act, main = false) => ({ id, title, text, act, main });
 export const looseRune = ch => { for (const sid of ch.bar) { if (!sid) continue; const own = ch.sockets[sid] || []; for (let i = 0; i < runeSlots(ch.lvl); i++) if (!own[i]) { const r = Object.keys(ch.runes).find(r => RUNES[r] && !RUNES[r].odd && runeFits(r, sid) && !own.includes(r)); if (r) return { sid, r }; } } return null; };
-export function whatNow(ch, { day = null, better = 0, keep = new Set() } = {}) {
+/** Three things nobody has tried yet: the first in the list, and two more that are different tomorrow. */
+export function offer(fresh, day) { if (fresh.length <= 3) return fresh; const [a, ...rest] = fresh, i = day * 2 % rest.length; return [a, rest[i], rest[(i + 1) % rest.length]]; }
+export function whatNow(ch, { day = null, better = 0, keep = new Set(), turn = Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / 864e5) } = {}) {
   const l = [], n = ch.quests.length, q = nextQuest(ch), h = nextHigh(ch), pts = passivePoints(ch), call = callingPoints(ch), rune = looseRune(ch), heir = heirloom(ch);
   // ready to use
   if (inSeason(ch) && ch.season.pick) l.push(it('barn', 'Something is growing on you', 'Three of them, and room for one. Each is a gift with a price.', ['show', 'season'], true));
@@ -71,6 +73,7 @@ export function whatNow(ch, { day = null, better = 0, keep = new Set() } = {}) {
   if (beaten(ch).length >= SIZES[0].need && n >= 4 && !ch.dine) fresh.push(it('dine', 'You are invited to dinner', 'By the bosses you have beaten. They fight you a course at a time, and the first dinner always finds a unique.', ['show', 'map', 'dares:dine']));
   const word = anyWants(ch)[0]; if (word) l.unshift(it('word', `${FOLK[word].n} wants a word`, 'One of your scratch crew has something to tell you.', ['show', 'scratch']));
   if (n >= TUG_AFTER && !ch.tug) fresh.push(it('tug', 'Four a side, one boat', 'The Tug: stand by the boat and it comes your way, knock them down so that they cannot. Three of the usual people will pull with you.', ['show', 'tug']));
+  if (n >= POTS_AFTER && !ch.luck) fresh.push(it('luck', 'Pot Luck', 'Five creatures in five pots, and somebody else\'s five. No hurry and no aim, only what goes in front of what.', ['show', 'luck']));
   if (n >= GAMES_AFTER && !ch.games) fresh.push(it('games', 'The Harbour Games', 'Five silly contests on a raft, three minutes, one button. Harbour folk play if nobody else is about.', ['show', 'games']));
   if (n >= BALL_AFTER && !ch.ball) fresh.push(it('ball', 'They are one short', 'Buoyball: three a side on the sand, first to five. The Harbour Reserves are not very good and know it.', ['show', 'ball']));
   if (quiltOpen(ch)) { const q = ch.quilt; if (!q) fresh.push(it('quilt', 'Sew yourself a place', 'The Patchwork: every boss leaves a patch, every patch is a room, and you decide which goes next to which. Three are waiting.', ['show', 'quilt'])); else if (ready(ch) && laid(quiltOf(ch).b) > 8) l.push(it('quilt', 'Your Patchwork is ready to walk into', `${laid(q.b)} rooms, all your own doing.`, ['show', 'quilt'])); else if (q.p > 2 && !q.d) l.push(it('quilt', `${q.p} patches to sew on`, 'The Patchwork is on the map, under Dares.', ['show', 'quilt'])); }
@@ -87,6 +90,6 @@ export function whatNow(ch, { day = null, better = 0, keep = new Set() } = {}) {
   if (n >= WHALE_AFTER && !ch.whales) fresh.push(it('whale', 'Hunt the whale', 'The Lament. The first hunt always finds a unique.', ['show', 'map', 'dares:whale']));
   if (ch.quests.includes('q12') && !Object.keys(ch.fish || {}).length) fresh.push(it('fish', 'The sea is back, so is the fishing', 'At the end of the pier.', ['show', 'fish']));
   if (n >= 6 && !ch.race) fresh.push(it('race', 'Race the tide', 'The Tide Table: the same run for everybody, new each week, with medals.', ['show', 'tide']));
-  l.push(...fresh.slice(0, 3)); const jobs = ch.jobs?.find(j => j.got >= j.n); if (jobs) l.unshift(it('job', 'A bounty is ready to collect', 'The board on the pier pays.', ['show', 'board'], true));
+  l.push(...offer(fresh, turn)); const jobs = ch.jobs?.find(j => j.got >= j.n); if (jobs) l.unshift(it('job', 'A bounty is ready to collect', 'The board on the pier pays.', ['show', 'board'], true));
   const first = l.findIndex(x => x.main); if (first > 0) l.unshift(l.splice(first, 1)[0]); return l.slice(0, 7);
 }

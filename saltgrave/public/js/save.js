@@ -1,12 +1,12 @@
 // Characters live in this browser, and also in the page's own private storage when it is available.
-import { loadCharacter } from './core/character.js';
+import { cleanName, loadCharacter } from './core/character.js';
 import { myLines, safeLine, weekNow } from './core/race.js';
 import { gladFor, safeChalk } from './core/chalk.js';
 import { byGoals, safeSeasonLine, seasonAt, seasonLine } from './core/season.js';
 import { keyOf, overview, safeRow } from './core/cellar.js';
 import { safeCall } from './core/calls.js';
 import { PINNED, onRack, safeRack } from './core/card.js';
-import { safeCoats, tollOf } from './core/coats.js'; import { safeDip } from './core/dips.js';
+import { safeCoats, tollOf } from './core/coats.js'; import { safeDip } from './core/dips.js'; import { safePots } from './core/potluck.js';
 import { LOTS, keyFor, newLot, safeStall, tidy, whoHas } from './core/stall.js';
 import { addLoads, countLoads, mostOf, safeHand, safeLoads, totalOf } from './core/hull.js';
 const KEY = 'saltgrave.v1'; let db = null, uid = null, timer = {}; export const store = { chars: [], stash: [], at: 0, set: { sound: true, vol: .5, music: .6, picture: 'auto', big: false, strong: false, calm: false, board: false } }; export let cloud = 'local';
@@ -135,6 +135,14 @@ export async function readDips(force) {
   return dips;
 }
 export async function postDip(v) { if (!db) return false; try { await db.doc('dives/' + uid).set({ k: v.k, v: v.v, d: v.d, n: v.n }); dips.denied = false; await readDips(true); return true; } catch (e) { console.warn('could not write on the dive board', e); dips.denied = true; return false; } }
+// ---------- Pot Luck: the lines somebody lets others meet ----------
+export const pots = { rows: [], state: '', me: null }; let potAt = 0;
+export async function readPots(force) {
+  if (!db) { pots.state = 'off'; return pots; } if (!force && pots.state === 'on' && Date.now() - potAt < 60000) return pots; potAt = Date.now();
+  try { const snap = await db.collection('pots').get(); pots.rows = snap.docs.slice(0, 200).map(d => { const v = d.data(), l = safePots(v); return l && { id: d.id, l, n: cleanName(v.n) || 'Somebody' }; }).filter(Boolean); pots.me = uid; pots.state = 'on'; } catch (e) { console.warn('cannot see other lines', e); pots.state = 'fail'; }
+  return pots;
+}
+export async function postPots(l, n) { if (!db) return false; try { if (l) await db.doc('pots/' + uid).set(JSON.parse(JSON.stringify({ l, n }))); else await db.doc('pots/' + uid).delete(); return true; } catch (e) { console.warn('could not leave the line out', e); return false; } }
 // ---------- the Honesty Stall: one paper per person, with what they have out and what they have taken ----------
 export const stall = { rows: [], state: '', me: null, denied: false, at: 0 }; let stallAt = 0, stallW = Promise.resolve();
 export async function readStall(force) {

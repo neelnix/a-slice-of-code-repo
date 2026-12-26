@@ -391,3 +391,5 @@ Work through this from the top. Tick items when they are done, tested and pushed
 - [x] The Tug: two crews of four and one boat on rollers; stand by it and it comes your way. Twenty rival crews on a ladder, or a real party split in two (`core/tug.js`, `core/tugmind.js`, `render/tug.js`, `ui/tug.js`, `node tools/tug.mjs`)
 - [x] Friends' skills are drawn fainter than your own, so a crowded fight can be read (a switch in Settings, `render/quieter.js`)
 - [x] Tips that rest: a tip shows for nine seconds at most, then leaves you alone for a while
+- [x] Pot Luck: five creatures in five pots, ten coins a morning, and a fight every evening that needs no hand on it. 25 creatures, meets the lines of friends (`core/potluck.js`, `render/pots.js`, `ui/luck.js`, `tools/potluck.mjs`)
+- [x] The page of things to do no longer shows the same three untried things for ever: two of them change every day (`offer` in `core/now.js`)
