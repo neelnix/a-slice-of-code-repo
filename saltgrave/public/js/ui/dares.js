@@ -12,8 +12,8 @@ export const tried = (ch, k) => !!TRIED[k](ch);
 const shut = (html, town) => town ? !/<button(?![^>]*\bdisabled\b)/.test(html) : !/<button/.test(html);
 const PEEK = /<h3>(.*?)<\/h3>/;
 /** Pictures to choose from. Press one and it opens out where it stands. */
-export function daresPage(ch, town, cards, open) {
-  const some = GROUPS.map(([name, text, keys]) => { const have = keys.filter(k => cards[k]).map(k => [k, cards[k], shut(cards[k], town)]).sort((a, b) => a[2] - b[2]); return have.length ? `<h3 class="heap">${name}</h3><p class="dim heapsub">${text}</p><div class="dares">${have.map(([k, html, off]) => `<details class="dare${off ? ' off' : ''}" data-k="${k}" ${k === open ? 'open' : ''}><summary><canvas width="176" height="176" data-dare="${k}" aria-hidden="true"></canvas><span>${PEEK.exec(html)?.[1] || k}</span>${!off && !tried(ch, k) ? '<i class="fresh">New</i>' : ''}</summary><div>${html.replace(PEEK, '')}</div></details>`).join('')}</div>` : ''; }).join('');
+export function daresPage(ch, town, cards, open, ask = () => '') {
+  const some = GROUPS.map(([name, text, keys]) => { const have = keys.filter(k => cards[k]).map(k => [k, cards[k], shut(cards[k], town)]).sort((a, b) => a[2] - b[2]); return have.length ? `<h3 class="heap">${name}</h3><p class="dim heapsub">${text}</p><div class="dares">${have.map(([k, html, off]) => `<details class="dare${off ? ' off' : ''}" data-k="${k}" ${k === open ? 'open' : ''}><summary><canvas width="176" height="176" data-dare="${k}" aria-hidden="true"></canvas><span>${PEEK.exec(html)?.[1] || k}</span>${!off && !tried(ch, k) ? '<i class="fresh">New</i>' : ''}</summary><div>${html.replace(PEEK, '')}${off ? '' : ask(k)}</div></details>`).join('')}</div>` : ''; }).join('');
   return some && town ? `<div class="row"><button class="btn" data-do="anydare">Pick one for me</button></div>${some}` : some;
 }
 /** One you have never tried, if there is one. */
