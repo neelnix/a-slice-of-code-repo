@@ -1,5 +1,5 @@
 // Characters live in this browser, and also in the page's own private storage when it is available.
-import { hid, isHid, safeHid, shownDocs } from './core/hid.js'; import { safeShelf } from './core/yarn.js'; import { safeBeast, safeSketch } from './core/sketch.js'; import { cleanName, loadCharacter } from './core/character.js';
+import { Papers, bothLockers, further, whose, worth } from './core/twice.js'; import { hid, isHid, safeHid, shownDocs } from './core/hid.js'; import { safeShelf } from './core/yarn.js'; import { safeBeast, safeSketch } from './core/sketch.js'; import { cleanName, loadCharacter } from './core/character.js';
 import { myLines, safeLine, weekNow } from './core/race.js';
 import { gladFor, safeChalk } from './core/chalk.js';
 import { byGoals, safeSeasonLine, seasonAt, seasonLine } from './core/season.js';
@@ -9,18 +9,44 @@ import { PINNED, onRack, safeRack } from './core/card.js';
 import { safeCoats, tollOf } from './core/coats.js'; import { addDeeds, packFlag, safeMate, safeNote, weekOf } from './core/company.js'; import { partyId } from './core/calls.js'; import { safeDip } from './core/dips.js'; import { safePots } from './core/potluck.js';
 import { LOTS, keyFor, newLot, safeStall, tidy, whoHas } from './core/stall.js';
 import { addLoads, countLoads, mostOf, safeHand, safeLoads, totalOf } from './core/hull.js';
-const KEY = 'saltgrave.v1'; let db = null, uid = null, timer = {}; export const store = { chars: [], stash: [], at: 0, set: { sound: true, vol: .5, music: .6, picture: 'auto', big: false, strong: false, calm: false, board: false } }; export let cloud = 'local';
+const KEY = 'saltgrave.v1'; let db = null, uid = null, timer = {}; export const store = { chars: [], stash: [], at: 0, seen: {}, worth: {}, twins: {}, set: { sound: true, vol: .5, music: .6, picture: 'auto', big: false, strong: false, calm: false, board: false } }; export let cloud = 'local';
 const read = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
-const write = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch { /* private mode: the cloud copy still works */ } };
-export function loadLocal() { const r = read(); store.chars = (r.chars || []).map(loadCharacter).filter(Boolean); store.stash = r.stash || []; store.at = r.at || 0; Object.assign(store.set, r.set); hid.list = safeHid(store.set.hid); }
+const papers = new Papers(), write = () => { if (papers.look(store.set, Date.now()) && papers.met) push('made', { kind: 'made', at: Date.now() }); store.made = { when: papers.when, met: papers.met }; try { localStorage.setItem(KEY, JSON.stringify(store)); } catch { /* private mode: the cloud copy still works */ } };
+export function loadLocal() { const r = read(); store.chars = (r.chars || []).map(loadCharacter).filter(Boolean); store.stash = r.stash || []; store.at = r.at || 0; store.twins = r.twins || {}; store.worth = r.worth || {}; store.seen = r.seen && typeof r.seen === 'object' ? r.seen : {}; Object.assign(store.set, r.set); papers.open(store.set, r.made); hid.list = safeHid(store.set.hid); }
+/** May this person write what everybody shares? null until we know. An invited guest is only told by a refusal. */
+export const may = { write: null };
+export const cannot = 'You can look at what everybody shares, but not add to it. Whoever shared this page with you can allow it.';
 export async function loadCloud() {
-  try { const c = window.claude; if (!c?.use) return false; const [d, u] = await Promise.all([c.use('db'), c.use('user')]); if (!d || !u) return false; uid = await u.id(); if (!uid) return false; db = d;
-    const snap = await db.collection('data/users/' + uid).get(); for (const doc of snap.docs) { const v = doc.data(); if (!v?.json) continue; let o; try { o = JSON.parse(v.json); } catch { continue; } if (v.kind === 'stash') { if ((v.at || 0) > store.at) { store.stash = o; store.at = v.at; } continue; } if (v.gone) { store.chars = store.chars.filter(x => x.id !== o.id); continue; } const ch = loadCharacter(o); if (!ch) continue; const i = store.chars.findIndex(x => x.id === ch.id); if (i < 0) store.chars.push(ch); else if ((v.at || 0) > (store.chars[i].at || 0)) store.chars[i] = ch; }
-    cloud = 'cloud'; write(); return true; } catch (e) { console.warn('cloud save unavailable', e); return false; }
+  try { const c = window.claude; if (!c?.use) return false; const [d, u] = await Promise.all([c.use('db'), c.use('user')]); if (!d || !u) return false; uid = await u.id(); if (!uid) return false; may.write = await Promise.resolve(u.can?.('data.write')).catch(() => null) ?? null; db = d;
+    const snap = await db.collection('data/users/' + uid).get(); let made = null; for (const doc of snap.docs) { const v = doc.data(); if (!v?.json) continue; let o; try { o = JSON.parse(v.json); } catch { continue; }
+      if (v.kind === 'made') { made = o; continue; } if (v.kind === 'stash') { const how = whose(store.at, store.seen.stash, v.at); if (how !== 'mine') { store.stash = how === 'both' ? bothLockers(store.stash, o) : Array.isArray(o) ? o : []; store.at = how === 'both' ? Date.now() : v.at; if (how === 'both') push('stash', stashDoc()); } store.seen.stash = v.at; continue; }
+      if (v.gone) { store.chars = store.chars.filter(x => x.id !== o.id); continue; } const ch = loadCharacter(o); if (!ch) continue; const at = store.chars.findIndex(x => x.id === ch.id), how = side(store.chars[at], v.at); ch.at = v.at; if (at < 0) store.chars.push(ch); else if (how === 'theirs') store.chars[at] = ch; else if (how === 'both') twin({ ...ch }); store.seen[ch.id] = v.at; if (how === 'theirs') store.worth[ch.id] = worth(ch); }
+    if (!snap.metadata?.fromCache) { papers.join(store.set, made); hid.list = safeHid(store.set.hid); if (Object.keys(papers.when).length) push('made', { kind: 'made', at: Date.now() }); } cloud = 'cloud'; write(); return true; } catch (e) { console.warn('cloud save unavailable', e); return false; }
 }
-const push = (id, v) => { if (!db) return; clearTimeout(timer[id]); timer[id] = setTimeout(() => db.doc(`data/users/${uid}/${id}`).set(v).catch(e => console.warn('cloud save failed', e)), 400); };
-export function save(ch, up = true) { if (ch.tour) return; ch.at = Date.now(); const i = store.chars.findIndex(c => c.id === ch.id); if (i < 0) store.chars.push(ch); else store.chars[i] = ch; write(); if (up) push(ch.id, { json: JSON.stringify(ch), at: ch.at }); }
-export function saveStash() { store.at = Date.now(); write(); push('stash', { kind: 'stash', json: JSON.stringify(store.stash), at: store.at }); }
+// Whose is it, when this page's hero is no better off than when it last wrote? Then nothing was done here.
+const side = (ch, at) => { const how = whose(ch?.at, store.seen[ch?.id], at); return how === 'both' && store.worth[ch.id] === worth(ch) ? 'theirs' : how; };
+const wait = {}, late = {}, said = {}, busy = {}, twins = {}, stashDoc = () => ({ kind: 'stash', json: JSON.stringify(store.stash), at: store.at });
+/** Told when a hero turns out to have been played somewhere else as well. */
+export const twice = { heard: null };
+// The other one of two: a hero of its own from now on. One for each hero while the page is open, however often they cross.
+function twin(ch) { const { id } = ch, old = store.chars.find(c => c.id === twins[id]); if (old && further(ch, old) <= 0 || store.chars.some(c => worth(c) === worth(ch))) return; ch.id = old ? old.id : twins[id] = Math.random().toString(36).slice(2, 12).padEnd(8, '0'); if (old) store.chars[store.chars.indexOf(old)] = ch; else store.chars.push(ch); (store.twins ||= {})[ch.id] = 1; delete store.twins[id]; push(ch.id, { json: JSON.stringify(ch), at: ch.at, w: worth(ch) }); if (!old) twice.heard?.(ch, id); }
+function push(id, v) { if (!db) return; wait[id] = v; clearTimeout(timer[id]); timer[id] = setTimeout(send, 400, id); }
+/** Look before writing: if the account has something this page never saw, that is kept too. */
+function send(id) {
+  clearTimeout(timer[id]); return busy[id] = (busy[id] || Promise.resolve()).then(async () => {
+    let v = wait[id]; if (!v || !db) return; delete wait[id]; const { same } = v; delete v.same;
+    try {
+      const at = db.doc(`data/users/${uid}/${id}`), snap = await at.get(), c = snap.exists && !snap.metadata?.fromCache ? snap.data() : null;
+      if (c?.json && c.at !== store.seen[id]) { let o = null; try { o = JSON.parse(c.json); } catch { /* unreadable: ours will do */ } if (o && v.kind === 'made') { papers.join(store.set, o); hid.list = safeHid(store.set.hid); } else if (o && v.kind === 'stash') { store.stash = bothLockers(store.stash, o); v = stashDoc(); } else if (o && !c.gone && !v.gone && store.seen[id]) { const ch = loadCharacter(o); if (ch) { ch.at = c.at; twin(ch); } } }
+      if (v.kind === 'made') v.json = JSON.stringify(papers.sheet(store.set)); await at.set(v); store.seen[id] = v.at; delete late[id]; if (v.w) store.worth[id] = v.w; if (same) said[id] = same; cloud = 'cloud'; write();
+    } catch (e) { if (e?.code === 'invalid_argument') { if (cloud !== 'local') console.info('this page may be looked at but not written to: saving here only'); cloud = 'local'; may.write = false; return; } console.warn('cloud save failed', e); cloud = 'late'; wait[id] ||= v; clearTimeout(timer[id]); timer[id] = setTimeout(send, 30000 * Math.min(10, late[id] = (late[id] || 0) + 1), id); timer[id].unref?.(); } });
+}
+/** Everything still waiting goes now: the page is being put away. */
+export const flush = () => Promise.all(Object.keys(wait).map(send));
+/** Back after a while: has this hero gone on somewhere else, while this page had nothing new of its own? Then that is the one to play. */
+export async function newer(ch) { if (!db) return null; try { await busy[ch.id]; const snap = await db.doc(`data/users/${uid}/${ch.id}`).get(); if (!snap.exists || snap.metadata?.fromCache) return null; const v = snap.data(); if (v.gone || !v.json || !store.seen[ch.id] || side(ch, v.at) !== 'theirs') return null; const o = loadCharacter(JSON.parse(v.json)); if (!o) return null; o.at = v.at; store.seen[o.id] = v.at; store.worth[o.id] = worth(o); const i = store.chars.findIndex(c => c.id === o.id); if (i < 0) store.chars.push(o); else store.chars[i] = o; write(); return o; } catch (e) { console.warn('could not look for a newer one', e); return null; } }
+export function save(ch, up = true) { if (ch.tour) return; ch.at = Date.now(); const i = store.chars.findIndex(c => c.id === ch.id); if (i < 0) store.chars.push(ch); else store.chars[i] = ch; write(); if (!up) return; const { at, ...rest } = ch, json = JSON.stringify(rest); if (said[ch.id] === json && store.seen[ch.id]) { ch.at = store.seen[ch.id]; return; } push(ch.id, { json: JSON.stringify(ch), at, w: worth(ch), same: json }); }
+export function saveStash() { store.at = Date.now(); write(); push('stash', stashDoc()); }
 export function remove(ch) { store.chars = store.chars.filter(c => c.id !== ch.id); write(); push(ch.id, { json: JSON.stringify({ id: ch.id }), gone: true, at: Date.now() }); }
 export const saveSettings = write;
 // ---------- the Tide Table's board: one line per person, seen by whoever can open this game, and only if they say so ----------
