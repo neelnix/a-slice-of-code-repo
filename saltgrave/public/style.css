@@ -424,3 +424,5 @@ svg.deed.deed.deed{width:100%;height:100%;display:block;border-radius:inherit}.s
 .more>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700}
 .more>summary::before{content:'+';width:24px;font-size:20px}
 .more[open]>summary::before{content:'\2212'}
+.hole-day{margin:18px 0;padding:12px 14px;background:var(--deep);border-radius:8px}
+.hole-day h3{margin-top:0}

@@ -93,7 +93,7 @@ const NET = 1 / 15;
 const utf8 = typeof TextEncoder !== 'undefined' ? new TextEncoder() : null;
 // How many are at your side: friends within seven steps, three at most, or whoever you brought along.
 const besides = w => Math.min(3, w.inZone().filter(p => !p.dead && p.fresh && dist(p.x, p.y, w.me.x, w.me.y) < 7).length + (w.mate?.up && dist(w.mate.x, w.mate.y, w.me.x, w.me.y) < 7 ? 1 : 0));
-export const PROTOCOL = 81; // goes up whenever zones or messages change, so mixed versions do not meet
+export const PROTOCOL = 82; // goes up whenever zones or messages change, so mixed versions do not meet
 
 // The Breaker's own: what you keep hitting comes apart. Yours alone, and it closes up if you leave it.
 export const CRACKS = 8;

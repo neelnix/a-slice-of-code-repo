@@ -656,7 +656,7 @@ export class GameUI {
     if (k === 'rideon') { ch.crab.on = !ch.crab.on; w.fx.push({ t: 'save' }); return this.render(); }
     if (k === 'shell') { const i = +d.i; if (shellOpen(ch, i)) { ch.crab.shell = i; const s = w.zone.npcs.find(q => q.k === 'steed'); if (s) s.shell = i; w.fx.push({ t: 'save' }); } return this.render(); }
     if (k === 'kitopen') { this.kitOpen = !this.kitOpen; return; } if (k === 'kit') { if (buyKit(ch, d.k)) { sfx('quest'); this.kitOpen = true; w.fx.push({ t: 'save' }); } this.render(); return; }
-    if (k === 'pike') return pikeDo(this, d); if (k === 'seehome') return walkDo(this); if (k === 'godine') return houseDo(this); if (k === 'goplay') return playDo(this); if (k === 'gomail') return mailDo(this); if (k === 'godive') return diveDo(this);
+    if (k === 'pike') return pikeDo(this, d); if (k === 'seehome') return walkDo(this); if (k === 'godine') return houseDo(this); if (k === 'goplay') return playDo(this); if (k === 'gomail') return mailDo(this); if (k === 'godive' || k === 'diveday' || k === 'divepost') return diveDo(this, k);
     if (k === 'line') { if (!w.zone.def.town || !spendKeg(ch)) return; this.close(); g.travel(lineId(ch)); return; }
     if (k === 'walkkind') { this.close(); sendToKind(w, d.k); return; }
     if (k === 'walkto') { const n = w.zone.id === 'quay' && w.zone.npcs[+d.i]; if (n) { this.close(); sendTo(w, n.x, n.y, n); } return; }

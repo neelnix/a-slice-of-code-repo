@@ -1,6 +1,6 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { MemoryHub, soloRoom } from '../public/js/net/transports.js'; import { World } from '../public/js/core/world.js'; import { newCharacter, loadCharacter } from '../public/js/core/character.js'; import { makeZone, zoneDef } from '../public/js/core/zone.js';
-import { AIR, CLAM, CURIOS, DEEPEST, HAUL, LIFE, PRISE, SHUT, VENT, clamAt, curiosOf, deeper, diveId, diveOpen, diveUniques, layOut, safeDive, thing } from '../public/js/core/dive.js'; import { MONSTERS } from '../public/js/core/data.js'; import { DRAWN } from '../public/js/render/haul.js';
+import { divePage } from '../public/js/ui/dive.js'; import { dips } from '../public/js/save.js'; import { dayTable, safeDip } from '../public/js/core/dips.js'; import { dayNo, dayBest, dayRun, AIR, CLAM, CURIOS, DEEPEST, HAUL, LIFE, PRISE, SHUT, VENT, clamAt, curiosOf, deeper, diveId, diveOpen, diveUniques, layOut, safeDive, thing } from '../public/js/core/dive.js'; import { MONSTERS } from '../public/js/core/data.js'; import { DRAWN } from '../public/js/render/haul.js';
 const hero = (n = 'A') => { const c = newCharacter(n, 'breaker'); c.lvl = 30; return c; }, down = (d = 1, ch = hero()) => { const w = new World(ch, soloRoom()); w.enter('quay'); w.enter(`dive.30.${d}.ab3c`); for (const m of w.mobs.values()) if (!m.def.boss) w.mobs.delete(m.id); w.me.safe = 99; return w; }, run = (w, s) => { for (let i = 0; i < s * 20; i++) w.tick(.05); };
 
 test('every depth can be made, is the same for everybody, and all of it can be reached', () => {
@@ -35,4 +35,18 @@ test('two go down together, each with their own air and net, and the Tenant pays
   const hub = new MemoryHub({}), a = new World(hero('A'), hub.join('r')), b = new World(hero('B'), hub.join('r')); for (const w of [a, b]) { w.enter('dive.30.5.ab3c'); w.me.safe = 99; } for (let i = 0; i < 20; i++) { a.tick(.05); b.tick(.05); }
   Object.assign(b.me, { x: a.me.x + 1, y: a.me.y }); for (let i = 0; i < 12; i++) { a.tick(.05); b.tick(.05); } assert.ok(a.dive.mate && b.dive.mate); assert.equal(a.dive.burn, .75); assert.equal(down().dive.burn, 1);
   a.dive.things[0].k = 'coins'; a.dive.take(a.dive.things[0]); assert.equal(a.dive.net.length, 1); assert.equal(b.dive.net.length, 0); assert.ok(!b.dive.took.size); const own = a.owner ? a : b, m = own.dive.boss; own.hit(m, { dmg: { phys: 1e9, fire: 0, cold: 0, storm: 0 }, total: 1e9, crit: 0, critMult: 1, el: 'phys', ailment: 0, bare: true }); for (let i = 0; i < 30; i++) { a.tick(.05); b.tick(.05); } assert.equal(a.ch.dive?.boss, 1); assert.equal(b.ch.dive?.boss, 1); assert.equal(b.dive.boss, null);
+});
+test('one hole a day is the same for everybody, pays double once, and keeps your best', () => {
+  const run1 = dayRun(20000); assert.match(run1, /^[0-9a-z]{4}$/); assert.equal(run1, dayRun(20000)); assert.notEqual(run1, dayRun(20001)); assert.ok(new Set(Array.from({ length: 400 }, (_, i) => dayRun(20000 + i))).size > 395);
+  const plan = lvl => { const id = `dive.${lvl}.1.${dayRun()}`, z = makeZone(id, zoneDef(id).seed); return JSON.stringify([[...z.t || z.tiles || []], layOut(z).things]); }; assert.ok(plan(14) === plan(77), "the same hole at any level");
+  const ch = hero(), go = (net, out = true) => { const w = new World(ch, soloRoom()); w.enter('quay'); w.enter(diveId(ch, 1, dayRun())); w.dive.net = net; w.dive.up(out); return ch.dive; };
+  assert.equal(dayBest(ch), null); let q = go(['pearl', 'pearl'], false); assert.equal(dayBest(ch), null, 'being hauled up does not count'); q = go(['pearl', 'pearl']); const one = q.last.s; assert.equal(q.last.t, 2); assert.ok(dayBest(ch).v > 0); const v = dayBest(ch).v; q = go(['pearl']); assert.equal(q.last.t, 1); assert.equal(dayBest(ch).v, v); q = go(['pearl', 'pearl']); assert.ok(one > q.last.s * 1.9);
+  assert.deepEqual(safeDive(JSON.parse(JSON.stringify(q))), q); assert.equal(dayBest(ch, 5), null);
+});
+test('the day\'s board takes nothing odd', () => {
+  assert.equal(safeDip(null), null); assert.equal(safeDip({ k: 'x', v: 4 }), null); const l = [{ k: 9, v: 50, d: 2, n: 'A' }, { k: 9, v: 90, d: 3, n: '<b>x</b>' }, { k: 8, v: 900, d: 3, n: 'C' }, { k: 9, v: 50, d: 1, n: 'D' }].map(safeDip); assert.deepEqual(dayTable(l, 9).map(r => r.v + ':' + r.d), ['90:3', '50:1', '50:2']);
+});
+test('a better net than the one on the board can be put up, once', () => {
+  const ch = hero(); ch.quests = ['q1', 'q2', 'q3', 'q4']; ch.dive = { n: 1, deep: 2, best: 90, got: 0, boss: 0, day: { k: dayNo(), v: 90, d: 2 } }; const w = new World(ch, soloRoom()); w.enter('quay'); const page = () => divePage({ ch, w })[1];
+  Object.assign(dips, { state: 'on', me: 'u', rows: [] }); assert.match(page(), /Put 90 on the board/); dips.rows = [{ id: 'u', k: dayNo(), v: 90, d: 2, n: '<i>' }]; assert.ok(!page().includes('divepost') && page().includes('&lt;i&gt;')); dips.state = 'off'; dips.rows = []; assert.ok(!page().includes('divepost'));
 });

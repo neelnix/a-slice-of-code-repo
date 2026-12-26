@@ -3,7 +3,7 @@
 // At the bottom of every ten fathoms there is another way down. Tug the rope where you came in and you keep all of it.
 // Run out, and somebody hauls you up with half. Everybody in a party has their own air and their own net.
 import { UNIQUES, mobXp } from './data.js';
-import { Rng, dist } from './rng.js';
+import { Rng, dist, hash } from './rng.js';
 import { makeItem, rollLoot } from './items.js';
 export const DIVE_AFTER = 4, AIR = 70, LOW = 14, FATHOMS = 10, EVERY = 5, VENT = 34, FILL = 17, PRISE = 2, CLAM = 3.8, SHUT = 1.5, DEEPEST = 40;
 const C = Math.cos, S = Math.sin, H = Math.hypot, R = v => Math.round(v * 100) / 100, int = (v, hi) => Math.max(0, Math.min(hi, Math.round(+v) || 0));
@@ -24,15 +24,19 @@ export const CURIOS = [
 export const LIFE = [['jelly', 'eel', 'crab', 'urchin'], ['angler', 'urchin', 'shellback', 'leech'], ['ray', 'siren', 'jelly', 'eel'], ['angler', 'ray', 'leech', 'shellback']];
 // ---------- what is kept ----------
 export const diveOpen = ch => ch.quests.length >= DIVE_AFTER;
-export function safeDive(v) { if (!v || typeof v !== 'object') return undefined; const o = { n: int(v.n, 99999), deep: int(v.deep, DEEPEST), best: int(v.best, 1e6), got: int(v.got, 2 ** CURIOS.length - 1), boss: int(v.boss, 9999) }, l = v.last; if (l && typeof l === 'object' && Array.isArray(l.l)) o.last = { d: int(l.d, DEEPEST), v: int(l.v, 1e6), out: l.out ? 1 : 0, l: l.l.filter(k => typeof k === 'string' && (Object.hasOwn(HAUL, k) || /^c\d{1,2}$/.test(k) && +k.slice(1) < CURIOS.length)).slice(0, 60), s: int(l.s, 1e8) }; return o.n ? o : undefined; }
+export function safeDive(v) { if (!v || typeof v !== 'object') return undefined; const o = { n: int(v.n, 99999), deep: int(v.deep, DEEPEST), best: int(v.best, 1e6), got: int(v.got, 2 ** CURIOS.length - 1), boss: int(v.boss, 9999) }, l = v.last; if (l && typeof l === 'object' && Array.isArray(l.l)) o.last = { d: int(l.d, DEEPEST), v: int(l.v, 1e6), out: l.out ? 1 : 0, l: l.l.filter(k => typeof k === 'string' && (Object.hasOwn(HAUL, k) || /^c\d{1,2}$/.test(k) && +k.slice(1) < CURIOS.length)).slice(0, 60), s: int(l.s, 1e8), ...(int(l.t, 2) ? { t: int(l.t, 2) } : {}) }; if (v.day && typeof v.day === 'object' && int(v.day.k, 1e6)) o.day = { k: int(v.day.k, 1e6), v: int(v.day.v, 1e6), d: int(v.day.d, DEEPEST) }; return o.n ? o : undefined; }
 export const curiosOf = ch => CURIOS.filter(q => (ch.dive?.got || 0) >> q.i & 1).length, hasCurio = (ch, i) => !!((ch.dive?.got || 0) >> i & 1);
 export const diveUniques = () => UNIQUES.filter(u => u.dive);
 // ---------- the place ----------
 export const newRun = (rand = Math.random) => Array.from({ length: 4 }, () => '0123456789abcdefghijklmnopqrstuvwxyz'[rand() * 36 | 0]).join('');
 export const diveId = (ch, d = 1, run = newRun()) => `dive.${Math.max(12, Math.min(99, ch.lvl))}.${d}.${run}`;
+// ---------- the dive of the day ----------
+/** One hole a day that is the same for everybody. The day turns at midnight, universal time. */
+export const dayNo = (now = Date.now()) => Math.floor(now / 864e5), dayRun = (day = dayNo()) => { let h = hash('hole:' + day), s = ''; for (let i = 0; i < 4; i++) { s += '0123456789abcdefghijklmnopqrstuvwxyz'[h % 36]; h = Math.floor(h / 36); } return s; };
+export const dayBest = (ch, day = dayNo()) => ch.dive?.day?.k === day ? ch.dive.day : null;
 export function diveDef(id) {
   const m = /^dive\.([1-9]\d)\.([1-9]\d?)\.([0-9a-z]{4})$/.exec(id), base = m && +m[1], d = m && +m[2]; if (!m || base < 12 || d > DEEPEST) return null; const lvl = Math.min(99, base + (d - 1 >> 1)), boss = d % EVERY === 0;
-  return { name: `${d * FATHOMS} fathoms`, dive: { base, d, run: m[3] }, lvl, top: lvl + 1, set: 'dive', gen: d % 3 === 2 ? 'isles' : 'open', size: 46, packs: 7 + Math.min(4, d >> 2), mobs: LIFE[(d - 1 >> 1) % LIFE.length], boss: boss ? 'tenant' : null, next: null, prev: 'quay', blurb: boss ? 'Somebody lives here' : d === 1 ? 'Hold your breath' : d < 5 ? 'It is quieter' : d < 10 ? 'There is no up' : 'Nobody has a chart of this', eff: { hp: .85 + d * .05, dmg: .95 + d * .035, spd: .94, packs: 1, rares: 1 + d * .04, bonus: Math.min(80, d * 6), dark: d > 5, xp: .8 } };
+  return { name: `${d * FATHOMS} fathoms`, dive: { base, d, run: m[3] }, seed: hash(`hole:${m[3]}:${d}`), lvl, top: lvl + 1, set: 'dive', gen: d % 3 === 2 ? 'isles' : 'open', size: 46, packs: 7 + Math.min(4, d >> 2), mobs: LIFE[(d - 1 >> 1) % LIFE.length], boss: boss ? 'tenant' : null, next: null, prev: 'quay', blurb: boss ? 'Somebody lives here' : d === 1 ? 'Hold your breath' : d < 5 ? 'It is quieter' : d < 10 ? 'There is no up' : 'Nobody has a chart of this', eff: { hp: .85 + d * .05, dmg: .95 + d * .035, spd: .94, packs: 1, rares: 1 + d * .04, bonus: Math.min(80, d * 6), dark: d > 5, xp: .8 } };
 }
 export const deeper = def => def.dive.d < DEEPEST ? `dive.${def.dive.base}.${def.dive.d + 1}.${def.dive.run}` : null;
 /** Cracks that breathe, currents, and everything lying about. The same for everybody who goes down this one. */
@@ -96,7 +100,7 @@ export class Dive {
   // ---------- back in the air ----------
   up(all) {
     if (this.over) return; this.over = true; const w = this.w, ch = w.ch, lvl = w.zone.def.lvl, m = w.me; let l = this.net; if (!all) { const rng = new Rng(`lost:${this.run}:${this.d}:${l.length}`), keep = new Set(rng.shuffle(l.map((_, i) => i)).slice(0, l.length >> 1)); l = l.filter((_, i) => keep.has(i)); }
-    const v = l.reduce((n, k) => n + this.value(k), 0), q = ch.dive ||= { n: 0, deep: 0, best: 0, got: 0, boss: 0 }, full = curiosOf(ch) === CURIOS.length, salt = Math.round(v * (1 + lvl * .05)) + this.d * 5; q.n++; q.deep = Math.max(q.deep, this.d); q.best = Math.max(q.best, v); for (const k of l) { const c = curio(k); if (c) q.got |= 1 << c.i; } q.last = { d: this.d, v, out: all ? 1 : 0, l: l.slice(0, 60), s: salt };
+    const v = l.reduce((n, k) => n + this.value(k), 0), q = ch.dive ||= { n: 0, deep: 0, best: 0, got: 0, boss: 0 }, full = curiosOf(ch) === CURIOS.length, today = this.run === dayRun(), first = today && all && v > 0 && !dayBest(ch), salt = (Math.round(v * (1 + lvl * .05)) + this.d * 5) * (first ? 2 : 1); if (today && all && v > (dayBest(ch)?.v || 0)) q.day = { k: dayNo(), v, d: this.d }; q.n++; q.deep = Math.max(q.deep, this.d); q.best = Math.max(q.best, v); for (const k of l) { const c = curio(k); if (c) q.got |= 1 << c.i; } q.last = { d: this.d, v, out: all ? 1 : 0, l: l.slice(0, 60), s: salt }; if (today) q.last.t = first ? 2 : 1;
     Object.assign(m, { life: Math.max(m.life, w.st.maxLife * .5), dead: false, act: null, dash: null, path: null }); w.enter('quay'); w.dive = null; const at = w.zone.nearestFree(m.x + 1, m.y + 1), rng = Math.random, drops = [{ k: 'salt', n: salt }]; for (let i = 0; i < Math.min(9, Math.floor(v / 85)); i++) drops.push(rollLoot({ lvl, rank: v > 260 && i < 2 ? 2 : 1, rarity: w.st.rarity, bonus: Math.min(120, v / 4) })); if (v > 420 && rng() < .3) drops.push({ k: 'item', item: makeItem({ lvl, rar: 3 }) });
     for (const g of drops.flat()) { if (g) w.pickup(g, true); } w.xp(mobXp(lvl) * (4 + this.d * 3), lvl); if (!full && curiosOf(ch) === CURIOS.length) { w.pickup({ k: 'item', item: makeItem({ lvl: Math.max(30, ch.lvl), rar: 3 }) }, true); w.say('The shelf is full. There is something behind the plug', 'good'); } w.fx.push({ t: 'sfx', k: all ? 'plunk' : 'dead' }, { t: 'dived' }, { t: 'save' });
   }
