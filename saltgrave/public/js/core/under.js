@@ -21,6 +21,7 @@ export const roomUnder = zone => { const i = HOLDS.indexOf(zone); return i < 0 ?
 export const placesOver = k => HOLDS.filter(z => roomUnder(z) === k);
 const plain = def => !!def && !def.town && !def.race && !def.jar && !def.watch && !def.whale && !def.sail && !def.ring && !def.fall && !def.deep && !def.under && def.gen !== 'arena';
 export function underDef(id, zoneDef) {
+  const sh = /^under\.shell\.([1-9]\d?)\.([a-z]+(?:\+\d{1,2})?|high\d{1,2})$/.exec(id); if (sh) { const up = zoneDef(sh[2]); return plain(up) ? { name: 'The Snail\'s House', blurb: 'So that is where it all went.', under: 'shell', hoard: true, up: sh[2], lvl: +sh[1], top: +sh[1], set: 'glass', gen: 'under', size: 34, packs: 0, mobs: [], boss: null, next: null, prev: 'quay', eff: { hp: 1, dmg: 1, spd: 1, packs: 1, rares: 1, bonus: 25 } } : null; }
   const m = /^under\.([a-z]+)\.([1-9]\d?)\.([a-z]+(?:\+\d{1,2})?|high\d{1,2})$/.exec(id); if (!m || !Object.hasOwn(ROOMS, m[1])) return null; const up = zoneDef(m[3]); if (!plain(up)) return null; const src = ZONES[up.base || m[3]], k = m[1], r = ROOMS[k];
   const eff = { hp: 1, dmg: 1, spd: 1, packs: 1, rares: 1, bonus: 25, dark: k === 'dark', ...(k === 'model' ? { hp: .17, dmg: .45, scale: .45, xp: .35 } : {}) };
   return { name: r.name, blurb: r.blurb, under: k, up: m[3], lvl: +m[2], top: +m[2], set: src.set, gen: 'under', size: 34, packs: 0, mobs: src.mobs, boss: null, next: null, prev: 'quay', eff };
@@ -32,7 +33,7 @@ export function placeHatch(z, def, seed, tiles) {
   for (const gap of [4.5, 3]) for (let i = 0; i < 150; i++) { const c = rng.pick(tiles), x = c % z.w + .5, y = (c / z.w | 0) + .5; if (reach[c] < 0 || !z.free(x, y, .6) || !z.free(x + 1, y + 1, .4) || !away(x, y, [z.spawn, z.bossAt], 12) || !away(x, y, all, gap)) continue; z.finds.push({ id: z.finds.length, k: 'hatch', x, y, room: k }); return; }
 }
 export const hatchId = (w, f) => `under.${f.room}.${Math.min(99, Math.max(3, w.zone.def.lvl + 1))}.${w.zone.id}`;
-export function goDown(w, f) { const key = w.zone.id + ':' + w.zone.seed, id = hatchId(w, f), p = { x: w.me.x, y: w.me.y }; w.fx.push({ t: 'sfx', k: 'chest' }); w.minions = []; w.enter(id); w.hatch = { key, ...p }; }
+export function goDown(w, f) { const key = w.zone.id + ':' + w.zone.seed, id = hatchId(w, f), p = { x: w.me.x, y: w.me.y }; w.fx.push({ t: 'sfx', k: 'chest' }); w.minions = []; if (f.shell) f.gone = true; w.enter(id); w.hatch = { key, ...p }; }
 export function climbOut(w) { const up = w.zone.def.up, h = w.hatch; w.fx.push({ t: 'sfx', k: 'chest' }); w.minions = []; w.enter(up, { resume: true }); if (h && w.zone.id + ':' + w.zone.seed === h.key) Object.assign(w.me, w.zone.nearestFree(h.x, h.y)); }
 export function shutHatch(w) { const f = w.zone.finds?.find(f => f.k === 'hatch'); if (f && w.emptied?.has(w.zone.id + ':' + w.zone.seed)) f.done = true; }
 // ---------- the rooms ----------

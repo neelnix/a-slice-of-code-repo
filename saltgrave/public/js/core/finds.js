@@ -75,7 +75,7 @@ export function findNear(w) {
     if (f.k === 'cat' && (f.home || !ch.cats.includes(f.i)) && d(f.x, f.y) < 1.5) return { k: 'find', f, label: f.home ? `Pet ${CATS[f.i].name}` : 'Pick up the cat' };
     if (f.k === 'dig' && ch.map === (w.zone.def.base || w.zone.id) && d(f.x, f.y) < 1.5) return { k: 'find', f, label: 'Dig here' };
     if (f.k === 'keep' && wantKeep(ch, f.i) && d(f.x, f.y) < 1.6) return { k: 'find', f, label: KEEPS[f.i].name };
-    if (f.k === 'hatch' && d(f.x, f.y) < 1.6) return { k: 'find', f, label: 'Climb down' };
+    if (f.k === 'hatch' && d(f.x, f.y) < 1.6) return { k: 'find', f, label: f.shell ? 'Go inside' : 'Climb down' };
     if (f.k === 'pedlar' && d(f.x, f.y) < 1.9) return { k: 'pedlar', f, label: 'See what he has' };
     if (f.k === 'stones') { if (d(f.x, f.y) < .95) return { k: 'find', f, label: f.heard ? 'Hear it again' : 'Listen to the stones' }; if (f.heard && !(f.play > w.time)) for (let i = 0; i < 4; i++) { const s = stoneAt(f, i); if (d(s.x, s.y) < 1.05) return { k: 'find', f, i, label: 'Strike this stone' }; } }
   }
@@ -102,7 +102,7 @@ export function useFind(w, { f, i }) {
 function ring(w, f, i) { const s = stoneAt(f, i); f.lit = i; f.litT = w.time; w.fx.push({ t: 'sfx', k: 'stone' + i }, { t: 'ring', x: s.x, y: s.y, r: .9, el: ['fire', 'heal', 'cold', 'storm'][i] }); }
 // Small things that go on by themselves: a cat that calls when you are close.
 export function stepFinds(w) {
-  for (const f of w.zone.finds || []) if (f.k === 'hatch' && !w.ch.tips.hatch && Math.hypot(w.me.x - f.x, w.me.y - f.y) < 5) { w.ch.tips.hatch = 1; w.say('A hatch, standing open. One small room, one odd rule', 'good'); } else if (f.k === 'cat' && !f.home && !f.done && !w.ch.cats.includes(f.i)) { const d = Math.hypot(w.me.x - f.x, w.me.y - f.y); if (d < 10 && w.time > (f.next || 0)) { f.next = w.time + 5; f.call = w.time; w.fx.push({ t: 'sfx', k: d < 6 ? 'meow' : 'mew' }); } }
+  for (const f of w.zone.finds || []) if (f.k === 'hatch' && !f.shell && !w.ch.tips.hatch && Math.hypot(w.me.x - f.x, w.me.y - f.y) < 5) { w.ch.tips.hatch = 1; w.say('A hatch, standing open. One small room, one odd rule', 'good'); } else if (f.k === 'cat' && !f.home && !f.done && !w.ch.cats.includes(f.i)) { const d = Math.hypot(w.me.x - f.x, w.me.y - f.y); if (d < 10 && w.time > (f.next || 0)) { f.next = w.time + 5; f.call = w.time; w.fx.push({ t: 'sfx', k: d < 6 ? 'meow' : 'mew' }); } }
 }
 // Rare monsters and bosses sometimes carry half a map. One at a time.
 export function maybeMap(w, m, sure) {

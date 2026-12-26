@@ -20,5 +20,5 @@ export function daresPage(ch, town, cards, open, ask = () => '') {
 export const anyDare = (ui, rand = Math.random) => { const l = [...ui.body.querySelectorAll('.dare:not(.off)')], k = l.map(d => d.dataset.k).filter(k => k !== ui.dare), fresh = k.filter(k => !tried(ui.ch, k)), of = fresh.length ? fresh : k; return of[rand() * of.length | 0]; };
 export function afterDares(ui) {
   for (const cv of ui.body.querySelectorAll('canvas[data-dare]')) darePicture(cv, cv.dataset.dare);
-  const all = [...ui.body.querySelectorAll('.dare')]; for (const d of all) d.addEventListener('toggle', () => { if (d.open) { ui.dare = d.dataset.k; for (const o of all) if (o !== d) o.open = false; d.scrollIntoView({ block: 'nearest' }); } else if (ui.dare === d.dataset.k) ui.dare = null; });
+  const all = [...ui.body.querySelectorAll('.dare')], at = all.find(d => d.open); if (at) requestAnimationFrame(() => { if (at.isConnected) { const b = at.getBoundingClientRect(), v = ui.body.getBoundingClientRect(); if (b.bottom > v.bottom || b.top < v.top) at.scrollIntoView({ block: b.height > v.height * .8 ? 'start' : 'center' }); } }); for (const d of all) d.addEventListener('toggle', () => { if (d.open) { ui.dare = d.dataset.k; for (const o of all) if (o !== d) o.open = false; d.scrollIntoView({ block: 'nearest' }); } else if (ui.dare === d.dataset.k) ui.dare = null; });
 }

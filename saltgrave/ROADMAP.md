@@ -402,3 +402,5 @@ Work through this from the top. Tick items when they are done, tested and pushed
 - [x] The Leak: seven aboard a steamer with thirteen things to mend, and one of them is on the side of the sea. Lamps that go out, wet footprints, a bell, a meeting where the harbour folk say what they saw, and a vote (`core/leak.js`, `ui/leak.js`, `render/leak.js`, `tools/leak.mjs`)
 - [x] Bosses have a balance: heavy blows, shoves and fresh chills, shocks and burns wear it down, more so together, and then they are off their feet for a few seconds (`core/topple.js`, a thin line under the boss's life)
 - [x] The Old Mine: one has the mine, the others the book, and they have to talk. Six kinds of part, ten sizes, and a new book every time (`core/fuse.js`, `ui/fuse.js`)
+- [x] The snail's house: a runaway snail that is caught sometimes leaves its shell with the door open, and inside is a spiral of everything it took, forty-two seconds deep (`core/hoard.js`)
+- [x] A bingo card every week: sixteen squares out of thirty-six, drawn, each something the game already counts, ten lines that pay (`core/bingo.js`, `ui/bingo.js`, `render/bingopics.js`)
