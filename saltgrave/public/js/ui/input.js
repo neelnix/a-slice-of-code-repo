@@ -32,7 +32,7 @@ export class Input {
   }
   setTouch(v) { if (v !== this.touch) { this.touch = v; document.body.classList.toggle('touch', v); } }
   // A tap that came while your hero was still busy is not thrown away: it waits a moment for its turn.
-  release(k) { const h = this.held.get(k), w = this.g.world; if (h && !h.done && !h.until && w?.me.act && !w.me.act.recall && !w.derby && !w.ball && !w.golf && !w.snow) h.until = performance.now() + GRACE; else if (!h?.until) this.held.delete(k); }
+  release(k) { const h = this.held.get(k), w = this.g.world; if (h && !h.done && !h.until && w?.me.act && !w.me.act.recall && !w.derby && !w.ball && !w.games && !w.golf && !w.snow) h.until = performance.now() + GRACE; else if (!h?.until) this.held.delete(k); }
   drawStick() { const el = document.getElementById('stick'), s = this.stick; el.classList.toggle('on', !!s); if (s) { el.style.transform = `translate(${s.x}px,${s.y}px)`; el.firstElementChild.style.transform = `translate(${s.dx * 40}px,${s.dy * 40}px)`; } }
   key(e) {
     { const b = this.g.ui?.band; if (b?.playing && !e.ctrlKey && !e.metaKey && !e.altKey) { const l = { ArrowLeft: 0, KeyA: 0, KeyJ: 0, Digit1: 0, ArrowDown: 1, ArrowUp: 1, KeyS: 1, KeyW: 1, KeyK: 1, Digit2: 1, Space: 1, ArrowRight: 2, KeyD: 2, KeyL: 2, Digit3: 2 }[e.code]; if (l !== undefined) { e.preventDefault(); if (!e.repeat) { this.g.wake(); b.tap(l); } return; } } }

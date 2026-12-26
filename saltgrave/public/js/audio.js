@@ -1,5 +1,5 @@
 // All sound is synthesised. Nothing to download, nothing plays before the first touch.
-import { Music, hz } from './music.js';
+import { LEVEL, Music, hz } from './music.js';
 let ac, master, out, noise, wind, tunes, tide = false, last = {}; export const vol = { on: true, v: .5, m: .6 };
 export function wake() { if (ac) { if (ac.state === 'suspended') ac.resume().catch(() => {}); return; } try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch { return; } out = master = ac.createGain(); master.gain.value = vol.on ? vol.v : 0; const comp = ac.createDynamicsCompressor(); master.connect(comp).connect(ac.destination); const b = ac.createBuffer(1, ac.sampleRate, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; noise = b; ambience(); }
 /** For whoever makes sounds of their own: where to, and some noise. Nothing before the first touch, or with the sound off. */
@@ -70,6 +70,8 @@ function beat(me, at) {
 }
 // The band on the pier. It plays on its own, so that it is heard with the music turned off, and the harbour's tune waits for it.
 let gig = null; export function bandOn(on) { if (tunes) tunes.hush = on; }
+// The music stops dead, or comes back: somebody has lifted the needle.
+export function musicStops(on) { if (!tunes || !!tunes.cut === on) return; tunes.cut = tunes.hush = on; if (tunes.swapAt || !tunes.name) return; const t = ac.currentTime, g = tunes.fade.gain; g.cancelScheduledValues(t); g.setTargetAtTime(on ? .0001 : LEVEL[tunes.name] ?? 1, t, .03); }
 export const bandLag = () => ac ? Math.max(0, Math.min(.3, (ac.outputLatency || ac.baseLatency || 0))) : 0;
 export function bandNote(who, S, o, at, dur, g, m) {
   if (!ac || !vol.on || ac.state !== 'running' && !m) return; const q = m || (gig ||= new Music(ac, master)); q.volume(.9); const t = (m ? 0 : ac.currentTime) + at + .004, f = s => hz(S, s);
