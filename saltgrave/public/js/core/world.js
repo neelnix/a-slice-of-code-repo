@@ -3,6 +3,7 @@
 //   - you own your character: position, life, dodging, loot
 //   - the zone owner (whoever has been there longest) owns the monsters
 //   - your hits are worked out on your screen and sent to the owner as claims
+import { HURT, broken as cutShort, fellIn, heardCall, shaken as cutIn } from './pack.js';
 import { mount } from './helter.js'; import { Golf, heardGolf } from './golf.js'; import { findWave } from './ninth.js';
 import { cleated, hauled, tieNew, tied } from './knots.js'; import { bend, circle, heardRig, homeward, launch, plant, round, skips, stepRigs } from './rigs.js';
 import { turning } from './firsts.js';
@@ -90,7 +91,7 @@ const NET = 1 / 15;
 const utf8 = typeof TextEncoder !== 'undefined' ? new TextEncoder() : null;
 // How many are at your side: friends within seven steps, three at most, or whoever you brought along.
 const besides = w => Math.min(3, w.inZone().filter(p => !p.dead && p.fresh && dist(p.x, p.y, w.me.x, w.me.y) < 7).length + (w.mate?.up && dist(w.mate.x, w.mate.y, w.me.x, w.me.y) < 7 ? 1 : 0));
-export const PROTOCOL = 77; // goes up whenever zones or messages change, so mixed versions do not meet
+export const PROTOCOL = 78; // goes up whenever zones or messages change, so mixed versions do not meet
 
 // The Breaker's own: what you keep hitting comes apart. Yours alone, and it closes up if you leave it.
 export const CRACKS = 8;
@@ -363,7 +364,7 @@ export class World {
     const st = this.st, crit = !n.bare && (Math.random() * 100 < n.crit || this.sure && !st.noCrit); if (crit) { v *= n.critMult; this.sure = false; }
     if (!n.bare) { let k = 1; if (st.bossDmg && (m.def.boss || m.rar === 2)) k *= 1 + st.bossDmg / 100; if (st.company) k *= 1 + st.company * besides(this) / 100; if (st.firstBlood && m.hp > .9) k *= 1 + st.firstBlood / 100; if (st.farDmg && dist(m.x, m.y, this.me.x, this.me.y) > 5.5) k *= 1 + st.farDmg / 100; if (st.frostbite && m.chill > 0) k *= 1 + st.frostbite / 100; if (st.scorched && m.ign > 0) k *= 1 + st.scorched / 100; if (st.lit && inLight(this, m.x, m.y)) k *= 1 + st.lit / 100; v *= k * landing(this); }
     if (n.kn && !n.bare) v *= hauled(this, m, n, crit);
-    if (this.guards?.length && shieldedBy(this, m)) { v *= SHIELDED; if (this.ch.tips && !this.ch.tips.shield) { this.ch.tips.shield = 1; this.say('Shielded. Kill the one in the middle of the ring first'); } } if (m.shock > 0) v *= 1.2; if (n.cull && m.hp < .34) v *= 1 + n.cull / 100;
+    if (this.guards?.length && shieldedBy(this, m)) { v *= SHIELDED; if (this.ch.tips && !this.ch.tips.shield) { this.ch.tips.shield = 1; this.say('Shielded. Kill the one in the middle of the ring first'); } } if (m.shock > 0) v *= 1.2; if (m.reel > this.time) v *= HURT; if (n.cull && m.hp < .34) v *= 1 + n.cull / 100;
     if (z0(this) === 'lullaby' && !m.awake) v *= 3; else if (asleep(m)) { v *= SOUNDLY; if (this.ch.tips && !this.ch.tips.nap) { this.ch.tips.nap = 1; this.say('Fast asleep. The first blow counts double', 'good'); } } if (this.whale) v *= this.whale.soften(m); if (this.st.lowDmg && this.me.life < this.st.maxLife / 2) v *= 1 + this.st.lowDmg / 100;
     if (st.cracks && !m.duel && !n.bare && n.sk?.tags.includes('melee')) v *= crack(this, m, st.cracks);
     v *= mult * (.88 + Math.random() * .24); const fin = Math.max(st.finish || 0, crit && !m.duel && m.rar < 3 && n.kn?.finish || 0); if (fin && !m.def.boss && m.hp - v / this.mobMax(m) < fin / 100) v = Math.max(v, m.hp * this.mobMax(m) * 1.01);
@@ -394,12 +395,12 @@ export class World {
     if (react(this, m, v, f, by) && m.dead) return; const who = m.by ||= {}; if (f & 2) who.chill = by; if (f & 8) who.shock = by; if (f & 4) who.ign = by;
     if (f & 16 && !m.def.boss) m.pin = 3; if (f & 2) m.chill = 2.2; if (f & 8) m.shock = 3; if (f & 4) { m.ign = 3; m.ignD = Math.max(m.ignD * (m.ign > 0 ? 1 : 0), v * .22); m.ignBy = by; }
     if (px || py) this.zone.move(m, clamp(px, -6, 6), clamp(py, -6, 6), .28);
-    m.quiet = 0; m.hp -= v / this.mobMax(m); if (m.hp <= 0) this.kill(m, by);
+    m.quiet = 0; m.hp -= v / this.mobMax(m); if (m.hp <= 0) this.kill(m, by); else if (m.hpAt !== undefined) cutIn(this, m);
   }
   kill(m, by) { if (m.dead) return; if (m.straw) return void this.yard?.down(m); this.send(['k', m.id, by]); this.onKill(m, by); }
   onKill(m, by) {
     if (m.dead) return; m.dead = true; m.hp = 0; m.deadT = this.time; this.fx.push({ t: 'die', m, x: m.x, y: m.y }); if (this.mate?.up && by !== null) { if (m.def.boss && !m.add) { helped(this); this.mate.bark('won', true); } else if (m.rar === 2 && Math.random() < .4) this.mate.bark('rare'); }
-    this.red?.fell(m, by); this.quilt?.fell(m); this.pike?.fell(m); this.lane?.fell(m); this.house?.fell(m); this.drama?.fell(m, by); this.train?.fell(m); this.twist?.fell(m, by); buried(this, m, by);
+    this.red?.fell(m, by); this.quilt?.fell(m); this.pike?.fell(m); this.lane?.fell(m); this.house?.fell(m); this.drama?.fell(m, by); this.train?.fell(m); fellIn(this, m); this.twist?.fell(m, by); buried(this, m, by);
     if (m.def.thorn && this.owner && by !== null) this.from(m.type, () => this.after(.25, () => this.attack(['p', R(m.x), R(m.y), R(m.id), 6, 6.283, 4.5, Math.round(m.dmg * .5), m.lvl, 'phys']))); // urchins let go of their spines
     if (m.burst && this.owner) this.from(m.type, () => this.attack(['a', R(m.x), R(m.y), 2.2, 800, Math.round(m.dmg * 1.3), m.lvl, 'fire']));
     if (this.owner && by !== null) { grieve(this, m); if (m.mods.includes('splitting') && !m.add) this.after(.2, () => this.owner && split(this, m)); } if (m.mods.includes('shielding')) this.guards = this.guards.filter(g => g !== m);
@@ -489,6 +490,7 @@ export class World {
     else if (k === 'a') { const [x, y, r, ms, dmg, lvl, el] = v, dur = ms / 1000; this.marks.push({ k: 'circle', x, y, r, t: 0, dur, el, foe: true }); this.after(dur, () => { this.fx.push({ t: 'boom', x, y, r, el, foe: true }); this.mateHit((a, b) => dist(x, y, a, b) < r + .15, dmg); if (this.watch && dist(x, y, this.watch.x, this.watch.y) < r + .5) this.watch.hurt(num(dmg) * .5, .015); if (dist(x, y, me.x, me.y) < r + .15) this.hurt(num(dmg), el, lvl); }); }
     else if (k === 'w') { const [x, y, r, ms, dmg, lvl, el] = v, dur = ms / 1000, core = r * .42; this.marks.push({ k: 'whirl', x, y, r, core, t: 0, dur, el, foe: true }); this.fx.push({ t: 'sfx', k: 'whirl', x, y }); this.after(dur, () => { this.fx.push({ t: 'boom', x, y, r: core, el, foe: true }); this.mateHit((a, b) => dist(x, y, a, b) < core + .1, dmg); if (dist(x, y, me.x, me.y) < core + .1) this.hurt(num(dmg), el, lvl); }); }
     else if (k === 'j') { const [id, x, y] = v, m = this.mobs.get(id); if (!m || m.dead) return; this.fx.push({ t: 'pop', x: m.x, y: m.y, el: m.def.el || 'cold', r: 1 }, { t: 'pop', x, y, el: m.def.el || 'cold', r: 1 }); m.x = m.tx = num(x); m.y = m.ty = num(y); }
+    else if (k === 'hc') heardCall(this, v[0], v[1], v[2]); else if (k === 'hb') cutShort(this, v[0]);
     else if (k === 'y') heated(this, v[0], v[1], v[2], v[3]);
     else if (k === 'u') { const [x, y, x2, y2] = v; this.fx.push({ t: 'bolt', pts: [[x, y], [x2, y2]], el: 'heal' }, { t: 'ring', x: x2, y: y2, r: 1.1, el: 'heal' }); }
     else if (k === 'z') { const [safe, ms, dmg, lvl, el] = v, dur = ms / 1000, spots = []; for (let i = 0; i + 1 < safe.length; i += 2) spots.push({ x: num(safe[i]), y: num(safe[i + 1]) }); if (!this.told) { this.told = 1; this.say('Stand in the light', 'bad'); } this.marks.push({ k: 'flood', spots, r: 1.7, t: 0, dur, el, foe: true }); this.fx.push({ t: 'sfx', k: 'curse' }); this.after(dur, () => { this.fx.push({ t: 'ring', x: me.x, y: me.y, r: 9, el, heavy: true }, { t: 'sfx', k: 'boom' }); this.mateHit((a, b) => !spots.some(s => dist(s.x, s.y, a, b) < 1.8), dmg); if (!spots.some(s => dist(s.x, s.y, me.x, me.y) < 1.8)) this.hurt(num(dmg), el, lvl); }); }
@@ -652,7 +654,7 @@ export class World {
   }
   hear(p, m) {
     const k = m[0];
-    if ('mpabzwjuy'.includes(k) || k === 'gs' || k === 'gp') { if (p.ow) this.onAttack(m); }
+    if ('mpabzwjuy'.includes(k) || k === 'gs' || k === 'gp' || k === 'hc' || k === 'hb') { if (p.ow) this.onAttack(m); }
     else if (k === 'ck') heardSpill(this, m); else if (k === 'hs') { if (this.zone.id === 'quay' && p.zone === 'quay') mount(this, p, false); } else if (k === 'pe') this.past?.heard(p, m[1]);
     else if (k === 'c') { const sk = SKILLS[m[1]]; if (!sk) return; if (m[14]) return heardRig(this, p, m, num(m[14]) | 0, { n: clamp(num(m[6]), 1, 24), area: clamp(num(m[7]), .2, 4), el: ELEMENTS[m[8]] || 'phys', chains: clamp(num(m[9]), 0, 14), pierce: num(m[11]), time: .7, total: 0, v: [0, 1, 2].includes(m[13]) ? m[13] : 0, f: Object.fromEntries(WAYS.map((k, i) => [k, num(m[12]) >> i & 1])) }); p.act = { sid: m[1], t: .3, dur: .3 }; p.face = Math.atan2(num(m[5]) - num(m[3]), num(m[4]) - num(m[2])); if (sk.seal || sk.tags.includes('skin')) p.seal = !!(num(m[12]) >> 7 & 1) !== !!(num(m[12]) >> 8 & 1); if (dist(p.x, p.y, num(m[2]), num(m[3])) > .3) { p.x = num(m[2]); p.y = num(m[3]); } this.exec(p, m[1], num(m[4]), num(m[5]), { n: clamp(num(m[6]), 1, 24), area: clamp(num(m[7]), .2, 4), el: ELEMENTS[m[8]] || 'phys', chains: clamp(num(m[9]), 0, 14), pierce: num(m[11]), time: .7, total: 0, v: [0, 1, 2].includes(m[13]) ? m[13] : 0, f: Object.fromEntries(WAYS.map((k, i) => [k, num(m[12]) >> i & 1])) }, false, num(m[10])); }
     else if (k === 'h' && this.owner) for (let i = 1; i + 4 < m.length + 0; i += 5) { const o = this.mobs.get(m[i]); if (o) this.applyHit(o, Math.max(0, num(m[i + 1])), m[i + 2] | 0, p.id, num(m[i + 3]), num(m[i + 4])); }

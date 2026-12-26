@@ -1,0 +1,14 @@
+// The paper's two pictures: the rack it is sold from, and the engraving on the front, which is whoever it is about in dots.
+const INK = '#1b2230', iso = (x, y) => [(x - y) * 32, (x + y) * 16];
+export function paperRack(c, o) {
+  const [X, Y] = iso(o.x, o.y), poly = (p, f, w = 1.8) => { c.beginPath(); p.forEach(([x, y], i) => c[i ? 'lineTo' : 'moveTo'](X + x, Y + y)); c.closePath(); c.fillStyle = f; c.fill(); if (w) { c.strokeStyle = INK; c.lineWidth = w; c.lineJoin = 'round'; c.stroke(); } }; c.save();
+  c.fillStyle = '#08121a55'; c.beginPath(); c.ellipse(X, Y + 1, 24, 10, 0, 0, 7); c.fill(); poly([[-18, 2], [-15, -40], [-11, -40], [-13, 3]], '#5a3d28'); poly([[18, 2], [15, -40], [11, -40], [13, 3]], '#5a3d28'); poly([[-19, -38], [19, -38], [21, -12], [-21, -12]], '#2f6f78'); poly([[-19, -38], [19, -38], [18, -48], [-18, -48]], '#d2614c');
+  c.fillStyle = '#fff2d0'; c.font = '800 9px "Alegreya Sans", sans-serif'; c.textAlign = 'center'; c.fillText('GAZETTE', X, Y - 40); for (const [x, y, t] of [[-9, -24, -.06], [9, -23, .05]]) { c.save(); c.translate(X + x, Y + y); c.rotate(t); c.fillStyle = '#f3ead2'; c.strokeStyle = INK; c.lineWidth = 1.4; c.beginPath(); c.rect(-7.500, -11, 15, 21); c.fill(); c.stroke(); c.fillStyle = INK; c.fillRect(-5.500, -8.500, 11, 2.600); c.fillStyle = '#8d846c'; c.fillRect(-5.500, -4, 5, 6); for (let i = 0; i < 4; i++) c.fillRect(1, -4 + i * 2.200, 4.500, 1); c.fillRect(-5.500, 4, 11, 1); c.fillRect(-5.500, 6.400, 9, 1); c.restore(); } c.restore();
+}
+/** Turns a picture into printer's dots. close: a head and shoulders and not the whole of them. */
+export function engrave(cv, s, close) {
+  const W = cv.width, H = cv.height, c = cv.getContext('2d'), CELL = 5, gw = W / CELL | 0, gh = H / CELL | 0, t = document.createElement('canvas'); t.width = gw; t.height = gh; const q = t.getContext('2d', { willReadFrequently: true }); q.fillStyle = '#d9d2bd'; q.fillRect(0, 0, gw, gh); q.imageSmoothingQuality = 'high';
+  for (let i = 0; i < 26; i++) { q.fillStyle = i % 2 ? '#c9c1a8' : '#e6dfca'; const y = gh * .45 + i * i * .13; q.fillRect(0, y, gw, 1 + i * .06); } q.fillStyle = '#bdb498'; q.beginPath(); q.ellipse(gw * .8, gh * .24, 8, 8, 0, 0, 7); q.fill();
+  const k = close ? gh / 46 : Math.min(gh * .92 / (s.oy + 4), gw * .9 / s.w), y = close ? gh * .34 + 45 * k : gh * .95; q.drawImage(s.cv, gw / 2 - s.ox * k, y - s.oy * k, s.w * k, s.h * k); const d = q.getImageData(0, 0, gw, gh).data;
+  c.fillStyle = '#efe6cf'; c.fillRect(0, 0, W, H); c.fillStyle = INK; c.beginPath(); for (let j = 0; j < gh; j++) for (let i = 0; i < gw; i++) { const p = (j * gw + i) * 4, l = (d[p] * .3 + d[p + 1] * .59 + d[p + 2] * .11) / 255, r = Math.sqrt(1 - l) * CELL * .68; if (r < .7) continue; const x = (i + .5 + (j % 2 ? .5 : 0)) * CELL, y2 = (j + .5) * CELL; c.moveTo(x + r, y2); c.arc(x, y2, r, 0, 6.3); } c.fill(); c.strokeStyle = INK; c.lineWidth = 5; c.strokeRect(2.500, 2.500, W - 5, H - 5);
+}

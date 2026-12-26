@@ -21,7 +21,7 @@ import { raceDef } from './race.js';
 import { steedNpc } from './steed.js';
 import { jarDef, carveBottle } from './bottles.js';
 import { placeFinds } from './finds.js';
-import { giveHabits } from './habits.js';
+import { giveHabits } from './habits.js'; import { giveCallers } from './pack.js';
 import { fallDef, carveFall } from './fall.js';
 import { placeScenes } from './scenes.js';
 import { siteAt, townLights } from './harbour.js';
@@ -39,7 +39,7 @@ import { watchDef, SPOT } from './watch.js';
 import { lastDef, makeLast } from './last.js';
 import { makeSlot, slotDef } from './slot.js'; import { gatesDef, makeGates, wrongOf } from './gates.js';
 import { dineDef, makeDine } from './dine.js';
-import { STAND } from './band.js'; import { MAT } from './helter.js'; import { HUT, golfDef, makeGolf } from './golf.js';
+import { STAND } from './band.js'; import { MAT } from './helter.js'; import { STAND as PAPERS } from './gazette.js'; import { HUT, golfDef, makeGolf } from './golf.js';
 import { makeDeck, sailDef } from './voyage.js';
 import { BERTH, HULL_AFTER } from './hull.js';
 import { whaleDef, placeWhale, MID as WMID } from './whale.js';
@@ -313,7 +313,7 @@ export function makeZone(id, seed, { tide = false, ch = {} } = {}) {
     for (let i = 0, k = rng.shuffle(Object.keys(SHRINES)); i < (def.chart?.includes('G') ? 200 : 60) && z.shrines.length < (def.chart?.includes('G') ? 5 : 3); i++) { const c = rng.pick(spots2), x = c % z.w, y = (c / z.w) | 0; if (far(x, y, z.spawn, 10) && far(x, y, z.bossAt, 8) && roomy(x, y) && [...z.shrines, ...z.chests].every(o => far(x, y, o, 9))) { z.shrines.push({ id: z.shrines.length, k: k[z.shrines.length], x: x + .5, y: y + .5 }); z.set(x, y, POOL); } }
     if (def.lvl > 2 && rng.chance(.35)) for (let i = 0; i < 40; i++) { const c = rng.pick(spots2), x = c % z.w + .5, y = ((c / z.w) | 0) + .5; if (z.open(x, y) && far(x, y, z.spawn, 15) && far(x, y, z.bossAt, 10)) { z.treasure = { x, y }; break; } }
   }
-  spawnMobs(z, def, rng, spots2, far); placeFinds(z, def, seed, spots2); placeScenes(z, def, seed, spots2); placeSmash(z, def, seed, spots2); placeHatch(z, def, seed, spots2); placeSight(z, def, seed); placeSlate(z); giveHabits(z, def, seed); // last, so nothing is put down across a patrol
+  spawnMobs(z, def, rng, spots2, far); placeFinds(z, def, seed, spots2); placeScenes(z, def, seed, spots2); placeSmash(z, def, seed, spots2); placeHatch(z, def, seed, spots2); placeSight(z, def, seed); placeSlate(z); giveHabits(z, def, seed); giveCallers(z, def, seed, t => MONSTERS[t]?.ai); // last, so nothing is put down across a patrol
   return z;
 }
 // A room on the way down: no chests, no shrines, only whoever lives there.
@@ -373,7 +373,7 @@ function makeTown(id, def, tide, home, stream, autumn, train, mapped, found, bro
     { k: 'builder', name: 'Marn, who builds things', x: 13, y: 9.3, look: { coat: '#d9954a', trim: '#33475f', skin: '#c98e66' } },
     { k: 'board', name: 'Bounty board', x: 8.5, y: 17.5 }, { k: 'shells', name: 'Shells, a table game', x: 19.2, y: 37.3 }, { k: 'band', name: 'The bandstand', ...STAND },
     { k: 'way', name: 'Wayfinder', x: 15, y: 12.5 }, { k: 'stairs', name: 'Stairs to the lamp room', to: 'loft', ...STAIRS }, { k: 'stairs', name: 'The galley', to: 'galley', ...HATCH }, { k: 'stairs', name: 'The practice yard', to: 'yard', ...GATE },
-    { ...MAT }, { ...HUT }, { k: 'crew', name: 'Ruda, hands for hire', x: 16.8, y: 9.2, look: { coat: '#8a7440', trim: '#f3ead2', skin: '#9c6644' } },
+    { ...MAT }, { ...HUT }, { ...PAPERS }, { k: 'crew', name: 'Ruda, hands for hire', x: 16.8, y: 9.2, look: { coat: '#8a7440', trim: '#f3ead2', skin: '#9c6644' } },
   ];
   z.props = [{ k: 'crate', x: 8.5, y: 9.5, v: 0 }, { k: 'crate', x: 8.5, y: 11.5, v: 2 }, { k: 'crate', x: 21.5, y: 20.5, v: 1 }, { k: 'boat', x: 14.5, y: 1.5, v: 0 }, { k: 'boat', x: 27.5, y: 20.5, v: 1 }, { k: 'mast', x: 5.5, y: 7.5, v: 1 }, { k: 'seat', x: 17.5, y: 39.5, v: 0 }, { k: 'seat', x: 11.5, y: 39.5, v: 0 }, { k: 'crate', x: 21.5, y: 38.5, v: 2 }, { k: 'boat', x: 24.5, y: 34.5, v: 1 }, { k: 'boat', x: 5.5, y: 36.5, v: 0 }];
   // Until the Moon is beaten the harbour stands on dry seabed. Afterwards there is a sea in it, and people.

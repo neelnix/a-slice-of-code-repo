@@ -74,7 +74,7 @@ import { drawMan, manPage, snowDo } from './snow.js';
 import { afterCellar, cellarDo, cellarPage } from './cellar.js';
 import { afterCard, afterRack, cardDo, cardPage, openCard, rackPage } from './card.js';
 import { afterCoats, coatDo, coatPage } from './coats.js';
-import { travelList, watchFolds } from './travel.js'; import { afterSpark, sparkDo, sparkPage } from './spark.js'; import { afterWorld, placeDo, worldOpen, worldPage } from './world.js'; import { afterTub, tubDo, tubPage } from './tub.js'; import { golfCard, golfDo, golfPage } from './golf.js'; import { afterInn, innDo, innPage } from './inn.js'; import { afterCase, caseDo, casePage } from './cases.js'; import { quiltDo, quiltPage } from './quilt.js'; import { marksDo, marksPage } from './marks.js'; import { toPut } from '../core/marks.js'; import { afterDares, daresPage } from './dares.js'; import { LENT_WORDS, isLent } from '../core/lend.js'; import { AUTO, autoOf } from '../core/onethumb.js'; import { afterBall, ballCard, ballDo, ballPage } from './ball.js'; import { QUILT_AFTER, laid, quiltOpen } from '../core/quilt.js'; import { TUB_AFTER } from '../core/tub.js';
+import { travelList, watchFolds } from './travel.js'; import { afterSpark, sparkDo, sparkPage } from './spark.js'; import { afterWorld, placeDo, worldOpen, worldPage } from './world.js'; import { afterTub, tubDo, tubPage } from './tub.js'; import { afterGazette, gazettePage } from './gazette.js'; import { golfCard, golfDo, golfPage } from './golf.js'; import { afterInn, innDo, innPage } from './inn.js'; import { afterCase, caseDo, casePage } from './cases.js'; import { quiltDo, quiltPage } from './quilt.js'; import { marksDo, marksPage } from './marks.js'; import { toPut } from '../core/marks.js'; import { afterDares, daresPage } from './dares.js'; import { LENT_WORDS, isLent } from '../core/lend.js'; import { AUTO, autoOf } from '../core/onethumb.js'; import { afterBall, ballCard, ballDo, ballPage } from './ball.js'; import { QUILT_AFTER, laid, quiltOpen } from '../core/quilt.js'; import { TUB_AFTER } from '../core/tub.js';
 import { afterStall, stallDo, stallPage } from './stall.js';
 import { STAR, afterDo, afterPage, locker } from './after.js';
 import { placeNames } from './names.js'; import { patternBook, patternCard, patternDo } from './patterns.js'; import { rollBtn, rollDo, rollPage } from './keepat.js';
@@ -537,6 +537,8 @@ export class GameUI {
   after_postcard() { afterCard(this); }
   v_rack() { return rackPage(this); }
   after_rack() { afterRack(this); }
+  v_paper() { return gazettePage(this); }
+  after_paper() { afterGazette(this); }
   v_golf() { return golfPage(this); }
   v_ball() { return ballPage(this); }
   after_ball() { afterBall(this); }

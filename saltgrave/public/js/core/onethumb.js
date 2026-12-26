@@ -30,7 +30,7 @@ export function oneThumb(w, mode, push = { x: 0, y: 0, l: 0 }) {
   if (!mode || off(w) || w.me.act) return null; const me = w.me, bank = !!w.bank, z = w.zone; let t = null, bd = 1e9;
   for (const m of w.mobs.values()) {
     if (m.dead || hidden(m) || m.duel || w.time < (m.born || 0) || w.sealed(m)) continue; const d = dist(m, me); if (d > 11 || !m.awake && (bank || d > 6 + m.r)) continue;
-    if (push.l > .4 && d > .5 && ((m.x - me.x) * push.x + (m.y - me.y) * push.y) / d < -.2) continue; const v = d - m.r - (m.rar >= 2 ? .8 : 0) - (m.def.boss ? .5 : 0); if (v < bd && z.sight(me.x, me.y, m.x, m.y)) { bd = v; t = m; }
+    if (push.l > .4 && d > .5 && ((m.x - me.x) * push.x + (m.y - me.y) * push.y) / d < -.2) continue; const v = d - m.r - (m.rar >= 2 ? .8 : 0) - (m.def.boss ? .5 : 0) - (m.calling && w.time - m.calling.t < m.calling.dur ? 3 : 0); if (v < bd && z.sight(me.x, me.y, m.x, m.y)) { bd = v; t = m; }
   }
   if (!t) return null; const d = Math.max(0, dist(t, me) - t.r), bar = w.body.bar, ok = i => bar[i] && !SKILLS[bar[i]].tags.includes('travel') && !((me.cds[bar[i]] || 0) > 0) && d < reachOf(w, bar[i]) && w.num(bar[i]).sk.exec;
   if (mode === 'all') { const l = [1, 2, 3].filter(i => ok(i) && me.mana > w.num(bar[i]).mana + w.st.maxMana * .1 && timely(w, bar[i], t)), rank = i => ['buff', 'bell', 'summon', 'getup', 'valve', 'brew', 'heaveho', 'hammock', 'tandem'].includes(SKILLS[bar[i]].exec) ? 1e15 : worthOf(w, bar[i]); if (l.length) { const i = l.reduce((a, b) => rank(b) > rank(a) ? b : a); return { slot: i, x: t.x, y: t.y }; } }

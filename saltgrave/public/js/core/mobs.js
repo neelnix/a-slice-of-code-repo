@@ -16,12 +16,13 @@ export const RANK_LIFE = [1, 1.9, 4.5, 1], RANK_DMG = [1, 1.2, 1.4, 1];
 // By the third place you have enough skills, runes and gear that the old numbers were no trouble: whole stories went by without a drowning.
 const slope = (l, a, b, c, d) => Math.max(0, Math.min(1, (l - a) / (b - a), (d - l) / (d - c)));
 export const bossMore = l => 1 + .5 * slope(l, 8, 15, 34, 48), hitMore = l => 1 + .22 * slope(l, 9, 16, 62, 74) + .34 * slope(l, 17, 44, 62, 78);
+import { callOut, flank, sidle } from './pack.js';
 export function makeMob(spec, eff) {
   const def = MONSTERS[spec.type], mods = (spec.mods || []).map(k => RARE_MODS[k]);
   const f = k => mods.reduce((v, m) => v * (m[k] || 1), 1);
   return {
     id: spec.id, type: spec.type, def, lvl: spec.lvl, rar: spec.rar, mods: spec.mods || [], nm: spec.nm, x: spec.x, y: spec.y, hx: spec.x, hy: spec.y, tx: spec.x, ty: spec.y,
-    base: mobLife(spec.lvl) * def.hp * RANK_LIFE[spec.rar] * f('hp') * (eff?.hp || 1) * (def.boss && eff?.bossHp || 1) * (def.boss && spec.id === 0 ? bossMore(spec.lvl) : 1) * (spec.rival ? 3 : 1), rival: !!spec.rival, dmg: mobDmg(spec.lvl) * hitMore(spec.lvl) * def.dmg * RANK_DMG[spec.rar] * f('dmg') * (eff?.dmg || 1),
+    base: mobLife(spec.lvl) * def.hp * RANK_LIFE[spec.rar] * f('hp') * (eff?.hp || 1) * (def.boss && eff?.bossHp || 1) * (def.boss && spec.id === 0 ? bossMore(spec.lvl) : 1) * (spec.rival ? 3 : 1) * (spec.caller ? 1.9 : 1), caller: !!spec.caller, rival: !!spec.rival, dmg: mobDmg(spec.lvl) * hitMore(spec.lvl) * def.dmg * RANK_DMG[spec.rar] * f('dmg') * (eff?.dmg || 1),
     spd: def.spd * f('spd') * (eff?.spd || 1), rate: f('rate'), regen: mods.reduce((v, m) => v + (m.regen || 0), 0), burst: mods.some(m => m.burst),
     grow: def.boss ? Math.min(1.3, eff?.scale || 1) : eff?.scale || 1, r: def.r * (spec.rar === 2 ? 1.25 : 1) * Math.min(1.3, Math.max(.75, eff?.scale || 1)), hp: 1, dead: false, awake: false, st: 0, t: 0, left: false, chill: 0, ign: 0, ignD: 0, shock: 0, flash: 0, cds: {}, walk: spec.id * .37, add: !!spec.add, pk: spec.pk, habit: spec.habit, beat: spec.beat, fetch: spec.fetch, near: spec.near,
   };
@@ -110,8 +111,9 @@ export class MobBrain {
     const own = WITHIN[def.ai] || OWN[def.ai]; if (own) { m.hop = (m.hop || 0) - dt; m.puff = (m.puff || 0) - dt; } // theirs run whatever else they are doing
     if (m.dash) { const s = m.dash; const step = Math.min(dt, s.t); s.t -= dt; if (s.over) { m.x += s.vx * step; m.y += s.vy * step; } else z.move(m, s.vx * dt, s.vy * dt, Math.min(.42, m.r)); if (s.t <= 0) { m.dash = null; m.st = 3; m.t = def.rest; } return; }
     if (m.st === 2) { m.t -= dt * rate; if (m.t <= 0) { const act = m.act; m.act = null; m.st = 3; m.t = def.rest; act?.(); } return; }
-    if (m.st === 3) { m.t -= dt * rate; if (m.t > 0) { if (def.ai === 'ranged' && d < 3.5) this.walk(m, p, d, dt, true); return; } m.st = 1; }
+    if (m.st === 3) { m.t -= dt * rate; if (m.t > 0) { if (def.ai === 'ranged' && !(m.reel > w.time)) { if (d < 3.5) this.walk(m, p, d, dt, true); else sidle(this, m, p, dt); } return; } m.st = 1; }
     if (def.boss) { if (m.know) { remind(w, m); if (opening(this, m, p, d, dt)) return; } return this.boss(m, p, d, dt, rate); }
+    if (m.scare > 0) { m.scare -= dt; this.walk(m, p, d, dt, true); return; } if (m.caller && callOut(this, m, p, d)) return;
     if (def.crew || def.as) return crewThink(this, m, p, d, dt, rate);
     if (def.ai === 'flee') return this.flee(m, dt);
     if (m.fetch && fetchHelp(this, m, dt)) return;
@@ -129,7 +131,7 @@ export class MobBrain {
       else if (def.ai === 'caster') m.act = () => { const near = def.range < 4; w.attack(['a', R(near ? m.x + Math.cos(ang) * 1.3 : p.x), R(near ? m.y + Math.sin(ang) * 1.3 : p.y), def.tele, Math.round(def.delay * 1000), dmg, m.lvl, el]); };
       else if (def.ai === 'bomber') { w.attack(['a', R(m.x), R(m.y), def.boom, ms, dmg, m.lvl, el]); m.act = () => w.kill(m, null); }
       else if (def.ai === 'lunger') this.charge(m, ang, Math.min(def.range + 1, d + 1), wind, dmg, el, rate);
-    } else this.walk(m, p, d, dt);
+    } else { const q = flank(z, m, p, d); this.walk(m, q, q === p ? d : dist(m.x, m.y, q.x, q.y), dt); }
   }
   // Keeps its distance and patches up whoever is hurt worst. Returns false when it has nothing to mend.
   mend(m, p, d, dt) {
