@@ -140,7 +140,7 @@ export class Renderer {
   iso(x, y) { return iso(x, y); }
   // A tall boss that stands above you would have its head behind its own name: give way a little, slowly, as far as the buttons let you.
   leaning(w, ty, dt) {
-    let want = 0; if (!w.view && !w.focus && !w.derby && !w.ball) for (const m of w.mobs.values()) { if (!m.def.boss || !m.awake || m.dead || m.straw || m.add || Math.hypot(m.x - w.me.x, m.y - w.me.y) > 10) continue; const top = iso(m.x, m.y)[1] - 98 * (m.def.big || 1) * swell(m), edge = ty - (this.H / 2 - (this.W <= 640 ? 236 : 92)) / this.s; want = Math.max(want, Math.min(edge - top, this.H * .15 / this.s)); }
+    let want = 0; if (!w.view && !w.focus && !w.derby && !w.ball) for (const m of w.mobs.values()) { if (!m.def.boss || !m.awake || m.dead || m.straw || Math.hypot(m.x - w.me.x, m.y - w.me.y) > 10) continue; const top = iso(m.x, m.y)[1] - 98 * (m.def.big || 1) * swell(m), edge = ty - (this.H / 2 - (this.W <= 640 ? 236 : 92)) / this.s; want = Math.max(want, Math.min(edge - top, this.H * .15 / this.s)); }
     this.lean = (this.lean || 0) + (want - (this.lean || 0)) * (1 - Math.exp(-dt * 2.4)); return this.lean = this.lean < .2 && !want ? 0 : this.lean;
   }
   draw(w, dt) { this.w = w; this.shotN = w.shots.length;
