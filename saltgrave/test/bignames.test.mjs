@@ -1,0 +1,4 @@
+import test from 'node:test'; import assert from 'node:assert/strict'; import { clearNames } from '../public/js/render/tidy.js';
+const over = (a, b) => Math.abs(a.X - b.X) < a.half + b.half && a.y > b.y - b.tall && a.y - a.tall < b.y;
+test('the name of a big one never lies across your own hero', () => { for (let i = 0; i < 400; i++) { const n = { X: (i % 20 - 10) * 8, y: -(i / 20 | 0) * 5, half: 50, tall: 24 }; const [o] = clearNames([n], [0, 0]); assert.ok(!(Math.abs(o.X) < o.half + 13 && o.y > -60 && o.y - o.tall < 4), `${o.X} ${o.y}`); } });
+test('nor across another, and one with room stays where it was', () => { const l = Array.from({ length: 5 }, (_, i) => ({ X: i * 9, y: -90 - i * 4, half: 40, tall: 22 })), o = clearNames(l, [0, 0]); for (const a of o) for (const b of o) if (a !== b) assert.ok(!over(a, b)); assert.equal(clearNames([{ X: 300, y: -20, half: 40, tall: 22 }], [0, 0])[0].y, -20); });

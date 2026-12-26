@@ -21,3 +21,11 @@ export function tally(nums, f) {
 export const said = (words, f) => words.some(n => n.v === f.v && n.t < .7 && Math.hypot(n.x - f.x, n.y - f.y) < 4);
 // On a phone the corners hold your bars, the little map and four buttons: a name behind those is only half a name.
 export const underHud = (x, y, W) => y < 88 && x < 250 || y < 164 && x > W - 206;
+// The names of the big ones: never across your own hero, and never across each other. Each is { X, y, half, tall } with y the bottom line; hero is where your feet are.
+export function clearNames(list, [hx, hy], u = 1) {
+  const put = []; for (const n of [...list].sort((a, b) => b.y - a.y)) {
+    if (Math.abs(n.X - hx) < n.half + 13 && n.y > hy - 60 && n.y - n.tall < hy + 4) n.y = hy - 74 * Math.max(1, u * .95);
+    for (let i = 0; i < 12; i++) { const o = put.find(o => Math.abs(o.X - n.X) < o.half + n.half && n.y > o.y - o.tall && n.y - n.tall < o.y); if (!o) break; n.y = o.y - o.tall - 1; }
+    put.push(n);
+  } return put;
+}
