@@ -18,6 +18,7 @@ export const NEWS = [
   { head: 'Harbour finds its voice', text: 'Everybody mumbles now, and no two alike. Bosses as well. The switch is in Settings, if you would rather not.', act: ['show', 'menu'] },
   { head: 'Sea found, down a hole', text: 'It never left the Blue Hole. Divers wanted, with own lungs. The shelf at home will not fill itself.', act: ['show', 'map', 'dares:dive'], when: ch => ch.quests.length >= 4 },
   { head: 'Twelve look for work', text: 'Hands of every trade will come out with you for nothing, up to three at once. Ask in the menu. Mind Tolly, he is deaf.', act: ['show', 'scratch'], when: ch => ch.quests.length > 0 && !ch.one },
+  { head: 'Bosses want a word', text: 'They have formed a queue. They would like somebody else to stand there for one night, and see.', act: ['show', 'villain'], when: ch => ch.quests.length >= 3 },
   { head: 'Landlord denies dice', text: 'He says it is a prayer meeting. A visitor counted twenty dice, four cups and one accusation.', act: ['show', 'dice'], when: ch => ch.quests.length >= 2 },
   { head: 'They have names, you know', text: 'Take the same few people out often enough and they will tell you things. One of them has lost a penny.', act: ['show', 'scratch'], when: ch => ch.quests.length >= 2 && !ch.one },
   { head: 'Boat goes missing twice', text: 'Two crews of four each say it is theirs, and have been pulling it about since breakfast. Rope supplied.', act: ['show', 'map', 'dares:tug'], when: ch => ch.quests.length >= 5 },

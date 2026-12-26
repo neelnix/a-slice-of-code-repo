@@ -61,15 +61,17 @@ export function play(t) { const i = t.turn, s = t.seats[i]; if (t.phase !== 'bid
 // ---------- your notebook ----------
 export const STAKES = [0, 8, 40], stake = (ch, k) => Math.round(STAKES[k] * ch.lvl);
 const int = (v, hi) => clamp(Math.floor(+v) || 0, 0, hi);
-export function safeDice(v) { if (!v || typeof v !== 'object' || Array.isArray(v)) return undefined; const o = { n: int(v.n, 99999), w: int(v.w, 99999), lie: int(v.lie, 99999), spot: int(v.spot, 99999), book: {} }; o.w = Math.min(o.w, o.n); for (const k of Object.keys(PLAYERS)) if (Array.isArray(v.book?.[k])) { const l = v.book[k].slice(0, 6).map(q => [int(q?.[0], 999), int(q?.[1], 999)]); while (l.length < 6) l.push([0, 0]); if (l.some(q => q[0] || q[1])) o.book[k] = l; } return o.n || Object.keys(o.book).length ? o : undefined; }
+export function safeDice(v) { if (!v || typeof v !== 'object' || Array.isArray(v)) return undefined; const o = { n: int(v.n, 99999), w: int(v.w, 99999), lie: int(v.lie, 99999), spot: int(v.spot, 99999), book: {} }; o.w = Math.min(o.w, o.n); if (int(v.pay, 9999) > 0) o.pay = int(v.pay, 9999); for (const k of Object.keys(PLAYERS)) if (Array.isArray(v.book?.[k])) { const l = v.book[k].slice(0, 6).map(q => [int(q?.[0], 999), int(q?.[1], 999)]); while (l.length < 6) l.push([0, 0]); if (l.some(q => q[0] || q[1])) o.book[k] = l; } return o.n || o.pay || Object.keys(o.book).length ? o : undefined; }
 const LINES = Object.fromEntries(Object.entries(PLAYERS).map(([k, p]) => [k, [...p.ok, ...p.fib, ...p.any]])); export const linesOf = k => LINES[k];
 const mine = ch => ch.dice ||= { n: 0, w: 0, lie: 0, spot: 0, book: {} };
 /** With the cups up, you see who had it and who made it up, and write down what they had said. */
 export function note(ch, said, seats) { const d = mine(ch); for (const q of said) { const s = seats[q.i], j = s?.ai ? LINES[s.cls]?.indexOf(q.line) ?? -1 : -1; if (j < 0) continue; const l = d.book[s.cls] ||= Array.from({ length: 6 }, () => [0, 0]); l[j][q.fib ? 1 : 0] = Math.min(999, l[j][q.fib ? 1 : 0] + 1); } }
 export function called(ch, e) { const d = mine(ch); if (e.right) d[e.spot ? 'spot' : 'lie'] = Math.min(99999, d[e.spot ? 'spot' : 'lie'] + 1); }
 /** Everybody puts the same in. You pay when you sit down and take it all if you are the last with a die. */
-export function sit(ch, k) { const s = stake(ch, k); if (ch.salt < s) return false; ch.salt -= s; return true; }
-export function finish(ch, won, k, seats) { const d = mine(ch), pot = won ? stake(ch, k) * seats : 0; d.n = Math.min(99999, d.n + 1); if (won) { d.w = Math.min(99999, d.w + 1); ch.salt += pot; } return pot; }
+export function sit(ch, k) { const s = stake(ch, k); if (ch.salt < s) return false; ch.salt -= s; if (s) mine(ch).pay = s; return true; }
+/** A game that nobody finished: what you put in comes back. */
+export function refund(ch) { const s = Math.min(ch.dice?.pay || 0, STAKES[2] * ch.lvl); if (ch.dice) delete ch.dice.pay; ch.salt += s; return s; }
+export function finish(ch, won, k, seats) { const d = mine(ch), pot = won ? stake(ch, k) * seats : 0; delete d.pay; d.n = Math.min(99999, d.n + 1); if (won) { d.w = Math.min(99999, d.w + 1); ch.salt += pot; } return pot; }
 // ---------- friends at the same table ----------
 const PH = ['bid', 'show', 'over'], num = (v, a, b) => clamp(Math.floor(+v) || 0, a, b);
 /** What goes to the friend in one seat, small: their own dice, what has been said, and everything once the cups are up. */

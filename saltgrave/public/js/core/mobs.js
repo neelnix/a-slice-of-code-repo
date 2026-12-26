@@ -47,10 +47,11 @@ export class MobBrain {
     if (z.def.hazard && players.length) this.hazard(z, players, dt);
     const live = [], decoys = players.length ? w.decoys() : [];
     for (const m of w.mobs.values()) {
-      if (m.dead || w.race && w.sealed(m)) continue; m.dmg = (m.dmg0 ||= m.dmg) * crowd;
+      if (m.dead || w.race && w.sealed(m)) continue; m.dmg = (m.dmg0 ||= m.dmg) * crowd * (w.villain?.hand ?? 1);
       if (m.ign > 0) { m.ign -= dt; w.applyHit(m, m.ignD * dt, 0, m.ignBy); if (m.dead) continue; }
       m.chill -= dt; m.shock -= dt; if (m.pin > 0) { m.pin -= dt; m.st = 0; m.act = m.dash = null; continue; } // nailed to the floor
       if (w.pike && m.add && w.pike.walk(m, dt) || w.lane && m.add && w.lane.mind(m, dt)) continue; // keeps to the road
+      if (w.villain && m.id === 0) { if (w.villain.driving) { live.push(m); w.villain.drive(this, m, dt); } continue; } // somebody has the reins
       if (m.def.still) { m.ret = m.st = 0; continue; } // held in place by whatever it belongs to
       m.quiet = (m.quiet || 0) + dt; if (m.regen && m.hp < 1 && m.awake && m.quiet > 2.5) m.hp = Math.min(1, m.hp + m.regen * dt);
       if (wiped && m.awake && (!m.add || m.tag || m.def.herself)) { if (!(m.ret > 0)) m.healTo = Math.min(1, m.hp + .15); m.ret = 6; } // everyone is down: go home instead of camping the body
@@ -160,7 +161,13 @@ export class MobBrain {
     }
     const turn = mad && TURN[m.type]?.[0]; if (turn && !(m.cds.turn > 0)) ready.splice(0, 99, turn); // kept for the second half, and opens it
     if (ready.length) {
-      const k = ready[rng() * ready.length | 0]; m.cds[k === turn ? 'turn' : k] = k === turn ? FIRST_COOL : { slam: 5, charge: 6, rain: 8, nova: 8, fan: 5, kegs: 8, cross: 9, summon: 17, spiral: 10, walls: 11, flood: 15, pull: 13, hands: 11, stars: 7, arms: 9, sort: 11, snuff: 13, leap: 8, comb: 9, antlers: 8, ...COOL, ...CLAW_COOL, ...BEHIND_COOL, ...LATCH_COOL, ...UNDER_COOL, ...FIRE_COOL, ...DIVE_COOL, ...RED_COOL, ...QUILT_COOL, ...GATE_COOL }[k]; m.left = Math.cos(ang) - Math.sin(ang) < 0;
+      return this.use(m, ready[rng() * ready.length | 0], p, ang, rate, mad, d, turn);
+    }
+    if (d < def.range) { m.left = Math.cos(ang) - Math.sin(ang) < 0; m.st = 2; m.t = def.wind; w.attack(['m', m.id, Math.round(def.wind / rate * 1000), R(def.range + .5), D(1), m.lvl, el]); } else this.walk(m, p, d, dt);
+  }
+  /** One of its moves, whoever decided on it. */
+  use(m, k, p, ang, rate, mad, d = dist(m.x, m.y, p.x, p.y), turn) {
+      const w = this.w, z = w.zone, def = m.def, el = def.el || 'phys', D = k => Math.round(m.dmg * k), rng = Math.random; m.cds[k === turn ? 'turn' : k] = k === turn ? FIRST_COOL : { slam: 5, charge: 6, rain: 8, nova: 8, fan: 5, kegs: 8, cross: 9, summon: 17, spiral: 10, walls: 11, flood: 15, pull: 13, hands: 11, stars: 7, arms: 9, sort: 11, snuff: 13, leap: 8, comb: 9, antlers: 8, ...COOL, ...CLAW_COOL, ...BEHIND_COOL, ...LATCH_COOL, ...UNDER_COOL, ...FIRE_COOL, ...DIVE_COOL, ...RED_COOL, ...QUILT_COOL, ...GATE_COOL }[k]; m.left = Math.cos(ang) - Math.sin(ang) < 0;
       m.st = 2; m.t = def.wind; m.act = null;
       if (k === turn) for (const q of def.moves) m.cds[q] = Math.max(m.cds[q] || 0, 1.5);
       const A = (x, y, r, ms, k2, e = el) => w.attack(['a', R(x), R(y), r, ms, D(k2), m.lvl, e]);
@@ -185,9 +192,6 @@ export class MobBrain {
       else if (k === 'spiral') { const dir = rng() < .5 ? 1 : -1, n = mad ? 18 : 13; for (let i = 0; i < n; i++) w.after(def.wind + i * .15, () => { if (!m.dead && w.owner && m.awake) w.attack(['p', R(m.x), R(m.y), R(ang + dir * i * .3), mad ? 4 : 3, 6.283, 5.2, D(.75), m.lvl, el]); }); m.t = def.wind + n * .15; }
       else if (k === 'walls') { const a = rng() * 3.14, cx = Math.cos(a), sy = Math.sin(a), px = p.x, py = p.y, row = (off, ms) => { for (let i = -2; i <= 2; i++) { const o = i * 3.4 + off; w.attack(['b', R(px - sy * o - cx * 8), R(py + cx * o - sy * 8), R(a), 16, 1.8, ms, D(1.4), m.lvl, el]); } }; row(0, 1150); w.after(mad ? .8 : 1.1, () => { if (!m.dead && w.owner && m.awake) row(1.7, 1150); }); m.t = 1.6; }
       else if (k === 'summon') { m.act = () => { let n = 0; for (const o of w.mobs.values()) if (o.add && !o.dead) n++; for (let i = n; i < 4 + w.targets().length; i++) { const a = rng() * 6.28; w.summon(def.adds, m.x + Math.cos(a) * 2.5, m.y + Math.sin(a) * 2.5, m.lvl - 1); } }; }
-      return;
-    }
-    if (d < def.range) { m.left = Math.cos(ang) - Math.sin(ang) < 0; m.st = 2; m.t = def.wind; w.attack(['m', m.id, Math.round(def.wind / rate * 1000), R(def.range + .5), D(1), m.lvl, el]); } else this.walk(m, p, d, dt);
   }
 }
 export { angDiff };

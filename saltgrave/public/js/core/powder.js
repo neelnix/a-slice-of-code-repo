@@ -95,7 +95,7 @@ export class Powder {
   // Over and above what is in any chest.
   opened(c) {
     const w = this.w, lvl = w.zone.def.lvl + 1, out = [], more = rank => out.push(...rollLoot({ lvl, rank, rarity: w.st.rarity + (this.has('cruel') ? 90 : 0), bonus: 40 })); more(1); if (this.has('stubborn')) more(1); if (this.has('short')) out.push({ k: 'salt', n: 30 + lvl * 9 });
-    if (c.big) { more(2); more(2); } if (Math.random() < (c.big ? .55 : .03)) out.push(this.prize()); if (this.has('proud') && Math.random() < .2) out.push({ k: 'item', item: makeItem({ lvl, rar: 3 }) }); w.drop(out, c.x, c.y);
+    if (c.big) { more(2); more(2); } if (Math.random() < (c.big ? .55 : .03)) out.push(this.prize()); if (this.has('proud') && Math.random() < .2) out.push({ k: 'item', item: makeItem({ lvl, rar: 3 }) }); if (!out.some(d => d.k === 'salt')) out.push({ k: 'salt', n: 20 + lvl * 4 }); /* never an empty crate */ w.drop(out, c.x, c.y);
   }
   prize() { const w = this.w, all = lineUniques(), left = all.filter(u => !w.ch.found.includes(u.id)), l = left.length ? left : all; return { k: 'item', item: makeItem({ lvl: w.zone.def.lvl + 1, rar: 3, unique: l[Math.random() * l.length | 0].id }) }; }
   end() {

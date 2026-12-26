@@ -55,7 +55,7 @@ export class Input {
     const now = performance.now(); for (const [q, h] of this.held) if (h.until && h.until < now) this.held.delete(q); const list = [...this.held.values()].sort((a, b) => b.slot - a.slot); for (const h of list) { if (l <= .14 && h.btn && this.stepIn(w, h)) continue; const aim = this.aim(w, r, h); if (w.cast(h.slot, aim.x, aim.y)) { h.done = true; if (h.until) for (const [q, o] of this.held) if (o === h) this.held.delete(q); break; } }
     if (this.flick && w.derby) { w.derby.act(); this.flick = null; }
     if (this.flick && w.ball) { w.ball.flick(glass(this.flick)) || w.cast(4, w.me.x, w.me.y); this.flick = null; }
-    const mode = this.g.beside?.shared ? 'all' : handsOf(store.set.auto), own = autoOf(store.set.auto) === 'own'; if (list.length || l > .14 || this.flick) { this.mine = now; w.ownStop = null; } if (own && !w.ownStop && now - (this.mine || 0) > REST * 1000 && !this.g.ui.open && !w.errand && mayRoam(w)) this.walks(w, now); else if (mode) this.alone(w, mode, list.length, l, now); this.ownT = now;
+    if (w.villain?.driving) { this.mine = now; this.flick = null; return; } const mode = this.g.beside?.shared ? 'all' : handsOf(store.set.auto), own = autoOf(store.set.auto) === 'own'; if (list.length || l > .14 || this.flick) { this.mine = now; w.ownStop = null; } if (own && !w.ownStop && now - (this.mine || 0) > REST * 1000 && !this.g.ui.open && !w.errand && mayRoam(w)) this.walks(w, now); else if (mode) this.alone(w, mode, list.length, l, now); this.ownT = now;
     if (this.pad.on) { const q = this.pad.look; if (q.l && !w.me.act) w.me.face = Math.atan2(q.y / 16 - q.x / 32, q.x / 32 + q.y / 16); } else if (!this.touch && !w.me.act && w.me.mx === 0 && w.me.my === 0) { const p = r.toWorld(this.mouse.x, this.mouse.y); w.me.face = Math.atan2(p.y - w.me.y, p.x - w.me.x); }
   }
   // Nobody is touching anything: they see to it all, until something is left for you to decide.
@@ -66,12 +66,13 @@ export class Input {
     if (busy) return; sips(w, mode); const n = Math.hypot(me.mx, me.my) || 1, q = oneThumb(w, mode, { x: me.mx / n, y: me.my / n, l: l > .14 ? Math.min(1, l) : 0 }); if (!q) return; if (q.step !== undefined) { me.mx = Math.cos(q.step); me.my = Math.sin(q.step); } else w.cast(q.slot, q.x, q.y);
   }
   // Holding a close-up attack with nobody in reach walks to the nearest one, so a thumb on one button is enough to fight.
-  stepIn(w, h) {
+  stepIn(w, h) { if (w.villain?.driving) return false;
     const me = w.me, sid = w.body.bar[h.slot], n = sid && w.num(sid); if (!n || h.ax || h.ay || me.act || !['arc', 'slam', 'nova', 'clout', 'ropesend', 'swoop'].includes(n.sk.exec)) return false;
     const r = (n.sk.r || 1.6) * (n.area || 1), reach = n.sk.exec === 'slam' ? (n.sk.reach || 1) + r * .5 : r; let best = null, bd = 6; for (const m of w.mobs.values()) if (!m.dead && !hidden(m) && w.time > (m.born || 0)) { const d = Math.hypot(m.x - me.x, m.y - me.y) - (m.def.r || .4); if (d < bd && w.zone.sight(me.x, me.y, m.x, m.y)) { bd = d; best = m; } }
     if (!best || bd < reach * .85) return false; const a = Math.atan2(best.y - me.y, best.x - me.x); if (!w.zone.clear(me.x, me.y, best.x, best.y, .3)) return false; me.mx = Math.cos(a); me.my = Math.sin(a); return true;
   }
   aim(w, r, h) {
+    if (w.villain?.driving && h.btn && !h.ax && !h.ay) { const q = w.villain.aim(); return q ? { x: q.x, y: q.y } : { x: w.me.x, y: w.me.y }; }
     const me = w.me, sid = w.body.bar[h.slot]; if (!h.btn) { const p = r.toWorld(this.mouse.x, this.mouse.y + 14); return p; }
     if (w.snow && h.slot === 0 && !h.ax && !h.ay) { const q = w.snow.aim(); return q ? { x: q.x, y: q.y } : { x: me.x + Math.cos(me.face) * 5, y: me.y + Math.sin(me.face) * 5 }; }
     const range = w.snow && h.slot === 0 ? 8 : w.num(sid || 'swing').sk.range || 6, travel = w.num(sid || 'swing').sk.tags.includes('travel'); if (h.ax || h.ay) { const wx = h.ax / 32 + h.ay / 16, wy = h.ay / 16 - h.ax / 32, n = Math.hypot(wx, wy) || 1, k = Math.min(1, Math.hypot(h.ax, h.ay)) * range; return { x: me.x + wx / n * k, y: me.y + wy / n * k }; }

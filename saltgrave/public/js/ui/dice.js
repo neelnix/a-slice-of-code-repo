@@ -1,5 +1,5 @@
 // A table at the Anchor: who is in tonight, the game itself, and the notebook where you write down how each of them lies.
-import { CLASSES } from '../core/data.js'; import { FACES, PLAYERS, SEATS, Shadow, Table, called, finish, holds, linesOf, note, pack, play, sit, stake, think } from '../core/dice.js'; import { FOLK } from '../core/shipmates.js'; import { earn } from '../core/bonds.js';
+import { CLASSES } from '../core/data.js'; import { FACES, PLAYERS, SEATS, Shadow, Table, called, finish, holds, linesOf, note, pack, play, refund, sit, stake, think } from '../core/dice.js'; import { FOLK } from '../core/shipmates.js'; import { earn } from '../core/bonds.js';
 import { FIRST, STEP, die, drawAnchor, places } from '../render/anchor.js'; import { afterScratch } from './scratch.js'; import { store } from '../save.js'; import { sfx } from '../audio.js'; import { say, voiceOf } from '../voice.js';
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), now = () => performance.now() / 1000, WORDS = ['', 'ones', 'twos', 'threes', 'fours', 'fives', 'sixes'], ONE = ['', 'one', 'two', 'three', 'four', 'five', 'six'], many = (n, f) => `${n} ${n === 1 ? ONE[f] : WORDS[f]}`;
 const face = k => `<canvas class="face" data-cls="${k}" width="150" height="150"></canvas>`, dieBtn = v => `<canvas class="die" data-v="${v}" width="72" height="72" aria-hidden="true"></canvas>`;
@@ -68,7 +68,7 @@ export function tickDice(ui) {
   if (!d?.t) return; if (d.guest && !w.peers.has(d.from)) { d.lost ??= n; if (n - d.lost > 8) return gone(ui); } else d.lost = undefined; if (d.tid && !d.guest && n - (d.shared || 0) > 3) share(ui); if (d.tid || ui.open === 'dice') moment(ui);
 }
 /** Whoever was dealing has left. You get back what you put in. */
-function gone(ui) { const d = D(ui); if (!d) return; if (!d.done) { ui.ch.salt += stake(ui.ch, d.k); ui.w.say('The dealer has gone. You have your stake back', 'bad'); ui.w.fx.push({ t: 'save' }); } ui.dice = null; if (ui.open === 'dice') ui.render(); }
+function gone(ui) { const d = D(ui); if (!d) return; if (!d.done) { refund(ui.ch); ui.w.say('The dealer has gone. You have your stake back', 'bad'); ui.w.fx.push({ t: 'save' }); } ui.dice = null; if (ui.open === 'dice') ui.render(); }
 export function heardDice(ui, p, m) {
   const [op, tid] = m, { w, ch } = ui, d = D(ui), R = ui.diceRoom, J = ui.diceIn; if (typeof tid !== 'string' || tid.length > 8 || ch.quests.length < DICE_AFTER) return;
   if (op === 'o') { const l = ui.diceOpen ||= new Map(), was = l.get(p.id); l.set(p.id, { tid, k: [0, 1, 2].includes(m[2]) ? m[2] : 0, name: clean(p.name), at: now() }); if (was?.tid !== tid) { w.say(`${clean(p.name)} has a table going at the Anchor`, 'good'); if (ui.open === 'dice' && !d) ui.render(); } return; }

@@ -8,13 +8,14 @@ export function soloRoom() {
 }
 // In-memory hub for tests: several players in one process, with optional loss.
 export class MemoryHub {
-  constructor({ loss = 0, rng = Math.random } = {}) { this.rooms = new Map(); this.loss = loss; this.rng = rng; }
+  /** lag: seconds before the others see what you said, at fifteen words a second. wobble: how much later still, now and then. */
+  constructor({ loss = 0, lag = +globalThis.process?.env?.HUBLAG || 0, wobble = 0, rng = Math.random } = {}) { this.rooms = new Map(); this.loss = loss; this.lag = lag; this.wobble = wobble; this.rng = rng; }
   join(name) {
     const room = this.rooms.get(name) || new Map(); this.rooms.set(name, room);
-    const me = rid(), mine = {}; room.set(me, {});
+    const me = rid(), mine = {}, late = []; let n = 0; room.set(me, {});
     return {
       kind: 'memory', me, ok: () => true,
-      set: p => { Object.assign(mine, p); for (const k in mine) if (mine[k] === null) delete mine[k]; if (room.has(me) && this.rng() >= this.loss) room.set(me, JSON.parse(JSON.stringify(mine))); },
+      set: p => { Object.assign(mine, p); for (const k in mine) if (mine[k] === null) delete mine[k]; if (!room.has(me)) return; n++; if (this.rng() >= this.loss) late.push({ at: n + Math.round((this.lag + this.rng() * this.wobble) * 15), d: JSON.stringify(mine) }); let now = null; while (late.length && late[0].at <= n) now = late.shift(); if (now) room.set(me, JSON.parse(now.d)); },
       peers: () => [...room].map(([id, data]) => ({ id, me: id === me, data: id === me ? mine : data })),
       leave: () => room.delete(me),
     };

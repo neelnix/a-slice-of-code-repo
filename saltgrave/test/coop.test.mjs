@@ -10,6 +10,10 @@ test('three players share one zone, one owner, one set of monsters (20% packet l
   // news of the last kills may still be on its way: give it two seconds, then everyone must agree exactly (see tools/agree.mjs)
   let n; for (let i = 0; i < 40; i++) { n = bots.map(b => alive(b.w)); if (new Set(n).size === 1) break; for (const b of bots) { b.w.me.mx = b.w.me.my = 0; b.w.tick(.05); } } assert.equal(new Set(n).size, 1, 'kills disagree: ' + n); assert.ok(n[0] < 90, 'nothing died'); assert.ok(bots.every(b => b.ch.xp > 0 || b.ch.lvl > 1)); assert.ok(bots.slice(1).some(b => b.ch.kills > 0), 'claims never land');
 });
+test('a poor line: a third of a second late, now and then later, and one word in twenty lost', () => {
+  const hub = new MemoryHub({ lag: .35, wobble: .3, loss: .05 }), bots = ['breaker', 'harpooner', 'tidecaller'].map((c, i) => new Bot(c, hub.join('l'), { name: 'L' + i, lvl: 4 })); run(bots, 2); bots[0].w.enter('flats'); run(bots, 2); bots[1].w.enter('flats'); bots[2].w.enter('flats'); run(bots, 4); let none = 0; run(bots, 40, () => { if (bots.filter(b => b.w.owner).length !== 1) none++; }); assert.ok(none < 20, `owner count wrong for ${none} ticks`);
+  let n; for (let i = 0; i < 100; i++) { n = bots.map(b => alive(b.w)); if (new Set(n).size === 1) break; for (const b of bots) { b.w.me.mx = b.w.me.my = 0; b.w.tick(.05); } } assert.equal(new Set(n).size, 1, 'kills disagree: ' + n); assert.ok(bots.slice(1).some(b => b.ch.kills > 0), 'claims never land');
+});
 test('a kill pays XP and credit to everyone, owner or not', () => {
   const hub = new MemoryHub({ loss: .3 }), bots = ['breaker', 'harpooner', 'tidecaller'].map(c => new Bot(c, hub.join('x'))), all = s => { for (let i = 0; i < s * 20; i++) for (const b of bots) b.w.tick(.05); }; all(1); bots[0].w.enter('flats'); all(.5); bots[1].w.enter('flats'); bots[2].w.enter('flats'); all(2);
   const xp = b => { let t = b.ch.xp; for (let l = 1; l < b.ch.lvl; l++) t += Math.round(12 + 18 * l ** 1.9); return t; }, ids = [...bots[0].w.mobs.values()].filter(m => !m.def.boss).slice(0, 30).map(m => m.id);

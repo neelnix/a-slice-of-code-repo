@@ -15,6 +15,10 @@ export function whoIsHere(zone) {
   for (const h in out) out[h].sort((a, b) => a.name.localeCompare(b.name)); return out;
 }
 // Off you go. `n` is somebody to talk to on arrival, or nothing for a bare spot.
+/** Over to one thing on the ground, and pick it up. Not with somebody at your throat. */
+export function fetchIt(w, g) {
+  const me = w.me, d = dist(me.x, me.y, g.x, g.y); if (d < 2.6 && w.zone.clear(me.x, me.y, g.x, g.y, .1)) { w.pickup(g, true); return true; } for (const m of w.mobs.values()) if (!m.dead && !m.asleep && dist(m.x, m.y, me.x, me.y) < 5 && w.zone.sight(me.x, me.y, m.x, m.y)) return false; if (!sendTo(w, g.x, g.y)) return false; w.errand.g = g; return true;
+}
 export function sendTo(w, x, y, n = null) {
   const z = w.zone, me = w.me, to = z.nearestFree(x, y), d = z.flood(to.x, to.y), at = (me.x | 0) + (me.y | 0) * z.w; if (me.dead || d[at] < 0 && dist(me.x, me.y, to.x, to.y) > 2) return false;
   w.errand = { zone: z.id, x: to.x, y: to.y, n: n && { k: n.k, name: n.name, x: n.x, y: n.y }, d, t: 0, was: null, stuck: 0 }; return true;
@@ -24,11 +28,11 @@ export function sendToKind(w, k) { if (w.zone.id !== 'quay') return false; if (k
 export const stopErrand = w => { w.errand = null; };
 // Called before the world moves, when nobody is steering. Gives back whoever you have come to see, once.
 export function stepErrand(w, dt) {
-  const e = w.errand, me = w.me, z = w.zone; if (!e) return null; if (me.mx || me.my || me.dead || me.act || me.dash || z.id !== e.zone || (e.t += dt) > LONG) { w.errand = null; return null; }
-  const far = dist(me.x, me.y, e.x, e.y); if (far < .3 || e.n && dist(me.x, me.y, e.n.x, e.n.y) < NEAR - .35) return done(w, e);
+  const e = w.errand, me = w.me, z = w.zone; if (!e) return null; if (me.mx || me.my || me.dead || me.act || me.dash || z.id !== e.zone || (e.t += dt) > LONG || e.g && !w.ground.includes(e.g)) { w.errand = null; return null; }
+  const far = dist(me.x, me.y, e.x, e.y); if (far < (e.g ? .9 : .3) || e.n && dist(me.x, me.y, e.n.x, e.n.y) < NEAR - .35) return done(w, e);
   // The furthest tile on the way down that can be walked to in a straight line.
   let gx = e.x, gy = e.y; if (!z.clear(me.x, me.y, e.x, e.y, .3)) { let x = me.x | 0, y = me.y | 0, v = e.d[x + y * z.w], found = false; if (v < 0) v = 1e4; for (let i = 0; i < 14; i++) { let b = null; for (const [p, q] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) { const k = e.d[x + p + (y + q) * z.w]; if (k >= 0 && k < v && (!(p && q) || z.clear(x + .5, y + .5, x + p + .5, y + q + .5, .3))) { v = k; b = [x + p, y + q]; } } if (!b) break; [x, y] = b; if (!found || z.clear(me.x, me.y, x + .5, y + .5, .3)) { gx = x + .5; gy = y + .5; found = true; } else break; } }
   const l = Math.max(.001, dist(me.x, me.y, gx, gy)); me.mx = (gx - me.x) / l; me.my = (gy - me.y) / l;
   e.stuck = e.was && dist(me.x, me.y, ...e.was) < dt * .6 ? e.stuck + dt : 0; e.was = [me.x, me.y]; if (e.stuck > .7) { me.mx = me.my = 0; return e.n && dist(me.x, me.y, e.n.x, e.n.y) < 2 ? done(w, e) : (w.errand = null); } return null;
 }
-function done(w, e) { w.errand = null; w.me.mx = w.me.my = 0; if (!e.n) return null; const n = w.zone.npcs.find(q => q.k === e.n.k && q.name === e.n.name); if (!n || dist(w.me.x, w.me.y, n.x, n.y) > 2.05) return null; w.me.face = Math.atan2(n.y - w.me.y, n.x - w.me.x); return { k: n.k, n, label: n.label || n.name }; }
+function done(w, e) { w.errand = null; w.me.mx = w.me.my = 0; if (e.g) { if (w.ground.includes(e.g) && !e.g.taken) w.pickup(e.g, true); return null; } if (!e.n) return null; const n = w.zone.npcs.find(q => q.k === e.n.k && q.name === e.n.name); if (!n || dist(w.me.x, w.me.y, n.x, n.y) > 2.05) return null; w.me.face = Math.atan2(n.y - w.me.y, n.x - w.me.x); return { k: n.k, n, label: n.label || n.name }; }

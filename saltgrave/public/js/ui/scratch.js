@@ -15,7 +15,7 @@ export class Scratch {
   /** quiet: something else is about to happen, and they come back by themselves next time. */
   go(quiet) { if (!this.s) return; const w = this.s.a; this.s.leave(); this.s = null; if (!quiet) { this.set.on = false; saveSettings(); w.say('Your crew has gone home', 'chat'); } }
   back() { if (this.set.on) this.come(true); }
-  frame(dt) { if (!this.s) return; if (this.s.a !== this.g.world || !this.s.ok) { this.s.leave(); this.s = null; return; } this.s.step(dt); if (this.s.lent && !this.s.all.length && !this.s.foes && !this.g.ui.tugging) this.go(true); }
+  frame(dt) { if (!this.s) return; if (this.s.a !== this.g.world || !this.s.ok) { this.s.leave(); this.s = null; return; } this.s.step(dt); if (this.s.lent && !this.s.all.length && !this.s.foes && !this.g.ui.tugging) { const vil = this.s.villain; this.go(true); if (vil) this.back(); } }
   // Third time down in one place, somebody mentions it.
   down(w) { const f = this.fell; if (f.id !== w.zone.id) this.fell = { id: w.zone.id, n: 1 }; else if (++f.n === 3 && !this.on && w.room.kind === 'solo' && mayCall(w.ch) && comes(w)) w.say('You need not do this alone. Menu, then Call a scratch crew', 'good'); }
 }

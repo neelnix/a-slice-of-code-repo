@@ -15,7 +15,7 @@ import { redDef } from './red.js';
 import { lineDef, makeLine } from './powder.js'; import { makePike, pikeDef } from './pike.js'; import { makeLane, walkDef } from './escort.js'; import { houseDef, makeHouse } from './house.js'; import { makePlay, playDef } from './playhouse.js'; import { mailDef, makeMail } from './nightmail.js';
 import { bankDef, makeBank } from './bank.js';
 import { makeQuilt, quiltDef } from './quilt.js'; import { diveDef } from './dive.js';
-import { ballDef, makePitch } from './ball.js'; import { makeTug, tugDef } from './tug.js';
+import { ballDef, makePitch } from './ball.js'; import { makeTug, tugDef } from './tug.js'; import { makeVillain, villainDef } from './villain.js';
 import { carveDerby, derbyDef, trackOf } from './derby.js';
 import { raceDef } from './race.js';
 import { steedNpc } from './steed.js';
@@ -46,7 +46,7 @@ import { whaleDef, placeWhale, MID as WMID } from './whale.js';
 
 export const VOID = 0, FLOOR = 1, WALL = 2, POOL = 3;
 export function zoneDef(id) {
-  if (id === 'loft') return LOFT; if (id === 'galley') return GALLEY; if (id === 'arcade') return ARCADE; if (id === 'ring') return RING; if (id === 'yard') return YARD; if (id?.startsWith?.(ROOM)) return roomDef(id); if (/^derby\./.test(id)) return derbyDef(id); if (/^ball\./.test(id)) return ballDef(id); if (/^tug\./.test(id)) return tugDef(id);
+  if (id === 'loft') return LOFT; if (id === 'galley') return GALLEY; if (id === 'arcade') return ARCADE; if (id === 'ring') return RING; if (id === 'yard') return YARD; if (id?.startsWith?.(ROOM)) return roomDef(id); if (/^derby\./.test(id)) return derbyDef(id); if (/^ball\./.test(id)) return ballDef(id); if (/^tug\./.test(id)) return tugDef(id); if (/^villain\./.test(id)) return villainDef(id);
   if (ZONES[id]) return ZONES[id];
   const r = /^([a-z]+)\+(\d{1,2})$/.exec(id), was = r && ZONES[r[1]]; if (r) return !was || was.town || r[1] === 'maw' ? null : { ...was, base: r[1], lvl: Math.max(was.lvl, +r[2]), top: Math.max(was.lvl, +r[2]) + 1, next: null, prev: 'quay', blurb: `${was.blurb} Level ${Math.max(was.lvl, +r[2])} now.` }; // <zone>+<level>, for bounties
   const h = /^high(\d{1,2})(?:\.(\d{2}))?$/.exec(id); if (h) { // the second story: high1 to high12, and high3.60 for somebody who has outgrown it
@@ -253,6 +253,7 @@ export function makeZone(id, seed, { tide = false, ch = {} } = {}) {
   if (def.sail) return makeDeck(new Zone(id, def.size, def.size), def, seed, FLOOR, POOL);
   if (def.gates) return makeGates(new Zone(id, def.size, def.size), def, seed, FLOOR, WALL, POOL); if (def.slot) return makeSlot(new Zone(id, def.size, def.size), def, seed, FLOOR, WALL, POOL); if (def.dine) return makeDine(new Zone(id, def.size, def.size), def, seed, FLOOR, WALL, POOL); if (def.last) return makeLast(new Zone(id, def.size, def.size), def, seed, FLOOR, WALL, POOL);
   if (def.golf) return makeGolf(new Zone(id, def.size, def.size), def, FLOOR, WALL, POOL); if (def.tug !== undefined) return makeTug(new Zone(id, def.size, def.tall), def, FLOOR, WALL, POOL); if (def.ball) return makePitch(new Zone(id, def.size, def.tall), def, FLOOR, POOL);
+  if (def.villain) return makeVillain(new Zone(id, def.size, def.size), def, PROPS[def.set] || PROPS.flats, FLOOR, WALL, VOID);
   if (def.quilt) return makeQuilt(new Zone(id, def.size, def.tall), def, seed, FLOOR, WALL, POOL);
   if (def.bank) return makeBank(new Zone(id, def.size, def.size), def, seed, FLOOR, WALL); if (def.house) return makeHouse(new Zone(id, def.size, def.size), def, seed, FLOOR, WALL, POOL); if (def.stage) return makePlay(new Zone(id, def.size, def.size), def, seed, FLOOR, WALL, POOL); if (def.rail) return makeMail(new Zone(id, def.size, def.size), def, seed, FLOOR, WALL, POOL); if (def.lane) return makeLane(new Zone(id, def.size, def.size), def, seed, FLOOR, WALL, POOL); if (def.pike) return makePike(new Zone(id, def.size, def.size), def, seed, FLOOR, WALL, POOL); if (def.line) return makeLine(new Zone(id, def.size, def.size), def, seed, FLOOR, WALL, POOL);
   if (def.cellar) return makeCellar(new Zone(id, def.size, def.size), def, FLOOR, WALL, VOID, POOL);
