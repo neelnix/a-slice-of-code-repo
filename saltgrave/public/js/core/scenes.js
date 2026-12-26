@@ -73,9 +73,11 @@ function path(z, s) { // tiles from the start to the goal, for the footprints
   const d = z.flood(s.gx, s.gy), out = []; let c = (s.x | 0) + (s.y | 0) * z.w; while (d[c] > 0 && out.length < 200) { out.push({ x: c % z.w + .5, y: (c / z.w | 0) + .5 }); c = next(z, d, c); } return out;
 }
 const next = (z, d, c) => { let b = c; for (const o of [1, -1, z.w, -z.w, z.w + 1, z.w - 1, -z.w + 1, -z.w - 1]) { const n = c + o; if (d[n] < 0 || d[n] >= d[b]) continue; if (Math.abs(o) !== 1 && Math.abs(o) !== z.w) { const dx = Math.abs(o) === z.w + 1 ? Math.sign(o) : -Math.sign(o), dy = Math.sign(o) * z.w; if (d[c + dx] < 0 || d[c + dy] < 0) continue; } b = n; } return b; };
+/** They come from where you can see them coming. Between narrow walls the nearest free floor was once right beside you. */
+const APART = 3.4;
 function trouble(w, s, n, r) {
   if ([...w.mobs.values()].filter(m => m.add && !m.dead).length > 13) return; const def = w.zone.def, lvl = w.mobs.get(0)?.lvl ? w.mobs.get(0).lvl - 1 : def.lvl, a0 = Math.random() * 6.28;
-  for (let i = 0; i < n; i++) { const a = a0 + i / n * 6.283, q = w.zone.nearestFree(s.x + Math.cos(a) * r, s.y + Math.sin(a) * r); w.summon(def.mobs[(i + s.n) % def.mobs.length], q.x, q.y, lvl, i === 0 && s.n > 2 ? 1 : 0); }
+  for (let i = 0; i < n; i++) { const far = q => w.targets().every(p => dist(p.x, p.y, q.x, q.y) > APART); let q = null; for (let k = 0; k < 8 && !(q && far(q)); k++) { const a = a0 + i / n * 6.283 + k * .785, l = k % 2 ? r + 2 : r; q = w.zone.nearestFree(s.x + Math.cos(a) * l, s.y + Math.sin(a) * l); } if (!far(q)) continue; w.summon(def.mobs[(i + s.n) % def.mobs.length], q.x, q.y, lvl, i === 0 && s.n > 2 ? 1 : 0); const m = w.mobs.get(w.nextAdd - 1); if (m) { m.st = 3; m.t = 1.1; } } // and take a breath to look about
 }
 // Everybody runs this. Only the owner decides anything about the shared ones.
 export function stepScenes(w, dt) {

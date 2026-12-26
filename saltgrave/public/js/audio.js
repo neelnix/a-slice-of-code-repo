@@ -2,6 +2,8 @@
 import { Music, hz } from './music.js';
 let ac, master, out, noise, wind, tunes, tide = false, last = {}; export const vol = { on: true, v: .5, m: .6 };
 export function wake() { if (ac) { if (ac.state === 'suspended') ac.resume().catch(() => {}); return; } try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch { return; } out = master = ac.createGain(); master.gain.value = vol.on ? vol.v : 0; const comp = ac.createDynamicsCompressor(); master.connect(comp).connect(ac.destination); const b = ac.createBuffer(1, ac.sampleRate, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; noise = b; ambience(); }
+/** For whoever makes sounds of their own: where to, and some noise. Nothing before the first touch, or with the sound off. */
+export const desk = () => ac && vol.on && noise ? { ac, out, noise } : null;
 export function setVolume(on, v = vol.v) { vol.on = on; vol.v = v; if (master) master.gain.setTargetAtTime(on ? v : 0, ac.currentTime, .05); }
 function tone(f0, f1, dur, type = 'sine', g = .2, at = 0) { if (type === 'sine' && f0 <= 160 && g >= .24) knock(f0, f1, dur, g, at); const t = ac.currentTime + at, o = ac.createOscillator(), a = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur); a.gain.setValueAtTime(g, t); a.gain.exponentialRampToValueAtTime(.001, t + dur); o.connect(a).connect(out); o.start(t); o.stop(t + dur + .02); }
 // A phone cannot play the bottom of a thud, so every low one also gets a body higher up that it can.

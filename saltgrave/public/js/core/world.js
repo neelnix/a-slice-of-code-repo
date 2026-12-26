@@ -48,7 +48,7 @@ import { Cellar, TRAP } from './cellar.js';
 import { forage, gainFood, heardMeal, mealStats, mug, stepMeal } from './galley.js';
 import { heard, noteHit, noteLoss, noteWin, wary } from './rematch.js';
 import { Fall, chooser, settleRun } from './fall.js';
-import { REACT, R_KEYS, react } from './react.js'; import { heardQuick, stepQuick, stir } from './quick.js';
+import { REACT, R_KEYS, react } from './react.js'; import { heardQuick, stepQuick, stir } from './quick.js'; import { heardNight } from './shoal.js';
 import { stepStreak, streakKill } from './streak.js';
 import { COSTS } from './harbour.js';
 import { blow } from './recap.js';
@@ -87,11 +87,13 @@ import { Outbox, Inbox, packMobs, unpackMobs, packBits, unpackBits } from '../ne
 import { TWIN, clamp, dist, fan, angDiff, randomSeed, Rng } from './rng.js';
 
 const R = v => Math.round(v * 100) / 100, num = v => typeof v === 'number' && isFinite(v) ? v : 0;
+/** The ones who keep their distance have a hard first quarter of an hour of it, with nobody to say so. */
+const FRAIL = { harpooner: 1 };
 const NET = 1 / 15;
 const utf8 = typeof TextEncoder !== 'undefined' ? new TextEncoder() : null;
 // How many are at your side: friends within seven steps, three at most, or whoever you brought along.
 const besides = w => Math.min(3, w.inZone().filter(p => !p.dead && p.fresh && dist(p.x, p.y, w.me.x, w.me.y) < 7).length + (w.mate?.up && dist(w.mate.x, w.mate.y, w.me.x, w.me.y) < 7 ? 1 : 0));
-export const PROTOCOL = 79; // goes up whenever zones or messages change, so mixed versions do not meet
+export const PROTOCOL = 80; // goes up whenever zones or messages change, so mixed versions do not meet
 
 // The Breaker's own: what you keep hitting comes apart. Yours alone, and it closes up if you leave it.
 export const CRACKS = 8;
@@ -459,7 +461,7 @@ export class World {
     const m = this.me, s = this.st; if (m.dead || m.safe > 0) return; if (!ELEMENTS.includes(el)) el = 'phys';
     if (canEvade && Math.random() < evadeChance(s, mlvl)) { if (this.time - (this.slipT ?? -9) > .9) { this.slipT = this.time; this.fx.push({ t: 'num', x: m.x, y: m.y, v: 'Evaded', me: true, slip: true }); } if (s.riposte) this.sure = true; return; }
     // The first few levels are gentler while you learn.
-    let v = mitigate(amount * (.9 + Math.random() * .2), el, s); if (this.body.lvl < 8) v *= .44 + this.body.lvl * .07; v *= 1 - this.learned * .1; v *= skyTake(this); if (this.twist) v = this.twist.taken(v); if (s.sealDr && m.seal) v *= 1 - s.sealDr / 100; if (s.shelter && besides(this)) v *= 1 - s.shelter / 100; v = chalked(this, braced(this, v)); if (s.thick) v *= 1 - Math.min(5, this.near(m.x, m.y, 2.6).reduce((n, o) => n + (o.def.boss ? 3 : 1), 0)) * s.thick / 100; if (s.nearBell && this.lamps.some(q => q.bell && q.own && dist(q.x, q.y, m.x, m.y) < 3.2)) v *= 1 - s.nearBell / 100; if (s.nearLamp && inLight(this, m.x, m.y)) v *= 1 - s.nearLamp / 100; if (s.rooted && m.still > .35) v *= 1 - s.rooted / 100; if (s.sacrifice && this.minions.length) { const o = this.minions[Math.random() * this.minions.length | 0]; o.t -= v * s.sacrifice / 100 / s.maxLife * 40; v *= 1 - s.sacrifice / 100; }
+    let v = mitigate(amount * (.9 + Math.random() * .2), el, s); if (this.body.lvl < 8) v *= (.44 + this.body.lvl * .07) * (FRAIL[this.ch.cls] && this.body.lvl < 6 ? .62 + this.body.lvl * .06 : 1); v *= 1 - this.learned * .1; v *= skyTake(this); if (this.twist) v = this.twist.taken(v); if (s.sealDr && m.seal) v *= 1 - s.sealDr / 100; if (s.shelter && besides(this)) v *= 1 - s.shelter / 100; v = chalked(this, braced(this, v)); if (s.thick) v *= 1 - Math.min(5, this.near(m.x, m.y, 2.6).reduce((n, o) => n + (o.def.boss ? 3 : 1), 0)) * s.thick / 100; if (s.nearBell && this.lamps.some(q => q.bell && q.own && dist(q.x, q.y, m.x, m.y) < 3.2)) v *= 1 - s.nearBell / 100; if (s.nearLamp && inLight(this, m.x, m.y)) v *= 1 - s.nearLamp / 100; if (s.rooted && m.still > .35) v *= 1 - s.rooted / 100; if (s.sacrifice && this.minions.length) { const o = this.minions[Math.random() * this.minions.length | 0]; o.t -= v * s.sacrifice / 100 / s.maxLife * 40; v *= 1 - s.sacrifice / 100; }
     // A whole pack landing in the same instant should hurt, not erase you: each further heavy blow within .35 s counts for less.
     if (v > s.maxLife * .12) { if (this.time - (m.blowT ?? -9) > .35) { m.blows = 0; m.blowT = this.time; } v *= [1, .5, .3][m.blows++] ?? .2; } m.wardT = 3; m.hurt = .25; this.hurtAt = this.time;
     // And no single blow takes anybody from well to drowned: it leaves a breath to do something about it.
@@ -669,6 +671,7 @@ export class World {
     else if (k === 'dh') { if (m[1] === this.id) this.duel?.struck(p, num(m[2]), num(m[3]), num(m[4]), m[5]); }
     else if (k === 'ds' || k === 'dg') this.derby?.heard(m); else if (k === 'bt' || k === 'bx' || k === 'bc') this.ball?.heard(m, p.id);
     else if (k === 'do') { if (this.duel && m[1] === this.id) this.say(`You knocked out ${p.name}`, 'good'); }
+    else if (k === 'sn' || k === 'su') heardNight(this, p, m);
     else if (k === 'gk') { if (p.ow) heardQuick(this, m[1], m[2], m[3]); }
     else if (k === 'rx') { if (p.ow && R_KEYS[m[1]]) this.showReact(R_KEYS[m[1]], num(m[2]), num(m[3]), !!m[4], m[5], m[6], (Array.isArray(m[7]) ? m[7] : []).slice(0, 3).map(q => [num(q?.[0]), num(q?.[1])])); }
     else if (k === 'sw') { const s = this.zone.scenes?.[m[1]]; if (m[2]) takeUp(this, s); else haul(this, s); } else if (k === 'sz') { if (p.ow) snapped(this, this.zone.scenes?.[m[1]]); } else if (k === 'se') smelled(this, this.zone.scenes?.[m[1]], num(m[2]), num(m[3]));

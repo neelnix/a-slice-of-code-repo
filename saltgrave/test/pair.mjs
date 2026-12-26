@@ -39,6 +39,12 @@ try {
     await W(d, () => { const w = saltgrave.world, m = w.mobs.get(0), f = w.zone.flood(w.me.x, w.me.y), i = f.findIndex(v => v > 16 && v < 22); w.me.x = i % w.zone.w + .5; w.me.y = (i / w.zone.w | 0) + .5; }); await wait(a, () => { const w = saltgrave.world, p = w.inZone()[0]; return p && Math.hypot(p.tx - w.me.x, p.ty - w.me.y) > 6; }); await wait(a, () => { const w = saltgrave.world, p = w.inZone()[0]; return p && Math.hypot(p.tx - w.me.x, p.ty - w.me.y) < 4; }, null, 25000); if (process.env.SHOTS) for (const [t, n] of [[a, 'a'], [d, 'd']]) { await t.bringToFront(); await t.waitForTimeout(400); await t.screenshot({ path: `${process.env.SHOTS}/follow_${n}.png` }); }
     await a.bringToFront(); await a.tap('#auto'); await wait(a, () => document.querySelector('#auto').textContent === 'Auto'); await town();
   });
+  await step('the little fishes, side by side', async () => {
+    await town(); await W(a, () => saltgrave.ui.show('shoal')); await press(a, '[data-do=shoalgo]'); await wait(a, () => saltgrave.night.on); await fed(d, 'has gone down to the bank'); await W(d, () => saltgrave.ui.show('shoal')); await wait(d, () => /Asha is down there/.test(document.querySelector('#panel').textContent) || (saltgrave.ui.render(), false)); await press(d, '[data-do=shoalgo]');
+    for (const t of both) await wait(t, () => saltgrave.night.n?.friends.length === 1); await wait(d, () => saltgrave.night.n.duet); await W(a, () => { const n = saltgrave.night.n; n.inv = 0; n.bite(1e6); }); await wait(d, () => saltgrave.night.n.friends[0]?.down); assert.equal(await W(a, () => saltgrave.night.n.done), null);
+    await wait(a, () => saltgrave.night.n.low === 0 && saltgrave.night.n.life > 1, 0, 12000); if (process.env.SHOT) for (const [i, t] of both.entries()) await t.screenshot({ path: `${process.env.SHOT}/bank_${i}.png` });
+    for (const t of both) { await W(t, () => { const N = saltgrave.night; N.sheet(null); N.act('home'); N.act('leave'); }); await close(t); } await wait(d, () => saltgrave.world.shoals.size === 0);
+  });
   await step('leave', async () => { await town(); await menu(a); await press(a, '[data-do=leave]'); await wait(d, () => saltgrave.world.peers.size === 0); await close(a); });
   assert.deepEqual(errs, []); console.log('pair check passed');
 } catch (e) { console.log('pair check FAILED at', at + ':', e.message, errs); process.exitCode = 1; } finally { await b?.close(); srv.kill(); }

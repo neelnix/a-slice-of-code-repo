@@ -4,7 +4,7 @@ import { Rng } from './rng.js';
 import { CLASSES, MONSTERS, QUESTS } from './data.js';
 import { today } from './jobs.js';
 import { dayOf } from './almanac.js';
-import { billToday, playOpen, titleOf } from './playhouse.js'; import { mailOpen } from './nightmail.js'; import { houseOpen } from './house.js';
+import { billToday, playOpen, titleOf } from './playhouse.js'; import { mailOpen } from './nightmail.js'; import { shoalOpen } from './shoal.js'; import { houseOpen } from './house.js';
 export const STAND = { k: 'paper', name: 'The Quay Gazette', label: 'Read the paper', x: 14.6, y: 30.2 };
 // Newest last. Only ever add at the end: a paper remembers the number of the last one it told you about.
 export const NEWS = [
@@ -14,6 +14,8 @@ export const NEWS = [
   { head: 'Quay gets a Promenade', text: 'A second deck, past the end of the first, with a helter skelter on it. Mats are provided. Dignity is not.', act: ['walk', 'helter'] },
   { head: 'Nine holes, two crabs', text: 'Crazy golf has opened on the Promenade. Play alone or all at once. The last hole bites.', act: ['walk', 'golf'] },
   { head: 'Mind where they stand', text: 'Dry weed burns and passes it on. Puddles carry lightning. Oil goes up all at once. Hit them while they stand in it.', act: ['show', 'skills'] },
+  { head: 'Little fishes out all night', text: 'Hundreds of them, up on the bank, looking at a lamp. You only have to walk. One thumb is enough.', act: ['show', 'shoal'], when: ch => shoalOpen(ch) },
+  { head: 'Harbour finds its voice', text: 'Everybody mumbles now, and no two alike. Bosses as well. The switch is in Settings, if you would rather not.', act: ['show', 'menu'] },
 ];
 export const SLOW = [['Nothing happens', 'It is expected to go on happening'], ['Lamp still lit', 'Keeper "would have said if it was not"'], ['Crab seen looking at sea', 'Sea has not commented'], ['Gull steals chip', 'It was the last one, says victim'], ['Rope found', 'It was where the rope is kept'], ['Tide comes in', 'Goes out again. Full report within'], ['Boy, 7, builds boat', 'It floats. He is not allowed in it'], ['Tea goes cold', 'Dot Marrable asked for a statement and gave one'], ['Bucket opinion divided', 'It is looking at you, say some'], ['Fog', 'More on this when we can see it']];
 export const ADS = ['LOST. One left boot. Answers to nothing, being a boot. Mr Tagg, Room 4.', 'FOR SALE. Anchor, hardly dropped. Buyer collects.', 'WANTED. Somebody tall. Ask Mab Garrity, who will not say why.', 'FOUND. A right boot. See above.', 'LESSONS in staying afloat. First one free. There is only one.', 'THE CRAB is not for sale. Stop asking.', 'ROOM TO LET over the harbour. Views of water, water, and a pole.', 'WILL the person who sang all night on Tuesday please sing the end of it.', 'BARNACLES removed while you wait. You will wait.', 'EXCHANGE. Umbrella for anything that is not an umbrella.', 'TO THE GULL who has my hat: it suited me better.', 'MARN can mend that. Whatever it is.', 'GOLF BALLS bought and sold, slightly swallowed.', 'REWARD for the return of Wednesday. It was here a minute ago.', 'ODILE has something under the counter. It is the counter\'s other leg.', 'SHELLS. Wick will play anybody. Wick has not lost since you.', 'FREE to a good home: advice.', 'HELP wanted holding a rope. No questions. Several, in fact.'];

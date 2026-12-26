@@ -46,7 +46,7 @@ export const reeling = (m, now) => m.reel > now && !m.dead;
 /** Where to walk to: not straight at them but round to one side or the other, tightening as it goes. */
 export function flank(z, m, p, d) {
   if (m.pk === undefined || m.lvl < 3 || d < 2.4 || d > 9 || !BRAWL.includes(m.def.ai)) return p; const side = ((m.id * 7) % 5 - 2) * .42; if (!side) return p;
-  const a = Math.atan2(m.y - p.y, m.x - p.x) + side, r = Math.max(1, d - 1.6), x = p.x + Math.cos(a) * r, y = p.y + Math.sin(a) * r; return z.free(x, y, .4) && z.clear(m.x, m.y, x, y, .4) ? { id: p.id, x, y } : p;
+  const a = Math.atan2(m.y - p.y, m.x - p.x) + side, r = Math.max(1, d - 1.6), x = p.x + Math.cos(a) * r, y = p.y + Math.sin(a) * r; return z.free(x, y, .4) && z.clear(m.x, m.y, x, y, .4) && z.clear(m.x, m.y, p.x, p.y, .4) /* round something is another matter, and has its own way */ ? { id: p.id, x, y } : p;
 }
 /** Between shots: a few steps to one side, the other way when something is there. */
 export function sidle(b, m, p, dt) {
