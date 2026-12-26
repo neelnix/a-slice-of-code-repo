@@ -4,7 +4,7 @@ import { ZONES, ZONE_ORDER } from './data.js';
 import { Rng } from './rng.js';
 const today = (d = new Date()) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; // as in jobs.js, which cannot be asked from here
 export const ARCADE = { name: 'The Penny Arcade', town: true, arcade: true, lvl: 1, set: 'arcade', next: null, prev: 'quay', blurb: 'No salt. Pennies only.' };
-export const DOOR = { x: 22.2, y: 12 };
+export const DOOR = { x: 20.4, y: 31 };
 export const BAGFUL = 8, MAXP = 999, MAXT = 9999, OPENS = 'q2';
 export const MACHINES = { falls: { name: 'The Penny Falls', pay: 1, how: 'Drop a penny, wait for the shelf. What falls off the front is yours.' }, claw: { name: 'The Claw', pay: 2, how: 'Hold to go across, let go. Hold to go back, let go. Then hope.' }, bell: { name: 'Try Your Strength', pay: 1, how: 'Hit it when the mark is in the middle.' }, crabs: { name: 'Crab Tap', pay: 1, how: 'Tap the crabs. Do not tap the cat.' } };
 const SMALL = ['crab', 'gull', 'husk', 'bloat', 'eel', 'jelly', 'urchin', 'angler', 'snowman'];

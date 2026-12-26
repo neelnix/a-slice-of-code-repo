@@ -3,7 +3,7 @@
 export const SHAPES = ['Ring', 'Burst', 'Willow', 'Star', 'Palm', 'Heart', 'Spiral', 'Crackle', 'Crab', 'Fish', 'Cross', 'Anchor', 'Moon', 'Face', 'Crown', 'Whale'], FIRST = 4;
 export const TINTS = [['White', '#fff6e0'], ['Gold', '#ffd25e'], ['Orange', '#ff9a45'], ['Red', '#ff4f4a'], ['Pink', '#ff86bd'], ['Violet', '#b98cff'], ['Blue', '#5f8dff'], ['Sky', '#7fd8ff'], ['Sea', '#52e0c0'], ['Green', '#6fdc62'], ['Lime', '#d0f060'], ['Ember', '#c9663a']];
 export const SIZES = ['Small', 'Middling', 'Big'], TAILS = ['Plain', 'Gold sparks', 'Wriggling', 'Whistling'], BREAKS = 3, ROWS = 3, BEATS = 24, BEAT = .42, RISE = .75, GAP = .5;
-export const SPARK_AFTER = 2, BENCH = { k: 'spark', name: 'The firework bench', x: 19, y: 15.5 };
+export const SPARK_AFTER = 2, BENCH = { k: 'spark', name: 'The firework bench', x: 14.4, y: 38.8 };
 const RE = /^[0-3](?:[0-9a-f][0-9ab][0-2]){1,3}$/, START = ['1112', '3032131', '2212'], h = n => n.toString(16);
 export const parse = s => ({ tail: +s[0], b: Array.from({ length: (s.length - 1) / 3 }, (_, i) => ({ s: parseInt(s[1 + i * 3], 16), c: parseInt(s[2 + i * 3], 16), z: +s[3 + i * 3] })) });
 export const pack = o => o.tail + o.b.map(b => h(b.s) + h(b.c) + b.z).join('');

@@ -5,7 +5,7 @@ import { CLASSES, MONSTERS, ZONES } from './data.js';
 import { Rng, dist } from './rng.js';
 import { trail } from './loose.js';
 import { makeItem } from './items.js';
-export const LEVELS = [8, 20, 34], SPOT = { x: 7, y: 15.8 }, LEAD = 6.2, PACE = 3.1, SAY = 5.6, ROOM = 'past-';
+export const LEVELS = [8, 20, 34], SPOT = { x: 11.8, y: 17.1 }, LEAD = 6.2, PACE = 3.1, SAY = 5.6, ROOM = 'past-';
 export const storyOf = cls => PASTS[cls], NOTE = { cracks: 'Each blow on a cracking enemy adds another #%', barbs: 'Harpoons ripped out hit for another #% of their shot', surge: 'A ward that breaks outward hits for another #%' };
 export const pastOf = ch => ch.past || { n: 0, on: 0, c: 0 };
 const mine = ch => (ch.past ||= { n: 0, on: 0, c: 0 }), part = (cls, n) => [PASTS[cls].deed, PASTS[cls].ghost, PASTS[cls].foe][n];

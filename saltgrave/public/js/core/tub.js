@@ -3,7 +3,7 @@
 // It comes along the way hired hands do (mate.js), one of them at a time, and stays on the pier while you have friends with you.
 import { STATS } from './data.js';
 import { itemStats, slotOf, uniqueById } from './items.js';
-export const TUB_AFTER = 3, SPOT = { k: 'tub', name: 'A bucket', x: 17.3, y: 11.4 }, STEPS = [12, 45, 90, 160, 260, 400], FULL_GROWN = 45, TOP_RANK = 4;
+export const TUB_AFTER = 3, SPOT = { k: 'tub', name: 'A bucket', x: 10.8, y: 37.4 }, STEPS = [12, 45, 90, 160, 260, 400], FULL_GROWN = 45, TOP_RANK = 4;
 export const DIETS = ['Iron', 'Cloth', 'Shine'], EL = ['phys', 'fire', 'cold', 'storm'], EL_NAME = ['Salt', 'Fire', 'Cold', 'Storm'];
 const WORTH = [1, 2, 5, 14];
 export const NAMES = ['Biscuit', 'Pudding', 'Admiral', 'Colin', 'Mildew', 'Barnaby', 'Soup', 'Duchess', 'Gravy', 'Nigel', 'Button', 'Crumpet', 'Thursday', 'Bosun', 'Turnip', 'Agnes', 'Sprat', 'Wellington', 'Mrs. Pepper', 'Kevin', 'Tuppence', 'Doris', 'Haddock', 'Lord Byron'];

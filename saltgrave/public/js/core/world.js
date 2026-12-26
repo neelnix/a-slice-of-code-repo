@@ -3,7 +3,7 @@
 //   - you own your character: position, life, dodging, loot
 //   - the zone owner (whoever has been there longest) owns the monsters
 //   - your hits are worked out on your screen and sent to the owner as claims
-import { findWave } from './ninth.js';
+import { mount } from './helter.js'; import { findWave } from './ninth.js';
 import { cleated, hauled, tieNew, tied } from './knots.js'; import { bend, circle, heardRig, homeward, launch, plant, round, skips, stepRigs } from './rigs.js';
 import { turning } from './firsts.js';
 import { starred } from './after.js'; import { marksOf } from './marks.js';
@@ -90,7 +90,7 @@ const NET = 1 / 15;
 const utf8 = typeof TextEncoder !== 'undefined' ? new TextEncoder() : null;
 // How many are at your side: friends within seven steps, three at most, or whoever you brought along.
 const besides = w => Math.min(3, w.inZone().filter(p => !p.dead && p.fresh && dist(p.x, p.y, w.me.x, w.me.y) < 7).length + (w.mate?.up && dist(w.mate.x, w.mate.y, w.me.x, w.me.y) < 7 ? 1 : 0));
-export const PROTOCOL = 75; // goes up whenever zones or messages change, so mixed versions do not meet
+export const PROTOCOL = 76; // goes up whenever zones or messages change, so mixed versions do not meet
 
 // The Breaker's own: what you keep hitting comes apart. Yours alone, and it closes up if you leave it.
 export const CRACKS = 8;
@@ -653,7 +653,7 @@ export class World {
   hear(p, m) {
     const k = m[0];
     if ('mpabzwjuy'.includes(k) || k === 'gs' || k === 'gp') { if (p.ow) this.onAttack(m); }
-    else if (k === 'ck') heardSpill(this, m); else if (k === 'pe') this.past?.heard(p, m[1]);
+    else if (k === 'ck') heardSpill(this, m); else if (k === 'hs') { if (this.zone.id === 'quay' && p.zone === 'quay') mount(this, p, false); } else if (k === 'pe') this.past?.heard(p, m[1]);
     else if (k === 'c') { const sk = SKILLS[m[1]]; if (!sk) return; if (m[14]) return heardRig(this, p, m, num(m[14]) | 0, { n: clamp(num(m[6]), 1, 24), area: clamp(num(m[7]), .2, 4), el: ELEMENTS[m[8]] || 'phys', chains: clamp(num(m[9]), 0, 14), pierce: num(m[11]), time: .7, total: 0, v: [0, 1, 2].includes(m[13]) ? m[13] : 0, f: Object.fromEntries(WAYS.map((k, i) => [k, num(m[12]) >> i & 1])) }); p.act = { sid: m[1], t: .3, dur: .3 }; p.face = Math.atan2(num(m[5]) - num(m[3]), num(m[4]) - num(m[2])); if (sk.seal || sk.tags.includes('skin')) p.seal = !!(num(m[12]) >> 7 & 1) !== !!(num(m[12]) >> 8 & 1); if (dist(p.x, p.y, num(m[2]), num(m[3])) > .3) { p.x = num(m[2]); p.y = num(m[3]); } this.exec(p, m[1], num(m[4]), num(m[5]), { n: clamp(num(m[6]), 1, 24), area: clamp(num(m[7]), .2, 4), el: ELEMENTS[m[8]] || 'phys', chains: clamp(num(m[9]), 0, 14), pierce: num(m[11]), time: .7, total: 0, v: [0, 1, 2].includes(m[13]) ? m[13] : 0, f: Object.fromEntries(WAYS.map((k, i) => [k, num(m[12]) >> i & 1])) }, false, num(m[10])); }
     else if (k === 'h' && this.owner) for (let i = 1; i + 4 < m.length + 0; i += 5) { const o = this.mobs.get(m[i]); if (o) this.applyHit(o, Math.max(0, num(m[i + 1])), m[i + 2] | 0, p.id, num(m[i + 3]), num(m[i + 4])); }
     else if (k === 'k') { const o = this.mobs.get(m[1]); if (o) this.onKill(o, m[2]); }

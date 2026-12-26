@@ -3,7 +3,7 @@
 // Your own get a little of what you learn. A friend is paid in salt for the bosses their coat has helped with.
 import { CLASSES } from './data.js';
 import { hash } from './rng.js';
-export const COATS = { k: 'coats', name: 'The coat rack', x: 24.2, y: 17.5 }, COAT_FROM = 1, LEVEL = 5, SHARE_XP = .2, PART = 1, MOST = 80;
+export const COATS = { k: 'coats', name: 'The coat rack', x: 9.4, y: 33 }, COAT_FROM = 1, LEVEL = 5, SHARE_XP = .2, PART = 1, MOST = 80;
 const HEX = /^#[0-9a-f]{6}$/i, CODE = /^[\w.\-#]{0,160}$/, int = (v, top) => Math.max(0, Math.min(top, Math.floor(+v) || 0)), name = v => String(v || '').replace(/[^\p{L}\p{N} '_-]/gu, '').trim().slice(0, 16) || 'Nameless';
 const D = (el, reach, life, pull, does) => ({ el, reach, life, pull, does });
 export const WAYS = {

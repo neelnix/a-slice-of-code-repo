@@ -26,7 +26,7 @@ export const measured = await p.evaluate(async only => {
 await b.close(); srv.close();
 // Where each should sit: the news loudest, the things you hear ten times a second underneath, warnings above those.
 const AIM = { level: -25, unique: -25, quest: -26, peal: -26, dead: -27, shrine: -27, rare: -28, hurt: -30, boom: -30, big: -29, slam: -30, nova: -31, 'die-boss': -27, crit: -32, hit: -36, foe: -37, click: -38, pick: -35, equip: -34, keg: -36, meow: -32, mew: -36, whalesong: -31, wave: -28, curse: -31, recall: -33, whirl: -33, 'go-boss': -31, ping: -28 };
-const aim = k => AIM[k] ?? (/^die-/.test(k) ? -33 : /^go-/.test(k) ? -35 : /^(toll|stone|answer|bell)/.test(k) ? -28 : -34), HEAD = 11; // a thud may be this much louder on headphones than on a phone
+const aim = k => AIM[k] ?? (/^die-/.test(k) ? -33 : /^go-/.test(k) ? -35 : /^(toll|stone|answer|bell)/.test(k) ? -28 : /^tread/.test(k) ? -46 : -34), HEAD = 11; // a thud may be this much louder on headphones than on a phone
 if (process.argv[2] === 'tune') {
   const db = v => Math.round(10 ** (v / 20) * 100) / 100, put = (file, name, o) => { const f = path.join(root, file), s = fs.readFileSync(f, 'utf8'), at = s.indexOf(`const ${name} = {`), end = s.indexOf('};', at) + 2; if (at < 0) throw Error(name); fs.writeFileSync(f, s.slice(0, at) + `const ${name} = { ${Object.entries(o).map(([k, v]) => `${/-/.test(k) ? `'${k}'` : k}: ${v}`).join(', ')} };` + s.slice(end)); };
   put('js/audio.js', 'TRIM', Object.fromEntries(Object.entries(measured.raw).map(([k, v]) => [k, db(Math.max(-14, Math.min(20, aim(k) - v.phone, aim(k) + HEAD - v.ear)))])));

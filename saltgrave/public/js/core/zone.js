@@ -39,7 +39,7 @@ import { watchDef, SPOT } from './watch.js';
 import { lastDef, makeLast } from './last.js';
 import { makeSlot, slotDef } from './slot.js'; import { gatesDef, makeGates, wrongOf } from './gates.js';
 import { dineDef, makeDine } from './dine.js';
-import { STAND } from './band.js';
+import { STAND } from './band.js'; import { MAT } from './helter.js';
 import { makeDeck, sailDef } from './voyage.js';
 import { BERTH, HULL_AFTER } from './hull.js';
 import { whaleDef, placeWhale, MID as WMID } from './whale.js';
@@ -355,10 +355,12 @@ function spawnMobs(z, def, rng, tiles, far) {
   if (def.chart?.includes('V') && z.chests[0]) { const c = z.chests[0]; c.cursed = false; z.vault = []; for (let i = 0; i < 4; i++) { z.vault.push(id); push(rng.pick(def.mobs), c.x + [1.6, -1.6, 0, 0][i], c.y + [0, 0, 1.6, -1.6][i], 2, { mods: some(1), nm: named() }); } }
   if (def.chart?.includes('N')) { let at = null, bs = 1e9; for (let i = 0; i < 50; i++) { const c = rng.pick(tiles), x = c % z.w + .5, y = ((c / z.w) | 0) + .5, s = Math.abs(Math.hypot(x - z.spawn.x, y - z.spawn.y) - Math.hypot(x - z.bossAt.x, y - z.bossAt.y)); if (s < bs && far(x, y, z.spawn, 12)) { bs = s; at = { x, y }; } } if (at) push(rng.pick(['knight', 'husk', 'acolyte']), at.x, at.y, 2, { mods: some(3), nm: 'The nameless captain', rival: true }); }
 }
+// The Promenade: a second deck at the end of the pier, for everything that is only for fun.
+export const onProm = (x, y) => x >= 8 && x <= 21 && y >= 29 && y <= 39 || x >= 13 && x <= 16 && y > 26 && y <= 41;
 function makeTown(id, def, tide, home, stream, autumn, train, mapped, found, brought) {
-  const z = new Zone(id, 30, 30); z.tide = tide; z.def = tide ? { ...def, blurb: 'The tide is in.' } : def; z.seed = 0;
-  for (let y = 0; y < 30; y++) for (let x = 0; x < 30; x++) {
-    const pier = (x >= 7 && x <= 22 && y >= 8 && y <= 21) || (x >= 13 && x <= 16 && y >= 3 && y <= 26) || (x >= 3 && x <= 26 && y >= 13 && y <= 16);
+  const z = new Zone(id, 30, 44); z.tide = tide; z.def = tide ? { ...def, blurb: 'The tide is in.' } : def; z.seed = 0;
+  for (let y = 0; y < 44; y++) for (let x = 0; x < 30; x++) {
+    const pier = onProm(x, y) || (x >= 7 && x <= 22 && y >= 8 && y <= 21) || (x >= 13 && x <= 16 && y >= 3 && y <= 26) || (x >= 3 && x <= 26 && y >= 13 && y <= 16);
     z.set(x, y, pier ? FLOOR : POOL);
   }
   z.spawn = { x: 15, y: 17 };
@@ -369,27 +371,27 @@ function makeTown(id, def, tide, home, stream, autumn, train, mapped, found, bro
     { k: 'stash', name: 'Your locker', x: 12, y: 19.5 },
     { k: 'keeper', name: 'Wick, lamp keeper', x: 18.5, y: 19.5, look: { coat: '#33475f', trim: '#ffe2a3', skin: '#8a5a3c' } },
     { k: 'builder', name: 'Marn, who builds things', x: 13, y: 9.3, look: { coat: '#d9954a', trim: '#33475f', skin: '#c98e66' } },
-    { k: 'board', name: 'Bounty board', x: 8.5, y: 17.5 }, { k: 'shells', name: 'Shells, a table game', x: 21.1, y: 16.8 }, { k: 'band', name: 'The bandstand', ...STAND },
+    { k: 'board', name: 'Bounty board', x: 8.5, y: 17.5 }, { k: 'shells', name: 'Shells, a table game', x: 19.2, y: 37.3 }, { k: 'band', name: 'The bandstand', ...STAND },
     { k: 'way', name: 'Wayfinder', x: 15, y: 12.5 }, { k: 'stairs', name: 'Stairs to the lamp room', to: 'loft', ...STAIRS }, { k: 'stairs', name: 'The galley', to: 'galley', ...HATCH }, { k: 'stairs', name: 'The practice yard', to: 'yard', ...GATE },
-    { k: 'crew', name: 'Ruda, hands for hire', x: 16.8, y: 9.2, look: { coat: '#8a7440', trim: '#f3ead2', skin: '#9c6644' } },
+    { ...MAT }, { k: 'crew', name: 'Ruda, hands for hire', x: 16.8, y: 9.2, look: { coat: '#8a7440', trim: '#f3ead2', skin: '#9c6644' } },
   ];
-  z.props = [{ k: 'crate', x: 8.5, y: 9.5, v: 0 }, { k: 'crate', x: 8.5, y: 11.5, v: 2 }, { k: 'crate', x: 21.5, y: 20.5, v: 1 }, { k: 'boat', x: 14.5, y: 1.5, v: 0 }, { k: 'boat', x: 27.5, y: 20.5, v: 1 }, { k: 'mast', x: 5.5, y: 7.5, v: 1 }];
+  z.props = [{ k: 'crate', x: 8.5, y: 9.5, v: 0 }, { k: 'crate', x: 8.5, y: 11.5, v: 2 }, { k: 'crate', x: 21.5, y: 20.5, v: 1 }, { k: 'boat', x: 14.5, y: 1.5, v: 0 }, { k: 'boat', x: 27.5, y: 20.5, v: 1 }, { k: 'mast', x: 5.5, y: 7.5, v: 1 }, { k: 'seat', x: 17.5, y: 39.5, v: 0 }, { k: 'seat', x: 11.5, y: 39.5, v: 0 }, { k: 'crate', x: 21.5, y: 38.5, v: 2 }, { k: 'boat', x: 24.5, y: 34.5, v: 1 }, { k: 'boat', x: 5.5, y: 36.5, v: 0 }];
   // Until the Moon is beaten the harbour stands on dry seabed. Afterwards there is a sea in it, and people.
   if (tide) {
     z.props.push({ k: 'boat', x: 18.5, y: 24.5, v: 0 }, { k: 'boat', x: 5.5, y: 19.5, v: 1 }, { k: 'mast', x: 24.5, y: 9.5, v: 0 });
-    z.npcs.push({ k: 'fish', name: 'Fishing spot', x: 15, y: 25.8 }, { k: 'folk', who: 0, name: 'Pell, first boat back', x: 20.5, y: 13.5, look: { coat: '#3f7d6a', trim: '#e9d7a0', skin: '#d8a27c' } }, { k: 'folk', who: 1, name: 'Sister Anse', x: 9.5, y: 14.5, look: { coat: '#6a4a7a', trim: '#e8dcf4', skin: '#7a4b33' } }, { k: 'folk', who: 2, name: 'Tam, aged seven', x: 15.5, y: 23.5, look: { coat: '#c4703f', trim: '#ffe2a3', skin: '#c98e66' } });
+    z.npcs.push({ k: 'fish', name: 'Fishing spot', x: 15, y: 40.8 }, { k: 'folk', who: 0, name: 'Pell, first boat back', x: 20.5, y: 13.5, look: { coat: '#3f7d6a', trim: '#e9d7a0', skin: '#d8a27c' } }, { k: 'folk', who: 1, name: 'Sister Anse', x: 9.5, y: 14.5, look: { coat: '#6a4a7a', trim: '#e8dcf4', skin: '#7a4b33' } }, { k: 'folk', who: 2, name: 'Tam, aged seven', x: 15.5, y: 23.5, look: { coat: '#c4703f', trim: '#ffe2a3', skin: '#c98e66' } });
     if (home) z.npcs.push({ k: 'folk', who: 3, name: 'Corrie, home at last', x: 16.4, y: 5.5, look: { coat: '#b5503c', trim: '#f3ead2', skin: '#a96f4b' } });
     if (stream) { z.npcs.push({ k: 'folk', who: 4, name: 'Ness, down from the orchard', x: 13.5, y: 21.5, look: { coat: '#6a9a4f', trim: '#ffe2c4', skin: '#e0a884' } }); z.props.push({ k: 'trough', x: 11, y: 21.5, v: 0 }); }
     if (found) z.npcs.push({ k: 'folk', who: 11, name: 'Mr Tagg, who kept everything', x: 14.1, y: 14.6, look: { coat: '#4a5a4a', trim: '#e8c98a', skin: '#d9a982' } });
-    if (brought) z.npcs.push({ k: 'folk', who: 12, name: 'Joan, with the milk', x: 10.9, y: 15.3, look: { coat: '#e8ecee', trim: '#5f8fb0', skin: '#b87a52' } });
+    if (brought) z.npcs.push({ k: 'folk', who: 12, name: 'Joan, with the milk', x: 21.2, y: 19.3, look: { coat: '#e8ecee', trim: '#5f8fb0', skin: '#b87a52' } });
     if (mapped) z.npcs.push({ k: 'folk', who: 10, name: 'Wren, who draws the maps', x: 26.4, y: 15.8, look: { coat: '#3f6f8c', trim: '#f6f0de', skin: '#e3b48e' } });
     if (train) { z.npcs.push({ k: 'folk', who: 9, name: 'Perrin, who checked the tickets', x: 12.4, y: 12.2, look: { coat: '#2c3a5c', trim: '#e8c25a', skin: '#c98e66' } }); }
     if (autumn) { z.npcs.push({ k: 'folk', who: 5, name: 'Dot, who had the tea van', x: 18.5, y: 17.5, look: { coat: '#c98a5c', trim: '#f5efdf', skin: '#e3b28e' } }); z.props.push({ k: 'seat', x: 20.5, y: 17.5, v: 0 }); }
   } else z.props.push({ k: 'anchor', x: 4.5, y: 10.5, v: 0 }, { k: 'bones', x: 10.5, y: 25.5, v: 0 }, { k: 'rock', x: 25.5, y: 10.5, v: 1 }, { k: 'rock', x: 19.5, y: 5.5, v: 2 }, { k: 'bones', x: 23.5, y: 24.5, v: 0 }, { k: 'anchor', x: 6.5, y: 24.5, v: 0 });
-  for (const [x, y] of [[7.5, 8.5], [22.5, 8.5], [7.5, 21.5], [22.5, 21.5], [13.5, 4.5], [13.5, 26.5], [25.5, 13.5], [3.5, 16.5]]) { z.props.push({ k: 'lamp', x, y, v: 0 }); z.lights.push({ x, y, r: 5, k: 'lamp' }); }
+  for (const [x, y] of [[7.5, 8.5], [22.5, 8.5], [7.5, 21.5], [22.5, 21.5], [13.5, 4.5], [13.5, 26.5], [25.5, 13.5], [3.5, 16.5], [8.5, 32.5], [21.5, 29.5], [8.5, 39.5], [21.5, 39.5], [13.5, 41.5]]) { z.props.push({ k: 'lamp', x, y, v: 0 }); z.lights.push({ x, y, r: 5, k: 'lamp' }); }
   z.props = z.props.filter(p => !siteAt(p.x, p.y));
   for (const p of z.props) if (['crate', 'lamp', 'trough', 'seat'].includes(p.k)) z.set(p.x, p.y, POOL);
-  for (const n of z.npcs) if (!['way', 'fish', 'stairs', 'band'].includes(n.k)) z.set(n.x, n.y, POOL);
+  for (const n of z.npcs) if (!['way', 'fish', 'stairs', 'band', 'helter'].includes(n.k)) z.set(n.x, n.y, POOL);
   z.area = 400;
   return z;
 }

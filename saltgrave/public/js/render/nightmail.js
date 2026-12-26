@@ -1,5 +1,5 @@
 // The Night Mail, drawn: the bed of the sea going by, eight roofs' worth of rolling stock, the engine at the front, and whatever is coming.
-import { CARS, ENGINE, LEAD, MIDX, Mail, REACH, TX0, TX1, V, carAt, carOf, hatches, pinAt, reaches } from '../core/nightmail.js';
+import { CARS, ENGINE, LEAD, MIDX, Mail, REACH, TX0, TX1, V, carAt, hatches, pinAt, reaches } from '../core/nightmail.js';
 import { L, O, P } from './scenery.js';
 const S = Math.sin, C = Math.cos, INK = '#1b2230', DOWN = 62, WIDE = TX1 - TX0, BODY = 46;
 const iso = (x, y, z = 0) => [(x - y) * 32, (x + y) * 16 - z];
@@ -113,4 +113,3 @@ export function trainFront(r, c, w, u) {
   const q = w.train, t = r.calm ? 0 : r.t; c.save(); const stop = q.v / V; for (let i = 0; i < 16; i++) { const a = (t * .42 + i / 16) % 1, [X, Y] = iso(MIDX - a * 3.4 - S(i * 5) * .6, 2 + a * 15 * stop, 168 + a * 60); c.globalAlpha = (1 - a) * .22 * Math.min(1, a * 9); O(c, X, Y, 14 + a * 46, 11 + a * 32, i % 3 ? '#aab8c2' : '#d8dfe2', 0); } c.globalAlpha = 1; c.restore();
   const [X, Y] = iso(w.me.x, w.me.y); q.notes.forEach((n, i) => { const a = w.time - n.t; c.globalAlpha = Math.max(0, Math.min(1, (1.5 - a) * 2.5)); r.text(c, n.s, X, Y - 84 - a * 16 - (q.notes.length - 1 - i) * u(17), u(15), n.good ? '#ffe28a' : '#ff9a86'); }); c.globalAlpha = 1;
 }
-export const trainCar = w => carOf(w.me.y);

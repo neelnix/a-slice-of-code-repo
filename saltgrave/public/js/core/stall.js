@@ -3,7 +3,7 @@
 // Whoever took a thing first by the clock has it, and the owner is paid when they next look.
 import { makeItem, safeItem, sellValue } from './items.js';
 import { hash } from './rng.js';
-export const STALL = { k: 'stall', name: 'The Honesty Stall', x: 14, y: 7 }, STALL_FROM = 1, LOTS = 4, TOP = 5e6, TAKEN = 60;
+export const STALL = { k: 'stall', name: 'The Honesty Stall', x: 12, y: 29.6 }, STALL_FROM = 1, LOTS = 4, TOP = 5e6, TAKEN = 60;
 const whole = (v, top) => Math.max(0, Math.min(top, Math.floor(+v) || 0)), ID = /^[a-z0-9]{4,14}$/, name = v => String(v || '').replace(/[^\p{L}\p{N} '_-]/gu, '').trim().slice(0, 16) || 'Nameless';
 export const newLot = (item, price, note = 0) => ({ k: 'l' + Math.random().toString(36).slice(2, 11), p: whole(price, TOP), w: whole(note, NOTES.length - 1), i: item });
 // The label is one of these, so nobody has to read anything they would rather not.

@@ -5,7 +5,7 @@ import { makeMob } from './mobs.js';
 import { react } from './react.js';
 import { itemName } from './items.js';
 export const YARD = { name: 'The Practice Yard', yard: true, seed: 1, lvl: 1, top: 1, set: 'orchard', gen: 'yard', size: 30, packs: 0, mobs: [], boss: null, next: null, prev: 'quay', blurb: 'They have been hit before.', eff: null };
-export const GATE = { x: 23.2, y: 14.8 }, HERE = 15, REST = 3, SETS = {
+export const GATE = { x: 9.6, y: 35.4 }, HERE = 15, REST = 3, SETS = {
   one: { name: 'One on its own', text: 'As tough as a rare monster your level.' },
   crowd: { name: 'A crowd', text: 'Seven ordinary ones, close together.' },
   moving: { name: 'One that will not stand still', text: 'As tough as a rare monster, on wheels.' },

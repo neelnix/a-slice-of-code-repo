@@ -4,7 +4,7 @@ import { SHELLS } from './steed.js';
 import { CATS } from './finds.js';
 import { safeTown } from './harbour.js';
 import { today } from './jobs.js';
-export const RACK = { k: 'postrack', name: 'Postcards', x: 20, y: 20.6 }, CARD_FROM = 1, PINNED = 4, KEPT = 24, WORDS = 110, VIEWS = 18;
+export const RACK = { k: 'postrack', name: 'Postcards', x: 20.4, y: 34.2 }, CARD_FROM = 1, PINNED = 4, KEPT = 24, WORDS = 110, VIEWS = 18;
 export const POSES = [['stand', 'Standing'], ['stride', 'Off somewhere'], ['swing', 'Showing off'], ['jump', 'Jumping'], ['lie', 'Lying down']];
 export const FRAMES = [['white', 'Plain'], ['sun', 'Sunny'], ['ink', 'Night'], ['air', 'Airmail']];
 const num = (v, a, b, d = a) => Number.isFinite(+v) ? Math.max(a, Math.min(b, +v)) : d, one = v => Math.round(v * 10) / 10, clean = (s, n) => String(s ?? '').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/g, ' ').replace(/ {2,}/g, ' ').trim().slice(0, n);

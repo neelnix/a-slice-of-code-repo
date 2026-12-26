@@ -2,7 +2,7 @@
 // A tune is written once, as steps of a scale, and every part is worked out from it, so all six always fit together.
 import { parse } from '../music.js';
 import { purse } from './arcade.js';
-export const STAND = { x: 11.2, y: 17.2 }, BAND_LINE = 1.9; // where it is; how long a note is on its way down
+export const STAND = { x: 15, y: 34 }, BAND_LINE = 1.9; // where it is; how long a note is on its way down
 export const PARTS = [
   { id: 'fiddle', name: 'Fiddle', does: 'Has the tune', hard: 3 }, { id: 'whistle', name: 'Tin whistle', does: 'Goes over the top', hard: 2 }, { id: 'box', name: 'Concertina', does: 'Fills in between', hard: 2 },
   { id: 'bass', name: 'Washtub bass', does: 'Holds it all up', hard: 1 }, { id: 'drum', name: 'Drum', does: 'Keeps them honest', hard: 2 }, { id: 'bells', name: 'Handbells', does: 'Adds the shine', hard: 1 },
