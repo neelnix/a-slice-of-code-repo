@@ -2,11 +2,11 @@
 import { store } from '../save.js'; import { darePicture } from '../render/darepics.js';
 export const GROUPS = [
   ['For what you can bring back', 'Things to find, and new ways to look for them.', ['red', 'line', 'quilt', 'jar', 'bank']],
-  ['To see how far you get', 'Harder the better you are at it.', ['gates', 'pike', 'walk', 'fall', 'watch', 'dine', 'whale', 'sail', 'last']],
+  ['To see how far you get', 'Harder the better you are at it.', ['gates', 'pike', 'walk', 'nine', 'fall', 'watch', 'dine', 'whale', 'sail', 'last']],
   ['For the fun of it', 'Gear and levels hardly count.', ['beside', 'ball', 'derby', 'ring']],
 ];
 // Have you ever done it? What says so differs from place to place.
-const TRIED = { beside: () => store.set.second?.n, red: ch => ch.red?.best || ch.red?.n, line: ch => ch.line?.best, pike: ch => ch.pike, walk: ch => ch.walks, quilt: ch => ch.quilt?.best, jar: ch => Object.keys(ch.jars?.done || {}).length, bank: ch => ch.bank?.best, fall: ch => ch.fall?.best || ch.run, watch: ch => ch.watch, dine: ch => ch.dine?.n, whale: ch => ch.whales, sail: ch => ch.sails, last: ch => ch.last, gates: ch => ch.gates?.n, ball: ch => ch.ball?.n, derby: ch => ch.derby?.n, ring: ch => ch.duels };
+const TRIED = { beside: () => store.set.second?.n, red: ch => ch.red?.best || ch.red?.n, line: ch => ch.line?.best, pike: ch => ch.pike, walk: ch => ch.walks, nine: ch => ch.house, quilt: ch => ch.quilt?.best, jar: ch => Object.keys(ch.jars?.done || {}).length, bank: ch => ch.bank?.best, fall: ch => ch.fall?.best || ch.run, watch: ch => ch.watch, dine: ch => ch.dine?.n, whale: ch => ch.whales, sail: ch => ch.sails, last: ch => ch.last, gates: ch => ch.gates?.n, ball: ch => ch.ball?.n, derby: ch => ch.derby?.n, ring: ch => ch.duels };
 export const tried = (ch, k) => !!TRIED[k](ch);
 // Shut means there is nothing here to press yet, even at the harbour.
 const shut = (html, town) => town ? !/<button(?![^>]*\bdisabled\b)/.test(html) : !/<button/.test(html);

@@ -1,4 +1,5 @@
 // A simple player that can finish the game. Used by the co-op tests and the balance report.
+import * as H9 from '../public/js/core/house.js';
 import { gauge } from '../public/js/core/steam.js';
 import { spread } from '../public/js/core/marks.js';
 import { WHEELS } from '../public/js/core/gates.js';
@@ -23,6 +24,13 @@ import { PATTERN_FROM, fitting, learn, lessons, stamp, stampCost } from '../publ
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const FAM = Object.fromEntries(Object.entries(CLASSES).map(([k, c]) => [k, c.fam]));
 export class Bot {
+  // Which crank next at Number Nine: tries every short run of turns from here and keeps the one that joins the most guests. [turn it?, next place to stand]
+  crank(q) {
+    const here = H9.posOf(q.w.me.x, q.w.me.y), key = q.n + ':' + here; if (this.planned?.key === key) return this.planned.go; const start = { o: q.o, me: here, g: q.guests.map(s => s.st === 2 ? -1 : H9.posOf(s.x, s.y)), first: null, d: 0 }, need = s => { const on = H9.joined(s.o); return s.g.filter(p => p >= 0 && !on.has(p)).length; }, had = need(start);
+    let l = [start], best = null; const seen = new Set(); for (let d = 0; d < 3 && !best; d++) { const next = []; for (const s of l) { const can = H9.joined(s.o, s.me); for (const p of can.keys()) { const o = H9.slide(s.o, p); if (!o) continue; const k = o.d === 1 || o.d === 2 ? 1 : 4, mv = v => { const i = o.line.indexOf(v); return i < 0 ? v : o.line[(i + k) % 5]; }, n = { o, me: mv(p), g: s.g.map(mv), first: s.first ?? p, d: d + 1 }, id = o.board.join() + o.turns.join() + n.me; if (seen.has(id)) continue; seen.add(id); n.need = need(n); if (n.need < had && (!best || n.need < best.need)) best = n; next.push(n); } } l = next.sort((a, b) => a.need - b.need).slice(0, 1500); }
+    const f = best ? best.first : l.length ? l[Math.random() * l.length | 0].first : null; let go = null; if (f !== null) { if (f === here) go = [true, here]; else { go = [false, H9.joined(q.o, f).get(here)]; } }
+    this.planned = { key, go }; return go;
+  }
   constructor(cls, room = soloRoom(), { reaction = .25, name = 'Bot', calling } = {}) { this.calling = calling ?? Object.keys(CALLINGS).filter(k => CALLINGS[k].cls === cls)[Math.random() * 2 | 0]; this.ch = newCharacter(name, cls); if (process.env.SEASON) { if (process.env.SEASON === 'odds') setClock(() => Date.UTC(2027, 1, 5)); join(this.ch); } this.w = new World(this.ch, room); this.think = 0; this.reaction = reaction; this.log = []; this.stuck = 0; this.tune(); }
   power(ch) { const s = computeStats(ch), main = ch.bar[0], n = skillNumbers(main, ch, s); const ehp = (s.maxLife + s.maxWard) * (1 + s.armourT / 700) * (1 + s.evasionT / 900) * (1 + (s.rFire + s.rCold + s.rStorm) / 400); return (usable(main, s) ? n.dps : 0) ** .62 * ehp ** .5; }
   tune() { spread(this.ch);
@@ -61,7 +69,7 @@ export class Bot {
     w.tick(dt);
   }
   toward(t) { const w = this.w, z = w.zone, me = w.me; if (dist(me, t) < 6 && z.clear(me.x, me.y, t.x, t.y)) { const l = dist(me, t) || 1; me.mx = (t.x - me.x) / l; me.my = (t.y - me.y) / l; if (z.free(me.x + me.mx * .4, me.y + me.my * .4)) return; }
-    const key = (t.x | 0) + (t.y | 0) * z.w; if (this.fk !== key || this.fz !== z) { this.fk = key; this.fz = z; this.f = z.flood(t.x, t.y); } const cx = me.x | 0, cy = me.y | 0; let bv = this.f[cx + cy * z.w]; if (bv < 0) bv = 1e4; let bx = 0, by = 0; for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const v = this.f[cx + i + (cy + j) * z.w]; if (v >= 0 && v < bv) { bv = v; bx = cx + i + .5 - me.x; by = cy + j + .5 - me.y; } } const l = Math.hypot(bx, by) || 1; me.mx = bx / l; me.my = by / l; }
+    const key = (t.x | 0) + (t.y | 0) * z.w + (w.house ? w.house.n * 1e5 : 0); if (this.fk !== key || this.fz !== z) { this.fk = key; this.fz = z; this.f = z.flood(t.x, t.y); } const cx = me.x | 0, cy = me.y | 0; let bv = this.f[cx + cy * z.w]; if (bv < 0) bv = 1e4; let bx = 0, by = 0; for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const v = this.f[cx + i + (cy + j) * z.w]; if (v >= 0 && v < bv) { bv = v; bx = cx + i + .5 - me.x; by = cy + j + .5 - me.y; } } const l = Math.hypot(bx, by) || 1; me.mx = bx / l; me.my = by / l; }
   // Set pieces: take them on when nothing is about, and see them through. Two tries each.
   errand(t) {
     const w = this.w, me = w.me, z = w.zone, log = this.jobs ||= {}, now = z.scenes.find(s => s.phase === 1 && !(s.k === 'walk' && w.time - (s.saidT ?? w.time) > 90)), /* a bot can dither for ever between Pip and something just out of reach */ note = (s, k) => { const l = log[s.k] ||= { tried: 0, done: 0, drowned: 0 }; l[k]++; };
@@ -81,6 +89,9 @@ export class Bot {
     for (const k of w.marks) if (k.k === 'whirl' && dist(k, me) < k.core + 1.6 && k.t > .3) { const a = dist(k, me) > .2 ? Math.atan2(me.y - k.y, me.x - k.x) : Math.random() * 6.28; me.mx = Math.cos(a); me.my = Math.sin(a); if (k.dur - k.t < 1) w.cast(4, me.x + Math.cos(a) * 5, me.y + Math.sin(a) * 5); return; }
     for (const k of w.marks) if (k.foe && k.dur - k.t < .7) { if (k.k === 'circle' && dist(k, me) < k.r + .3) { const a = Math.atan2(me.y - k.y, me.x - k.x); me.mx = Math.cos(a); me.my = Math.sin(a); if (k.r > 2) w.cast(4, me.x + Math.cos(a) * 4, me.y + Math.sin(a) * 4); return; } if (k.k === 'strip') { const dx = me.x - k.x, dy = me.y - k.y, s = -dx * Math.sin(k.a) + dy * Math.cos(k.a), f = dx * Math.cos(k.a) + dy * Math.sin(k.a); if (f > -.5 && f < k.len + .5 && Math.abs(s) < k.w / 2 + .4) { const q = s >= 0 ? 1 : -1; me.mx = -Math.sin(k.a) * q; me.my = Math.cos(k.a) * q; return; } } }
     const near = z.flood(me.x, me.y); let t = null, bd = 1e9; for (const m of w.mobs.values()) if (!m.dead && m.awake && dist(m, me) < (w.voyage ? 30 : 12)) { const fl = near[(m.x | 0) + (m.y | 0) * z.w], d = z.sight(me.x, me.y, m.x, m.y) && dist(m, me) < 6 ? dist(m, me) : fl < 0 || fl > (w.voyage ? 40 : 22) ? 1e9 : Math.max(fl, dist(m, me)); if (d < bd) { bd = d; t = m; } } if (t) bd = Math.min(bd, dist(t, me));
+    if (w.house && w.house.phase !== 'won' && w.house.phase !== 'boss') { // Number Nine: finish the room, then work out the next crank worth turning and go there by the open doors
+      const q = w.house; if (t && dist(t, me) > 6) t = null; if (!t) { if (q.cool > 0) return; const aim = this.crank(q); if (!aim) return; const m = H9.middle(aim[1]); if (aim[0] && dist(me, m) < 1) { const n = q.near(); if (n) { w.interact(n); this.planned = null; } return; } this.dest = m; }
+    }
     if (w.lane && w.lane.phase !== 'won') { // seeing somebody home: stay by them, go for whoever has the shopping, do what the stop wants
       const q = w.lane, off = [...q.carry.keys()].map(i => w.mobs.get(i)).filter(m => m && !m.dead && dist(m, me) < 13).sort((a, b) => dist(a, me) - dist(b, me))[0], s = q.stop; if (off) { t = off; bd = dist(off, me); } else if (t && q.phase !== 'boss' && dist(t, q.at) > 7.5) t = null; if (!t || s?.k === 'dark' && q.phase === 'stop' && dist(t, me) > 2.5) { const n = q.near(); if (n) return void w.interact(n); const g = s?.k === 'find' ? s.at.find((a, i) => !(q.mask >> i & 1)) : s?.post || q.at; if (dist(g, me) > 1.2) this.dest = g; if (!t) return; }
     }

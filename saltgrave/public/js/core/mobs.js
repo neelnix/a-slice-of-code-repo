@@ -7,7 +7,7 @@ import { fetchHelp, noticeAt, stroll } from './habits.js';
 import { opening, recall, remind } from './rematch.js';
 import { crewThink } from './crew.js';
 import { OWN as RESORT_OWN, MOVES as RESORT_MOVES, COOL as RESORT_COOL, PASSING as RESORT_PASSING } from './resort.js'; import { OWN as HOME_OWN, MOVES as HOME_MOVES, COOL as HOME_COOL, PASSING as HOME_PASSING } from './homeward.js'; import { OWN as MAP_OWN, MOVES as MAP_MOVES, COOL as MAP_COOL, PASSING as MAP_PASSING } from './offmap.js'; import { OWN as LOST_OWN, MOVES as LOST_MOVES, COOL as LOST_COOL, PASSING as LOST_PASSING } from './lost.js'; import { OWN as BACK_OWN, MOVES as BACK_MOVES, COOL as BACK_COOL, PASSING as BACK_PASSING } from './back.js';
-import { CLAW_COOL, CLAW_MOVES } from './slot.js'; import { BEHIND_COOL, BEHIND_MOVES } from './behind.js'; import { GATE_COOL, GATE_MOVES } from './gates.js';
+import { CLAW_COOL, CLAW_MOVES } from './slot.js'; import { BEHIND_COOL, BEHIND_MOVES } from './behind.js'; import { LATCH_COOL, LATCH_MOVES } from './latch.js'; import { GATE_COOL, GATE_MOVES } from './gates.js';
 import { RED_COOL, RED_MOVES } from './red.js';
 import { QUILT_COOL, QUILT_MOVES } from './quilt.js';
 import { HURRY, WITHIN } from './within.js';
@@ -29,7 +29,7 @@ export function makeMob(spec, eff) {
 const R = v => Math.round(v * 100) / 100;
 
 const OWN = { ...RESORT_OWN, ...HOME_OWN, ...MAP_OWN, ...LOST_OWN, ...BACK_OWN }, COOL = { ...RESORT_COOL, ...HOME_COOL, ...MAP_COOL, ...LOST_COOL, ...BACK_COOL }, PASSING = { ...RESORT_PASSING, ...HOME_PASSING, ...MAP_PASSING, ...LOST_PASSING, ...BACK_PASSING };
-const MOVES = { ...RESORT_MOVES, ...HOME_MOVES, ...MAP_MOVES, ...LOST_MOVES, ...BACK_MOVES, ...CLAW_MOVES, ...BEHIND_MOVES, ...RED_MOVES, ...QUILT_MOVES, ...GATE_MOVES, ...FIRST_MOVES };
+const MOVES = { ...RESORT_MOVES, ...HOME_MOVES, ...MAP_MOVES, ...LOST_MOVES, ...BACK_MOVES, ...CLAW_MOVES, ...BEHIND_MOVES, ...LATCH_MOVES, ...RED_MOVES, ...QUILT_MOVES, ...GATE_MOVES, ...FIRST_MOVES };
 export class MobBrain {
   constructor(world) { this.w = world; this.fields = new Map(); this.time = 0; }
   // Distance field around a player, so monsters walk around walls.
@@ -158,7 +158,7 @@ export class MobBrain {
     }
     const turn = mad && TURN[m.type]?.[0]; if (turn && !(m.cds.turn > 0)) ready.splice(0, 99, turn); // kept for the second half, and opens it
     if (ready.length) {
-      const k = ready[rng() * ready.length | 0]; m.cds[k === turn ? 'turn' : k] = k === turn ? FIRST_COOL : { slam: 5, charge: 6, rain: 8, nova: 8, fan: 5, kegs: 8, cross: 9, summon: 17, spiral: 10, walls: 11, flood: 15, pull: 13, hands: 11, stars: 7, arms: 9, sort: 11, snuff: 13, leap: 8, comb: 9, antlers: 8, ...COOL, ...CLAW_COOL, ...BEHIND_COOL, ...RED_COOL, ...QUILT_COOL, ...GATE_COOL }[k]; m.left = Math.cos(ang) - Math.sin(ang) < 0;
+      const k = ready[rng() * ready.length | 0]; m.cds[k === turn ? 'turn' : k] = k === turn ? FIRST_COOL : { slam: 5, charge: 6, rain: 8, nova: 8, fan: 5, kegs: 8, cross: 9, summon: 17, spiral: 10, walls: 11, flood: 15, pull: 13, hands: 11, stars: 7, arms: 9, sort: 11, snuff: 13, leap: 8, comb: 9, antlers: 8, ...COOL, ...CLAW_COOL, ...BEHIND_COOL, ...LATCH_COOL, ...RED_COOL, ...QUILT_COOL, ...GATE_COOL }[k]; m.left = Math.cos(ang) - Math.sin(ang) < 0;
       m.st = 2; m.t = def.wind; m.act = null;
       if (k === turn) for (const q of def.moves) m.cds[q] = Math.max(m.cds[q] || 0, 1.5);
       const A = (x, y, r, ms, k2, e = el) => w.attack(['a', R(x), R(y), r, ms, D(k2), m.lvl, e]);
