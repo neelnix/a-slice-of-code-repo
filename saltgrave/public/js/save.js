@@ -6,7 +6,7 @@ import { byGoals, safeSeasonLine, seasonAt, seasonLine } from './core/season.js'
 import { keyOf, overview, safeRow } from './core/cellar.js';
 import { safeCall } from './core/calls.js';
 import { PINNED, onRack, safeRack } from './core/card.js';
-import { safeCoats, tollOf } from './core/coats.js'; import { safeDip } from './core/dips.js'; import { safePots } from './core/potluck.js';
+import { safeCoats, tollOf } from './core/coats.js'; import { addDeeds, packFlag, safeMate, safeNote, weekOf } from './core/company.js'; import { partyId } from './core/calls.js'; import { safeDip } from './core/dips.js'; import { safePots } from './core/potluck.js';
 import { LOTS, keyFor, newLot, safeStall, tidy, whoHas } from './core/stall.js';
 import { addLoads, countLoads, mostOf, safeHand, safeLoads, totalOf } from './core/hull.js';
 const KEY = 'saltgrave.v1'; let db = null, uid = null, timer = {}; export const store = { chars: [], stash: [], at: 0, set: { sound: true, vol: .5, music: .6, picture: 'auto', big: false, strong: false, calm: false, board: false } }; export let cloud = 'local';
@@ -105,6 +105,19 @@ export const hangCard = c => rackUp(v => { v.l.push({ ...c, at: Date.now() }); }
 export const takeDown = i => rackUp(v => { v.l.splice(i, 1); });
 // Cards from other people since you last looked.
 export function newCards() { if (rack.state !== 'on') return null; const l = onRack(rack.rows).filter(c => c.id !== rack.me && c.at > (store.set.rackAt || 0)); return l.length ? { n: l.length, by: l[0].n } : null; }
+// ---------- companies: one paper per person. What you did is kept here first, so it counts even while the papers cannot be reached ----------
+export const mates = { rows: [], state: '', me: null }; let mateAt = 0, mateW = Promise.resolve();
+export const myMate = () => { const m = store.set.company; if (!m || typeof m !== 'object' || !safeMate(m)) return null; m.d = addDeeds(m.d); if (m.w?.n !== weekOf()) m.w = { n: weekOf(), d: addDeeds() }; return m; };
+const own = () => { const m = myMate(); return m && { ...safeMate({ ...m, at: 0 }), id: uid || 'me' }; };
+export async function readMates(force) {
+  if (!db) { mates.state = 'off'; const o = own(); mates.rows = o ? [o] : []; return mates; } if (!force && mates.state === 'on' && Date.now() - mateAt < 15000) return mates; mateAt = Date.now();
+  try { const snap = await db.collection('company').get(); mates.me = uid; mates.rows = snap.docs.slice(0, 200).map(d => { const v = safeMate(d.data()); return v && { ...v, id: d.id }; }).filter(Boolean); const m = myMate(), was = mates.rows.find(r => r.id === uid); if (m && was && partyId(was.p) === partyId(m.p)) { for (const k in was.d) if (was.d[k] > m.d[k]) m.d[k] = was.d[k]; if (was.w?.n === m.w.n) for (const k in was.w.d) if (was.w.d[k] > (m.w.d[k] || 0)) m.w.d[k] = was.w.d[k]; if (was.f && was.fa > (m.fa || 0)) { m.f = packFlag(was.f); m.fa = was.fa; } } const o = own(); mates.rows = mates.rows.filter(r => r.id !== uid); if (o) mates.rows.push(o); mates.state = snap.metadata?.fromCache ? 'old' : 'on'; } catch (e) { console.warn('the company papers cannot be read', e); mates.state = 'fail'; const o = own(); if (o && !mates.rows.some(r => r.id === o.id)) mates.rows.push(o); }
+  return mates;
+}
+export const flushMate = ch => mateW = mateW.then(async () => { const m = myMate(); if (!m) return false; m.n = ch.name; m.c = ch.cls; m.l = ch.lvl; write(); if (!db) { await readMates(true); return false; } try { await readMates(true); if (mates.state !== 'on') return false; await db.doc('company/' + uid).set({ p: m.p, n: m.n, c: m.c, l: m.l, d: { ...m.d }, w: { n: m.w.n, d: { ...m.w.d } }, at: Date.now(), ...(m.f ? { f: m.f, fa: m.fa || 0 } : {}), ...(m.t ? { t: safeNote(m.t), ta: m.ta || 0 } : {}) }); m.owe = false; write(); await readMates(true); return true; } catch (e) { console.warn('could not send the company paper', e); return false; } });
+/** Under a new flag you start from nothing. Crates already opened stay counted. */
+export async function signMate(p, ch) { await readMates(); const was = store.set.company, back = mates.rows.find(r => r.id === uid && partyId(r.p) === partyId(p)); store.set.company = { p, n: ch.name, c: ch.cls, l: ch.lvl, d: addDeeds(back?.d), ...(back?.w ? { w: back.w } : {}), got: was?.got || store.set.crates || 1, seen: 1, owe: true }; write(); return flushMate(ch); }
+export async function signOff() { store.set.crates = Math.max(store.set.crates || 1, store.set.company?.got || 1); delete store.set.company; write(); return mateW = mateW.then(async () => { try { await db?.doc('company/' + uid).delete(); } catch (e) { console.warn('could not take the company paper down', e); } await readMates(true); }); }
 // ---------- open parties: one paper per person, only while they have one ----------
 export const calls = { rows: [], state: '', me: null }; let callAt = 0, callW = Promise.resolve(), calling = false;
 export async function readCalls(force) {

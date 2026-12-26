@@ -1,5 +1,5 @@
 // Agreeing with friends what to play, and the board of who has won tonight. It sits on top of the dares.
-import { Evening, WINS, winList } from '../core/evening.js'; import { GROUPS } from './dares.js'; import { sfx } from '../audio.js';
+import { Evening, WINS, winList } from '../core/evening.js'; import { GROUPS } from './dares.js'; import { won as counted } from './company.js'; import { sfx } from '../audio.js';
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), now = () => performance.now() / 1000, KNOWN = new Set(GROUPS.flatMap(g => g[2])), NAMES = { red: 'the Red Hour', line: 'the Low Field', quilt: 'the Patchwork', jar: 'ships in bottles', bank: 'the Countinghouse', dive: 'the Blue Hole', gates: 'the Three Gates', pike: 'the Toll Road', walk: 'See Them Home', nine: 'Number Nine', stage: 'the Drowned Playhouse', mail: 'the Night Mail', fall: 'the Plumb Line', watch: 'the Long Watch', dine: 'the Long Table', whale: 'the Lament', sail: 'the Whole Lot', last: 'the Second Chance', tug: 'the Tug', villain: 'one of us is the boss', dice: 'dice at the Anchor', luck: 'Pot Luck', shoal: 'the Little Fishes’ Night', beside: 'two at one screen', golf: 'crazy golf', ball: 'Buoyball', games: 'the Harbour Games', hide: 'Lost Property', wet: 'Wet Chalk', derby: 'the Crab Derby', ring: 'the Salt Ring' };
 /** Friends who are really somewhere else, on their own screen. */
 export const pals = ui => ui.g.crew.on || ui.g.beside.on || !ui.w || ui.w.room.kind === 'solo' ? [] : [...ui.w.peers.values()].filter(p => p.name && !p.sc);
@@ -20,7 +20,7 @@ function answer(ui, yes) {
 export function tickEvening(ui) {
   const n = now(); if (!ui.w || n - (ui.evTick || 0) < .5) return; ui.evTick = n; const l = pals(ui); if (!l.length && !ui.evening) return; const e = E(ui), here = l.map(p => p.id);
   const together = k => k === 'dice' ? !!ui.diceGame?.tid : k === 'wet' ? !!ui.wetGame?.tid : ui.w.inZone().some(p => !p.sc), won = e.look(ui.ch, together); if (here.length && (won.length || e.mine.length && n - e.told > 12)) { e.told = n; tell(ui, '*', 'b', e.mine); }
-  if (won.length) passed(ui, e, here); slip(ui);
+  if (won.length) { counted(ui, won.length); passed(ui, e, here); } slip(ui);
 }
 function passed(ui, e, here) { const c = e.crown(ui.w.id, here); if (c && c !== e.worn) { ui.w.say(c === ui.w.id ? 'You are ahead this evening. The paper crown is yours' : `${ui.w.peers.get(c)?.name || 'Somebody'} has the paper crown`, 'good'); sfx('quest'); } e.worn = c; if (ui.open === 'map') ui.render(); }
 export function heardEvening(ui, p, m) {
