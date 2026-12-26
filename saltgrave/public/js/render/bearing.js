@@ -19,3 +19,6 @@ export function bearing(who, t, o) {
   const go = (o.far ? k > 0 ? -k * 3 : k * 3 : k * 7) * Math.min(1.7, Math.sqrt(big)), up = k < 0 ? -k : 0, down = k > 0 && !o.far ? k : 0;
   return { turn: Math.abs(s.turn) < .55 ? .55 * (s.turn < 0 ? -1 : 1) : s.turn, sx: 1 - b * .007 + h * .13 + l * .12 - up * .07 + down * .07 + s.rush * .12, sy: 1 + b * .017 - h * .13 - l * .17 + up * .11 - down * .09 - s.rush * .1, skew: s.lean + s.hx * h * .3 + (o.far ? 0 : ax * k * .1 * soft), dx: s.hx * h * 5 + ax * go, dy: ay * go };
 }
+// Which of the five ways to strike a skill is done in (see stroke in sprites.js). n: how many blows before this one, so that cuts go to and fro.
+const SMASH = /slam|quake|smash|ground|keel|anchor|clout|mast|heaveho|knockoff|breaker/;
+export const wayOf = (sk, n = 0) => { const t = sk?.tags; if (!t) return n % 2; if (t.includes('melee')) return t.includes('area') && (SMASH.test(sk.exec) || SMASH.test((sk.name || '').toLowerCase())) ? 4 : n % 2; if (t.includes('attack')) return 2; return t.includes('travel') ? 0 : 3; };

@@ -57,14 +57,22 @@ function boilerOn(c, back) {
   if (back) { dot(c, 0, -28, 4.6, 4.6, '#f6efd9', 1.6); c.strokeStyle = '#d23b2f'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(0, -28); c.lineTo(2.4, -30.6); c.stroke(); P(c, [[-5, -19], [5, -19], [5, -11.5], [-5, -11.5]]); fill(c, '#2a1512', 1.4); c.fillStyle = '#ff8a3c'; for (const x of [-3.4, -.8, 1.8]) c.fillRect(x, -17.6, 1.6, 4.8); }
 }
 // p: walk phase 0..1, a: attack 0..1, back: seen from behind
-function human(c, o, p, a, back) {
+// Which way a blow goes, a from 0 to 1. a: how the weapon is held, x and y: the hand, rx and ry: the other one. 0 a cut, 1 the cut back, 2 a thrust or a shot, 3 both arms up for a spell, 4 over the head with everything.
+export function stroke(way, a, two) {
+  const k = Math.min(1, a * 1.3), sw = Math.sin(Math.min(1, a) * Math.PI), q = { rx: two ? 0 : -12, ry: two ? -18 : -20 }, by = r => { q.a = r; q.x = 11 + Math.sin(r + 1) * 5; q.y = -22 - Math.cos(r + 1) * 6; return q; };
+  if (way === 1) return by(1.25 - 3.1 * k); if (way === 2) { const e = a < .34 ? -a * 1.5 : a < .7 ? 1 : (1 - a) / .3, kick = a > .55 ? sw * .3 : 0; return Object.assign(q, { a: .98 - kick, x: 9 + e * 9, y: -25 - kick * 6, ...(two ? { rx: 14 + e * 8, ry: -22 } : { rx: -12 - e * 2, ry: -21 }) }); }
+  if (way === 3) return Object.assign(q, { a: -.45 + sw * .1, x: 11 + sw * 2, y: -22 - sw * 17, rx: -12 - sw * 3, ry: -20 - sw * 19 });
+  if (way === 4) { const u = Math.min(1, a / .42), d = Math.max(0, Math.min(1, (a - .42) / .24)), x = 11 - u * 5 + d * 9, y = -22 - u * 19 + d * 25; return Object.assign(q, { a: -.5 - u * .9 + d * 3, x, y, rx: x - 7 + d * 2, ry: y + 3 }); }
+  return by(-2.4 + 3.6 * k);
+}
+function human(c, o, p, a, back, way = 0) {
   if (o.f) c.scale(o.f.w || 1, o.f.h || 1);
   const s = Math.sin(p * 6.283), bob = Math.abs(s) * 1.6, [coat, dark, trim] = o.col, skin = o.skin || trim, sw = a > 0 ? Math.sin(Math.min(1, a) * Math.PI) : 0, lean = sw * 3;
   limb(c, -4, -13, -4 + s * 5, -1 - Math.max(0, s) * 3, 5, dark); limb(c, 4, -13, 4 - s * 5, -1 - Math.max(0, -s) * 3, 5, dark);
   if (o.boots) for (const [x, y] of [[-4 + s * 5, -1 - Math.max(0, s) * 3], [4 - s * 5, -1 - Math.max(0, -s) * 3]]) { const h = o.bootX === 'tall' ? 8 : 5; P(c, [[x - 3.4, y - h], [x + 3.4, y - h], [x + 3.6, y - 1], [x + 5.4, y + 1.6, x + 4, y + 2.4], [x - 3.6, y + 2.4]]); fill(c, o.boots, 1.3); if (o.bootX === 'wing') { P(c, [[x - 3, y - 4], [x - 11, y - 9], [x - 9, y - 4], [x - 10, y - 2], [x - 3, y - 1]]); fill(c, '#fff', 1); } if (o.bootX === 'ember') { c.fillStyle = '#ff9a4a'; c.fillRect(x - 2.4, y + .4, 6, 1.6); } }
-  c.translate(lean, -bob); const armA = -.5 + (a > 0 ? -1.9 + 3.6 * Math.min(1, a * 1.3) : s * .35), hx = 11 + Math.sin(armA + 1) * 5, hy = -22 - Math.cos(armA + 1) * 6;
-  const w = o.weapon, two = ['maul', 'hammer', 'launcher'].includes(w); if (back && w) weapon(c, w, hx, hy, armA + .5, o.glow, o.shine, o.held, o.wt);
-  limb(c, -9, -31, -12 + (two ? 12 : -s * 3), -20 + (two ? 2 : 0), 4.6, shade(coat, -.2)); if (o.gloves) dot(c, -12 + (two ? 12 : -s * 3), -20 + (two ? 2 : 0), 3.6, 3.6, shade(o.gloves, -.15), 1.2);
+  const w = o.weapon, two = ['maul', 'hammer', 'launcher'].includes(w), z = a > 0 ? stroke(way, a, two) : null; c.translate(lean, -bob); const armA = z ? z.a : -.5 + s * .35, hx = z ? z.x : 11 + Math.sin(armA + 1) * 5, hy = z ? z.y : -22 - Math.cos(armA + 1) * 6, rx = z ? z.rx : -12 + (two ? 12 : -s * 3), ry = z ? z.ry : -20 + (two ? 2 : 0);
+  if (back && w) weapon(c, w, hx, hy, armA + .5, o.glow, o.shine, o.held, o.wt);
+  limb(c, -9, -31, rx, ry, 4.6, shade(coat, -.2)); if (o.gloves) dot(c, rx, ry, 3.6, 3.6, shade(o.gloves, -.15), 1.2);
   if (o.pack && !back) boilerOn(c, false); P(c, [[-10, -34], [0, -38, 10, -34], [11, -20], [10, -9], [0, -6, -10, -9], [-11, -20]]); fill(c, coat); clipShade(c, -13, -40, 9, 36);
   if (back) { P(c, [[-8, -34], [8, -34], [10, -8], [0, -4, -10, -8]]); fill(c, shade(coat, -.12), 1.2); } else { P(c, [[-3, -35], [3, -35], [2, -9], [-2, -9]]); fill(c, trim, 0); c.fillStyle = dark; c.fillRect(-10, -18, 20, 3.4); c.fillStyle = trim; c.fillRect(-2.4, -18.4, 5, 4.2); }
   if (o.skirt) { P(c, [[-10, -19], [10, -19], [14 + s, -3], [6, -1], [0, -3], [-6, -1], [-14 + s, -3]]); fill(c, shade(coat, -.1)); clipShade(c, -16, -20, 9, 20); if (!back) { P(c, [[-2.5, -18], [2.5, -18], [4, -3], [-4, -3]]); fill(c, trim, 0); } }
@@ -280,14 +288,14 @@ function lookOfPlayer(cls, look, code) {
 const hexShade = (hex, k) => { const n = parseInt(hex.slice(1), 16), f = v => Math.max(0, Math.min(255, Math.round(k < 0 ? v * (1 + k) : v + (255 - v) * k))); return '#' + [n >> 16, n >> 8 & 255, n & 255].map(v => f(v).toString(16).padStart(2, '0')).join(''); };
 export const npcLook = n => n.cls ? playerLook(n.cls, n.look, n.code) : ({ f: faceOf(n.name) || headFor(n.look.f), body: faceOf(n.name) ? 'person' : n.k === 'keeper' ? 'robe' : 'human', col: [n.look.coat, shade(n.look.coat, -.45), n.look.trim], skin: n.look.skin, head: n.look.head || null, weapon: null });
 
-// key must identify the look; frame 0-7 walk, 8-13 attack
+// key must identify the look; frame 0-7 walk, 8-13 attack, and for people 14-37 the other four ways to strike (see stroke)
 // bodies that reach out of the usual frame: so much wider, so much taller
 const ROOM = { angler: [26, 0], carousel: [0, 12], teapot: [18, 0], crucible: [54, 0], fathom: [0, 16], anglermum: [48, 0], oldmoon: [0, 30], serpent: [14, 0], hivekeeper: [48, 0], froststag: [0, 10], loopworm: [16, 0], triton: [54, 0], pencil: [44, 0], margin: [0, 14], drawing: [64, 44], lampeel: [44, 0], lastout: [54, 0] };
 const LOW = new Set(['leafheap', 'blob', 'urchin', 'tipbucket']); // these paint a wider shadow of their own
 export function sprite(key, look, frame, back, tint, big = 1) {
   const k = `${key}|${frame}|${back ? 1 : 0}|${tint || ''}`; let s = cache.get(k); if (s) return s;
   const atk = frame >= 8, cm = COMMONS[look.body], foot = FIRSTS[look.body] || look.v && LASTS[look.body] || LOW.has(look.body) ? 20 : 14, [wider, taller] = ROOM[look.body] || [0, 0], W = Math.ceil((cm ? atk ? 168 : 116 : FIRSTS[look.body] || look.v && LASTS[look.body] ? atk ? 170 : 132 : atk && look.weapon || look.body === 'punch' || look.body === 'owl' || ['drawing', 'gotaway', 'undersheet', 'seawall', 'thepull', 'strayboat', 'lampeel', 'lastout'].includes(look.body) ? 124 : ['seal', 'shutter', 'weathercock', 'wardrober', 'pianocrab', 'coldcreep', 'halfword', 'suitcase', 'barrow', 'jackbox', 'gramophone', 'tinsoldier', 'tipbucket', 'lostclerk', 'dummy', 'paperboat', 'bearing', 'bluster', 'loopworm', 'triton', 'spoutfish', 'rubber', 'firstdraft', 'surveyor', 'margin', 'bigclaw', 'behind', 'figure', 'crane', 'octo', 'rat', 'frog', 'heron', 'stag', 'goat', 'hedge', 'scarecrow', 'snowman', 'monkey', 'sexton', 'turnkey', 'stoker', 'chandelier', 'carousel', 'teapot', 'trunk', 'sheet', 'punch', 'manager', 'august', 'castle', 'deckchair', 'scarlet', 'redcoat', 'cashier', 'clerk', 'shears', 'signal', 'fox', 'leafheap', 'umbrella', 'slippers', 'owl', 'loco', 'halfknown', 'ebb', 'flow', 'sluice', 'seaside'].includes(look.body) ? 104 : look.body === 'person' ? 100 : look.f ? 96 : 76) * big + wider * big), H = Math.ceil((cm ? 96 : FIRSTS[look.body] || look.v && LASTS[look.body] ? 138 : ['loco', 'surveyor', 'drawing', 'lostclerk', 'seawall', 'thepull', 'lastout'].includes(look.body) ? 120 : look.body === 'stag' ? 108 : look.body === 'person' ? 94 : ['behind', 'shutter', 'weathercock', 'wardrober', 'pianocrab', 'lampeel', 'bootfull', 'halfword', 'jackbox', 'dummy', 'gramophone', 'barrow', 'tipbucket', 'undersheet', 'gotaway', 'pencil', 'margin', 'manager', 'august', 'punch', 'scarlet', 'cashier', 'shears', 'signal', 'clock', 'coatstand', 'owl', 'loco', 'halfknown', 'ebb', 'flow', 'seaside'].includes(look.body) ? 108  : 86) * big + (foot - 9 + taller) * big), cv = document.createElement('canvas'); cv.width = W * RES; cv.height = H * RES; const c = cv.getContext('2d'); c.scale(RES, RES); c.translate(W / 2, H - foot * big); c.scale(big, big); c.save();
-  BODY[look.body](c, look, atk ? 0 : frame / 8, atk ? (frame - 7) / 6 : 0, back); c.restore();
+  BODY[look.body](c, look, atk ? 0 : frame / 8, atk ? ((frame - 8) % 6 + 1) / 6 : 0, back, atk ? (frame - 8) / 6 | 0 : 0); c.restore();
   if (tint) { c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-atop'; c.fillStyle = { hit: 'rgba(255,255,255,.75)', cold: 'rgba(110,190,240,.42)', fire: 'rgba(255,120,50,.32)', rare: 'rgba(255,214,90,.2)', champ: 'rgba(120,160,255,.22)', shade: 'rgba(12,20,34,.86)' }[tint]; c.fillRect(0, 0, cv.width, cv.height); }
   s = { cv, w: W, h: H, ox: W / 2, oy: H - foot * big }; cache.set(k, s); return s;
 }
@@ -319,7 +327,7 @@ SETS.galley = { amb: [30, 22, 20, .42], floor: ['#8a6a4a', '#7e6043', '#93724f']
 SETS.arcade = { amb: [40, 18, 40, .36], floor: ['#6a3f63', '#5f3859', '#75466d'], line: '#e8b84a', bloom: '#e8b84a', style: 'carpet', top: '#3a2440', l: '#2f4a6a', r: '#3f6288', h: 74, pool: ['#6a3f63', '#5f3859'], void: '#140c1a' };
 SETS.slot = { amb: [18, 30, 22, .46], floor: ['#2f6b52', '#2b634b', '#347459'], line: '#9fd6b4', style: 'pennies', top: '#e8b84a', l: '#5a2030', r: '#8a3346', h: 62, pool: ['#2f6b52', '#2b634b'], void: '#0b1512' };
 SETS.lock = { amb: [8, 26, 32, .46], floor: ['#7f8c86', '#76837d', '#89968f'], line: '#4a5a58', style: 'slab', top: '#9aa9a4', l: '#3a4a4c', r: '#54686a', h: 62, pool: ['#1c5f6c', '#5fc3c8'], void: '#071a20' };
-SETS.bank = BANKSET; SETS.quilt = QUILTSET; SETS.nine = HOUSESET; SETS.playhouse = PLAYSET; SETS.nightmail = NIGHTSET;
+SETS.bank = BANKSET; SETS.quilt = QUILTSET; SETS.nine = HOUSESET; SETS.playhouse = PLAYSET; SETS.nightmail = NIGHTSET; SETS.felt = { amb: [16, 34, 54, .4], floor: ['#4fa56a', '#4a9e65', '#55ac70'], line: '#3b8654', style: 'plain', top: '#f2e6c8', l: '#b8503f', r: '#d2614c', h: 15, pool: ['#1d5f6e', '#8fd0d8'], void: '#1d5f6e' };
 SETS.loft = { amb: [16, 22, 36, .5], floor: ['#7c5b3d', '#72523a', '#856244'], line: '#4d3625', style: 'plank', top: '#3d5560', l: '#2b3f49', r: '#35505b', h: 74, pool: ['#7c5b3d', '#72523a'], void: '#0d1b22' };
 SETS.quaydry = { ...SETS.quay, pool: ['#b39489', '#80605c'], dry: true }; // the harbour before the water comes back
 

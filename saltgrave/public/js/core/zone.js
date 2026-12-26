@@ -39,7 +39,7 @@ import { watchDef, SPOT } from './watch.js';
 import { lastDef, makeLast } from './last.js';
 import { makeSlot, slotDef } from './slot.js'; import { gatesDef, makeGates, wrongOf } from './gates.js';
 import { dineDef, makeDine } from './dine.js';
-import { STAND } from './band.js'; import { MAT } from './helter.js';
+import { STAND } from './band.js'; import { MAT } from './helter.js'; import { HUT, golfDef, makeGolf } from './golf.js';
 import { makeDeck, sailDef } from './voyage.js';
 import { BERTH, HULL_AFTER } from './hull.js';
 import { whaleDef, placeWhale, MID as WMID } from './whale.js';
@@ -54,7 +54,7 @@ export function zoneDef(id) {
     for (const k of q.mods) { const d = DEEP_MODS[k]; for (const x of ['hp', 'dmg', 'spd', 'packs', 'rares']) if (d[x]) eff[x] *= d[x]; if (d.dark) eff.dark = true; if (d.cursed) eff.cursed = true; } eff.bossHp = (q.mods.includes('grim') ? 1.25 : 1) * (1.06 - n * .035);
     return { ...src, base: q.zone, high: n, name: `${src.name}, High Water`, lvl, top: lvl + 1, mobs: q.mobs, with: q.with, mods: q.mods, eff, next: null, prev: 'quay', blurb: q.mods.map(k => DEEP_MODS[k].name).join('. ') + '.' };
   }
-  if (id.startsWith('red.')) return redDef(id); if (id.startsWith('line.')) return lineDef(id); if (id.startsWith('pike.')) return pikeDef(id); if (id.startsWith('lane.')) return walkDef(id); if (id.startsWith('house.')) return houseDef(id); if (id.startsWith('play.')) return playDef(id); if (id.startsWith('mail.')) return mailDef(id); if (id.startsWith('bank')) return bankDef(id); if (id.startsWith('quilt.')) return quiltDef(id); if (id.startsWith('under.')) return underDef(id, zoneDef); if (id.startsWith('cellar.')) return cellarDef(id); if (id.startsWith('race')) return raceDef(id); if (id.startsWith('jar.')) return jarDef(id); if (id.startsWith('fall.')) return fallDef(id);
+  if (id === 'golf') return golfDef(id); if (id.startsWith('red.')) return redDef(id); if (id.startsWith('line.')) return lineDef(id); if (id.startsWith('pike.')) return pikeDef(id); if (id.startsWith('lane.')) return walkDef(id); if (id.startsWith('house.')) return houseDef(id); if (id.startsWith('play.')) return playDef(id); if (id.startsWith('mail.')) return mailDef(id); if (id.startsWith('bank')) return bankDef(id); if (id.startsWith('quilt.')) return quiltDef(id); if (id.startsWith('under.')) return underDef(id, zoneDef); if (id.startsWith('cellar.')) return cellarDef(id); if (id.startsWith('race')) return raceDef(id); if (id.startsWith('jar.')) return jarDef(id); if (id.startsWith('fall.')) return fallDef(id);
   const wh = /^whale([1-9]\d?)$/.exec(id); if (wh) return whaleDef(+wh[1]);
   const la = /^last([1-9]\d?)$/.exec(id); if (la) return lastDef(+la[1]); const so = /^slot([1-9]\d?)$/.exec(id); if (so) return slotDef(+so[1]); const ga = /^gate([1-9]\d?)(?:w([1-9]\d?))?$/.exec(id); if (ga) return ga[2] && !wrongOf(+ga[2]) ? null : gatesDef(+ga[1], ga[2] ? wrongOf(+ga[2]) : null); const di = /^dine([1-9]\d?)\.([a-zA-Z]{3,40})$/.exec(id); if (di) return dineDef(+di[1], di[2]);
   const sl = /^sail([1-9]\d?)$/.exec(id); if (sl) return sailDef(+sl[1]);
@@ -251,7 +251,7 @@ export function makeZone(id, seed, { tide = false, ch = {} } = {}) {
   const def = zoneDef(id); if (!def) return null;
   if (def.sail) return makeDeck(new Zone(id, def.size, def.size), def, seed, FLOOR, POOL);
   if (def.gates) return makeGates(new Zone(id, def.size, def.size), def, seed, FLOOR, WALL, POOL); if (def.slot) return makeSlot(new Zone(id, def.size, def.size), def, seed, FLOOR, WALL, POOL); if (def.dine) return makeDine(new Zone(id, def.size, def.size), def, seed, FLOOR, WALL, POOL); if (def.last) return makeLast(new Zone(id, def.size, def.size), def, seed, FLOOR, WALL, POOL);
-  if (def.ball) return makePitch(new Zone(id, def.size, def.tall), def, FLOOR, POOL);
+  if (def.golf) return makeGolf(new Zone(id, def.size, def.size), def, FLOOR, WALL, POOL); if (def.ball) return makePitch(new Zone(id, def.size, def.tall), def, FLOOR, POOL);
   if (def.quilt) return makeQuilt(new Zone(id, def.size, def.tall), def, seed, FLOOR, WALL, POOL);
   if (def.bank) return makeBank(new Zone(id, def.size, def.size), def, seed, FLOOR, WALL); if (def.house) return makeHouse(new Zone(id, def.size, def.size), def, seed, FLOOR, WALL, POOL); if (def.stage) return makePlay(new Zone(id, def.size, def.size), def, seed, FLOOR, WALL, POOL); if (def.rail) return makeMail(new Zone(id, def.size, def.size), def, seed, FLOOR, WALL, POOL); if (def.lane) return makeLane(new Zone(id, def.size, def.size), def, seed, FLOOR, WALL, POOL); if (def.pike) return makePike(new Zone(id, def.size, def.size), def, seed, FLOOR, WALL, POOL); if (def.line) return makeLine(new Zone(id, def.size, def.size), def, seed, FLOOR, WALL, POOL);
   if (def.cellar) return makeCellar(new Zone(id, def.size, def.size), def, FLOOR, WALL, VOID, POOL);
@@ -356,7 +356,7 @@ function spawnMobs(z, def, rng, tiles, far) {
   if (def.chart?.includes('N')) { let at = null, bs = 1e9; for (let i = 0; i < 50; i++) { const c = rng.pick(tiles), x = c % z.w + .5, y = ((c / z.w) | 0) + .5, s = Math.abs(Math.hypot(x - z.spawn.x, y - z.spawn.y) - Math.hypot(x - z.bossAt.x, y - z.bossAt.y)); if (s < bs && far(x, y, z.spawn, 12)) { bs = s; at = { x, y }; } } if (at) push(rng.pick(['knight', 'husk', 'acolyte']), at.x, at.y, 2, { mods: some(3), nm: 'The nameless captain', rival: true }); }
 }
 // The Promenade: a second deck at the end of the pier, for everything that is only for fun.
-export const onProm = (x, y) => x >= 8 && x <= 21 && y >= 29 && y <= 39 || x >= 13 && x <= 16 && y > 26 && y <= 41;
+export const onProm = (x, y) => x >= 8 && x <= 21 && y >= 29 && y <= 39 || x >= 13 && x <= 16 && y > 26 && y <= 41 || x >= 21 && x <= 25 && y >= 33 && y <= 37;
 function makeTown(id, def, tide, home, stream, autumn, train, mapped, found, brought) {
   const z = new Zone(id, 30, 44); z.tide = tide; z.def = tide ? { ...def, blurb: 'The tide is in.' } : def; z.seed = 0;
   for (let y = 0; y < 44; y++) for (let x = 0; x < 30; x++) {
@@ -373,7 +373,7 @@ function makeTown(id, def, tide, home, stream, autumn, train, mapped, found, bro
     { k: 'builder', name: 'Marn, who builds things', x: 13, y: 9.3, look: { coat: '#d9954a', trim: '#33475f', skin: '#c98e66' } },
     { k: 'board', name: 'Bounty board', x: 8.5, y: 17.5 }, { k: 'shells', name: 'Shells, a table game', x: 19.2, y: 37.3 }, { k: 'band', name: 'The bandstand', ...STAND },
     { k: 'way', name: 'Wayfinder', x: 15, y: 12.5 }, { k: 'stairs', name: 'Stairs to the lamp room', to: 'loft', ...STAIRS }, { k: 'stairs', name: 'The galley', to: 'galley', ...HATCH }, { k: 'stairs', name: 'The practice yard', to: 'yard', ...GATE },
-    { ...MAT }, { k: 'crew', name: 'Ruda, hands for hire', x: 16.8, y: 9.2, look: { coat: '#8a7440', trim: '#f3ead2', skin: '#9c6644' } },
+    { ...MAT }, { ...HUT }, { k: 'crew', name: 'Ruda, hands for hire', x: 16.8, y: 9.2, look: { coat: '#8a7440', trim: '#f3ead2', skin: '#9c6644' } },
   ];
   z.props = [{ k: 'crate', x: 8.5, y: 9.5, v: 0 }, { k: 'crate', x: 8.5, y: 11.5, v: 2 }, { k: 'crate', x: 21.5, y: 20.5, v: 1 }, { k: 'boat', x: 14.5, y: 1.5, v: 0 }, { k: 'boat', x: 27.5, y: 20.5, v: 1 }, { k: 'mast', x: 5.5, y: 7.5, v: 1 }, { k: 'seat', x: 17.5, y: 39.5, v: 0 }, { k: 'seat', x: 11.5, y: 39.5, v: 0 }, { k: 'crate', x: 21.5, y: 38.5, v: 2 }, { k: 'boat', x: 24.5, y: 34.5, v: 1 }, { k: 'boat', x: 5.5, y: 36.5, v: 0 }];
   // Until the Moon is beaten the harbour stands on dry seabed. Afterwards there is a sea in it, and people.
