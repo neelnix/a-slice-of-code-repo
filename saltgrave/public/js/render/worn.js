@@ -36,7 +36,7 @@ export const WORN = {
   dine3: { coat: '#f7f3e8', trim: '#d9483b', x: 'lines' }, lament3: { coat: '#e9e2cc', trim: '#456b7e', x: 'lines' }, hymn: { coat: '#e6dec6', trim: '#3d4f8f', x: 'lines' }, calm: { coat: '#bfe0e2', trim: '#ffffff', g: '#bff3ff' }, tide: { coat: '#1f6f7a', trim: '#bff3ea', strap: '#e6dfcc' }, foundry: { plate: '#4a3a3a', x: 'heart', g: '#ff8a4c' }, keel: { plate: '#8a5f3a', x: 'planks' },
 };
 export const HATS = {
-  thesnuffer: { head: 'ringer', brass: '#e0b84e' },
+  stage2: { head: 'faces' }, thesnuffer: { head: 'ringer', brass: '#e0b84e' },
   quilt2: { head: 'helm', metal: '#c9d2d6' },
   bank1: { head: 'straw', hat: '#3f9a6a', x: 'glass' },
   pike1: { head: 'hood', hood: '#c9d7e8', gem: '#c8483a' },

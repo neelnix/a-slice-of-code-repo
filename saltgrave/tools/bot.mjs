@@ -1,5 +1,5 @@
 // A simple player that can finish the game. Used by the co-op tests and the balance report.
-import * as H9 from '../public/js/core/house.js';
+import * as H9 from '../public/js/core/house.js'; import * as PH from '../public/js/core/playhouse.js';
 import { gauge } from '../public/js/core/steam.js';
 import { spread } from '../public/js/core/marks.js';
 import { WHEELS } from '../public/js/core/gates.js';
@@ -89,6 +89,7 @@ export class Bot {
     for (const k of w.marks) if (k.k === 'whirl' && dist(k, me) < k.core + 1.6 && k.t > .3) { const a = dist(k, me) > .2 ? Math.atan2(me.y - k.y, me.x - k.x) : Math.random() * 6.28; me.mx = Math.cos(a); me.my = Math.sin(a); if (k.dur - k.t < 1) w.cast(4, me.x + Math.cos(a) * 5, me.y + Math.sin(a) * 5); return; }
     for (const k of w.marks) if (k.foe && k.dur - k.t < .7) { if (k.k === 'circle' && dist(k, me) < k.r + .3) { const a = Math.atan2(me.y - k.y, me.x - k.x); me.mx = Math.cos(a); me.my = Math.sin(a); if (k.r > 2) w.cast(4, me.x + Math.cos(a) * 4, me.y + Math.sin(a) * 4); return; } if (k.k === 'strip') { const dx = me.x - k.x, dy = me.y - k.y, s = -dx * Math.sin(k.a) + dy * Math.cos(k.a), f = dx * Math.cos(k.a) + dy * Math.sin(k.a); if (f > -.5 && f < k.len + .5 && Math.abs(s) < k.w / 2 + .4) { const q = s >= 0 ? 1 : -1; me.mx = -Math.sin(k.a) * q; me.my = Math.cos(k.a) * q; return; } } }
     const near = z.flood(me.x, me.y); let t = null, bd = 1e9; for (const m of w.mobs.values()) if (!m.dead && m.awake && dist(m, me) < (w.voyage ? 30 : 12)) { const fl = near[(m.x | 0) + (m.y | 0) * z.w], d = z.sight(me.x, me.y, m.x, m.y) && dist(m, me) < 6 ? dist(m, me) : fl < 0 || fl > (w.voyage ? 40 : 22) ? 1e9 : Math.max(fl, dist(m, me)); if (d < bd) { bd = d; t = m; } } if (t) bd = Math.min(bd, dist(t, me));
+    if (w.drama && !t && w.drama.phase !== 'won') { const q = w.drama, n = q.near(); if (n) { w.interact(n); return; } this.dest = q.phase === 'choose' ? PH.STARS[q.turn % 2] : q.phase === 'scene' ? PH.MID : { x: PH.MID.x + 1, y: PH.MID.y + 3 }; }
     if (w.house && w.house.phase !== 'won' && w.house.phase !== 'boss') { // Number Nine: finish the room, then work out the next crank worth turning and go there by the open doors
       const q = w.house; if (t && dist(t, me) > 6) t = null; if (!t) { if (q.cool > 0) return; const aim = this.crank(q); if (!aim) return; const m = H9.middle(aim[1]); if (aim[0] && dist(me, m) < 1) { const n = q.near(); if (n) { w.interact(n); this.planned = null; } return; } this.dest = m; }
     }

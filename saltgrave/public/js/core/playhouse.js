@@ -9,7 +9,7 @@ import { today } from './jobs.js';
 import { walkers } from './pike.js';
 import { MID, SPOT, X0, X1, Y0, Y1, spotAt } from './boards.js';
 export { MID, SPOT, X0, X1, Y0, Y1, spotAt };
-export const PLAY_AFTER = 4, BILLS = 8, STARS = [{ x: 11, y: 14.5 }, { x: 18.5, y: 10 }], WAVES = 3, TURNS = 3;
+export const PLAY_AFTER = 4, BILLS = 8, STARS = [{ x: 11, y: 14.5 }, { x: 18.5, y: 10 }], WAVES = 4, TURNS = 3;
 const R = v => Math.round(v * 100) / 100, int = (v, hi) => Math.max(0, Math.min(hi, Math.round(+v) || 0)), S = Math.sin;
 // n: how many come on at a time. side: which wing they come from (0 the left, 1 the right, 2 both, 3 up through the floor).
 export const SCENES = [
@@ -47,7 +47,7 @@ const PH = ['choose', 'curtain', 'scene', 'grace', 'boss', 'won'];
 export class Play {
   constructor(w) {
     this.w = w; this.order = programme(w.zone.def.bill); this.phase = 'choose'; this.t = 0; this.clock = 0; this.turn = 0; this.k = -1; this.clap = 40; this.downs = 0; this.wave = 0; this.sum = 0; this.secs = 0; this.shut = 9; this.mine = 0; this.sent = 0; this.casts = []; this.kills = []; this.notes = []; this.thrown = []; this.under = new Map(); this.still = 0; this.nag = -9; this.hurtSeen = w.hurtAt ?? -9; this.toss = 5; this.seen = false; w.seen?.fill(1);
-    if (!w.ch.tips.play) w.after(2.4, () => { if (w.play !== this) return; w.ch.tips.play = 1; w.say('Pick a scene by its star. They like variety, the spotlight, and a near miss', 'chat'); });
+    if (!w.ch.tips.play) w.after(2.4, () => { if (w.drama !== this) return; w.ch.tips.play = 1; w.say('Pick a scene by its star. They like variety, the spotlight, and a near miss', 'chat'); });
   }
   get lvl() { return this.w.zone.def.lvl; }
   get scene() { return SCENES[this.k] || null; }
@@ -55,7 +55,7 @@ export class Play {
   get folk() { const w = this.w; return [...(w.me.dead ? [] : [w.me]), ...w.inZone().filter(p => p.fresh && !p.dead)]; }
   get spot() { return spotAt(this.clock); }
   get offer() { return [this.order[this.turn * 2], this.order[this.turn * 2 + 1]]; }
-  get stars() { const v = (this.secs ? this.sum / this.secs : 0) + Math.min(5, this.downs) * 6; return v >= 82 ? 5 : v >= 66 ? 4 : v >= 48 ? 3 : v >= 30 ? 2 : 1; }
+  get stars() { const v = (this.secs ? this.sum / this.secs : 0) + Math.min(5, this.downs) * 6; return v >= 86 ? 5 : v >= 69 ? 4 : v >= 51 ? 3 : v >= 32 ? 2 : 1; }
   get hot() { return this.phase === 'scene' || this.phase === 'boss'; }
   near() { const { me } = this.w; if (me.dead || this.phase !== 'choose' || this.t < 1) return null; const i = STARS.findIndex(s => dist(me.x, me.y, s.x, s.y) < 1.5); return i < 0 ? null : { k: 'play', i, label: `Play "${SCENES[this.offer[i]].name}"` }; }
   use(n) { this.ask('s', n.i); }
@@ -67,9 +67,9 @@ export class Play {
   // A full house: something heavy comes down on everybody else on the stage.
   bring() {
     const w = this.w; this.clap = 58; this.down(); if (!w.owner) return;
-    w.after(.55, () => { if (w.play !== this || !this.hot) return; for (const m of this.live) { const v = m.base * (m.def.boss ? .07 : m.rar === 2 ? .35 : .6); w.hit(m, { dmg: { phys: v, fire: 0, cold: 0, storm: 0 }, total: v, crit: 0, critMult: 1, el: 'phys', ailment: 0, bare: true }); } });
+    w.after(.55, () => { if (w.drama !== this || !this.hot) return; for (const m of this.live) { const v = m.base * (m.def.boss ? .07 : m.rar === 2 ? .35 : .6); w.hit(m, { dmg: { phys: v, fire: 0, cold: 0, storm: 0 }, total: v, crit: 0, critMult: 1, el: 'phys', ailment: 0, bare: true }); } });
   }
-  down() { const w = this.w; this.downs++; this.downT = w.time; w.fx.push({ t: 'sfx', k: 'ovation' }, { t: 'quake', v: 10 }); w.say('You have brought the house down', 'good'); w.after(.55, () => { if (w.play === this) for (let i = 0; i < 7; i++) w.fx.push({ t: 'ring', x: X0 + 3 + i * 2.8, y: MID.y + S(i * 2.1) * 5, r: 2.2, el: 'phys' }); }); }
+  down() { const w = this.w; this.downs++; this.downT = w.time; w.fx.push({ t: 'sfx', k: 'ovation' }, { t: 'quake', v: 10 }); w.say('You have brought the house down', 'good'); w.after(.55, () => { if (w.drama === this) for (let i = 0; i < 7; i++) w.fx.push({ t: 'ring', x: X0 + 3 + i * 2.8, y: MID.y + S(i * 2.1) * 5, r: 2.2, el: 'phys' }); }); }
   // Something you did yourself.
   did(v, s) { this.mine += v; if (s && (!this.said || this.w.time - this.said > (v < 0 ? 1.6 : .7))) { this.said = this.w.time; this.notes.push({ s, t: this.w.time, good: v > 0 }); if (this.notes.length > 4) this.notes.shift(); } }
   cast(sid) { if (!this.hot) return; const l = this.casts, run = l.length && l.at(-1).sid === sid ? (l.at(-1).run || 1) + 1 : 1; l.push({ sid, t: this.w.time, run }); if (l.length > 8) l.shift(); this.still = 0; if (run >= 9 && run % 5 === 4) this.did(-3, 'Again?'); }
@@ -85,6 +85,7 @@ export class Play {
     const inside = q => q.k === 'circle' ? dist(q.x, q.y, me.x, me.y) < q.r : q.k === 'strip' ? (() => { const dx = me.x - q.x, dy = me.y - q.y, c = Math.cos(q.a), s = Math.sin(q.a), l = dx * c + dy * s; return l > 0 && l < q.len && Math.abs(dy * c - dx * s) < q.w / 2; })() : false;
     for (const q of w.marks) if (q.foe && q.dur - q.t < .42 && q.dur - q.t > .06 && !this.under.has(q) && inside(q)) this.under.set(q, w.time);
     for (const [q, t] of this.under) if (w.time - t > .55) { this.under.delete(q); if (!inside(q) && this.hurtSeen < t && w.time - (this.missT ?? -9) > 1.2) { this.missT = w.time; this.did(6, 'Just in time!'); } }
+    if (this.casts.length && w.time - this.casts.at(-1).t < 1.2 && this.live.some(m => m.awake)) this.did(dt * .28 * this.variety); // a murmur, for keeping it up
     this.still = Math.abs(me.x - (this.lx ?? 0)) + Math.abs(me.y - (this.ly ?? 0)) > .02 ? 0 : this.still + dt; this.lx = me.x; this.ly = me.y; if (this.still > 3.2 && this.live.length) { this.still = 1.8; this.did(-3, w.time - this.nag > 6 ? 'Do something!' : ''); if (w.time - this.nag > 6) this.nag = w.time; }
   }
   // Roses when they are pleased, and tomatoes when they are not. Everybody gets their own.
@@ -104,10 +105,10 @@ export class Play {
     for (let i = 0; i < n; i++) { const left = s.side === 2 ? i % 2 : s.side === 0, a = s.k === 'chorus' ? (i + .5) / n : Math.random(); put(types[s.k === 'chorus' ? this.wave % 3 : i % 3], left ? X0 + 1 + Math.random() : X0 + 2 + a * (X1 - X0 - 4), left ? Y0 + 2 + a * (Y1 - Y0 - 4) : Y0 + 1 + (s.k === 'chorus' ? 0 : Math.random()), i % 6 === 5 ? 1 : 0); }
   }
   // A trapdoor: it is marked, it drops, and somebody comes up.
-  trap(late) { const w = this.w, l = this.folk; if (!l.length) return; const p = l[Math.random() * l.length | 0], a = Math.random() * 6.28, r = 1.5 + Math.random() * 4.5, q = w.zone.nearestFree(Math.max(X0 + 1, Math.min(X1 - 1.2, p.x + Math.cos(a) * r)), Math.max(Y0 + 1, Math.min(Y1 - 1.2, p.y + S(a) * r))), types = this.pool(this.k); w.after(late, () => { if (w.play !== this || this.phase !== 'scene') return; this.mark(['a', R(q.x), R(q.y), 1.15, 1300], .9); w.after(1.3, () => { if (w.play === this && this.phase === 'scene' && w.owner && this.live.length < 26) w.summon(types[Math.random() * 3 | 0], q.x, q.y, this.lvl, Math.random() < .1 ? 1 : 0); }); }); this.due = Math.max(this.due || 0, w.time + late + 1.4); }
+  trap(late) { const w = this.w, l = this.folk; if (!l.length) return; const p = l[Math.random() * l.length | 0], a = Math.random() * 6.28, r = 1.5 + Math.random() * 4.5, q = w.zone.nearestFree(Math.max(X0 + 1, Math.min(X1 - 1.2, p.x + Math.cos(a) * r)), Math.max(Y0 + 1, Math.min(Y1 - 1.2, p.y + S(a) * r))), types = this.pool(this.k); w.after(late, () => { if (w.drama !== this || this.phase !== 'scene') return; this.mark(['a', R(q.x), R(q.y), 1.15, 1300], .9); w.after(1.3, () => { if (w.drama === this && this.phase === 'scene' && w.owner && this.live.length < 26) w.summon(types[Math.random() * 3 | 0], q.x, q.y, this.lvl, Math.random() < .1 ? 1 : 0); }); }); this.due = Math.max(this.due || 0, w.time + late + 1.4); }
   mark(v, k, el = 'phys') { this.w.attack([...v, Math.round(mobDmg(this.lvl) * k * this.w.zone.def.eff.dmg), this.lvl, el]); }
   hazard() {
-    const w = this.w, s = this.scene, l = this.folk; if (!l.length) return; const p = l[Math.random() * l.length | 0], go = (t, f) => w.after(t, () => { if (w.play === this && this.phase === 'scene' && w.owner) f(); });
+    const w = this.w, s = this.scene, l = this.folk; if (!l.length) return; const p = l[Math.random() * l.length | 0], go = (t, f) => w.after(t, () => { if (w.drama === this && this.phase === 'scene' && w.owner) f(); });
     if (s.k === 'storm') { const up = Math.random() < .5, lo = up ? Y0 : X0, hi = (up ? Y1 : X1) - 2, at = Math.max(lo + 1, Math.min(hi - 4, (up ? p.y : p.x) - 3)); for (let i = 0; i < 4; i++) go(i * .42, () => this.mark(up ? ['b', X0, R(at + i * 2), 0, X1 - X0, 1.8, 1250] : ['b', R(at + i * 2), Y0, 1.571, Y1 - Y0, 1.8, 1250], 1.1, 'cold')); } else if (s.k === 'feast') { for (let i = 0; i < 4; i++) go(i * .22, () => { const a = Math.random() * 6.28, r = i ? 1 + Math.random() * 2.4 : 0; this.mark(['a', R(p.x + Math.cos(a) * r), R(p.y + S(a) * r), 1.1, 1100], .9); }); } else if (s.k === 'duel') { const a = Math.atan2(p.y - MID.y, p.x - X0); this.mark(['b', X0, MID.y, R(a), 25, 1.2, 1150], 1.3); } else if (s.k === 'ghosts') { if (this.live.length < 14) this.trap(0); this.trap(.3); } else if (s.k === 'bridge') { const y = R(Math.max(Y0 + 1, Math.min(Y1 - 1, p.y))); this.mark(['b', X0, y, 0, X1 - X0, 1.5, 1100], 1.3, 'fire'); } else { const y = R(Math.max(Y0 + 1.5, Math.min(Y1 - 1.5, p.y))), gap = X0 + 4 + Math.random() * (X1 - X0 - 10); this.mark(['b', X0, y, 0, R(gap - X0), 2.6, 1300], 1.1); this.mark(['b', R(gap + 3), y, 0, R(X1 - gap - 3), 2.6, 1300], 1.1); }
   }
   step(dt) {
@@ -136,7 +137,7 @@ export class Play {
   get state() { return [PH.indexOf(this.phase), this.turn, this.k, this.wave, Math.round(this.t * 10), Math.round(this.clock * 10), Math.round(this.clap), this.downs, Math.round(this.sum), Math.round(this.secs)]; }
   follow(s) {
     if (!Array.isArray(s) || s.length !== 10 || !s.every(Number.isFinite) || !PH[s[0]] || this.phase === 'won') return; const w = this.w, ph = PH[s[0]]; if (Math.abs(this.clock - s[5] / 10) > .35) this.clock = s[5] / 10; this.wave = s[3]; this.clap = Math.max(0, Math.min(100, s[6])); this.sum = s[8]; this.secs = s[9]; if (s[7] > this.downs) { if (s[7] - this.downs === 1) this.down(); this.downs = int(s[7], 99); }
-    if (ph === this.phase) return; if ((ph === 'curtain' || ph === 'scene') && SCENES[s[2]]) { this.turn = int(s[1], 2); if (ph === 'curtain') this.raise(s[2]); else { this.k = s[2]; if (this.phase !== 'curtain') this.shut = 0; this.begin(); } return; }
+    if (ph === this.phase) { if (ph === 'choose') this.turn = int(s[1], TURNS - 1); return; } if ((ph === 'curtain' || ph === 'scene') && SCENES[s[2]]) { this.turn = int(s[1], 2); if (ph === 'curtain') this.raise(s[2]); else { this.k = s[2]; if (this.phase !== 'curtain') this.shut = 0; this.begin(); } return; }
     if ((ph === 'choose' || ph === 'grace') && this.phase === 'scene') { this.turn = int(s[1], TURNS) - 1; this.close(); return; } if (ph === 'choose') { this.turn = int(s[1], 2); this.phase = 'choose'; return; } if (ph === 'grace') { this.phase = 'grace'; this.t = 0; return; } if (ph === 'boss' || ph === 'won') { if (this.phase === 'scene' || this.phase === 'curtain') { this.phase = 'grace'; this.set(); } if (this.phase !== 'boss') this.finale(); if (ph === 'won') this.end(); }
   }
 }

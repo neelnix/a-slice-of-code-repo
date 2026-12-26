@@ -6,7 +6,7 @@ const iso = (x, y) => [(x - y) * 32, (x + y) * 16], INK = '#1b2230', S = Math.si
 const star5 = (c, x, y, r, col, w = 0) => { c.beginPath(); for (let i = 0; i < 10; i++) { const a = -1.571 + i * .6283, q = i % 2 ? r * .45 : r; c[i ? 'lineTo' : 'moveTo'](x + C(a) * q, y + S(a) * q); } c.closePath(); c.fillStyle = col; c.fill(); if (w) { c.lineWidth = w; c.lineJoin = 'round'; c.strokeStyle = INK; c.stroke(); } };
 // Underfoot: the light, the edge of the stage, the stars.
 export function playGround(r, c, w) {
-  const q = w.play, t = r.calm ? 0 : r.t; c.save(); c.transform(32, 16, -32, 16, 0, 0);
+  const q = w.drama, t = r.calm ? 0 : r.t; c.save(); c.transform(32, 16, -32, 16, 0, 0);
   c.strokeStyle = '#e2b64a'; c.lineWidth = .1; c.beginPath(); c.moveTo(X0, Y1 - .3); c.lineTo(X1 - .3, Y1 - .3); c.lineTo(X1 - .3, Y0); c.stroke(); c.globalAlpha = .28; c.lineWidth = .06; c.beginPath(); c.arc(MID.x, MID.y, 3, 0, 7); c.arc(MID.x, MID.y, 3.3, 0, 7); c.stroke(); c.globalAlpha = 1;
   if (q.hot) { const s = q.spot, g = c.createRadialGradient(s.x, s.y, 0, s.x, s.y, SPOT); g.addColorStop(0, '#fff6cfaa'); g.addColorStop(.8, '#ffe9a870'); g.addColorStop(1, '#ffe9a800'); c.fillStyle = g; c.beginPath(); c.arc(s.x, s.y, SPOT, 0, 7); c.fill(); c.strokeStyle = '#fff4c8'; c.globalAlpha = .75; c.lineWidth = .07; c.setLineDash([.5, .32]); c.lineDashOffset = -t * .6; c.beginPath(); c.arc(s.x, s.y, SPOT - .12, 0, 7); c.stroke(); c.setLineDash([]); c.globalAlpha = 1; }
   if (q.phase === 'choose') for (const [i, s] of STARS.entries()) { const on = Math.hypot(w.me.x - s.x, w.me.y - s.y) < 1.5; c.save(); c.translate(s.x, s.y); c.rotate(-.785 + (on ? t * .5 : 0)); c.beginPath(); c.arc(0, 0, 1.32, 0, 7); c.fillStyle = on ? '#ffe9a866' : '#1b223055'; c.fill(); star5(c, 0, 0, 1.15, INK); star5(c, 0, 0, 1.02, on ? '#fff0b8' : i ? '#f0c14f' : '#f0c14f'); c.restore(); }
@@ -47,7 +47,7 @@ export function playParts(q) {
   for (const s of seats) if (Math.abs(s.x - me.x) + Math.abs(s.y - me.y) < 26) l.push({ s: s.x + s.y, o: { what: 'seat', x: s.x, y: s.y, q: s } }); for (const g of q.thrown) if (g.k === 'rose' || !g.hit) l.push({ s: g.x + g.y + .1, o: { what: 'thrown', x: g.x, y: g.y, g } }); return l;
 }
 export function drawPlay(r, c, o, w) {
-  const [X, Y] = iso(o.x, o.y), q = w.play, t = r.calm ? 0 : r.t;
+  const [X, Y] = iso(o.x, o.y), q = w.drama, t = r.calm ? 0 : r.t;
   if (o.what === 'flat') { const pop = Math.max(0, Math.min(1, (q.t - .3) * 2.2)), sway = o.n === 'cloud' || o.n === 'moon' ? S(t * 1.1 + o.x) * 2 : o.n === 'waves' ? S(t * 1.7 + o.x + o.y) * 5 : 0; c.save(); c.translate(X + sway, Y); c.scale(1, pop); FLATS[o.n](c); c.restore(); return; }
   if (o.what === 'board') { feast(c, o); return; }
   if (o.what === 'thrown') { const g = o.g, fall = g.k === 'rose' ? Math.min(1, g.t / .9) : g.t / 1.1, h = (1 - fall * fall) * 190, sp = r.calm ? 0 : (1 - fall) * 9; c.save(); c.translate(X, Y - h); if (g.k === 'rose') { c.globalAlpha = g.t > 9.5 && t % .4 < .2 ? .4 : 1; c.rotate(.6 + sp); L(c, [[0, 12], [1, 0]], 2, '#4f8f5a'); P(c, [[1, 6], [8, 1, 9, 7], [5, 9, 1, 6]], '#6fae62', 1.1); O(c, 0, -5, 7, 6.5, '#d9384e', 1.6); L(c, [[-3, -6], [0, -9, 3, -6], [1, -2, -2, -4]], 1.4, '#ff9aa8', 0); } else { c.rotate(sp); O(c, 0, 0, 8, 7.5, '#e0402f', 1.7); P(c, [[-5, -6], [0, -4], [5, -6], [2, -9], [0, -11], [-2, -9]], '#4f8f5a', 1.1); O(c, -2.5, -1, 2, 1.5, '#ff9a86', 0); } c.restore(); return; }
@@ -62,7 +62,7 @@ function feast(c, o) {
 // The beam, and lamps along the front.
 export function playGlow(q, g) { if (q.hot) { const s = q.spot; g(s.x, s.y, 130, '#ffe9b0', .34, 0); } for (let i = 0; i < 6; i++) g(X0 + 2 + i * 3.8, Y1 - .3, 26, '#ffd98a', .4, 0); for (let i = 0; i < 4; i++) g(X1 - .3, Y0 + 2 + i * 4, 26, '#ffd98a', .4, 0); }
 export function playWords(r, c, w, u) {
-  const q = w.play, [X, Y] = iso(w.me.x, w.me.y); q.notes.forEach((n, i) => { const a = w.time - n.t; c.globalAlpha = Math.max(0, Math.min(1, (1.5 - a) * 3)); r.text(c, n.s, X, Y - 88 - (r.calm ? 0 : a * 16) - (q.notes.length - 1 - i) * u(17), u(15), n.good ? '#ffe28a' : '#ff9a86'); c.globalAlpha = 1; });
+  const q = w.drama, [X, Y] = iso(w.me.x, w.me.y); q.notes.forEach((n, i) => { const a = w.time - n.t; c.globalAlpha = Math.max(0, Math.min(1, (1.5 - a) * 3)); r.text(c, n.s, X, Y - 88 - (r.calm ? 0 : a * 16) - (q.notes.length - 1 - i) * u(17), u(15), n.good ? '#ffe28a' : '#ff9a86'); c.globalAlpha = 1; });
   if (q.phase === 'choose' && q.t > .6) STARS.forEach((s, i) => { const [x, y] = iso(s.x, s.y); r.text(c, SCENES[q.offer[i]].name, x, y - 30, u(14), '#ffe2a3'); });
   const T = w.time - (q.downT ?? -9); if (T < 1.1) { const k = Math.min(1, T / .55), [x, y] = iso(MID.x, MID.y), h = (1 - k * k) * 420; c.save(); c.translate(x, y - h); c.globalAlpha = T > .8 ? (1.1 - T) / .3 : 1; L(c, [[0, -90], [0, -600]], 3, '#c9ad7d'); O(c, 0, -30, 92, 34, '#d9b45a', 3); O(c, 0, -38, 76, 26, '#f0dc9a', 2); for (let i = 0; i < 10; i++) { const a = i * .628; L(c, [[C(a) * 82, -30 + S(a) * 28], [C(a) * 82, -46 + S(a) * 28]], 4, '#fff6dc'); O(c, C(a) * 82, -52 + S(a) * 28, 3, 5, '#ffb43c', 0); } L(c, [[-60, -40], [0, -92], [60, -40]], 3, '#d9b45a'); c.restore(); }
 }

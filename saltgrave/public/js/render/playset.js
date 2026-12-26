@@ -33,3 +33,10 @@ export function understudyArt({ P: poly, fill, dot, limb, shade }) {
     else { eye(-4, -67, true); eye(5, -67, true); c.strokeStyle = '#1b2230'; c.lineWidth = 1.8; c.beginPath(); c.moveTo(-8, -73); c.lineTo(-1.5, -70); c.moveTo(9, -73); c.lineTo(2.5, -70); c.stroke(); c.lineWidth = 2.2; c.beginPath(); c.moveTo(.5, -60); c.quadraticCurveTo(-5, -57, -10, -63); c.moveTo(.5, -60); c.quadraticCurveTo(6, -57, 11, -63); c.stroke(); poly(c, [[-14, -73], [14, -73], [14, -76], [-14, -76]]); fill(c, '#23263c', 1.6); poly(c, [[-8, -76], [-9, -92], [10, -92], [9, -76]]); fill(c, '#23263c', 1.6); poly(c, [[-8.3, -77], [-8.5, -81], [9.3, -81], [9, -77]]); fill(c, '#8f2a3c', 1); }
   } };
 }
+// Both Faces, worn: the laughing one in front, pushed up off the eyes, and the sad one on the back of the head.
+export function bothFaces(c, back) {
+  const I = '#1b2230', path = (a, col, w = 1.6) => { c.beginPath(); c.moveTo(a[0], a[1]); for (let i = 2; i < a.length; i += 4) c.quadraticCurveTo(a[i], a[i + 1], a[i + 2], a[i + 3]); if (col) { c.closePath(); c.fillStyle = col; c.fill(); } c.strokeStyle = I; c.lineWidth = w; c.stroke(); };
+  c.lineCap = c.lineJoin = 'round'; for (const s of [-1, 1]) path([s * 8, -7, s * 15, -4, s * 13, 5, s * 11, 1, s * 8, -3], s < 0 ? '#a32c42' : '#3f5f95', 1.3);
+  if (back) { path([-9, -11, 0, -16, 9, -11, 10, 3, 0, 11, -10, 3, -9, -11], '#bcd3ea'); path([-6, -3, -4, -6, -1.5, -3], null, 1.4); path([1.5, -3, 4, -6, 6, -3], null, 1.4); path([-4, 6, 0, .5, 4, 6], null, 1.6); c.fillStyle = '#6fa3d8'; c.beginPath(); c.arc(-4.4, .4, 1.3, 0, 7); c.fill(); return; }
+  path([-10, -8, 0, -21, 11, -8, 10, 0, 7, 0, 0, -4, -8, 0, -11, -1, -10, -8], '#ffe1a0'); path([-6, -8, -4, -11, -2, -8], null, 1.4); path([2.5, -8, 4.5, -11, 7, -8], null, 1.4); path([-4.5, -6, 1, .5, 6, -6, 1, -4, -4.5, -6], I, .8); c.fillStyle = '#d9705a77'; for (const x of [-6.5, 7.5]) { c.beginPath(); c.arc(x, -5.5, 1.5, 0, 7); c.fill(); }
+}
