@@ -315,7 +315,7 @@ class Game {
         case 'end4': sfx('unique'); this.ui.close(); this.show.play('end4', () => this.ui.show('end4')); break;
         case 'end5': sfx('unique'); this.ui.close(); this.show.play('end5', () => this.ui.show('end5')); break;
         case 'end6': sfx('unique'); this.ui.close(); this.show.play('end6', () => this.ui.show('end6')); break;
-        case 'end8': sfx('unique'); this.ui.close(); this.show.play('end8', () => this.ui.show('end8')); break;
+        case 'end8': sfx('unique'); this.ui.close(); this.show.play('end8', () => this.show.play('credits', () => this.ui.show('end8'))); break;
         case 'end7': sfx('unique'); this.ui.close(); this.show.play('end7', () => this.ui.show('end7')); break;
         case 'end3': sfx('unique'); this.ui.close(); this.show.play('end3', () => this.ui.show('end3')); break;
         case 'end2': sfx('unique'); this.ui.close(); this.show.play('end2', () => this.ui.show('end2')); break;
