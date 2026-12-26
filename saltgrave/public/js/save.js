@@ -1,5 +1,5 @@
 // Characters live in this browser, and also in the page's own private storage when it is available.
-import { safeShelf } from './core/yarn.js'; import { safeBeast, safeSketch } from './core/sketch.js'; import { cleanName, loadCharacter } from './core/character.js';
+import { hid, isHid, safeHid, shownDocs } from './core/hid.js'; import { safeShelf } from './core/yarn.js'; import { safeBeast, safeSketch } from './core/sketch.js'; import { cleanName, loadCharacter } from './core/character.js';
 import { myLines, safeLine, weekNow } from './core/race.js';
 import { gladFor, safeChalk } from './core/chalk.js';
 import { byGoals, safeSeasonLine, seasonAt, seasonLine } from './core/season.js';
@@ -12,7 +12,7 @@ import { addLoads, countLoads, mostOf, safeHand, safeLoads, totalOf } from './co
 const KEY = 'saltgrave.v1'; let db = null, uid = null, timer = {}; export const store = { chars: [], stash: [], at: 0, set: { sound: true, vol: .5, music: .6, picture: 'auto', big: false, strong: false, calm: false, board: false } }; export let cloud = 'local';
 const read = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
 const write = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch { /* private mode: the cloud copy still works */ } };
-export function loadLocal() { const r = read(); store.chars = (r.chars || []).map(loadCharacter).filter(Boolean); store.stash = r.stash || []; store.at = r.at || 0; Object.assign(store.set, r.set); }
+export function loadLocal() { const r = read(); store.chars = (r.chars || []).map(loadCharacter).filter(Boolean); store.stash = r.stash || []; store.at = r.at || 0; Object.assign(store.set, r.set); hid.list = safeHid(store.set.hid); }
 export async function loadCloud() {
   try { const c = window.claude; if (!c?.use) return false; const [d, u] = await Promise.all([c.use('db'), c.use('user')]); if (!d || !u) return false; uid = await u.id(); if (!uid) return false; db = d;
     const snap = await db.collection('data/users/' + uid).get(); for (const doc of snap.docs) { const v = doc.data(); if (!v?.json) continue; let o; try { o = JSON.parse(v.json); } catch { continue; } if (v.kind === 'stash') { if ((v.at || 0) > store.at) { store.stash = o; store.at = v.at; } continue; } if (v.gone) { store.chars = store.chars.filter(x => x.id !== o.id); continue; } const ch = loadCharacter(o); if (!ch) continue; const i = store.chars.findIndex(x => x.id === ch.id); if (i < 0) store.chars.push(ch); else if ((v.at || 0) > (store.chars[i].at || 0)) store.chars[i] = ch; }
@@ -28,7 +28,7 @@ export const board = { week: 0, rows: null, state: '' }; let boardAt = 0;
 const boardPath = w => `tides/w${w}/lines`;
 export async function readBoard(force) {
   const w = weekNow(); if (!db) { board.state = 'off'; return board; } if (!force && board.week === w && Date.now() - boardAt < 20000) return board; boardAt = Date.now(); if (board.week !== w) board.rows = null;
-  try { const snap = await db.collection(boardPath(w)).get(), rows = [[], [], []]; for (const doc of snap.docs.slice(0, 200)) { const v = doc.data(); for (let i = 0; i < 3; i++) { const l = safeLine(v?.['d' + (i + 1)]); if (l) rows[i].push({ ...l, me: doc.id === uid }); } } for (const r of rows) r.sort((a, b) => a.t - b.t); Object.assign(board, { week: w, rows, state: 'on' }); } catch (e) { console.warn('board unavailable', e); board.state = 'fail'; }
+  try { const snap = await db.collection(boardPath(w)).get(), rows = [[], [], []]; for (const doc of shownDocs(snap.docs, uid)) { const v = doc.data(); for (let i = 0; i < 3; i++) { const l = safeLine(v?.['d' + (i + 1)]); if (l) rows[i].push({ ...l, me: doc.id === uid }); } } for (const r of rows) r.sort((a, b) => a.t - b.t); Object.assign(board, { week: w, rows, state: 'on' }); } catch (e) { console.warn('board unavailable', e); board.state = 'fail'; }
   return board;
 }
 let sent = ''; // what the board holds of ours, so nothing is written twice
@@ -42,7 +42,7 @@ export const seasonBoard = { n: -1, rows: null, state: '', denied: false }; let 
 const snPath = n => `seasons/s${n}/lines`;
 export async function readSeason(force) {
   const s = seasonAt(); if (!s) return seasonBoard; if (!db) { seasonBoard.state = 'off'; return seasonBoard; } if (!force && seasonBoard.n === s.n && Date.now() - snAt < 20000) return seasonBoard; snAt = Date.now(); if (seasonBoard.n !== s.n) seasonBoard.rows = null;
-  try { const snap = await db.collection(snPath(s.n)).get(), rows = []; for (const doc of snap.docs.slice(0, 200)) { const l = safeSeasonLine(doc.data()); if (l) rows.push({ ...l, me: doc.id === uid }); } Object.assign(seasonBoard, { n: s.n, rows: rows.sort(byGoals), state: 'on' }); } catch (e) { console.warn('the season board is unavailable', e); seasonBoard.state = 'fail'; }
+  try { const snap = await db.collection(snPath(s.n)).get(), rows = []; for (const doc of shownDocs(snap.docs, uid)) { const l = safeSeasonLine(doc.data()); if (l) rows.push({ ...l, me: doc.id === uid }); } Object.assign(seasonBoard, { n: s.n, rows: rows.sort(byGoals), state: 'on' }); } catch (e) { console.warn('the season board is unavailable', e); seasonBoard.state = 'fail'; }
   return seasonBoard;
 }
 export async function postSeason() {
@@ -54,7 +54,7 @@ export async function leaveSeason() { snSent = ''; const s = seasonAt(); if (!db
 export const chalk = { rows: [], state: '', me: null, denied: false }; let chalkAt = 0, writing = Promise.resolve();
 export async function readChalk(force) {
   if (!db) { chalk.state = 'off'; return chalk; } if (!force && chalk.state === 'on' && Date.now() - chalkAt < 45000) return chalk; chalkAt = Date.now();
-  try { const snap = await db.collection('chalk').get(); chalk.rows = snap.docs.slice(0, 200).map(d => ({ id: d.id, ...safeChalk(d.data()) })); chalk.me = uid; chalk.state = snap.metadata?.fromCache ? 'old' : 'on'; } catch (e) { console.warn('chalk marks unavailable', e); chalk.state = 'fail'; }
+  try { const snap = await db.collection('chalk').get(); chalk.rows = shownDocs(snap.docs, uid).map(d => ({ id: d.id, ...safeChalk(d.data()) })); chalk.me = uid; chalk.state = snap.metadata?.fromCache ? 'old' : 'on'; } catch (e) { console.warn('chalk marks unavailable', e); chalk.state = 'fail'; }
   return chalk;
 }
 // One write at a time, always on top of what is really there.
@@ -71,7 +71,7 @@ export const hull = { rows: [], state: '', total: safeLoads(), denied: false }; 
 const tally = () => { const mine = safeLoads(store.set.hull), i = hull.rows.findIndex(r => r.id === uid); let all = totalOf(hull.rows.filter((_, j) => j !== i)); all = addLoads(all, i < 0 ? mine : mostOf(hull.rows[i].g, mine)); hull.total = all; hull.me = uid; return hull; };
 export async function readHull(force) {
   if (!db) { hull.state = 'off'; return tally(); } if (!force && hull.state === 'on' && Date.now() - hullAt < 45000) return tally(); hullAt = Date.now();
-  try { const snap = await db.collection('hull').get(); hull.rows = snap.docs.slice(0, 200).map(d => { const h = safeHand(d.data()); return h && { id: d.id, ...h }; }).filter(Boolean); const me = hull.rows.find(r => r.id === uid); if (me) { store.set.hull = mostOf(me.g, store.set.hull); write(); } hull.state = snap.metadata?.fromCache ? 'old' : 'on'; } catch (e) { console.warn('the ship cannot be read', e); hull.state = 'fail'; }
+  try { const snap = await db.collection('hull').get(); hull.rows = shownDocs(snap.docs, uid).map(d => { const h = safeHand(d.data()); return h && { id: d.id, ...h }; }).filter(Boolean); const me = hull.rows.find(r => r.id === uid); if (me) { store.set.hull = mostOf(me.g, store.set.hull); write(); } hull.state = snap.metadata?.fromCache ? 'old' : 'on'; } catch (e) { console.warn('the ship cannot be read', e); hull.state = 'fail'; }
   return tally();
 }
 // Loads are booked on this device first, so they are never lost, and then on everybody's.
@@ -83,7 +83,7 @@ export function giveLoads(g, who) {
 export const cellars = { rows: [], state: '', me: null, denied: false, at: 0 }; let celAt = 0, celW = Promise.resolve();
 export async function readCellars(force) {
   if (!db) { cellars.state = 'off'; return cellars; } if (!force && cellars.state === 'on' && Date.now() - celAt < 4000) return cellars; celAt = Date.now();
-  try { const snap = await db.collection('cellars').get(), rows = snap.docs.slice(0, 200).map(d => ({ id: d.id, ...safeRow(d.data()) })), was = JSON.stringify(cellars.rows); cellars.rows = rows; cellars.me = uid; cellars.state = snap.metadata?.fromCache ? 'old' : 'on'; if (JSON.stringify(rows) !== was) cellars.at++; } catch (e) { console.warn('the cellars cannot be read', e); cellars.state = 'fail'; }
+  try { const snap = await db.collection('cellars').get(), rows = shownDocs(snap.docs, uid).map(d => ({ id: d.id, ...safeRow(d.data()) })), was = JSON.stringify(cellars.rows); cellars.rows = rows; cellars.me = uid; cellars.state = snap.metadata?.fromCache ? 'old' : 'on'; if (JSON.stringify(rows) !== was) cellars.at++; } catch (e) { console.warn('the cellars cannot be read', e); cellars.state = 'fail'; }
   return cellars;
 }
 function cellarUp(change) { return celW = celW.then(async () => { if (!db) return false; try { const at = db.doc('cellars/' + uid), snap = await at.get(); if (snap.metadata?.fromCache) return false; const { d, ...v } = safeRow(snap.exists ? snap.data() : null); change(v); await at.set(v); cellars.denied = false; await readCellars(true); return true; } catch (e) { console.warn('could not write in the cellars', e); cellars.denied = true; return false; } }); }
@@ -97,7 +97,7 @@ export function newVisits() { const m = cellars.state === 'on' && overview(cella
 export const rack = { rows: [], state: '', me: null, denied: false }; let rackAt = 0, rackW = Promise.resolve();
 export async function readRack(force) {
   if (!db) { rack.state = 'off'; return rack; } if (!force && rack.state === 'on' && Date.now() - rackAt < 5000) return rack; rackAt = Date.now();
-  try { const snap = await db.collection('cards').get(); rack.rows = snap.docs.slice(0, 200).map(d => ({ id: d.id, ...safeRack(d.data()) })).filter(r => r.l.length); rack.me = uid; rack.state = snap.metadata?.fromCache ? 'old' : 'on'; } catch (e) { console.warn('the rack cannot be read', e); rack.state = 'fail'; }
+  try { const snap = await db.collection('cards').get(); rack.rows = shownDocs(snap.docs, uid).map(d => ({ id: d.id, ...safeRack(d.data()) })).filter(r => r.l.length); rack.me = uid; rack.state = snap.metadata?.fromCache ? 'old' : 'on'; } catch (e) { console.warn('the rack cannot be read', e); rack.state = 'fail'; }
   return rack;
 }
 function rackUp(change) { return rackW = rackW.then(async () => { if (!db) return false; try { const at = db.doc('cards/' + uid), snap = await at.get(); if (snap.metadata?.fromCache) return false; const v = safeRack(snap.exists ? snap.data() : null); change(v); v.l = v.l.slice(-PINNED); await at.set(JSON.parse(JSON.stringify(v))); rack.denied = false; await readRack(true); return true; } catch (e) { console.warn('could not hang a card', e); rack.denied = true; return false; } }); }
@@ -122,7 +122,7 @@ export async function signOff() { store.set.crates = Math.max(store.set.crates |
 export const calls = { rows: [], state: '', me: null }; let callAt = 0, callW = Promise.resolve(), calling = false;
 export async function readCalls(force) {
   if (!db) { calls.state = 'off'; return calls; } if (!force && calls.state === 'on' && Date.now() - callAt < 8000) return calls; callAt = Date.now();
-  try { const snap = await db.collection('open').get(); calls.rows = snap.docs.slice(0, 200).map(d => { const v = safeCall(d.data()); return v && { ...v, id: d.id }; }).filter(Boolean); calls.me = uid; calls.state = snap.metadata?.fromCache ? 'old' : 'on'; } catch (e) { console.warn('open parties cannot be read', e); calls.state = 'fail'; }
+  try { const snap = await db.collection('open').get(); calls.rows = shownDocs(snap.docs, uid).map(d => { const v = safeCall(d.data()); return v && { ...v, id: d.id }; }).filter(Boolean); calls.me = uid; calls.state = snap.metadata?.fromCache ? 'old' : 'on'; } catch (e) { console.warn('open parties cannot be read', e); calls.state = 'fail'; }
   return calls;
 }
 export const callOut = v => callW = callW.then(async () => { if (!db) return false; try { await db.doc('open/' + uid).set({ ...v, at: Date.now() }); calling = true; return true; } catch (e) { console.warn('could not open the party to others', e); return false; } });
@@ -131,7 +131,7 @@ export const callOff = () => callW = callW.then(async () => { if (!db || !callin
 export const coats = { rows: [], state: '', me: null, denied: false }; let coatAt = 0, coatW = Promise.resolve();
 export async function readCoats(force) {
   if (!db) { coats.state = 'off'; return coats; } if (!force && coats.state === 'on' && Date.now() - coatAt < 15000) return coats; coatAt = Date.now();
-  try { const snap = await db.collection('coats').get(); coats.rows = snap.docs.slice(0, 200).map(d => ({ id: d.id, ...safeCoats(d.data()) })); coats.me = uid; coats.state = snap.metadata?.fromCache ? 'old' : 'on'; } catch (e) { console.warn('the coat rack cannot be read', e); coats.state = 'fail'; }
+  try { const snap = await db.collection('coats').get(); coats.rows = shownDocs(snap.docs, uid).map(d => ({ id: d.id, ...safeCoats(d.data()) })); coats.me = uid; coats.state = snap.metadata?.fromCache ? 'old' : 'on'; } catch (e) { console.warn('the coat rack cannot be read', e); coats.state = 'fail'; }
   return coats;
 }
 function coatUp(change) { return coatW = coatW.then(async () => { if (!db) return false; try { const at = db.doc('coats/' + uid), snap = await at.get(); if (snap.metadata?.fromCache) return false; const v = safeCoats(snap.exists ? snap.data() : null); change(v); await at.set(v); coats.denied = false; await readCoats(true); return true; } catch (e) { console.warn('could not hang the coat', e); coats.denied = true; return false; } }); }
@@ -144,7 +144,7 @@ export function newCoats() { if (coats.state !== 'on') return null; const n = to
 export const dips = { rows: [], state: '', me: null, denied: false }; let dipAt = 0;
 export async function readDips(force) {
   if (!db) { dips.state = 'off'; return dips; } if (!force && dips.state === 'on' && Date.now() - dipAt < 15000) return dips; dipAt = Date.now();
-  try { const snap = await db.collection('dives').get(); dips.rows = snap.docs.slice(0, 200).map(d => { const v = safeDip(d.data()); return v && { ...v, id: d.id }; }).filter(Boolean); dips.me = uid; dips.state = snap.metadata?.fromCache ? 'old' : 'on'; } catch (e) { console.warn('the dive board cannot be read', e); dips.state = 'fail'; }
+  try { const snap = await db.collection('dives').get(); dips.rows = shownDocs(snap.docs, uid).map(d => { const v = safeDip(d.data()); return v && { ...v, id: d.id }; }).filter(Boolean); dips.me = uid; dips.state = snap.metadata?.fromCache ? 'old' : 'on'; } catch (e) { console.warn('the dive board cannot be read', e); dips.state = 'fail'; }
   return dips;
 }
 export async function postDip(v) { if (!db) return false; try { await db.doc('dives/' + uid).set({ k: v.k, v: v.v, d: v.d, n: v.n }); dips.denied = false; await readDips(true); return true; } catch (e) { console.warn('could not write on the dive board', e); dips.denied = true; return false; } }
@@ -152,7 +152,7 @@ export async function postDip(v) { if (!db) return false; try { await db.doc('di
 export const sheets = { rows: [], state: '', me: null }; let sheetAt = 0;
 export async function seeSheets(force) {
   if (!db) { sheets.state = 'off'; return sheets; } if (!force && sheets.state === 'on' && Date.now() - sheetAt < 60000) return sheets; sheetAt = Date.now();
-  try { const snap = await db.collection('sheets').get(); sheets.rows = snap.docs.slice(0, 200).map(d => { const v = d.data(), b = safeBeast(v?.b), f = safeSketch({ p: [], n: 1, f: v?.f })?.f; return (b || f) && { id: d.id, b, f, n: cleanName(v.n) || 'Somebody' }; }).filter(Boolean); sheets.me = uid; sheets.state = 'on'; } catch (e) { console.warn('cannot see other pages', e); sheets.state = 'fail'; }
+  try { const snap = await db.collection('sheets').get(); sheets.rows = shownDocs(snap.docs, uid).map(d => { const v = d.data(), b = safeBeast(v?.b), f = safeSketch({ p: [], n: 1, f: v?.f })?.f; return (b || f) && { id: d.id, b, f, n: cleanName(v.n) || 'Somebody' }; }).filter(Boolean); sheets.me = uid; sheets.state = 'on'; } catch (e) { console.warn('cannot see other pages', e); sheets.state = 'fail'; }
   return sheets;
 }
 export async function postSheet(v) { if (!db) return false; try { if (v) await db.doc('sheets/' + uid).set(JSON.parse(JSON.stringify(v))); else await db.doc('sheets/' + uid).delete(); return true; } catch (e) { console.warn('could not leave the page out', e); return false; } }
@@ -160,7 +160,7 @@ export async function postSheet(v) { if (!db) return false; try { if (v) await d
 export const pots = { rows: [], state: '', me: null }; let potAt = 0;
 export async function readPots(force) {
   if (!db) { pots.state = 'off'; return pots; } if (!force && pots.state === 'on' && Date.now() - potAt < 60000) return pots; potAt = Date.now();
-  try { const snap = await db.collection('pots').get(); pots.rows = snap.docs.slice(0, 200).map(d => { const v = d.data(), l = safePots(v); return l && { id: d.id, l, n: cleanName(v.n) || 'Somebody' }; }).filter(Boolean); pots.me = uid; pots.state = 'on'; } catch (e) { console.warn('cannot see other lines', e); pots.state = 'fail'; }
+  try { const snap = await db.collection('pots').get(); pots.rows = shownDocs(snap.docs, uid).map(d => { const v = d.data(), l = safePots(v); return l && { id: d.id, l, n: cleanName(v.n) || 'Somebody' }; }).filter(Boolean); pots.me = uid; pots.state = 'on'; } catch (e) { console.warn('cannot see other lines', e); pots.state = 'fail'; }
   return pots;
 }
 export async function postPots(l, n) { if (!db) return false; try { if (l) await db.doc('pots/' + uid).set(JSON.parse(JSON.stringify({ l, n }))); else await db.doc('pots/' + uid).delete(); return true; } catch (e) { console.warn('could not leave the line out', e); return false; } }
@@ -168,7 +168,7 @@ export async function postPots(l, n) { if (!db) return false; try { if (l) await
 export const stall = { rows: [], state: '', me: null, denied: false, at: 0 }; let stallAt = 0, stallW = Promise.resolve();
 export async function readStall(force) {
   if (!db) { stall.state = 'off'; return stall; } if (!force && stall.state === 'on' && Date.now() - stallAt < 5000) return stall; stallAt = Date.now();
-  try { const snap = await db.collection('stall').get(), raw = JSON.stringify(snap.docs.slice(0, 200).map(d => [d.id, d.data()])); if (raw !== stall.raw) { stall.raw = raw; stall.rows = JSON.parse(raw).map(([id, v]) => ({ id, ...safeStall(v) })); stall.at++; } stall.me = uid; stall.state = snap.metadata?.fromCache ? 'old' : 'on'; } catch (e) { console.warn('the stall cannot be reached', e); stall.state = 'fail'; }
+  try { const snap = await db.collection('stall').get(), raw = JSON.stringify(shownDocs(snap.docs, uid).map(d => [d.id, d.data()])); if (raw !== stall.raw) { stall.raw = raw; stall.rows = JSON.parse(raw).map(([id, v]) => ({ id, ...safeStall(v) })); stall.at++; } stall.me = uid; stall.state = snap.metadata?.fromCache ? 'old' : 'on'; } catch (e) { console.warn('the stall cannot be reached', e); stall.state = 'fail'; }
   return stall;
 }
 // One thing at a time, always on top of what is really there. change says what came of it, or false to write nothing.
@@ -192,7 +192,12 @@ export async function emptyTin() { let went = []; if (stall.state !== 'on' || !s
 export const shelved = { rows: [], state: '', me: null }; let shelfAt = 0, shelfW = Promise.resolve();
 export async function seeShelf(force) {
   if (!db) { shelved.state = 'off'; return shelved; } if (!force && shelved.state === 'on' && Date.now() - shelfAt < 20000) return shelved; shelfAt = Date.now();
-  try { const snap = await db.collection('yarns').get(); shelved.rows = snap.docs.slice(0, 200).map(d => ({ id: d.id, ...safeShelf(d.data()) })); shelved.me = uid; shelved.state = 'on'; } catch (e) { console.warn('cannot see the shelf', e); shelved.state = 'fail'; }
+  try { const snap = await db.collection('yarns').get(); shelved.rows = shownDocs(snap.docs, uid).map(d => ({ id: d.id, ...safeShelf(d.data()) })); shelved.me = uid; shelved.state = 'on'; } catch (e) { console.warn('cannot see the shelf', e); shelved.state = 'fail'; }
   return shelved;
 }
 export function writeShelf(change) { return shelfW = shelfW.then(async () => { if (!db) return false; try { const at = db.doc('yarns/' + uid), snap = await at.get(); if (snap.metadata?.fromCache) return false; const v = safeShelf(snap.exists ? snap.data() : null); change(v); await at.set(JSON.parse(JSON.stringify(v))); await seeShelf(true); return true; } catch (e) { console.warn('could not write on the shelf', e); return false; } }); }
+// ---------- people you would rather not hear from ----------
+export function hidChanged(back) {
+  store.set.hid = hid.list; saveSettings(); const all = [chalk, hull, cellars, rack, calls, coats, dips, sheets, pots, shelved]; for (const o of all) if (Array.isArray(o.rows)) o.rows = o.rows.filter(r => !isHid(r.id)); stall.raw = null; if (Array.isArray(stall.rows)) stall.rows = stall.rows.filter(r => !isHid(r.id));
+  if (back) for (const o of [...all, stall]) if (o.state === 'on') o.state = 'old'; // so that the next look fetches them again
+}

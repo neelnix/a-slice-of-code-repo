@@ -1,5 +1,5 @@
 // One harbour cat may come along. It cannot be hurt, will not fight, and brings back salt and reagents.
-import { dist } from './rng.js';
+import { nameHid } from './hid.js'; import { dist } from './rng.js';
 import { CATS, homeCats } from './finds.js'; import { keyOf, readArt, readHow, safeBeast, tameOf } from './sketch.js';
 export const HABITS = { far: 'Goes a long way for things', salt: 'Salt comes back half again heavier', nose: 'Calls when a chest is close by' };
 const WHICH = ['nose', 'far', 'nose', 'salt', 'far', 'salt', 'far', 'nose', 'far', 'salt', 'nose', 'far', 'salt', 'nose', 'salt'];
@@ -31,5 +31,5 @@ export class Stray {
 }
 export function stepStrays(w, dt) {
   const own = tameOf(w.ch), key = own && keyOf(own), mine = own ? key : w.ch.pet; if (own && !w.arts?.has(key)) (w.arts ||= new Map()).set(key, drawn(own)); if (w.duel || mine === undefined) w.pet = null; else { if (w.pet?.i !== mine) { w.pet = new Stray(mine, w.me); w.pet.art = own && w.arts.get(key); } w.pet.step(w, w.me, dt, true); }
-  for (const p of w.inZone()) { if (p.fresh && KEY.test(p.sk || '')) { const art = w.arts?.get(p.sk); if (art) { if (p.pet?.i !== p.sk) { p.pet = new Stray(p.sk, p); p.pet.art = art; } p.pet.step(w, p, dt, false); } else { p.pet = null; if ((p.artT = (p.artT || 0) - dt) <= 0 && (p.asks = (p.asks || 0) + 1) < 9) { p.artT = 1.6; w.send(['dw', p.id, 'k?', p.sk]); } } continue; } const i = p.fresh && Number.isInteger(p.ct) && CATS[p.ct] ? p.ct : -1; if (i < 0) p.pet = null; else { if (p.pet?.i !== i) p.pet = new Stray(i, p); p.pet.step(w, p, dt, false); } }
+  for (const p of w.inZone()) { if (p.fresh && KEY.test(p.sk || '') && nameHid(p.name)) { p.pet = null; continue; } if (p.fresh && KEY.test(p.sk || '')) { const art = w.arts?.get(p.sk); if (art) { if (p.pet?.i !== p.sk) { p.pet = new Stray(p.sk, p); p.pet.art = art; } p.pet.step(w, p, dt, false); } else { p.pet = null; if ((p.artT = (p.artT || 0) - dt) <= 0 && (p.asks = (p.asks || 0) + 1) < 9) { p.artT = 1.6; w.send(['dw', p.id, 'k?', p.sk]); } } continue; } const i = p.fresh && Number.isInteger(p.ct) && CATS[p.ct] ? p.ct : -1; if (i < 0) p.pet = null; else { if (p.pet?.i !== i) p.pet = new Stray(i, p); p.pet.step(w, p, dt, false); } }
 }

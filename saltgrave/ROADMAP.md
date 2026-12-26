@@ -419,3 +419,4 @@ Work through this from the top. Tick items when they are done, tested and pushed
 - [x] Out of a one-life fight you watch whoever is still in it, change to another with a tap, and cheer for a little life and mana (`core/onlook.js`)
 - [x] Spin a Yarn: write a story in one to three parts (place, creatures, who talks, what has to be done, who is in the way and what they shout), walk through it with friends, put it on a shelf for everybody and be paid for readers. Four from the harbour to begin with (`core/yarn.js`, `core/yarns.js`, `ui/yarn.js`, `render/yarn.js`, `node tools/yarn.mjs`)
 - [x] Calmer floors in the Paper Coast, the dragons' street and the Long Attic: compasses and gramophones take turns, shorter lanes. A warning that is always on warns of nothing
+- [x] People: hide somebody and see none of their words, signs, drawings, stories or notes; from settings, their card, or beside what they made (`core/hid.js`, `ui/people.js`)
