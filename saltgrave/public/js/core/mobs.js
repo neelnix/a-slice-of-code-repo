@@ -1,4 +1,5 @@
 // Monster minds. Runs only on the machine that currently owns the zone.
+import { settle } from './topple.js';
 import { MONSTERS, RARE_MODS, mobLife, mobDmg } from './data.js';
 import { dist, angDiff } from './rng.js';
 import { HIGH_MOVES } from './highmoves.js'; import { FIRST_COOL, FIRST_MOVES, TURN } from './firsts.js';
@@ -49,7 +50,7 @@ export class MobBrain {
     for (const m of w.mobs.values()) {
       if (m.dead || w.race && w.sealed(m)) continue; m.dmg = (m.dmg0 ||= m.dmg) * crowd * (w.villain?.hand ?? w.giant?.hand ?? 1);
       if (m.ign > 0) { m.ign -= dt; w.applyHit(m, m.ignD * dt, 0, m.ignBy); if (m.dead) continue; }
-      m.chill -= dt; m.shock -= dt; if (m.pin > 0) { m.pin -= dt; m.st = 0; m.act = m.dash = null; continue; } // nailed to the floor
+      m.chill -= dt; m.shock -= dt; settle(m, dt, w.time); if (m.pin > 0) { m.pin -= dt; m.st = 0; m.act = m.dash = null; continue; } // nailed to the floor
       if (w.pike && m.add && w.pike.walk(m, dt) || w.lane && m.add && w.lane.mind(m, dt)) continue; // keeps to the road
       if (w.villain && m.id === 0) { if (w.villain.driving) { live.push(m); w.villain.drive(this, m, dt); } continue; } // somebody has the reins
       if (m.def.still) { m.ret = m.st = 0; continue; } // held in place by whatever it belongs to
