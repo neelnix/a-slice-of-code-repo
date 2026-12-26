@@ -378,4 +378,8 @@ Work through this from the top. Tick items when they are done, tested and pushed
 - [x] A scratch crew: when nobody is about, up to three of twelve helpers come out with you as full heroes, through the same code as real friends: they follow, fight, dodge, hold wheels, set off elements with you and get you up (`core/shipmates.js`, `ui/scratch.js`)
 - [x] Look closer: pinch or mouse wheel brings the camera nearer or further, and it stays that way (`render/renderer.js`, `ui/input.js`)
 - [x] A phone held sideways: nothing covers anything, and `npm run test:places` now checks that on six phone shapes for both hands
+- [x] The scratch crew have stories: beat things together and each of the twelve tells you something, asks one favour (a named foe that only turns up with them along), gives you a keepsake to carry, and ends as an old friend (`core/bonds.js`, `ui/bonds.js`)
+- [x] A table at the Anchor: liar's dice against the twelve of the scratch crew, who think only with their own dice and what has been said, each with a way of talking when they make it up, and a notebook that keeps count (`core/dice.js`, `ui/dice.js`, `render/anchor.js`, `node tools/dice.mjs`)
+- [x] The Tug: two crews of four and one boat on rollers; stand by it and it comes your way. Twenty rival crews on a ladder, or a real party split in two (`core/tug.js`, `core/tugmind.js`, `render/tug.js`, `ui/tug.js`, `node tools/tug.mjs`)
+- [x] Friends' skills are drawn fainter than your own, so a crowded fight can be read (a switch in Settings, `render/quieter.js`)
 - [x] Tips that rest: a tip shows for nine seconds at most, then leaves you alone for a while

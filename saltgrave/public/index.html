@@ -31,6 +31,7 @@
 <link rel="modulepreload" href="js/core/behind.js">
 <link rel="modulepreload" href="js/core/bench.js">
 <link rel="modulepreload" href="js/core/boards.js">
+<link rel="modulepreload" href="js/core/bonds.js">
 <link rel="modulepreload" href="js/core/bottles.js">
 <link rel="modulepreload" href="js/core/callings.js">
 <link rel="modulepreload" href="js/core/calls.js">
@@ -48,6 +49,7 @@
 <link rel="modulepreload" href="js/core/crew.js">
 <link rel="modulepreload" href="js/core/data.js">
 <link rel="modulepreload" href="js/core/derby.js">
+<link rel="modulepreload" href="js/core/dice.js">
 <link rel="modulepreload" href="js/core/dine.js">
 <link rel="modulepreload" href="js/core/dips.js">
 <link rel="modulepreload" href="js/core/dive.js">
@@ -164,6 +166,8 @@
 <link rel="modulepreload" href="js/core/tryout.js">
 <link rel="modulepreload" href="js/core/tub.js">
 <link rel="modulepreload" href="js/core/tubgift.js">
+<link rel="modulepreload" href="js/core/tug.js">
+<link rel="modulepreload" href="js/core/tugmind.js">
 <link rel="modulepreload" href="js/core/twist.js">
 <link rel="modulepreload" href="js/core/under.js">
 <link rel="modulepreload" href="js/core/understudy.js">
@@ -181,6 +185,7 @@
 <link rel="modulepreload" href="js/music.js">
 <link rel="modulepreload" href="js/net/link.js">
 <link rel="modulepreload" href="js/net/transports.js">
+<link rel="modulepreload" href="js/render/anchor.js">
 <link rel="modulepreload" href="js/render/arcade.js">
 <link rel="modulepreload" href="js/render/back.js">
 <link rel="modulepreload" href="js/render/ball.js">
@@ -255,6 +260,7 @@
 <link rel="modulepreload" href="js/render/powder.js">
 <link rel="modulepreload" href="js/render/promenade.js">
 <link rel="modulepreload" href="js/render/quick.js">
+<link rel="modulepreload" href="js/render/quieter.js">
 <link rel="modulepreload" href="js/render/quilt.js">
 <link rel="modulepreload" href="js/render/red.js">
 <link rel="modulepreload" href="js/render/renderer.js">
@@ -278,6 +284,7 @@
 <link rel="modulepreload" href="js/render/tidy.js">
 <link rel="modulepreload" href="js/render/town.js">
 <link rel="modulepreload" href="js/render/tub.js">
+<link rel="modulepreload" href="js/render/tug.js">
 <link rel="modulepreload" href="js/render/twist.js">
 <link rel="modulepreload" href="js/render/under.js">
 <link rel="modulepreload" href="js/render/upland.js">
@@ -291,11 +298,13 @@
 <link rel="modulepreload" href="js/ui/arcade.js">
 <link rel="modulepreload" href="js/ui/ball.js">
 <link rel="modulepreload" href="js/ui/band.js">
+<link rel="modulepreload" href="js/ui/bonds.js">
 <link rel="modulepreload" href="js/ui/card.js">
 <link rel="modulepreload" href="js/ui/cases.js">
 <link rel="modulepreload" href="js/ui/cellar.js">
 <link rel="modulepreload" href="js/ui/coats.js">
 <link rel="modulepreload" href="js/ui/dares.js">
+<link rel="modulepreload" href="js/ui/dice.js">
 <link rel="modulepreload" href="js/ui/dive.js">
 <link rel="modulepreload" href="js/ui/escort.js">
 <link rel="modulepreload" href="js/ui/feed.js">
@@ -336,6 +345,7 @@
 <link rel="modulepreload" href="js/ui/tour.js">
 <link rel="modulepreload" href="js/ui/travel.js">
 <link rel="modulepreload" href="js/ui/tub.js">
+<link rel="modulepreload" href="js/ui/tug.js">
 <link rel="modulepreload" href="js/ui/ui.js">
 <link rel="modulepreload" href="js/ui/world.js">
 <link rel="modulepreload" href="js/voice.js">
@@ -365,7 +375,7 @@
   <nav><canvas id="minimap" role="button" aria-label="Open map"></canvas><div><button id="b-gear" data-open="gear" data-ic="bag" aria-label="Gear and bag"></button><button id="b-skills" data-open="skills" data-ic="skills" aria-label="Skills"></button><button id="b-tree" data-open="tree" data-ic="tree" aria-label="Passive tree"></button><button data-open="menu" data-ic="menu" aria-label="Menu"></button></div></nav>
   <button id="quest" type="button" data-open="now" aria-label="What now?"><span></span></button>
   <p id="streak" hidden><b></b> in a row<i></i></p>
-  <div id="watch" hidden><b></b><small></small><div class="meter lamp"><i id="lamp-hp"></i></div><canvas id="plan" width="600" height="300" aria-hidden="true" hidden></canvas><canvas id="shopping" width="624" height="58" aria-hidden="true" hidden></canvas><div id="boons"></div></div>
+  <div id="watch" hidden><b></b><small></small><div class="meter lamp"><i id="lamp-hp"></i></div><canvas id="plan" width="600" height="300" aria-hidden="true" hidden></canvas><div id="tugbar" hidden aria-hidden="true"><b></b><b></b><i></i></div><canvas id="shopping" width="624" height="58" aria-hidden="true" hidden></canvas><div id="boons"></div></div>
   <div id="pike" hidden></div>
   <div id="boss" hidden><b></b><div class="meter life"><i id="boss-hp"></i></div><small></small></div>
   <div id="arrow" hidden><i data-ic="arrow"></i><span></span></div><p id="guide" role="status" hidden></p><p id="tale" role="status" hidden><b></b><span></span></p>

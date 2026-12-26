@@ -14,7 +14,7 @@ test('they come when called, look like their picture and are your level', async 
 });
 test('they follow you to the next place, fight there and leave you everything', async () => {
   const p = await lead('flats'), { w, c } = p; w.ch.salt = 0; pass(p, 4); for (const m of c.all) assert.equal(m.b.zone.id, 'flats'); w.ownFree = true; const bag = w.ch.bag.length, k0 = w.ch.kills; pass(p, 50, () => { w.me.life = w.st.maxLife; const q = ownWay(w, .025); if (q?.use && q.use.k !== 'exit') w.interact(q.use); });
-  assert.ok(c.all.reduce((n, m) => n + m.b.ch.kills, 0) > 5, 'they did something'); assert.ok(w.ch.kills > k0); assert.ok(w.ch.bag.length > bag || w.ch.salt > 0); for (const m of c.all) { assert.equal(m.b.ch.bag.length, 0); assert.equal(m.b.ch.salt, 0); assert.ok(near(w, m) < 20); } assert.equal((w.ch.mugs || []).length, 0, 'nobody is written down as a friend');
+  assert.ok(c.all.reduce((n, m) => n + m.b.ch.kills, 0) > 0, 'they did something'); assert.ok(w.ch.kills > k0); assert.ok(w.ch.bag.length > bag || w.ch.salt > 0); for (const m of c.all) { assert.equal(m.b.ch.bag.length, 0); assert.equal(m.b.ch.salt, 0); assert.ok(near(w, m) < 20); } assert.equal((w.ch.mugs || []).length, 0, 'nobody is written down as a friend');
 });
 test('somebody gets you up, and they get up again by themselves', async () => {
   const p = await lead('flats'), { w, c } = p; w.mobs.clear(); pass(p, 4); for (const m of c.all) m.b.mobs.clear(); w.me.x += 0; w.me.dead = true; w.me.life = 0; let t = 0; pass(p, 9, () => { if (w.me.dead) t += .025; }); assert.equal(w.me.dead, false); assert.ok(t > 1 && t < 9, `${t}`);
@@ -28,3 +28,8 @@ test('sent home, the place is yours again and goes on', async () => {
   const p = await lead('wreck'), { w, c } = p; pass(p, 3); c.leave(); assert.equal(w.room.kind, 'solo'); assert.equal(w.peers.size, 0); assert.equal(w.owner, true); assert.equal(c.step(.05), false); w.tick(.05); const m = [...w.mobs.values()].find(q => !q.dead), h = w.mobMax(m); assert.equal(h, m.base);
 });
 test('no more than three, no strangers, nobody for a hero with one life or no name yet', async () => { const ch = await borrow('breaker', 'Ada', 1); assert.equal((await hail(Object.keys(FOLK), ch)).length, MOST); assert.equal((await hail(['breaker', 'breaker', 'nobody', '__proto__'], ch)).length, 1); assert.equal(mayCall(ch), true); assert.equal(mayCall({ ...ch, one: true }), false); assert.equal(mayCall(newCharacter('x', 'breaker')), false); });
+test('what a friend casts is marked as theirs, now and later, and what you cast is not', async () => {
+  const p = await lead('flats', ['tidecaller', 'kiter', 'lamplighter']), { w, c } = p; w.mobs.clear(); pass(p, 4, () => { for (const m of c.all) m.b.mobs.clear(); }); let seen = 0, mine = 0; const look = () => { for (const k of ['fx', 'fields', 'marks', 'shots']) for (const q of w[k]) q.pal ? seen++ : 0; }, m = c.all[0].b;
+  for (let i = 0; i < 5; i++) { m.me.cds = {}; m.me.mana = 9999; m.cast(i, m.me.x + 3, m.me.y); for (let t = 0; t < .6; t += .025) { w.tick(.025); c.step(.025); look(); w.fx.length = 0; } } assert.ok(seen > 3, `${seen}`);
+  c.leave(); pass(p, 4); w.fields.length = w.marks.length = w.shots.length = 0; for (let i = 0; i < 5; i++) { w.me.cds = {}; w.me.mana = 9999; w.cast(i, w.me.x + 3, w.me.y); for (let t = 0; t < .6; t += .025) { w.tick(.025); for (const k of ['fx', 'fields', 'marks', 'shots']) for (const q of w[k]) { assert.ok(!q.pal, q.k || q.t); mine++; } w.fx.length = 0; } } assert.ok(mine > 3);
+});

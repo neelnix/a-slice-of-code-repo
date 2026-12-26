@@ -24,12 +24,12 @@ export function timely(w, k, t) {
   if (e === 'bell') return w.lamps.filter(q => q.own && q.bell && q.t < q.dur - 2 && dist(q, me) < 6).length < 2; if (e === 'lamp' && !s.every) return w.lamps.filter(q => q.own && !q.sun && !q.bell && !q.left && q.t < q.dur - 2 && dist(q, t) < 7).length < s.max + (st.lamps || 0);
   if (e === 'trap') return w.traps.filter(q => q.own && dist(q, t) < 5).length < 3; return hooked(w, k, t);
 }
-export const off = w => !!(w.zone.def.town && !w.yard || w.duel || w.derby || w.ball || w.snow || w.me.dead || w.me.dash);
+export const off = w => !!(w.zone.def.town && !w.yard || w.duel && !w.duel.tug || w.derby || w.ball || w.snow || w.me.dead || w.me.dash);
 // What to do this moment: { slot, x, y }, { step: angle } to walk up to it, or nothing. push is where the thumb points, l from 0 to 1.
 export function oneThumb(w, mode, push = { x: 0, y: 0, l: 0 }) {
   if (!mode || off(w) || w.me.act) return null; const me = w.me, bank = !!w.bank, z = w.zone; let t = null, bd = 1e9;
   for (const m of w.mobs.values()) {
-    if (m.dead || hidden(m) || m.duel || w.time < (m.born || 0) || w.sealed(m)) continue; const d = dist(m, me); if (d > 11 || !m.awake && (bank || d > 6 + m.r)) continue;
+    if (m.dead || hidden(m) || m.duel && !w.duel?.tug || w.time < (m.born || 0) || w.sealed(m)) continue; const d = dist(m, me); if (d > 11 || !m.awake && (bank || d > 6 + m.r)) continue;
     if (push.l > .4 && d > .5 && ((m.x - me.x) * push.x + (m.y - me.y) * push.y) / d < -.2) continue; const v = d - m.r - (m.rar >= 2 ? .8 : 0) - (m.def.boss ? .5 : 0) - (m.calling && w.time - m.calling.t < m.calling.dur ? 3 : 0); if (v < bd && z.sight(me.x, me.y, m.x, m.y)) { bd = v; t = m; }
   }
   if (!t) return null; const d = Math.max(0, dist(t, me) - t.r), bar = w.body.bar, ok = i => bar[i] && !SKILLS[bar[i]].tags.includes('travel') && !((me.cds[bar[i]] || 0) > 0) && d < reachOf(w, bar[i]) && w.num(bar[i]).sk.exec;

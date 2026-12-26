@@ -1,8 +1,8 @@
 // A scratch crew: up to three people who come out with you when there is nobody else to ask. Each is a whole hero in a world of their own,
 // joined to yours through memory, so they fight, fall, get up and hold wheels exactly as a friend would. They follow you, and they own nothing:
 // what you find is yours, and nobody's name goes in a book for having been about.
-import { MemoryHub, soloRoom } from '../net/transports.js'; import { World } from './world.js'; import { fit, guestHero } from './second.js';
-import { flinch, ownWay, roams, steer, toward } from './ownway.js'; import { sips } from './onethumb.js'; import { WHEELS } from './gates.js'; import { CLASSES } from './data.js';
+import { STORY, earn, stepFavour } from './bonds.js'; import { MemoryHub, soloRoom } from '../net/transports.js'; import { World } from './world.js'; import { fit, guestHero } from './second.js';
+import { flinch, ownWay, roams, steer, toward } from './ownway.js'; import { sips } from './onethumb.js'; import { WHEELS } from './gates.js'; import { tugMind } from './tugmind.js'; import { ORDER, rivalsOf } from './tug.js'; import { safeFace } from './face.js'; import { CLASSES } from './data.js';
 export const MOST = 3, FROM = 1, DOWN = 9, APART = 19, LIFT = 1.1, QUIET = 24;
 const H = Math.hypot, dist = (a, b) => H(a.x - b.x, a.y - b.y), one = l => l[Math.random() * l.length | 0];
 // Everything they say has to fit in a small bubble.
@@ -21,7 +21,7 @@ export const FOLK = {
   kiter: { dye: [17, 19], face: [0, 3, 4, 4, 0, 2, 0], hat: 8, n: 'Gusty', about: 'Follows the wind, and says it follows back.', say: { hi: ['Wind is with us!'], enter: ['Feel that? North by a bit.', 'No trees. Perfect.'], boss: ['Bigger than my big kite!'], won: ['Up, up and gone.'], down: ['The wind dropped me.'], lift: ['Catch the breeze. Up!'] } },
 };
 /** Where they will go. Ordinary places, and the big fights that want company. Anything against a clock or a rival is yours. */
-export const comes = w => { const d = w.zone.def; return !!d.town && !w.yard || !!(d.gates || d.last || d.watch || d.whale || d.high) && !w.duel || roams(w); };
+export const comes = w => { const d = w.zone.def; return !!d.town && !w.yard || !!d.tug || !!(d.gates || d.last || d.watch || d.whale || d.high) && !w.duel || roams(w); };
 /** What they wear: their own colours and their own face, over whatever gear they were given. */
 export const dress = ch => { const f = FOLK[ch.cls]; ch.dye = [...f.dye]; ch.face = [...f.face]; ch.arcade = { p: 0, t: 0, day: '', toys: [], hats: [], best: 0, rung: 0, ...f.hat && { hat: f.hat } }; return ch; };
 export const picture = k => { const f = FOLK[k]; return `${CLASSES[k].weapon}.0.bodyA.0..0.....0..${f.dye.join('-')}.${f.hat || ''}..${f.face.map(v => v.toString(36)).join('')}`; };
@@ -29,25 +29,31 @@ export const mayCall = ch => ch.quests.length >= FROM && !ch.one;
 export class Shipmates {
   constructor(a, heroes) {
     this.a = a; this.hub = new MemoryHub(); this.room = a.room = this.hub.join('here'); a.netT = 0; this.turn = 0; this.saidAt = -99; this.met = null;
-    this.all = heroes.map((ch, i) => { const b = new World(ch, this.hub.join('here')); b.id2 = 1; b.scratch = true; b.along = a.id; b.berth = i; b.ownFree = true; b.leaves = () => true; return { b, i, cls: ch.cls, acc: 0, late: .1 + i * .5, down: 0, up: 0, far: 0, out: false }; });
-    this.greet = 1.6;
+    this.all = []; for (const ch of heroes) this.take(ch); this.greet = heroes.length ? 1.6 : 0;
   }
   get ok() { return this.a.room === this.room; }
+  take(ch, more = {}) { const { a } = this, i = more.i ?? this.all.length, b = new World(ch, this.hub.join('here')); b.id2 = 1; b.scratch = true; b.along = a.id; b.berth = i; b.ownFree = true; b.leaves = () => true; const m = { b, i, cls: ch.cls, acc: 0, late: .1 + i * .5, down: 0, up: 0, far: 0, out: false, ...more }; this.all.push(m); return m; }
+  /** The people on the other side, and anybody standing in on yours: only for as long as the match lasts. */
+  match(foes, extra, q) { extra.forEach(ch => this.take(ch, { hired: true })); foes.forEach((ch, i) => this.take(ch, { foe: true, i, wits: q.wits, power: q.power })); this.foes = q; }
+  part() { const go = this.all.filter(m => m.foe || m.hired); if (!go.length) return; for (const m of go) m.b.room.leave(); this.all = this.all.filter(m => !go.includes(m)); this.foes = null; this.a.receive(); }
   /** One of them at a time, so three cost a frame no more than one does. */
   step(dt) {
-    if (!this.ok) return false; const { all } = this; for (const m of all) { m.acc += dt; if (m.late > 0) m.late -= dt; } const m = all[this.turn = (this.turn + 1) % all.length]; if (m.acc < .03) return true;
-    const t = Math.min(m.acc, .15); m.acc = 0; this.moment(m, t); if (this.greet > 0 && (this.greet -= t) <= 0) this.say('hi', all.find(q => q.b.zone.id === this.a.zone.id), true); return true;
+    if (!this.ok) return false; const { all } = this; for (const m of all) { m.acc += dt; if (m.late > 0) m.late -= dt; } if (!all.length) return true; if (this.foes && this.a.zone.def.tug === undefined && this.played) { this.part(); this.played = false; return true; } if (this.a.zone.def.tug) this.played = true;
+    const T = this.a.duel; if (T?.tug && this.foes && !T.sort) { T.sort = id => this.all.some(m => m.foe && m.b.id === id) ? 1 : 0; T.expect = all.length + 1; }
+    this.trust(dt); let t = 0; for (let k = Math.ceil(all.length / 3); k > 0; k--) { const m = all[this.turn = (this.turn + 1) % all.length]; if (m.acc < .03) continue; t = Math.min(m.acc, .15); m.acc = 0; this.moment(m, t); } if (this.greet > 0 && (this.greet -= t) <= 0) this.say('hi', all.find(q => q.b.zone.id === this.a.zone.id), true); return true;
   }
   moment(m, dt) {
     const { a } = this, { b } = m, me = b.me, z = a.zone, out = !comes(a); if (out !== m.out) { m.out = out; b.hidden = out; b.publish(); a.receive(); } if (out) { b.time += dt; b.fx.length = 0; return; }
     if (b.zone.id !== z.id || b.zone.seed !== z.seed) { if (m.zone !== z) { m.zone = z; m.late = z.def.town ? .3 + m.i * .3 : .5 + m.i * .45; return; } if (m.late > 0) return; b.receive(); if (b.peers.get(a.id)?.zone !== z.id) return; this.enter(m); }
+    if (a.duel?.tug) { const D = b.duel; if (D) D.power = m.power ?? .66; tugMind(b, dt, m.foe ? m.i : m.i + 1, m.wits ?? .15); b.tick(dt); this.keep(b); return; }
     if (me.dead) { m.down += dt; if (m.down > DOWN && !a.me.dead) { this.rise(b); this.beside(m); a.fx.push({ t: 'ring', x: me.x, y: me.y, r: 1.4, el: 'heal' }); } } else if (m.down) m.down = 0;
     if (a.owner) for (const q of b.mobs.values()) { const o = a.mobs.get(q.id); if (o && !o.dead && !q.dead) { q.x = q.tx = o.x; q.y = q.ty = o.y; } }
     me.mx = me.my = 0; if (!me.dead) { if (dist(me, a.me) > APART && !a.me.dead) { if ((m.far += dt) > .8) { this.beside(m); m.far = 0; } } else m.far = 0; this.drive(m, dt); }
-    b.tick(dt); this.talk(m); b.fx.length = 0; b.ground.length = 0; b.ch.bag.length = 0; b.ch.salt = 0;
+    b.tick(dt); this.talk(m); this.keep(b);
   }
+  keep(b) { b.fx.length = 0; b.ground.length = 0; b.ch.bag.length = 0; b.ch.salt = 0; }
   enter(m) {
-    const { a } = this, { b } = m; if (b.ch.lvl !== a.ch.lvl) { fit(b.ch, a.ch); b.refresh(); } b.ch.quests = [...a.ch.quests]; if (b.me.dead) this.rise(b); b.enter(a.zone.id, { near: a.me }); this.beside(m); if (b.own) b.own.to = null;
+    const { a } = this, { b } = m; if (b.ch.lvl !== a.ch.lvl) { fit(b.ch, a.ch); b.refresh(); } b.ch.quests = [...a.ch.quests]; if (b.me.dead) this.rise(b); b.enter(a.zone.id, { near: a.me }); if (a.duel?.tug) return; this.beside(m); if (b.own) b.own.to = null;
     b.me.life = b.st.maxLife; b.me.mana = b.st.maxMana; b.me.flask = [3, 3]; if (m.i === this.all.length - 1 && !a.zone.def.town) this.say('enter', m);
   }
   drive(m, dt) {
@@ -65,11 +71,25 @@ export class Shipmates {
     for (const q of [a.me, ...this.all.filter(q => q !== m && !q.b.me.dead && q.b.zone.id === b.zone.id).map(q => q.b.me)]) { const d = dist(q, me); if (d < 1) { x += (me.x - q.x || (m.i - 1) * .1 + .05) * (1 - d); y += (me.y - q.y || .05) * (1 - d); } }
     if (x || y) { const l = H(x, y), k = H(me.mx, me.my) ? .8 : .6, u = me.mx + x / l * k, v = me.my + y / l * k, n = Math.max(1, H(u, v)); if (b.zone.free(me.x + x / l * .4, me.y + y / l * .4)) { me.mx = u / n; me.my = v / n; } }
   }
+  /** Every few seconds: what you have beaten with them about, and whether the thing they asked you for is here. */
+  trust(dt) {
+    const { a } = this, ch = a.ch, f = a.favour; if (f?.over && !f.told) { f.told = true; const m = this.all.find(m => m.cls === f.k); if (m) a.bubble(m.b.id, 'That was it. The very one.'); a.say(`${FOLK[f.k].n} wants a word with you`, 'good'); a.fx.push({ t: 'sfx', k: 'quest' }, { t: 'save' }); }
+    if ((this.trustT = (this.trustT ?? 0) - dt) > 0) return; this.trustT = 2; const with_ = this.all.filter(m => !m.foe && !m.hired && !m.out && m.b.zone.id === a.zone.id), n = Math.min(60, ch.kills - (this.k0 ?? ch.kills)); this.k0 = ch.kills;
+    if (n > 0) for (const m of with_) if (earn(ch, m.cls, n)) { a.say(`${FOLK[m.cls].n} has something to tell you`, 'good'); a.bubble(m.b.id, 'Have you got a minute?'); a.fx.push({ t: 'sfx', k: 'quest' }); }
+    const k = stepFavour(a, with_.map(m => m.cls)); if (k) { a.say(`${STORY[k].foe.n} is here somewhere`, 'bad'); a.bubble(with_.find(m => m.cls === k).b.id, 'This is the place. Careful.'); a.fx.push({ t: 'sfx', k: 'curse' }); }
+  }
+  /** Whoever is along counts double for what they gave you. */
+  known() { const { a } = this, l = this.ok ? this.all.filter(m => !m.foe && !m.hired).map(m => m.cls) : []; if (l.length) a.ch.beside = l; else delete a.ch.beside; if (a.ch.keep) a.refresh(); }
   talk(m) { const { a } = this, { b } = m, q = a.mobs.get(0); if (b.me.dead && !m.fell) { m.fell = true; this.say('down', m, true); } if (!b.me.dead) m.fell = false; if (q?.def.boss) { if (q.awake && !q.dead && this.met !== q) { this.met = q; this.say('boss', one(this.all), true); } if (q.dead && this.met === q && this.won !== q) { this.won = q; this.say('won', one(this.all), true); } } }
   say(k, m, sure) { const { a } = this; if (!m || m.b.zone.id !== a.zone.id || !sure && a.time - this.saidAt < QUIET || sure && a.time - this.saidAt < 2) return; this.saidAt = a.time; a.bubble(m.b.id, one(FOLK[m.cls].say[k])); }
   beside(m) { const { a } = this, { b } = m, t = 2.1 * (m.i + 1), at = a.zone.nearestFree(a.me.x + Math.cos(t) * 1.3, a.me.y + Math.sin(t) * 1.3), ok = a.zone.sight(a.me.x, a.me.y, at.x, at.y); Object.assign(b.me, ok ? { x: at.x, y: at.y } : { x: a.me.x, y: a.me.y }); b.me.dash = b.me.act = null; b.me.safe = Math.max(b.me.safe, 1); }
   rise(b) { Object.assign(b.me, { dead: false, life: b.st.maxLife * .6, mana: b.st.maxMana * .6, safe: 2, heal: 0 }); }
-  leave() { const { a } = this; for (const m of this.all) m.b.room.leave(); if (!this.ok) return; const own = a.owner || a.zone.def.town; a.receive(); a.room = soloRoom(); a.peers.clear(); a.inbox.clear(); a.claims.clear(); if (own) a.owner = true; else if (!a.owner) a.takeOver(true); }
+  leave() { const { a } = this; for (const m of this.all) m.b.room.leave(); if (!this.ok) return; const own = a.owner || a.zone.def.town; a.receive(); a.room = soloRoom(); this.known(); a.peers.clear(); a.inbox.clear(); a.claims.clear(); if (own) a.owner = true; else if (!a.owner) a.takeOver(true); }
 }
 /** The heroes themselves are only fetched when somebody asks for them. */
 export async function hail(classes, host) { const l = []; for (const c of [...new Set(classes)].filter(c => Object.hasOwn(FOLK, c)).slice(0, MOST)) { const ch = await guestHero(c, FOLK[c].n, host); if (ch) l.push(dress(ch)); } return l; }
+/** Four from the ladder, dressed alike, and enough of the usual people to make up your own side. */
+export async function matchUp(n, host, mine) {
+  const q = rivalsOf(n), foes = [], short = Math.max(0, MOST - mine.length), spare = ORDER.filter(c => c !== host.cls && !mine.includes(c)), at = (n * 5) % spare.length, stand = [...spare.slice(at), ...spare.slice(0, at)].slice(0, short);
+  for (const f of q.who) { const ch = await guestHero(f.cls, f.name.slice(0, 16), host); if (!ch) return null; ch.dye = [...f.dye]; ch.face = safeFace(f.face); foes.push(ch); } return { q, foes, extra: short ? await hail(stand, host) : [] };
+}
