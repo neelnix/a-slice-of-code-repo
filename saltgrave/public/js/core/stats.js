@@ -40,12 +40,12 @@ export function computeStats(ch, buffs = []) {
 }
 export const runeSlots = lvl => RUNE_SLOT_LEVELS.filter(l => lvl >= l).length;
 export function runeFits(rid, sid) {
-  const r = RUNES[rid], sk = SKILLS[sid]; if (r.no?.includes(sid)) return false; if (r.exec) return r.exec.includes(sk.exec) && !sk.great; if (r.only) return r.only.some(k => k === sid || k === sk.exec || sk.tags.includes(k));
+  const r = RUNES[rid], sk = SKILLS[sid]; if (r.no?.includes(sid) || sk.made?.st.echo && rid === 'echo') return false; if (r.exec) return r.exec.includes(sk.exec) && !sk.great; if (r.only) return r.only.some(k => k === sid || k === sk.exec || sk.tags.includes(k));
   return (!r.needs || sk.tags.includes(r.needs)) && !(r.not || []).some(t => sk.tags.includes(t)) && !(sk.tags.includes('buff') || sk.tags.includes('travel') && !sk.eff ? !['quicken', 'thrift', 'gale'].includes(rid) : false);
 }
 export function usable(sid, s) {
   const sk = SKILLS[sid];
-  if (!sk.tags.includes('attack')) return true;
+  if (sk.made || !sk.tags.includes('attack')) return true;
   if (sk.tags.includes('melee')) return s.weapon.fam === 'melee' || s.weapon.fam === 'none';
   if (sk.tags.includes('proj')) return s.weapon.fam === 'ranged';
   return true;
@@ -57,6 +57,7 @@ export function skillNumbers(sid, ch, s, seal = false) {
   const v = wayOf(ch, sid), sk = skillOf(sid, v, seal), t = { ...s };
   const runes = (ch.sockets?.[sid] || []).slice(0, runeSlots(ch.lvl)).filter(r => r && ch.runes[r] && runeFits(r, sid));
   let more = (1 + (s.moreDmg || 0) / 100) * (1 + (seal ? s.sealMore || 0 : s.feetMore || 0) / 100) * skillShare(s, sk, ch.bar?.[0] === sid); const f = seal ? { seal: 1 } : {};
+  if (sk.made) { Object.assign(f, sk.made.f); for (const k in sk.made.st) t[k] = (t[k] || 0) + sk.made.st[k]; }
   for (const r of runes) {
     const def = RUNES[r], rank = ch.runes[r] - 1; if (def.way) f[def.way] = 1;
     for (const k of new Set([...Object.keys(def.stats), ...Object.keys(def.g)])) {

@@ -276,7 +276,8 @@ export function lookOf(type, def) {
 const HEAD = { breaker: 'beard', harpooner: 'tricorn', tidecaller: 'hood', lamplighter: 'candle', bellringer: 'ringer', longliner: 'souwester', dredger: 'flatcap', selkie: 'pelt', sharp: 'bowler', fitter: 'goggles', rigger: 'watchcap', kiter: 'flyer' };
 const GLOW = [null, '#86b6ff', '#ffd65a', '#ff8a4c'];
 // code comes from gearCode() in items.js, or is just a weapon name
-export function playerLook(cls, look, code) { const o = lookOfPlayer(cls, look, code); if (cls === 'fitter' && o.body === 'human') o.pack = true; return o; }
+const ODD = /__|[a-z][A-Z][a-z]|constructor|~./; // words a stranger's code could use to reach into the language itself
+export function playerLook(cls, look, code) { if (ODD.test(code)) code = String(code).replace(/~+(?=.)/g, '').split('.').map(q => q in {} ? '' : q).join('.'); const o = lookOfPlayer(cls, look, code); if (cls === 'fitter' && o.body === 'human') o.pack = true; return o; }
 function lookOfPlayer(cls, look, code) {
   if (String(code).endsWith('~')) { const bare = String(code).slice(0, -1), o = lookOfPlayer(cls, look, bare), top = o.coat; return { body: 'seal', col: [top, hexShade(top, -.52), hexShade(top, .66)], neck: o.neck, cap: hatOf(+bare.split('.')[13] || 0), crust: o.crust }; } // in the sealskin
   const f = String(code || '').split('.'), [wep, rar, body, bt, helm, ht] = f, [dc, dt] = readDye(f[12]), u = wornLook(code), q = u.body || {}, h = u.hat || {}, coat = dc || q.coat || (body === 'bodyE' ? hexShade(look.coat, -.18) : look.coat);

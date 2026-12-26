@@ -1,3 +1,4 @@
+import { safeOwn } from './ownskill.js';
 import { safeVillain } from './villain.js'; import { refund, safeDice } from './dice.js'; import { safeLuck } from './potluck.js'; import { kept as hasKeep, safeBonds } from './bonds.js'; import { safeSparks } from './spark.js';
 import { safeWave } from './ninth.js';
 import { safeKnots } from './knots.js';
@@ -74,6 +75,7 @@ export function loadCharacter(raw) {
   const base = newCharacter(raw.name, raw.cls);
   const ch = { ...base, ...raw, v: VERSION };
   ch.tips = raw.tips || (raw.lvl > 3 ? Object.fromEntries(['flask', 'move', 'pier', 'attack', 'gear', 'tree', 'rune', 'exit', 'sell', 'gift'].map(k => [k, 1])) : {});
+  ch.own = safeOwn(raw.own, cleanName); if (!ch.own) delete ch.own;
   ch.bar = Array.from({ length: 5 }, (_, i) => SKILLS[raw.bar?.[i]] && !SKILLS[raw.bar[i]].great ? raw.bar[i] : null); fitGreat(ch);
   for (const it of [...ch.bag, ...Object.values(ch.gear)]) if (it?.rar === 3 && !it.u) { it.rar = 2; it.nm ||= 'Nameless find'; } // a bounty once paid with a unique that was not one
   ch.found = (Array.isArray(raw.found) ? raw.found : []).filter(u => uniqueById[u]); if (ch.spare && (!safeItem(ch.spare) || slotOf(ch.spare) !== 'weapon')) delete ch.spare; for (const it of [...ch.bag, ...Object.values(ch.gear), ...ch.spare ? [ch.spare] : []]) findUnique(ch, it); ch.looks = safeLooks(ch, raw.looks); if (!ch.looks) delete ch.looks;

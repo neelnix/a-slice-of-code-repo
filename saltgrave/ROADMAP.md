@@ -410,3 +410,6 @@ Work through this from the top. Tick items when they are done, tested and pushed
 - [x] The sketchbook: draw a monster with a finger, choose its size, gait, three tricks and what it is made of, and it gets up and fights; friends can join in or fight the page you let out (`core/sketch.js`, `render/sketch.js`, `ui/sketch.js`)
 - [x] A drawing you have beaten can come along as a pet, and friends see it (`core/stray.js`)
 - [x] Two screens compared in every place: `node tools/twoscreens.mjs [seconds] [loss]`; anything that arrives is always reported to friends
+- [x] A skill of your own from level 10: eight shapes, four elements, ten twists (two at a time), up to three kept; the id is the recipe, so friends see it (`core/ownskill.js`, `ui/ownskill.js`, `render/ownpic.js`)
+- [x] Rubbish from a broken or hostile player harms nobody: `node tools/nonsense.mjs [seconds] [place,…] [seed]`
+- [x] A home-made skill earns a third twist after 300 kills, its weather falls as embers, hail or lightning, and a friend can start from a recipe they have seen in use

@@ -126,7 +126,7 @@ export const wayOf = (ch, sid) => { const h = ch.hand?.[sid]; return h?.v && h.n
 export const mastered = (ch, sid) => (ch.hand?.[sid]?.n || 0) >= steps(sid)[1];
 export const waiting = ch => Object.keys(ch.hand || {}).filter(k => ch.hand[k].n >= steps(k)[0] && !ch.hand[k].v);
 export function practise(ch, sid, by = 1) { // returns 1 when the ways open, 2 when it becomes second nature
-  if (!FORKS[sid]) return 0; const h = (ch.hand ||= {})[sid] ||= { n: 0, v: 0 }, [a, b] = steps(sid), was = h.n; h.n = Math.min(99999, h.n + by); return was < a && h.n >= a ? 1 : was < b && h.n >= b ? 2 : 0;
+  if (!FORKS[sid]?.length) return 0; const h = (ch.hand ||= {})[sid] ||= { n: 0, v: 0 }, [a, b] = steps(sid), was = h.n; h.n = Math.min(99999, h.n + by); return was < a && h.n >= a ? 1 : was < b && h.n >= b ? 2 : 0;
 }
 export function takeWay(ch, sid, v) { const h = ch.hand?.[sid]; if (!h || h.n < steps(sid)[0] || !FORKS[sid][v - 1]) return false; h.v = v; return true; }
 export function safeHand(raw) { const o = {}; for (const k in FORKS) { const h = raw?.[k], n = Math.min(99999, Math.floor(+h?.n) || 0); if (n > 0) o[k] = { n, v: n >= steps(k)[0] && (h.v === 1 || h.v === 2) ? h.v : 0 }; } return Object.keys(o).length ? o : undefined; }
