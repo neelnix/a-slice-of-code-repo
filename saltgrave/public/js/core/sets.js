@@ -1,7 +1,7 @@
 // Three pegs by the galley door, each with a whole way of fighting on it: what you wear, your skills and runes, the way you
 // do them, and your passive tree. Changing over is free, at the harbour. Things on a peg are kept from being sold.
 import { SKILLS, RUNES, SLOTS } from './data.js';
-import { itemReq, slotOf } from './items.js';
+import { itemReq, slotOf } from './items.js'; import { swapHands } from './spare.js';
 import { canTake, TREE } from './passives.js';
 import { eyesOf } from './glass.js';
 import { runeFits, runeSlots } from './stats.js';
@@ -14,9 +14,9 @@ export function hangUp(ch, i) {
 }
 // Are you wearing this one, as it was hung up?
 export function wearing(ch, i) { const p = ch.pegs?.[i]; return !!p && SLOTS.every(s => !p.gear[s] || ch.gear[s]?.id === p.gear[s]) && p.bar.every((s, j) => (s || null) === (ch.bar[j] || null)) && p.tree.length <= ch.tree.length && p.tree.every(t => ch.tree.includes(t)) && Object.keys(p.hand).every(s => ch.hand?.[s]?.v === p.hand[s]) && Object.keys(p.sockets).every(s => JSON.stringify(p.sockets[s]) === JSON.stringify(ch.sockets[s] || [])); }
-export const gone = (ch, i) => { const p = ch.pegs?.[i], have = new Set([...ch.bag, ...Object.values(ch.gear)].map(x => x.id)); return p ? Object.values(p.gear).filter(id => !have.has(id)).length : 0; };
+export const gone = (ch, i) => { const p = ch.pegs?.[i], have = new Set([...ch.bag, ...Object.values(ch.gear), ...ch.spare ? [ch.spare] : []].map(x => x.id)); return p ? Object.values(p.gear).filter(id => !have.has(id)).length : 0; };
 export function putOn(ch, i, start) {
-  const p = ch.pegs?.[i]; if (!p) return null; const all = new Map([...Object.values(ch.gear), ...ch.bag].map(x => [x.id, x])), gear = {}, used = new Set(); let missing = 0;
+  const p = ch.pegs?.[i]; if (!p) return null; if (p.gear.weapon && ch.spare?.id === p.gear.weapon) swapHands(ch); const all = new Map([...Object.values(ch.gear), ...ch.bag].map(x => [x.id, x])), gear = {}, used = new Set(); let missing = 0;
   for (const s of SLOTS) { const it = p.gear[s] && all.get(p.gear[s]); if (it && !used.has(it.id) && itemReq(it) <= ch.lvl && slotOf(it) === s.replace(/\d$/, '')) { gear[s] = it; used.add(it.id); } else if (p.gear[s]) missing++; }
   for (const s of SLOTS) if (!gear[s]) { const it = ch.gear[s]; if (it && !used.has(it.id)) { gear[s] = it; used.add(it.id); } } // nothing on the peg for it: leave what is there
   for (const s of ['ring1', 'ring2']) if (!gear[s]) { const it = [ch.gear.ring1, ch.gear.ring2].find(r => r && !used.has(r.id)); if (it) { gear[s] = it; used.add(it.id); } }

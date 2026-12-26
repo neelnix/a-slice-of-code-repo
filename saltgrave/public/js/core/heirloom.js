@@ -8,7 +8,7 @@ export const MEMORIES = {
   quartermaster: ['Everything counted', { rarity: 30 }], postmistress: ['Return to sender', { stormInc: 38 }], farkeeper: ['Kept lit', { regenPct: 1 }], bellow: ['Mud in the works', { dr: 7 }], beekeeper: ['Temper', { rage: 1 }], longwinter: ['Cold hands', { frostbite: 16 }], punch: ['The way to do it', { critMult: 28 }], nightman: ['Every room', { cdr: 11 }], august: ['One more day', { xpInc: 15, rarity: 15 }], ninefourty: ['On time', { move: 9, cdr: 6 }], asker: ['Never blinks', { crit: 40 }], halfknown: ['Her name', { lifeInc: 12 }], surveyor: ['To the inch', { areaSize: 14 }], margin: ['Here it is', { bossDmg: 14 }], drawing: ['Room on the page', { all: 22 }], lostclerk: ['Nothing missing', { rarity: 20, all: 12 }], undersheet: ['Kept for best', { wardInc: 45 }], gotaway: ['Bigger every time', { areaInc: 38 }], seawall: ['One job', { armourInc: 45 }], lastout: ['Gas, lights, keys', { fireInc: 38, cdr: 5 }], thepull: ['The other end of a rope', { life: 90, regenPct: .6 }], longdark: ['What it was before', { moreDmg: 10 }],
 };
 const ORDER = Object.keys(MEMORIES);
-export const heirloom = ch => Object.values(ch.gear).concat(ch.bag).find(it => it?.h) || null;
+export const heirloom = ch => Object.values(ch.gear).concat(ch.bag, ch.spare || []).find(it => it?.h) || null;
 export const wakeRoom = h => h.b.length ? WAKE.filter(n => h.k >= n || n === 1).length : 0;
 export const nextWake = h => WAKE.find(n => n > 1 && h.k < n) || 0;
 export const canKeep = (ch, it) => !!it && !it.h && !heirloom(ch) && ch.quests.length >= HEIR_AFTER;
