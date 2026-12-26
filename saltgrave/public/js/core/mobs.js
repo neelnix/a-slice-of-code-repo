@@ -47,7 +47,7 @@ export class MobBrain {
     if (z.def.hazard && players.length) this.hazard(z, players, dt);
     const live = [], decoys = players.length ? w.decoys() : [];
     for (const m of w.mobs.values()) {
-      if (m.dead || w.race && w.sealed(m)) continue; m.dmg = (m.dmg0 ||= m.dmg) * crowd * (w.villain?.hand ?? 1);
+      if (m.dead || w.race && w.sealed(m)) continue; m.dmg = (m.dmg0 ||= m.dmg) * crowd * (w.villain?.hand ?? w.giant?.hand ?? 1);
       if (m.ign > 0) { m.ign -= dt; w.applyHit(m, m.ignD * dt, 0, m.ignBy); if (m.dead) continue; }
       m.chill -= dt; m.shock -= dt; if (m.pin > 0) { m.pin -= dt; m.st = 0; m.act = m.dash = null; continue; } // nailed to the floor
       if (w.pike && m.add && w.pike.walk(m, dt) || w.lane && m.add && w.lane.mind(m, dt)) continue; // keeps to the road

@@ -1,5 +1,5 @@
 // Taps things at random and looks for errors: node tools/monkey.mjs <seconds> <seed> [save.json]. Needs the relay on PORT 8145.
-// With PAIR=2 (or 3) that many of them play in one party and keep finding each other. CLS picks a class, ZONE a place to start in, SEEN=1 lists what was tapped.
+// With PAIR=2 (or 3) that many of them play in one party and keep finding each other. CLS picks a class, ZONE a place to start in, PAGE a page to keep opening, SEEN=1 lists what was tapped.
 import { createRequire } from 'node:module'; import fs from 'node:fs';
 const { chromium } = createRequire(import.meta.url)('playwright'), secs = +process.argv[2] || 60, file = process.argv[4]; let seed = +process.argv[3] || 1; const R = () => (seed = seed * 16807 % 2147483647) / 2147483647;
 const b = await chromium.launch(), pair = +process.env.PAIR || 1, errs = new Map(), seen = new Map(); let n = 0;
@@ -11,11 +11,12 @@ if (file) await p.evaluate(async raw => { const ch = (await import('/js/core/cha
 await p.evaluate(() => { const w = saltgrave.world, c = w.ch; c.salt += 5e5; for (const k of Object.keys(c.cur)) c.cur[k] += 20; });
 if (process.env.ZONE) await p.evaluate(z => { const w = saltgrave.world; if (w.ch.quests.length < 12) w.ch.quests = Array.from({ length: 12 }, (_, i) => 'q' + (i + 1)); w.ch.hold = { oak: 30, iron: 30, cloth: 20 }; saltgrave.ui.close(); setTimeout(() => saltgrave.world.enter(z), 1500 + Math.random() * 500); }, process.env.ZONE);
 if (pair > 1) await p.evaluate(() => saltgrave.joinParty('apes'));
+if (process.env.PAGE) setInterval(() => p.evaluate(k => { const u = saltgrave.ui; if (saltgrave.world && Math.random() < .6) { u.close(); u.show(k); } }, process.env.PAGE).catch(() => {}), 2500).unref(); // keeps going back to one page
 const end = Date.now() + secs * 1000;
 while (Date.now() < end) {
   const r = await p.evaluate(([x, y, z]) => { const g = saltgrave, w = g.world; if (!w) return 'no world'; const vis = e => { const q = e.getBoundingClientRect(); return q.width > 2 && q.height > 2 && getComputedStyle(e).visibility !== 'hidden' && !e.disabled; };
     if (w.me.dead && !g.ui.open) { const l = [...document.querySelectorAll('#dead button')].filter(vis); if (l.length) { l[x * l.length | 0].click(); return 'dead'; } }
-    if (g.ui.open && x < .9) { const l = [...document.querySelectorAll('[data-do],.tabs button,summary,input,select')].filter(vis).filter(e => !/^(leave|quit|delete|wipe|copycode|share)$/.test(e.dataset.do || '')); if (l.length) { const e = l[y * l.length | 0]; const page = g.ui.open; if (e.tagName === 'SELECT') { e.selectedIndex = z * e.options.length | 0; e.dispatchEvent(new Event('change', { bubbles: true })); } else e.click(); return page + ':' + (e.dataset.do || e.tagName) + ':' + (e.dataset.k || e.dataset.z || e.dataset.i || ''); } }
+    if (g.ui.open && x < .9) { const l = [...document.querySelectorAll('[data-do],.tabs button,summary,input,select')].filter(vis).filter(e => !/^(leave|quit|delete|wipe|copycode|share|companyoff)$/.test(e.dataset.do || '')); if (l.length) { const e = l[y * l.length | 0]; const page = g.ui.open; if (e.tagName === 'SELECT') { e.selectedIndex = z * e.options.length | 0; e.dispatchEvent(new Event('change', { bubbles: true })); } else e.click(); return page + ':' + (e.dataset.do || e.tagName) + ':' + (e.dataset.k || e.dataset.z || e.dataset.i || ''); } }
     const pal = [...w.peers.values()].find(q => q.fresh && !q.dead); if (pal && x < .12) { if (pal.zone !== w.zone.id && pal.zone) { w.enter(pal.zone); return 'follow'; } Object.assign(w.me, w.zone.nearestFree(pal.x + 1, pal.y)); g.use(); return 'join pal'; }
     if (y < .22) { const a = z * 6.28; for (const q of w.zone.npcs) if (z < .8) { const k = w.zone.npcs[(z / .8) * w.zone.npcs.length | 0]; Object.assign(w.me, w.zone.nearestFree(k.x + .5, k.y + .5)); g.use(); return 'use ' + k.k; } g.use(); return 'use'; }
     if (y < .5) { const l = [...document.querySelectorAll('[data-open]')].filter(vis); if (l.length) { const e = l[z * l.length | 0]; e.click(); return 'open ' + e.dataset.open; } }

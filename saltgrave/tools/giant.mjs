@@ -1,0 +1,8 @@
+// One go each at the Big One, played by machines: node tools/giant.mjs <class|all> <boss|all> <runs> [1|2 how far along]
+import { Bot } from './bot.mjs'; import { borrow } from '../public/js/core/lend.js'; import { World } from '../public/js/core/world.js'; import { soloRoom } from '../public/js/net/transports.js'; import { WHERE } from '../public/js/core/giant.js';
+const [who = 'all', what = 'pinch', runs = 2, far = 1] = process.argv.slice(2), CLS = ['breaker', 'harpooner', 'tidecaller', 'lamplighter', 'bellringer', 'longliner', 'dredger', 'selkie', 'sharp', 'fitter', 'rigger', 'kiter'], all = [];
+for (const cls of who === 'all' ? CLS : who.split(',')) for (const type of what === 'all' ? WHERE : what.split(',')) {
+  const out = []; for (let i = 0; i < +runs; i++) { const ch = await borrow(cls, 'Ada', +far), w = new World(ch, soloRoom()), b = Object.create(Bot.prototype); Object.assign(b, { ch, w, think: 0, reaction: .3, log: [], stuck: 0 }); w.enter('quay'); w.enter(`giant.${type}.${ch.lvl}`); b.tune?.(); let t = 0; while (t < 170 && w.giant.phase !== 'over') { b.step(.05); w.fx.length = 0; t += .05; } out.push({ l: w.giant.dealt, tons: w.giant.tons, t, dead: w.me.dead }); all.push(out.at(-1)); }
+  console.log(cls.padEnd(12), type.padEnd(13), out.map(o => `${o.l.toFixed(1)} lives ${o.tons}t ${Math.round(o.t)}s${o.dead ? ' down' : ''}`).join(' | '));
+}
+const l = all.map(o => o.l).sort((a, b) => a - b); console.log('middle', l[l.length >> 1].toFixed(1), 'lives, mean', (all.reduce((n, o) => n + o.tons, 0) / all.length).toFixed(1), 'tons, down', Math.round(all.filter(o => o.dead).length / all.length * 100) + '%'); process.exit(0);

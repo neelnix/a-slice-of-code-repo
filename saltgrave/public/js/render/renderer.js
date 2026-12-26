@@ -1,4 +1,4 @@
-import { drawPole } from './flag.js'; import { poleSpot } from '../core/company.js';
+import { drawPole } from './flag.js'; import { BIG } from '../core/giant.js'; import { poleSpot } from '../core/company.js';
 import { SOFT, quieter } from './quieter.js'; import { dizzy, hornUp, listening, pennant } from './pack.js'; import { calling } from '../core/pack.js'; import { goes, lasts, wayOut } from './goes.js'; import { drawBlaze, drawQuick } from './quick.js';
 import { lampPools } from './lamplit.js'; import { THIN, clearOf, covers, ease, findMe } from './findme.js';
 import { embers, hang } from './within.js';
@@ -221,7 +221,7 @@ export class Renderer {
       else if (e.k === 13) drawWhale(this, c, o); else if (e.k === 23) { if (o.what === 'build') drawBuild(c, w.hullStep || 0, this.calm ? 0 : this.t, z.tide); else drawShip(this, c, o, w); }
       else if (e.k === 12) greatAbove(this, c, o);
       else if (e.k === 11) this.body(c, 'npcpip', npcLook({ look: PIP }), o.x, o.y, o.moving ? Math.floor((o.walk || 0) * 4) % 8 : 0, false, !!o.left, .8, null, 0, 0, bearing(o, this.t, { left: !!o.left, x: o.x, y: o.y, moving: o.moving, calm: this.calm }));
-      else if (e.k === 3) { const thin = e.s > ms && !me.dead && !w.view && covers(o, me, (o.def.big || 1) * (o.grow || 1)); if (thin) this.thin = THIN; this.mob(c, o, w); this.thin = 0; } else if (e.k === 4) this.player(c, o, e.self, w);
+      else if (e.k === 3) { const thin = e.s > ms && !me.dead && !w.view && covers(o, me, (o.def.big || 1) * (o.size || o.grow || 1)); if (thin) this.thin = THIN; if (o.size) { const [X, Y] = iso(o.x, o.y), k = o.size / BIG; c.save(); c.translate(X, Y); c.scale(k, k); c.translate(-X, -Y); this.mob(c, o, w); c.restore(); } else this.mob(c, o, w); this.thin = 0; } else if (e.k === 4) this.player(c, o, e.self, w);
       else if (e.k === 5) this.loot(c, o, w); else if (e.k === 6) { this.corpse(c, o); } else if (e.k === 57) drawBlaze(this, c, w, o);
       else if (e.k === 45) drawKite(this, c, o, w); else if (e.k === 44) drawInn(this, c, o); else if (e.k === 9) this.hand(c, o); else if (e.k === 10) this.exhibit(c, o);
       else if (e.k === 8 && o.house) houseOfCards(this, c, o); else if (e.k === 8 && o.src) this.leftBehind(c, o, w); else if (e.k === 8 && o.kind) graveHand(this, c, o);
