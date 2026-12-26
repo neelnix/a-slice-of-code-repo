@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { MemoryHub } from '../public/js/net/transports.js'; import { Bot } from '../tools/bot.mjs';
+import { World } from '../public/js/core/world.js'; import { newCharacter } from '../public/js/core/character.js'; import { MemoryHub } from '../public/js/net/transports.js'; import { Bot } from '../tools/bot.mjs';
 const run = (bots, secs, each) => { for (let i = 0; i < secs * 20; i++) { for (const b of bots) b.step(.05); each?.(i / 20); } };
 const alive = w => [...w.mobs.values()].filter(m => !m.dead).length;
 
@@ -30,4 +30,9 @@ test('chat arrives, revive works, updates stay under the 4 KiB limit', () => {
   const bots = rooms.map((r, i) => new Bot(['breaker', 'harpooner', 'tidecaller'][i % 3], r, { name: 'Ünïcødé ' + i })); run(bots, 1); bots[0].w.enter('chapel'); run(bots, .4); for (const b of bots.slice(1)) b.w.enter('chapel'); bots[0].w.talk('hello'); let heard = false; for (let i = 0; i < 20; i++) { for (const b of bots) b.w.tick(.05); heard ||= bots[1].w.fx.some(f => f.t === 'chat' && f.text === 'hello'); } assert.ok(heard);
   run(bots, 40); assert.ok(max < 4096, 'largest update ' + max); console.log('largest update:', max, 'bytes');
   const [a, b] = bots; a.w.me.dead = false; b.w.me.safe = 0; b.w.die(); a.w.send(['r', b.w.id]); for (let i = 0; i < 20; i++) { a.w.tick(.05); b.w.tick(.05); } assert.ok(!b.w.me.dead);
+});
+test('a phone that fell asleep without a word does not put the clock back for everybody else', () => {
+  const hub = new MemoryHub({}), A = new World(newCharacter('Ada', 'breaker'), hub.join('nap')), B = new World(newCharacter('Bo', 'selkie'), hub.join('nap')), run = (ws, s) => { for (let t = 0; t < s; t += .034) for (const w of ws) { w.me.safe = 9; w.tick(.034); w.fx.length = 0; } };
+  run([A, B], 1); A.enter('flats'); run([A, B], 1); B.enter('flats'); run([A, B], 1.5); assert.ok(A.owner && !B.owner); run([B], 6); assert.ok(B.owner); const m = [...B.mobs.values()].find(m => !m.def.boss && !m.dead); B.kill(m, B.id); run([B], 1);
+  A.woke(); run([A, B], 3); assert.ok(B.owner && !A.owner); assert.ok(B.mobs.get(m.id)?.dead ?? true); assert.ok(A.mobs.get(m.id)?.dead ?? true, 'and she hears that it is dead'); B.enter('quay'); run([A, B], 4); assert.ok(A.owner, 'hers again once there is nobody else');
 });

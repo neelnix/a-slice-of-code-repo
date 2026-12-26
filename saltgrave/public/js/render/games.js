@@ -1,5 +1,5 @@
 // The Harbour Games, drawn: a round raft on barrels with a bench at the back, and whatever tonight's contest needs put out on it.
-import { EVENTS, FALLS, M, SIZE, WIDE, barrelsAt, boomAt, kingAt, pinchAt, spars } from '../core/games.js'; import { LADS } from '../core/ball.js'; import { npcLook } from './sprites.js'; import { pen } from './arcade.js';
+import { EVENTS, FALLS, FLY, M, SIZE, WIDE, barrelsAt, boomAt, kingAt, pinchAt, spars } from '../core/games.js'; import { LADS } from '../core/ball.js'; import { npcLook } from './sprites.js'; import { pen } from './arcade.js';
 const INK = '#10252b', C = Math.cos, S = Math.sin, TAU = Math.PI * 2, YOU = '#ffd65a', THEM = '#8fd0da', hot = k => k > .75 ? '#ff4a35' : k > .4 ? '#ff9a4a' : '#ffd65a';
 const ring = (c, iso, x, y, r) => { const [X, Y] = iso(x, y); c.beginPath(); c.ellipse(X, Y, r * 45.2, r * 22.6, 0, 0, 7); }, quad = (c, iso, pts) => { c.beginPath(); for (const [x, y] of pts) c.lineTo(...iso(x, y)); c.closePath(); };
 const rnd = (x, y, n) => { const v = S(x * 12.9898 + y * 78.233 + n * 37.7) * 43758.5453; return v - Math.floor(v); }, going = G => G.phase === 'play' || G.phase === 'show' || G.phase === 'tally';
@@ -11,6 +11,7 @@ export function gamesGround(r, c, w) {
   if (ev === 'statues') for (const [k, col] of [[4.4, '#ffffff99'], [-4.8, '#ffd65acc']]) { c.strokeStyle = col; c.lineWidth = 6; c.setLineDash(k < 0 ? [] : [12, 10]); c.beginPath(); c.moveTo(...iso(M + k + 4.6, M + k - 4.6)); c.lineTo(...iso(M + k - 4.6, M + k + 4.6)); c.stroke(); c.setLineDash([]); }
   if (ev === 'shot' && G.phase === 'play') for (const s of G.salvo()) { const k = (T - s.t) / FALLS; if (k < 0 || k > 1.25) continue; if (k >= 1) { ring(c, iso, s.x, s.y, s.r * .8); c.fillStyle = `rgba(20,24,26,${.5 * (1.25 - k) * 4})`; c.fill(); continue; } ring(c, iso, s.x, s.y, s.r); c.fillStyle = `rgba(150,24,20,${.16 + k * .22})`; c.fill(); c.strokeStyle = '#d8362a'; c.lineWidth = 3; c.stroke(); ring(c, iso, s.x, s.y, s.r * k); c.fillStyle = `rgba(20,10,10,${.2 + k * .35})`; c.fill(); }
   if (ev === 'boom') { const at = G.phase === 'play' ? boomAt(T) : boomAt(0); for (let i = 0; i < (G.phase === 'play' ? spars(T) : 1); i++) { const a = at + i * Math.PI; c.beginPath(); c.moveTo(...iso(M + C(a) * 1.2, M + S(a) * 1.2)); for (let k = 0; k <= 8; k++) { const q = a + k / 8 * .5; c.lineTo(...iso(M + C(q) * WIDE, M + S(q) * WIDE)); } c.closePath(); c.fillStyle = '#d8362a26'; c.fill(); } }
+  for (const f of G.fish) if (f.t < FLY) { ring(c, iso, f.x, f.y, 1.05); c.strokeStyle = '#bfe6f0'; c.lineWidth = 2.4; c.setLineDash([7, 7]); c.stroke(); c.setLineDash([]); }
   for (const o of G.all()) { if (o.out && ev) continue; const [X, Y] = iso(o.x, o.y), col = o.me ? YOU : THEM; c.fillStyle = col + '55'; c.strokeStyle = col; c.lineWidth = o.me ? 3.4 : 2; c.beginPath(); c.ellipse(X, Y, o.me ? 21 : 17, o.me ? 10.5 : 8.5, 0, 0, 7); c.fill(); c.stroke(); if (o.me && G.me.cd > 0 && G.phase === 'play') { c.strokeStyle = '#ffffff'; c.lineWidth = 2.4; c.beginPath(); c.ellipse(X, Y, 26, 13, 0, -Math.PI / 2, -Math.PI / 2 + TAU * (1 - G.me.cd / 1.3)); c.stroke(); } }
   c.restore();
 }
@@ -23,6 +24,7 @@ export function gamesParts(w) {
   if (ev === 'chips' && play) for (const q of G.chips()) if (q.t <= T && !G.got.has(q.i)) add('chip', q.x, q.y, { n: q.n, i: q.i, age: T - q.t });
   if (ev === 'statues') add('pinch', M - 8.3, M - 8.3, { at: play ? pinchAt(G.seed + G.round, T) : { k: 'back', left: 9 } });
   if (ev === 'shot' && play) for (const s of G.salvo()) { const k = (T - s.t) / FALLS; if (k > .62 && k < 1) add('ball', s.x, s.y, { up: (1 - k) / .38 * 460 }); }
+  for (const f of G.fish) { const k = f.t / FLY; if (k < 1) add('fish', f.fx + (f.x - f.fx) * k, f.fy + (f.y - f.fy) * k, { k }); else add('flop', f.x, f.y, { k: f.t - FLY }); }
   if (ev === 'king') add('flag', M, M - 9.6, {});
   return out;
 }
@@ -34,6 +36,7 @@ export function drawGames(r, c, o, w) {
   if (o.what === 'spar') { const a = r.iso(o.x - C(o.a) * .66, o.y - S(o.a) * .66), b = r.iso(o.x + C(o.a) * .66, o.y + S(o.a) * .66); p.line('#0a141844', 15, [a, b]); for (const [ww, cc] of [[19, INK], [14, o.k % 2 ? '#d8362a' : '#f3ead2']]) p.line(cc, ww, [[a[0], a[1] - 20], [b[0], b[1] - 20]]); return; }
   if (o.what === 'barrel') { const mine = o.by === w.id; p.oval('#0a141855', X, Y, 24, 11, 0); p.box('#a5673c', X - 18, Y - 24, 36, 26, 7, 2.6); p.line('#4c5a5e', 4, [[X - 17, Y - 16], [X + 17, Y - 16]]); p.line('#4c5a5e', 4, [[X - 17, Y - 4], [X + 17, Y - 4]]); return void p.oval(o.by ? mine ? YOU : '#c7a08a' : '#f3ead2', X, Y - 24, 18, 8, 2.6); }
   if (o.what === 'chip') { const drop = Math.max(0, 1 - o.age * 3) * 60, hop = Math.abs(S(t * 3 + o.i)) * 3; p.oval('#0a141844', X, Y, 11, 5, 0); c.save(); c.translate(X, Y - 9 - drop - hop); c.rotate(o.i * 1.3); const s = o.n > 1 ? 1.35 : 1; c.scale(s, s); p.box(o.n > 1 ? '#ffb52e' : '#f0cf7a', -5, -11, 10, 22, 2, 2.4); p.line(o.n > 1 ? '#fff3c0' : '#fff0c2', 2.4, [[-1.6, -7], [-1.6, 6]]); c.restore(); return; }
+  if (o.what === 'fish' || o.what === 'flop') { const up = o.what === 'fish' ? S(o.k * Math.PI) * 95 + 14 * (1 - o.k) : Math.abs(S(o.k * 14)) * 7 * (1 - o.k), a = o.what === 'fish' ? (r.calm ? 0 : o.k * 9) : S(o.k * 20) * .4; p.oval('#0a141844', X, Y, 12, 5, 0); c.save(); c.globalAlpha = o.what === 'flop' ? Math.min(1, (1 - o.k) * 3) : 1; c.translate(X, Y - 7 - up); c.rotate(a); p.poly('#5d8fa8', [[9, 0], [20, -8], [17, 0], [20, 8]], 2.4); p.oval('#8fc4d6', 0, 0, 13, 7, 2.4); p.oval('#ffffff', -6, -2, 2.6, 2.6, 1); p.oval(INK, -6.4, -2, 1, 1, 0); c.restore(); return; }
   if (o.what === 'ball') { const y = Y - o.up - 12; if (!r.calm) p.line('#ffffff33', 10, [[X, y - 60], [X, y]]); return void p.oval('#2a3338', X, y, 15, 15, 2.6); }
   if (o.what === 'flag') { p.line(INK, 8, [[X, Y], [X, Y - 80]]); p.line('#a47a4e', 5, [[X, Y], [X, Y - 80]]); p.poly('#ffd65a', [[X, Y - 80], [X + 34, Y - 70 + S(t * 4) * 3], [X, Y - 58]], 2.4); return; }
   if (o.what === 'pinch') { // behind the back of his deckchair, half out of it, or looking straight at you

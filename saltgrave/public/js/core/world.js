@@ -94,7 +94,7 @@ const utf8 = typeof TextEncoder !== 'undefined' ? new TextEncoder() : null;
 // How many are at your side: friends within seven steps, three at most, or whoever you brought along.
 const besides = w => Math.min(3, w.inZone().filter(p => !p.dead && p.fresh && dist(p.x, p.y, w.me.x, w.me.y) < 7).length + (w.mate?.up && dist(w.mate.x, w.mate.y, w.me.x, w.me.y) < 7 ? 1 : 0));
 const PALS = ['fx', 'fields', 'marks', 'shots', 'lamps', 'hooks'];
-export const PROTOCOL = 85; // goes up whenever zones or messages change, so mixed versions do not meet
+export const PROTOCOL = 86; // goes up whenever zones or messages change, so mixed versions do not meet
 
 // The Breaker's own: what you keep hitting comes apart. Yours alone, and it closes up if you leave it.
 export const CRACKS = 8;
@@ -673,7 +673,7 @@ export class World {
     else if (k === 'sb' || k === 'sbh') this.snow?.heard(p, m);
     else if (k === 'rm') { if (p.ow) heard(this, m); }
     else if (k === 'dh') { if (m[1] === this.id) this.duel?.struck(p, num(m[2]), num(m[3]), num(m[4]), m[5]); }
-    else if (k === 'ds' || k === 'dg') this.derby?.heard(m); else if (k === 'bt' || k === 'bx' || k === 'bc') this.ball?.heard(m, p.id); else if (k === 'gv' || k === 'gc') this.games?.heard(m, p.id);
+    else if (k === 'ds' || k === 'dg') this.derby?.heard(m); else if (k === 'bt' || k === 'bx' || k === 'bc') this.ball?.heard(m, p.id); else if (k === 'gv' || k === 'gc' || k === 'gf' || k === 'gl') this.games?.heard(m, p.id);
     else if (k === 'do') { if (this.duel?.felled) this.duel.felled(p, String(m[1])); else if (this.duel && m[1] === this.id) this.say(`You knocked out ${p.name}`, 'good'); }
     else if (k === 'sn' || k === 'su') heardNight(this, p, m);
     else if (k === 'gk') { if (p.ow) heardQuick(this, m[1], m[2], m[3]); }
@@ -707,6 +707,8 @@ export class World {
     const clash = [...this.peers.values()].find(p => p.zone === this.zone.id && p.zs !== this.zone.seed && p.fresh && this.time - this.enteredAt < 2 && less(key(p), mine));
     if (clash) { this.load(this.zone.id, clash.zs); this.owner = false; Object.assign(this.me, this.zone.spawn, { dash: null, act: null, safe: 2.5 }); for (const o of this.minions) Object.assign(o, this.zone.nearestFree(this.me.x + Math.random() - .5, this.me.y + Math.random() - .5)); }
   }
+  /** This page has been asleep without being told: whoever carried on meanwhile knows better what is alive and what is not. */
+  woke() { if (this.owner && this.inZone().length) { this.takeOver(false); this.ownerless = -2; } }
   takeOver(on) { this.owner = on; this.ownerless = 0; for (const m of this.mobs.values()) { m.act = null; m.dash = null; if (m.st > 1) { m.st = 1; m.t = 0; } m.tx = m.x; m.ty = m.y; if (m.def.boss && !Object.keys(m.cds).length) m.cds = Object.fromEntries(m.def.moves.map((k, i) => [k, 2 + i * 2])); } }
   publish() {
     if (this.room.kind === 'solo') return; const { me, ch, zone: z, st } = this; this.ticks = (this.ticks || 0) + 1;

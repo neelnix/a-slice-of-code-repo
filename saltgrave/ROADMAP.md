@@ -379,6 +379,8 @@ Work through this from the top. Tick items when they are done, tested and pushed
 - [x] Look closer: pinch or mouse wheel brings the camera nearer or further, and it stays that way (`render/renderer.js`, `ui/input.js`)
 - [x] A phone held sideways: nothing covers anything, and `npm run test:places` now checks that on six phone shapes for both hands
 - [x] The scratch crew have stories: beat things together and each of the twelve tells you something, asks one favour (a named foe that only turns up with them along), gives you a keepsake to carry, and ends as an old friend (`core/bonds.js`, `ui/bonds.js`)
+- [x] Out of a contest at the Harbour Games you throw wet fish from the bench at whoever is still in
+- [x] A tap on a skill shorter than one picture is no longer lost
 - [x] The Harbour Games: eight party contests on a raft (Hot Kettle, Thin Ice, Musical Barrels, Mind the Boom, Practice Shots, King of the Crate, Dropped Chips, What Time Is It Mr. Pinch), five a go, up to eight friends, harbour folk for the rest
 - [x] The menu in three tabs (Play, Settings, Controls) in place of one long page, and a larger display on big monitors
 - [x] Checked: knots, ninth-wave gifts and keepsakes together make a hero 1.5 to 2.3 times stronger, and the Soundings still stop everybody between 31 and 47 after five hours

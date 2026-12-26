@@ -4,7 +4,7 @@ import { Rng, clamp, dist } from './rng.js';
 import { rollLoot } from './items.js';
 import { LADS } from './ball.js';
 const C = Math.cos, S = Math.sin, TAU = Math.PI * 2, R = v => Math.round(v * 100) / 100, PH = ['wait', 'show', 'play', 'tally', 'end'];
-export const SIZE = 30, M = 15, WIDE = 8.4, FULL = 6, ROUNDS = 5, POINTS = [5, 3, 2, 1], RUN = 4.7, DASH = .28, REST = 1.3, SHOW = 3.6, GAMES_AFTER = 2;
+export const SIZE = 30, M = 15, WIDE = 8.4, FULL = 6, ROUNDS = 5, POINTS = [5, 3, 2, 1], RUN = 4.7, DASH = .28, REST = 1.3, FLY = .8, FISH = 2.6, SLAP = 1.05, SHOW = 3.6, GAMES_AFTER = 2;
 /** name, what to do, how long at most, and whether the last one standing has it (or the most of something). */
 export const EVENTS = {
   kettle: { name: 'Hot Kettle', how: 'It is about to boil. Run into somebody and it is theirs.', long: 50, last: true },
@@ -46,7 +46,7 @@ export const heardGames = v => Array.isArray(v) && v.length === 4 && v.every(Num
 const legs = o => ({ vx: 0, vy: 0, slide: 0, cd: 0, dir: 0, out: 0, v: 0, walk: 0, moving: false, ...o });
 
 export class Games {
-  constructor(w) { this.w = w; this.phase = 'wait'; this.t = 0; this.round = 0; this.seed = 1; this.ev = null; this.gone = 0; this.men = []; this.lads = []; this.pts = {}; this.outs = {}; this.data = {}; this.gave = []; this.me = legs({}); this.got = new Set(); this.heat = new Map(); this.rest = {}; w.minions = []; w.me.ride = false; w.seen.fill(1); }
+  constructor(w) { this.w = w; this.phase = 'wait'; this.t = 0; this.round = 0; this.seed = 1; this.ev = null; this.gone = 0; this.men = []; this.lads = []; this.pts = {}; this.outs = {}; this.data = {}; this.gave = []; this.me = legs({}); this.got = new Set(); this.heat = new Map(); this.fish = []; w.minions = []; w.me.ride = false; w.seen.fill(1); }
   others() { return this.w.inZone().filter(p => p.fresh); }
   get in() { return this.men.includes(this.w.id); }
   get alive() { return this.phase === 'play' && this.in && !this.me.out; }
@@ -73,11 +73,16 @@ export class Games {
     if (phase === 'end') this.settle();
   }
   /** On your mark. */
-  stand() { const w = this.w, ids = this.ids(), i = ids.indexOf(w.id); this.me = legs({}); this.got = new Set(); this.heat = new Map(); this.on = new Map(); this.rest = {}; if (i < 0) return void Object.assign(w.me, benchAt(7)); Object.assign(w.me, startAt(this.ev, i, ids.length), { dash: null, act: null }); w.me.face = Math.atan2(M - w.me.y, M - w.me.x); }
+  stand() { const w = this.w, ids = this.ids(), i = ids.indexOf(w.id); this.me = legs({}); this.got = new Set(); this.heat = new Map(); this.on = new Map(); this.fish = []; if (i < 0) return void Object.assign(w.me, benchAt(7)); Object.assign(w.me, startAt(this.ev, i, ids.length), { dash: null, act: null }); w.me.face = Math.atan2(M - w.me.y, M - w.me.x); }
   near() { if (this.phase !== 'wait' && !(this.phase === 'end' && this.t <= 0)) return null; if (!this.w.owner) return null; const n = this.others().length; return { k: 'games', label: this.phase === 'end' ? 'Five more' : n ? `Start, ${n + 1} of you` : 'Start the games' }; }
   act() { this.start(); }
   // ---------- your legs ----------
-  tap(slot, ax, ay) { const m = this.me, w = this.w; if (!this.alive || m.cd > 0 || m.slide > 0) return !!this.in; m.dir = w.me.mx || w.me.my ? Math.atan2(w.me.my, w.me.mx) : Math.atan2(ay - w.me.y, ax - w.me.x); m.slide = DASH; m.cd = REST; w.me.face = m.dir; w.fx.push({ t: 'sfx', k: 'dash' }); return true; }
+  tap(slot, ax, ay) { const m = this.me, w = this.w; if (this.phase === 'play' && this.in && m.out) return this.fling(ax, ay); if (!this.alive || m.cd > 0 || m.slide > 0) return !!this.in; m.dir = w.me.mx || w.me.my ? Math.atan2(w.me.my, w.me.mx) : Math.atan2(ay - w.me.y, ax - w.me.x); m.slide = DASH; m.cd = REST; w.me.face = m.dir; w.fx.push({ t: 'sfx', k: 'dash' }); return true; }
+  /** From the bench: a wet fish, at whoever is still in. It lands where you point, or near somebody if you point nowhere much. */
+  fling(ax, ay) { const m = this.me, w = this.w; if (m.cd > 0) return true; let x = ax, y = ay; if (!(dist(x, y, M, M) < WIDE)) { const l = this.up(), q = l[Math.random() * l.length | 0]; if (!q) return true; x = q.x + (q.vx || 0) * FLY * .7; y = q.y + (q.vy || 0) * FLY * .7; } m.cd = FISH; w.me.face = Math.atan2(y - w.me.y, x - w.me.x); this.toss(w.me.x, w.me.y, x, y); w.send(['gf', R(x), R(y)]); w.fx.push({ t: 'sfx', k: 'dash' }); return true; }
+  toss(fx, fy, x, y) { if (this.fish.length < 12) this.fish.push({ fx, fy, x, y, t: 0 }); }
+  /** Where they come down. Each of us feels our own, and the owner sees to the harbour folk. */
+  slaps(dt) { const w = this.w; for (const f of this.fish) { f.t += dt; if (f.t < FLY || f.done) continue; f.done = true; w.fx.push({ t: 'sfx', k: 'plunk', x: f.x, y: f.y }, { t: 'ring', x: f.x, y: f.y, r: SLAP, el: 'cold' }); for (const o of this.up()) { if (dist(o.x, o.y, f.x, f.y) > SLAP) continue; const a = dist(o.x, o.y, f.x, f.y) > .2 ? Math.atan2(o.y - f.y, o.x - f.x) : Math.atan2(f.y - f.fy, f.x - f.fx); if (o.me) this.shove(a); else if (o.lad && w.owner) this.push(o.lad, a); } } this.fish = this.fish.filter(f => f.t < FLY + 1); }
   run(o, at, ix, iy, dt, top) {
     o.slide = Math.max(0, o.slide - dt); o.cd = Math.max(0, o.cd - dt); o.shoved = Math.max(0, (o.shoved || 0) - dt); const l = Math.hypot(ix, iy); if (l > 1) { ix /= l; iy /= l; } const x = at.x, y = at.y; if (o.slide > 0) { o.vx = C(o.dir) * 10; o.vy = S(o.dir) * 10; } else { const k = 1 - Math.exp(-dt * (o.shoved > 0 ? 3 : 12)); o.vx += (ix * top - o.vx) * k; o.vy += (iy * top - o.vy) * k; }
     this.w.zone.move(at, o.vx * dt, o.vy * dt, .32); if (this.ev === 'boom') { const d = dist(at.x, at.y, M, M); if (d < 1.5) { const a = Math.atan2(at.y - M, at.x - M); at.x = M + C(a) * 1.5; at.y = M + S(a) * 1.5; } } const d = dist(x, y, at.x, at.y); o.moving = d > dt * .4; if (o.moving) o.walk += d; if (Math.hypot(o.vx, o.vy) > .5 && !(o.shoved > 0)) at.face = Math.atan2(o.vy, o.vx);
@@ -87,7 +92,7 @@ export class Games {
   /** Going flat out into somebody sends them the way you were going. */
   bump(o, list) { if (!(o.slide > 0)) return; const l = o.lad || this.me, a = l.dir; for (const q of list) if (q.id !== o.id && !q.out && dist(q.x, q.y, o.x, o.y) < .85 && !(l.hit === q.id && l.hitT > this.gone - .5)) { l.hit = q.id; l.hitT = this.gone; if (q.me) this.shove(a); else if (q.lad && this.w.owner) this.push(q.lad, a); else this.w.send(['gv', q.id, R(a)]); if (o.me) this.w.fx.push({ t: 'sfx', k: 'thud' }); } }
   push(l, a) { if (l.slide > 0) return; l.vx = C(a) * 9; l.vy = S(a) * 9; l.shoved = .4; l.to = null; }
-  heard(m, id) { if (!this.men.includes(id) || this.phase !== 'play') return; if (m[0] === 'gv' && Number.isFinite(m[2])) { if (m[1] === this.w.id) this.shove(m[2]); else if (this.w.owner) { const l = this.lads.find(l => l.id === m[1]); if (l && !l.out) this.push(l, m[2]); } } if (m[0] === 'gc' && Number.isInteger(m[1])) this.got.add(m[1]); }
+  heard(m, id) { if (!this.men.includes(id) || this.phase !== 'play') return; if (m[0] === 'gv' && Number.isFinite(m[2])) { if (m[1] === this.w.id) this.shove(m[2]); else if (this.w.owner) { const l = this.lads.find(l => l.id === m[1]); if (l && !l.out) this.push(l, m[2]); } } if (m[0] === 'gf' && Number.isFinite(m[1]) && Number.isFinite(m[2]) && dist(m[1], m[2], M, M) < WIDE + 1) { const p = this.w.peers.get(id); if (p && (this.outs[id] || p.gp?.[1])) this.toss(p.x, p.y, m[1], m[2]); } if (m[0] === 'gl' && !this.w.owner && m.length === 5 && m.slice(1).every(Number.isFinite) && dist(m[3], m[4], M, M) < WIDE + 1) this.toss(m[1], m[2], m[3], m[4]); if (m[0] === 'gc' && Number.isInteger(m[1])) this.got.add(m[1]); }
   /** You, or one of the harbour folk, are out of this one. */
   fall(o, why) { const w = this.w; if ((o.lad || this.me).out) return; const t = Math.max(.01, R(this.gone)); if (o.lad) { o.lad.out = t; w.fx.push({ t: 'ring', x: o.lad.x, y: o.lad.y, r: 1.2, el: 'cold' }); Object.assign(o.lad, benchAt(this.ids().indexOf(o.id)), { vx: 0, vy: 0, slide: 0 }); return; } this.me.out = t; w.fx.push({ t: 'sfx', k: why === 'boil' ? 'valve' : 'plunk' }, { t: 'ring', x: w.me.x, y: w.me.y, r: 1.4, el: 'cold' }, { t: 'shake', v: .3 }, { t: 'games', k: 'out' }); Object.assign(w.me, benchAt(this.ids().indexOf(w.id))); this.me.vx = this.me.vy = 0; }
   // ---------- a moment of it ----------
@@ -95,7 +100,7 @@ export class Games {
     const w = this.w, me = w.me, m = this.me; me.life = w.st.maxLife; me.dead = false; me.safe = .5; me.dash = null; if (this.t > 0) this.t -= dt; const play = this.phase === 'play'; if (play) this.gone += dt;
     if (this.phase === 'wait' || this.phase === 'end' || play && this.in && !m.out || !this.in) { if (this.phase === 'show') me.mx = me.my = 0; this.run(m, me, me.mx, me.my, dt, this.top(w.id)); } else { m.vx = m.vy = 0; m.moving = false; } me.moving = m.moving; me.walk = (me.walk || 0) + (m.moving ? dt * RUN : 0);
     if (w.owner) { this.lead(dt); for (const l of this.lads) if (play && !l.out) { this.mind(l, dt); const q = l.to || l, d = dist(l.x, l.y, q.x, q.y), hold = d < .18 || q.still; this.run(l, l, hold ? 0 : (q.x - l.x) / d, hold ? 0 : (q.y - l.y) / d, dt, this.top(l.id) * .97); } } else for (const l of this.lads) { const k = 1 - Math.exp(-dt * 11), x = l.x, y = l.y; if (dist(l.x, l.y, l.sx ?? l.x, l.sy ?? l.y) > 4) { l.x = l.sx; l.y = l.sy; } else { l.x += ((l.sx ?? l.x) - l.x) * k; l.y += ((l.sy ?? l.y) - l.y) * k; } l.vx = (l.x - x) / dt; l.vy = (l.y - y) / dt; const d = dist(x, y, l.x, l.y); l.moving = d > dt * .4; if (l.moving) l.walk += d; }
-    if (play) this.judge(dt);
+    if (play) { this.judge(dt); this.slaps(dt); if (m.out) m.cd = Math.max(0, m.cd - dt); if (w.owner) for (const l of this.lads) if (l.out && Math.random() < dt * .09) { const q = this.up()[0]; if (q && this.up().length > 2) { const u = this.up(), o = u[Math.random() * u.length | 0], x = o.x + (Math.random() - .5) * 2.4, y = o.y + (Math.random() - .5) * 2.4; if (dist(x, y, M, M) < WIDE) { this.toss(l.x, l.y, x, y); w.send(['gl', R(l.x), R(l.y), R(x), R(y)]); } } } }
   }
   /** What the raft does to people. Each of us answers for our own feet, and the owner for the harbour folk. */
   judge(dt) {
