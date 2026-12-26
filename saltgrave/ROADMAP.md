@@ -424,3 +424,4 @@ Work through this from the top. Tick items when they are done, tested and pushed
 - [x] More than one device: stories, company, crates, hidden people and crew go to the account with the heroes; a page looks before it writes, so a tab left open cannot wipe out a newer hero (both are kept, `core/twice.js`); coming back to a page carries on from wherever you got to
 - [x] Somebody who may only look: the shelf, companies, lines and sheets say so instead of pretending, their hero is kept in their own browser, and joining a party without an invitation says what is missing (`may` in `save.js`)
 - [x] The Book of You: Constable Tench keeps a page on every hero (`core/saga.js`), with a drawing for each chapter (`render/saga.js`), and friends in the same party can read each other's
+- [x] Choose your own keys: every job on any key, busy keys trade places, and every hint names the key you chose, as it is printed on your keyboard (`core/keys.js`)

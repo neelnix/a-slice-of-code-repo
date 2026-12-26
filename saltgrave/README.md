@@ -8,7 +8,7 @@ A 2D isometric action RPG for the browser, in the tradition of Diablo and Path o
 - **At one screen:** Menu, Play together, Two at this screen. Somebody beside you joins with a gamepad or the arrow keys, as a borrowed hero of your level. On a phone it takes no gamepad: a thumb each, left half and right half.
 - **Your own server:** `npm install && npm start`, then open http://localhost:8080. Friends on the same network open your machine's address.
 
-Works with one thumb if you like (the Auto button: you walk, your hero fights; press it again in a place you have beaten and they go alone), with touch, or mouse and keyboard (WASD, mouse aim, 1 to 4, Space, E, F and G, I K P M).
+Works with one thumb if you like (the Auto button: you walk, your hero fights; press it again in a place you have beaten and they go alone), with touch, or mouse and keyboard (WASD, mouse aim, 1 to 4, Space, E, F and G, I K P M; Menu, Controls, Change the keys).
 
 ## What is in it
 

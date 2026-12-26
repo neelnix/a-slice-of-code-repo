@@ -1,5 +1,5 @@
 // Being the boss: who to be, the gifts between one party and the next, and what the night came to.
-import { MONSTERS } from '../core/data.js'; import { DOES, GIFTS, ROLES, mayBe, mostOf, partyOf, villainId } from '../core/villain.js'; import { hail } from '../core/shipmates.js'; import { itemName } from '../core/items.js'; import { portrait } from '../render/inn.js'; import { skillIcon } from './icons.js'; import { sfx } from '../audio.js';
+import { SLOTS, nameOf } from '../core/keys.js'; import { MONSTERS } from '../core/data.js'; import { DOES, GIFTS, ROLES, mayBe, mostOf, partyOf, villainId } from '../core/villain.js'; import { hail } from '../core/shipmates.js'; import { itemName } from '../core/items.js'; import { portrait } from '../render/inn.js'; import { skillIcon } from './icons.js'; import { sfx } from '../audio.js';
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), $ = s => document.querySelector(s), foe = (k, n = 150) => `<canvas class="foepic" data-foe="${k}" width="${n}" height="${n}" aria-hidden="true"></canvas>`, parties = n => `${n} ${n === 1 ? 'party' : 'parties'}`;
 const friends = g => g.world.room.kind !== 'solo' && !g.crew.on && !g.beside.on, busy = w => [...w.peers.values()].find(p => p.fresh && /^villain\./.test(p.zone || ''));
 export const VILLAIN_AFTER = 3;
@@ -34,7 +34,7 @@ export function villainHud(g, V) {
 }
 /** The bar holds the boss's moves for as long as you are one. */
 export function villainBar(g, V) {
-  const el = $('#bar'), keys = ['1', '2', '3', '4', '␣', 'X'], pad = ['RT', 'RB', 'X', 'Y', 'B', 'L3'], one = (name, pic, i) => `<button class="skill k${i}" data-i="${i}" aria-label="${name}">${skillIcon(pic)}<i class="cd"></i><u data-p="${pad[i]}">${keys[i]}</u></button>`;
+  const el = $('#bar'), keys = SLOTS.map(k => nameOf(k, true)), pad = ['RT', 'RB', 'X', 'Y', 'B', 'L3'], one = (name, pic, i) => `<button class="skill k${i}" data-i="${i}" aria-label="${name}">${skillIcon(pic)}<i class="cd"></i><u data-p="${pad[i]}">${keys[i]}</u></button>`;
   el.innerHTML = [['Swing', 'swing'], ...V.moves.map(k => [DOES[k][0], DOES[k][2]])].map(([n, p], i) => one(n, p, i)).join(''); g.barEls = [...el.children]; g.barEls.forEach((b, i) => g.input.bindSkill(b, i));
 }
 export function villainCools(g, V) { const b = V.boss; g.barEls.forEach((e, i) => { const k = V.moves[i - 1], v = i && b ? Math.max(0, b.cds[k] || 0) / (V.full?.[k] || 8) : 0; e.querySelector('.cd').style.transform = `scaleY(${Math.min(1, v)})`; }); }

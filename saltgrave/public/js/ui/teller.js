@@ -1,8 +1,8 @@
 // Telling it: six cards where the skills were, ink where the mana was, and words along the top.
-import { CARDS, INK, markOf } from '../core/teller.js'; import { hail } from '../core/shipmates.js'; import { yarnId, yarnKey } from '../core/yarn.js'; import { drawQuill } from '../render/teller.js'; import { skillIcon } from './icons.js'; import { sfx } from '../audio.js'; import { say, voiceOf } from '../voice.js'; import { store } from '../save.js'; import { pals } from './evening.js';
+import { SLOTS, nameOf } from '../core/keys.js'; import { CARDS, INK, markOf } from '../core/teller.js'; import { hail } from '../core/shipmates.js'; import { yarnId, yarnKey } from '../core/yarn.js'; import { drawQuill } from '../render/teller.js'; import { skillIcon } from './icons.js'; import { sfx } from '../audio.js'; import { say, voiceOf } from '../voice.js'; import { store } from '../save.js'; import { pals } from './evening.js';
 const $ = s => document.querySelector(s), STRANGERS = ['breaker', 'harpooner', 'tidecaller', 'lamplighter', 'bellringer', 'longliner', 'dredger', 'selkie', 'sharp', 'fitter', 'rigger', 'kiter'];
 export function tellBar(g) {
-  const el = $('#bar'), keys = ['1', '2', '3', '4', '␣', 'X'], pad = ['RT', 'RB', 'X', 'Y', 'B', 'L3'];
+  const el = $('#bar'), keys = SLOTS.map(k => nameOf(k, true)), pad = ['RT', 'RB', 'X', 'Y', 'B', 'L3'];
   el.innerHTML = CARDS.map((q, i) => `<button class="skill tellcard k${i}" data-i="${i}" aria-label="${q.n}, ${q.ink} ink. ${q.t}">${skillIcon('tell_' + q.k)}<i class="cd"></i><em>${q.s} ${q.ink}</em><u data-p="${pad[i]}">${keys[i]}</u></button>`).join(''); g.barEls = [...el.children]; g.barEls.forEach((b, i) => g.input.bindSkill(b, i));
 }
 export function tellCools(g, T) {

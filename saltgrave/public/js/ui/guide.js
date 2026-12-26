@@ -1,5 +1,5 @@
 // First-steps hints. One at a time, only when it matters, and never again once done.
-import { SKILLS, CLASSES, kept } from '../core/data.js';
+import { nameOf } from '../core/keys.js'; import { SKILLS, CLASSES, kept } from '../core/data.js';
 import { passivePoints, equip } from '../core/character.js';
 import { callingPoints } from '../core/callings.js';
 import { baseOf, itemReq, slotOf } from '../core/items.js';
@@ -23,8 +23,8 @@ export function autoSlot(ch, st, sid) {
   const likes = CLASSES[ch.cls].likes; if (likes ? !likes.includes(sid) || sk.tags.includes('buff') && ['longliner', 'dredger', 'selkie', 'sharp', 'fitter', 'rigger', 'kiter'].includes(ch.cls) : sk.tags.includes('spell') || kept(sk) || sid === 'saltward' || sid === 'beacon' || sid === 'vespers') return -1; ch.bar[i] = sid; return i;
 }
 const STEPS = [
-  { id: 'flask', pad: 'You are hurt. Press LB to drink.', any: true, when: w => !w.zone.def.town && !(w.bet && !w.bet.done && (w.bet.id === 'dry' || w.bet.id === 'shot')) && w.me.life < w.st.maxLife * .45 && w.me.flask[0] >= 1, done: w => w.me.heal > 0, el: '.flask.f0', text: t => t ? 'You are hurt. Tap the red flask.' : 'You are hurt. Press F to drink.' },
-  { id: 'move', pad: 'Walk with the left stick.', when: () => true, done: w => w.me.walk > 3, text: t => t ? 'Drag anywhere on the screen to walk.' : 'Walk with W, A, S and D.' },
+  { id: 'flask', pad: 'You are hurt. Press LB to drink.', any: true, when: w => !w.zone.def.town && !(w.bet && !w.bet.done && (w.bet.id === 'dry' || w.bet.id === 'shot')) && w.me.life < w.st.maxLife * .45 && w.me.flask[0] >= 1, done: w => w.me.heal > 0, el: '.flask.f0', text: t => t ? 'You are hurt. Tap the red flask.' : `You are hurt. Press ${nameOf('red')} to drink.` },
+  { id: 'move', pad: 'Walk with the left stick.', when: () => true, done: w => w.me.walk > 3, text: t => t ? 'Drag anywhere on the screen to walk.' : `Walk with ${nameOf('up')}, ${nameOf('left')}, ${nameOf('down')} and ${nameOf('right')}.` },
   { id: 'pier', when: w => w.zone.def.town && w.ch.kills === 0, done: w => !w.zone.def.town && !w.yard, text: () => 'Follow the arrow to the east pier.' },
   { id: 'attack', pad: 'Hold RT to attack. It aims for you, or use the right stick.', any: true, when: w => !w.zone.def.town && [...w.mobs.values()].some(m => !m.dead && m.awake), done: w => w.ch.kills > 0 || w.yard?.last?.hits > 5 || w.yard?.bout?.hits > 5, el: '.skill.k0', text: t => t ? 'Hold the big button to attack. It aims for you.' : 'Aim with the mouse and hold the left button.' },
   { id: 'gear', pad: 'You found something better to wear. Press left on the d-pad.', slow: true, when: w => !w.fall && !!w.better, done: w => w.ch.tips.wore, el: '#b-gear', text: t => 'You found something better to wear. Open your bag.' },
@@ -32,7 +32,7 @@ const STEPS = [
   { id: 'calling', slow: true, when: w => !w.fall && callingPoints(w.ch) > 0, done: w => !!w.ch.calling?.perks.length, el: '#b-tree', text: () => 'You can choose a calling now. Open the passive tree.' },
   { id: 'rune', slow: true, when: w => !w.fall && runeSlots(w.ch.lvl) > 0 && Object.keys(w.ch.runes).length > 0, done: w => Object.values(w.ch.sockets).some(s => s.some(Boolean)), el: '#b-skills', text: () => 'You have a rune. Put it into a skill to change it.' },
   { id: 'auto', slow: true, when: (w, touch) => touch && !w.fall && w.ch.kills >= 40 && !w.zone.def.town, done: w => w.ch.kills > 110, el: '#auto', text: () => 'Only one thumb free? Tap Auto. You walk, they fight.' },
-  { id: 'alone', slow: true, when: w => w.ch.kills >= 150 && mayRoam(w) && !w.exitOpen(), done: w => w.ch.kills > 9000, el: '#auto', text: t => `You have beaten this place. ${t ? 'Tap Auto' : 'Press Z'} twice and they go alone.` },
+  { id: 'alone', slow: true, when: w => w.ch.kills >= 150 && mayRoam(w) && !w.exitOpen(), done: w => w.ch.kills > 9000, el: '#auto', text: t => `You have beaten this place. ${t ? 'Tap Auto' : `Press ${nameOf('auto')}`} twice and they go alone.` },
   { id: 'exit', when: w => !w.zone.def.town && w.exitOpen(), done: w => w.ch.open.length > 2, text: () => 'The way onward is open. Follow the arrow.' },
   { id: 'sell', slow: true, when: w => !w.fall && w.ch.bag.length >= 28 && !w.zone.def.town, done: w => w.zone.def.town && w.ch.bag.length >= 20, el: '#home', text: () => 'Your bag is filling up. Go home and sell to Odile.' },
 ];
