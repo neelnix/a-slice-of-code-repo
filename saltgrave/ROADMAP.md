@@ -414,3 +414,4 @@ Work through this from the top. Tick items when they are done, tested and pushed
 - [x] Rubbish from a broken or hostile player harms nobody: `node tools/nonsense.mjs [seconds] [place,…] [seed]`
 - [x] A home-made skill earns a third twist after 300 kills, its weather falls as embers, hail or lightning, and a friend can start from a recipe they have seen in use
 - [x] A drawing you have beaten sometimes gets out of the book and turns up at large, on the map, in ordinary places; friends see the same drawing (`core/loosepage.js`)
+- [x] Find: type a word and it takes you to the person, place, game, skill, page or thing of yours, or says what the word means (`core/finder.js`, `ui/finder.js`, key `/`)
