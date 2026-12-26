@@ -1,5 +1,5 @@
 // The Harbour Games: the line at the top, the slate between contests, and the page about them.
-import { EV, EVENTS, GAMES_AFTER, ROUNDS, pinchAt } from '../core/games.js'; import { itemName } from '../core/items.js'; import { musicStops } from '../audio.js'; import { hideKey, hideLine } from './hide.js';
+import { EV, EVENTS, GAMES_AFTER, ROUNDS, pinchAt } from '../core/games.js'; import { itemName } from '../core/items.js'; import { musicStops } from '../audio.js'; import { hideKey, hideLine } from './hide.js'; import { leakHud, leakOff } from './leak.js';
 const $ = s => document.querySelector(s), esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), PLACE = ['First', 'Second', 'Third', 'Fourth', 'Fifth', 'Sixth', 'Seventh', 'Eighth'];
 export const gamesCard = ch => ch.quests.length >= GAMES_AFTER ? `<h3>The Harbour Games</h3><p class="dim">Hot Kettle, Thin Ice, Musical Barrels and five more. Five of them a go, three minutes, one button. With your party or without.${ch.games ? ` Won ${ch.games.w} of ${ch.games.n}.` : ''}</p><button class="btn" data-do="nowshow" data-k="games">Have a look</button>` : '';
 export function gamesPage(ui) {
@@ -26,7 +26,8 @@ export function gamesLine(G, two) { // two: a pair of you on one phone, so nobod
   if (G.ev === 'king' || G.ev === 'chips') { const v = Math.floor(G.me.v), ahead = G.all().filter(o => Math.floor(o.v) > v).length; return [`${v}`, `${PLACE[ahead]}. ${left} seconds`]; } return [more, `${E.name}. ${left}`];
 }
 export function gamesHud(g, G) {
+  if (G.leak) return leakHud(g, G);
   const el = $('#watch'), set = (e, t) => { if (e.textContent !== t) e.textContent = t; }, [a, b] = gamesLine(G, g.beside?.on); el.classList.remove('duel', 'fall', 'sail', 'red', 'bank', 'count'); el.classList.add('race'); el.hidden = !!g.ui.open; $('#watch .meter').hidden = true; set($('#watch b'), a); set($('#watch small'), b); if (g.boonHtml !== '') { g.boonHtml = ''; $('#boons').innerHTML = ''; }
   if (G.hide) hideKey(G, document.querySelector('.skill.k4')); musicStops(G.phase === 'play' && G.ev === 'barrels' && !!G.data.n && !G.data.m); slate(G, !g.ui.open && (G.phase === 'tally' || G.phase === 'end'));
 }
-export const gamesOff = () => { musicStops(false); if (board) board.hidden = true; was = ''; };
+export const gamesOff = () => { leakOff(); musicStops(false); if (board) board.hidden = true; was = ''; };
