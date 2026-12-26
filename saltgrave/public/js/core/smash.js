@@ -24,4 +24,4 @@ function spill(w, s) {
   else if (q < .25) { const i = m.life / w.st.maxLife <= m.mana / w.st.maxMana ? 0 : 1, j = m.flask[i] < 3 ? i : m.flask[1 - i] < 3 ? 1 - i : -1; if (j >= 0) { m.flask[j] = Math.min(3, m.flask[j] + 1); w.fx.push({ t: 'got', text: j ? 'A sip of mana' : 'A sip of life' }, { t: 'sfx', k: 'pick' }); } }
 }
 function weigh() { const l = Object.entries(CURRENCY); let t = l.reduce((v, [, c]) => v + c.w, 0) * Math.random(); for (const [k, c] of l) if ((t -= c.w) <= 0) return k; return l[0][0]; }
-export const safeTally = t => { const o = {}; for (const k of ['smash', 'streak', 'fetch', 'scene', 'grudge', 'ride', 'kick', 'calls']) if (t?.[k] > 0) o[k] = Math.min(9999999, Math.floor(t[k])); return Object.keys(o).length ? o : undefined; };
+export const safeTally = t => { const o = {}; for (const k of ['smash', 'streak', 'fetch', 'scene', 'grudge', 'ride', 'kick', 'calls', 'ground']) if (t?.[k] > 0) o[k] = Math.min(9999999, Math.floor(t[k])); return Object.keys(o).length ? o : undefined; };

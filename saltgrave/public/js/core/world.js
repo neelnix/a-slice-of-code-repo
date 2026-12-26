@@ -48,7 +48,7 @@ import { Cellar, TRAP } from './cellar.js';
 import { forage, gainFood, heardMeal, mealStats, mug, stepMeal } from './galley.js';
 import { heard, noteHit, noteLoss, noteWin, wary } from './rematch.js';
 import { Fall, chooser, settleRun } from './fall.js';
-import { REACT, R_KEYS, react } from './react.js';
+import { REACT, R_KEYS, react } from './react.js'; import { heardQuick, stepQuick, stir } from './quick.js';
 import { stepStreak, streakKill } from './streak.js';
 import { COSTS } from './harbour.js';
 import { blow } from './recap.js';
@@ -91,7 +91,7 @@ const NET = 1 / 15;
 const utf8 = typeof TextEncoder !== 'undefined' ? new TextEncoder() : null;
 // How many are at your side: friends within seven steps, three at most, or whoever you brought along.
 const besides = w => Math.min(3, w.inZone().filter(p => !p.dead && p.fresh && dist(p.x, p.y, w.me.x, w.me.y) < 7).length + (w.mate?.up && dist(w.mate.x, w.mate.y, w.me.x, w.me.y) < 7 ? 1 : 0));
-export const PROTOCOL = 78; // goes up whenever zones or messages change, so mixed versions do not meet
+export const PROTOCOL = 79; // goes up whenever zones or messages change, so mixed versions do not meet
 
 // The Breaker's own: what you keep hitting comes apart. Yours alone, and it closes up if you leave it.
 export const CRACKS = 8;
@@ -392,7 +392,7 @@ export class World {
   within(x, y, r) { return (!this.me.dead && dist(x, y, this.me.x, this.me.y) < r ? 1 : 0) + this.inZone().filter(p => !p.dead && p.fresh && dist(x, y, p.x, p.y) < r).length; }
   applyHit(m, v, f, by, px = 0, py = 0) { // owner only
     if (m.dead || m.duel || this.sealed(m)) return; if (!m.awake && f !== undefined) this.brain.wake(m);
-    if (react(this, m, v, f, by) && m.dead) return; const who = m.by ||= {}; if (f & 2) who.chill = by; if (f & 8) who.shock = by; if (f & 4) who.ign = by;
+    if (f & 14 && stir(this, m, v, f, by) && m.dead) return; if (react(this, m, v, f, by) && m.dead) return; const who = m.by ||= {}; if (f & 2) who.chill = by; if (f & 8) who.shock = by; if (f & 4) who.ign = by;
     if (f & 16 && !m.def.boss) m.pin = 3; if (f & 2) m.chill = 2.2; if (f & 8) m.shock = 3; if (f & 4) { m.ign = 3; m.ignD = Math.max(m.ignD * (m.ign > 0 ? 1 : 0), v * .22); m.ignBy = by; }
     if (px || py) this.zone.move(m, clamp(px, -6, 6), clamp(py, -6, 6), .28);
     m.quiet = 0; m.hp -= v / this.mobMax(m); if (m.hp <= 0) this.kill(m, by); else if (m.hpAt !== undefined) cutIn(this, m);
@@ -568,7 +568,7 @@ export class World {
     stepMeal(this, dt); stepRide(this, dt); m.still = m.moving || m.dash ? 0 : (m.still || 0) + dt; this.dash(m, dt);
     for (const g of this.ground) g.t += dt; if (this.ground.some(g => g.taken || g.t > 240)) this.ground = this.ground.filter(g => !g.taken && g.t <= 240);
     for (const p of this.peers.values()) { if (p.zone !== z.id) continue; if (p.dash) this.dash(p, dt); else { const ox = p.x, oy = p.y, k = Math.min(1, dt * 11); if (dist(p.x, p.y, p.tx, p.ty) > 5) { p.x = p.tx; p.y = p.ty; } else { p.x += (p.tx - p.x) * k; p.y += (p.ty - p.y) * k; } const v = dist(ox, oy, p.x, p.y); p.moving = v > dt * .5; p.walk += v; } if (p.act) { p.act.t -= dt; if (p.act.t <= 0) p.act = null; } }
-    if (this.under) { this.under.step(dt); if (this.zone !== z) return; } if (this.streak) stepStreak(this, dt); this.race?.step(dt); this.duel?.step(dt); this.yard?.step(dt); this.past?.step(dt); this.bench?.step(); this.derby?.step(dt); this.ball?.step(dt); this.golf?.step(dt); if (z.scenes?.length) stepScenes(this, dt); if (this.loose?.length) stepLoose(this, dt); this.snow?.step(dt); if (this.owner && !z.def.town && !this.duel && !this.yard) { this.brain.step(dt); this.callFriend(); const e = this.event; if (e && this.time - e.t > 1.2 && ![...this.mobs.values()].some(m => m.add && !m.dead)) { if (e.wave < 3) { this.send(['cu', e.id, e.wave + 1]); this.curse(e.id, e.wave + 1); } else { this.send(['cd', e.id]); this.lifted(e.id); } } }
+    if (this.under) { this.under.step(dt); if (this.zone !== z) return; } if (this.streak) stepStreak(this, dt); this.race?.step(dt); this.duel?.step(dt); this.yard?.step(dt); this.past?.step(dt); this.bench?.step(); this.derby?.step(dt); this.ball?.step(dt); this.golf?.step(dt); if (z.scenes?.length) stepScenes(this, dt); if (this.loose?.length) stepLoose(this, dt); this.snow?.step(dt); if (z.quick) stepQuick(this); if (this.owner && !z.def.town && !this.duel && !this.yard) { this.brain.step(dt); this.callFriend(); const e = this.event; if (e && this.time - e.t > 1.2 && ![...this.mobs.values()].some(m => m.add && !m.dead)) { if (e.wave < 3) { this.send(['cu', e.id, e.wave + 1]); this.curse(e.id, e.wave + 1); } else { this.send(['cd', e.id]); this.lifted(e.id); } } }
     for (const o of this.mobs.values()) { if (o.dead) continue; if (o.habit === 'lurk' && o.awake && !o.rose) { o.rose = true; if (dist(o.x, o.y, m.x, m.y) < 14) this.fx.push({ t: 'rise', x: o.x, y: o.y }); } o.flash -= dt; if (o.swing) { o.swing.t += dt; if (o.swing.t > o.swing.dur + .15) o.swing = null; } if (!this.owner) { const ox = o.x, k = Math.min(1, dt * 11); if (dist(o.x, o.y, o.tx, o.ty) > 4) { o.x = o.tx; o.y = o.ty; } o.x += (o.tx - o.x) * k; o.y += (o.ty - o.y) * k; } if (o.st === 1) o.walk += dt * o.spd; }
     for (let i = 0; i < this.timers.length; i++) { const t = this.timers[i]; if (t.at <= this.time) { this.timers.splice(i--, 1); t.fn(); if (this.zone !== z) return; } }
     for (const k of this.marks) { k.t += dt; if (k.k === 'whirl' && !m.dead && !m.dash && m.safe <= 0) { const q = dist(k.x, k.y, m.x, m.y); if (q < k.r && q > .3) z.move(m, (k.x - m.x) / q * 2.1 * dt, (k.y - m.y) / q * 2.1 * dt); } } this.marks = this.marks.filter(k => k.t < k.dur); for (const f of this.fields) { f.t += dt; if (f.src) { f.x = f.src.x; f.y = f.src.y; } } stepLate(this, dt); stepGraves(this, dt); stepSkins(this, dt); stepSkin(this); stepCards(this, dt); stepSteam(this, dt); stepRope(this, dt); stepKite(this, dt); stepBack(this, dt); stepForty(this, dt); stepLaws(this, dt); stepCorks(this, dt); if (this.zone !== z) return; this.fields = this.fields.filter(f => f.t < f.dur);
@@ -669,6 +669,7 @@ export class World {
     else if (k === 'dh') { if (m[1] === this.id) this.duel?.struck(p, num(m[2]), num(m[3]), num(m[4]), m[5]); }
     else if (k === 'ds' || k === 'dg') this.derby?.heard(m); else if (k === 'bt' || k === 'bx' || k === 'bc') this.ball?.heard(m, p.id);
     else if (k === 'do') { if (this.duel && m[1] === this.id) this.say(`You knocked out ${p.name}`, 'good'); }
+    else if (k === 'gk') { if (p.ow) heardQuick(this, m[1], m[2], m[3]); }
     else if (k === 'rx') { if (p.ow && R_KEYS[m[1]]) this.showReact(R_KEYS[m[1]], num(m[2]), num(m[3]), !!m[4], m[5], m[6], (Array.isArray(m[7]) ? m[7] : []).slice(0, 3).map(q => [num(q?.[0]), num(q?.[1])])); }
     else if (k === 'sw') { const s = this.zone.scenes?.[m[1]]; if (m[2]) takeUp(this, s); else haul(this, s); } else if (k === 'sz') { if (p.ow) snapped(this, this.zone.scenes?.[m[1]]); } else if (k === 'se') smelled(this, this.zone.scenes?.[m[1]], num(m[2]), num(m[3]));
     else if (k === 'sc') begin(this, this.zone.scenes?.[m[1]]); else if (k === 'sd') { if (p.ow) done(this, this.zone.scenes?.[m[1]], num(m[2])); } else if (k === 'sy') pipSays(this, this.zone.scenes?.[m[1]], num(m[2])); else if (k === 'sq') { const s = this.zone.scenes?.[m[1]]; if (s && s.phase === 1) s.phase = s.p = 0; }
