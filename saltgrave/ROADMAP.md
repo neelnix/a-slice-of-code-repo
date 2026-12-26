@@ -417,3 +417,5 @@ Work through this from the top. Tick items when they are done, tested and pushed
 - [x] Find: type a word and it takes you to the person, place, game, skill, page or thing of yours, or says what the word means (`core/finder.js`, `ui/finder.js`, key `/`)
 - [x] The last few seconds: the game always keeps four of them, puts a boss falling (or you falling) by, and turns them into a looping picture to save (`render/lately.js`, `render/gif.js`, `ui/lately.js`)
 - [x] Out of a one-life fight you watch whoever is still in it, change to another with a tap, and cheer for a little life and mana (`core/onlook.js`)
+- [x] Spin a Yarn: write a story in one to three parts (place, creatures, who talks, what has to be done, who is in the way and what they shout), walk through it with friends, put it on a shelf for everybody and be paid for readers. Four from the harbour to begin with (`core/yarn.js`, `core/yarns.js`, `ui/yarn.js`, `render/yarn.js`, `node tools/yarn.mjs`)
+- [x] Calmer floors in the Paper Coast, the dragons' street and the Long Attic: compasses and gramophones take turns, shorter lanes. A warning that is always on warns of nothing

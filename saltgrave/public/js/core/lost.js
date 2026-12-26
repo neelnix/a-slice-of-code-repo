@@ -31,7 +31,7 @@ export const OWN = {
   },
   // the needle goes round
   grooves(b, m, p, d, dt) {
-    if (!near(b, m, p, d, dt) || m.hop > 0) return; const w = b.w, def = m.def, a = Math.atan2(p.y - m.y, p.x - m.x), s = m.id % 2 ? 1 : -1; m.hop = def.rest + 2.8; m.st = 2; m.t = def.wind + 1.1; m.act = null;
+    if (!near(b, m, p, d, dt) || m.hop > 0) return; const w = b.w, def = m.def, a = Math.atan2(p.y - m.y, p.x - m.x), s = m.id % 2 ? 1 : -1; if (w.time < (w.rosy || 0)) { m.hop = .3 + Math.random() * .6; return; } w.rosy = w.time + 2.1; m.hop = def.rest + 2.8; m.st = 2; m.t = def.wind + 1.1; m.act = null;
     for (let i = 0; i < 6; i++) strip(w, m.x, m.y, a + s * (i - 1) * .42, def.range + .6, 1.15, def.wind * 1000 + 150 + i * 230, m.dmg * .9, m.lvl, def.el);
   },
   // they all fire on the same beat, wherever they happen to be standing
@@ -69,7 +69,7 @@ export const PASSING = {
   // a stack goes over, from the bottom up: one, and then two, and then three
   topple(w, p, x, y, dmg, lvl) { const a = Math.random() * 6.283, ox = p.x - C(a) * 4.4, oy = p.y - S(a) * 4.4; for (let r = 0; r < 4; r++) for (let i = 0; i <= Math.min(2, r); i++) { const o = (i - Math.min(2, r) / 2) * 2.3; ring(w, ox + C(a) * r * 2.2 - S(a) * o, oy + S(a) * r * 2.2 + C(a) * o, 1.2, 1150 + r * 260, dmg, lvl, 'phys'); } },
   // only tread on the joists. It was every other one a moment ago
-  joists(w, p, x, y, dmg, lvl) { const a = Math.random() < .5 ? 0 : 1.5708; for (let i = -2; i < 3; i++) strip(w, p.x - C(a) * 8 - S(a) * i * 2, p.y - S(a) * 8 + C(a) * i * 2, a, 16, 1.6, i % 2 ? 2250 : 1300, dmg, lvl, 'phys'); },
+  joists(w, p, x, y, dmg, lvl) { const a = Math.random() < .5 ? 0 : 1.5708; for (let i = -1; i < 2; i++) strip(w, p.x - C(a) * 5.5 - S(a) * i * 2, p.y - S(a) * 5.5 + C(a) * i * 2, a, 11, 1.6, i % 2 ? 2250 : 1300, dmg, lvl, 'phys'); },
   // a handful of coins, coming down in a ring that gets smaller
   wishes(w, p, x, y, dmg, lvl) { const a = Math.random() * 6.283, s = Math.random() < .5 ? 1 : -1; for (let i = 0; i < 9; i++) { const r = 4.6 * (1 - i / 8), q = a + s * i * .95; ring(w, p.x + C(q) * r, p.y + S(q) * r, i < 8 ? 1.05 : 1.5, 1050 + i * 130, dmg, lvl, 'cold'); } },
 };

@@ -1,5 +1,5 @@
 // Characters live in this browser, and also in the page's own private storage when it is available.
-import { safeBeast, safeSketch } from './core/sketch.js'; import { cleanName, loadCharacter } from './core/character.js';
+import { safeShelf } from './core/yarn.js'; import { safeBeast, safeSketch } from './core/sketch.js'; import { cleanName, loadCharacter } from './core/character.js';
 import { myLines, safeLine, weekNow } from './core/race.js';
 import { gladFor, safeChalk } from './core/chalk.js';
 import { byGoals, safeSeasonLine, seasonAt, seasonLine } from './core/season.js';
@@ -188,3 +188,11 @@ export async function takeIn(k) { const c = await claim(uid, k); if (c !== 'mine
 // What has been taken from your shelf since: it comes off, and the salt is yours. Gives the things that went.
 const sold = q => { const key = keyFor(uid, q.k), who = whoHas(stall.rows, key); return who && who !== uid && Date.now() - stall.rows.find(r => r.id === who).b[key] > settle.tin; };
 export async function emptyTin() { let went = []; if (stall.state !== 'on' || !stall.rows.find(r => r.id === uid)?.l.some(sold)) return went; const r = await stallUp(v => { went = v.l.filter(sold); if (!went.length) return false; v.l = v.l.filter(q => !went.includes(q)); return { ok: 1 }; }); return r ? went : []; }
+// ---------- yarns: one paper per person, with the stories they have on the shelf and the ones they have read ----------
+export const shelved = { rows: [], state: '', me: null }; let shelfAt = 0, shelfW = Promise.resolve();
+export async function seeShelf(force) {
+  if (!db) { shelved.state = 'off'; return shelved; } if (!force && shelved.state === 'on' && Date.now() - shelfAt < 20000) return shelved; shelfAt = Date.now();
+  try { const snap = await db.collection('yarns').get(); shelved.rows = snap.docs.slice(0, 200).map(d => ({ id: d.id, ...safeShelf(d.data()) })); shelved.me = uid; shelved.state = 'on'; } catch (e) { console.warn('cannot see the shelf', e); shelved.state = 'fail'; }
+  return shelved;
+}
+export function writeShelf(change) { return shelfW = shelfW.then(async () => { if (!db) return false; try { const at = db.doc('yarns/' + uid), snap = await at.get(); if (snap.metadata?.fromCache) return false; const v = safeShelf(snap.exists ? snap.data() : null); change(v); await at.set(JSON.parse(JSON.stringify(v))); await seeShelf(true); return true; } catch (e) { console.warn('could not write on the shelf', e); return false; } }); }

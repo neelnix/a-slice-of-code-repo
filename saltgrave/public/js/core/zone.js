@@ -1,6 +1,6 @@
 // Zone generation. Same id + seed gives the same map and the same monsters on every machine,
 // so players only need to share a seed, not a map.
-import { makeHoard } from './hoard.js';
+import { nearer, yarnDef } from './yarn.js'; import { makeHoard } from './hoard.js';
 import { BENCH, sparksOpen } from './spark.js';
 import { LOFT, STAIRS, makeLoft } from './loft.js';
 import { GALLEY, HATCH, makeGalley } from './galley.js';
@@ -55,7 +55,7 @@ export function zoneDef(id) {
     for (const k of q.mods) { const d = DEEP_MODS[k]; for (const x of ['hp', 'dmg', 'spd', 'packs', 'rares']) if (d[x]) eff[x] *= d[x]; if (d.dark) eff.dark = true; if (d.cursed) eff.cursed = true; } eff.bossHp = (q.mods.includes('grim') ? 1.25 : 1) * (1.06 - n * .035);
     return { ...src, base: q.zone, high: n, name: `${src.name}, High Water`, lvl, top: lvl + 1, mobs: q.mobs, with: q.with, mods: q.mods, eff, next: null, prev: 'quay', blurb: q.mods.map(k => DEEP_MODS[k].name).join('. ') + '.' };
   }
-  if (id === 'golf') return golfDef(id); if (id === 'games') return gamesDef(id); if (id === 'hide') return hideDef(id); if (id === 'leak') return leakDef(id); if (id.startsWith('red.')) return redDef(id); if (id.startsWith('line.')) return lineDef(id); if (id.startsWith('pike.')) return pikeDef(id); if (id.startsWith('dive.')) return diveDef(id); if (id.startsWith('lane.')) return walkDef(id); if (id.startsWith('house.')) return houseDef(id); if (id.startsWith('play.')) return playDef(id); if (id.startsWith('mail.')) return mailDef(id); if (id.startsWith('bank')) return bankDef(id); if (id.startsWith('quilt.')) return quiltDef(id); if (id.startsWith('under.')) return underDef(id, zoneDef); if (id.startsWith('cellar.')) return cellarDef(id); if (id.startsWith('race')) return raceDef(id); if (id.startsWith('jar.')) return jarDef(id); if (id.startsWith('fall.')) return fallDef(id);
+  if (id.startsWith('yarn.')) return yarnDef(id); if (id === 'golf') return golfDef(id); if (id === 'games') return gamesDef(id); if (id === 'hide') return hideDef(id); if (id === 'leak') return leakDef(id); if (id.startsWith('red.')) return redDef(id); if (id.startsWith('line.')) return lineDef(id); if (id.startsWith('pike.')) return pikeDef(id); if (id.startsWith('dive.')) return diveDef(id); if (id.startsWith('lane.')) return walkDef(id); if (id.startsWith('house.')) return houseDef(id); if (id.startsWith('play.')) return playDef(id); if (id.startsWith('mail.')) return mailDef(id); if (id.startsWith('bank')) return bankDef(id); if (id.startsWith('quilt.')) return quiltDef(id); if (id.startsWith('under.')) return underDef(id, zoneDef); if (id.startsWith('cellar.')) return cellarDef(id); if (id.startsWith('race')) return raceDef(id); if (id.startsWith('jar.')) return jarDef(id); if (id.startsWith('fall.')) return fallDef(id);
   const wh = /^whale([1-9]\d?)$/.exec(id); if (wh) return whaleDef(+wh[1]);
   const la = /^last([1-9]\d?)$/.exec(id); if (la) return lastDef(+la[1]); const so = /^slot([1-9]\d?)$/.exec(id); if (so) return slotDef(+so[1]); const ga = /^gate([1-9]\d?)(?:w([1-9]\d?))?$/.exec(id); if (ga) return ga[2] && !wrongOf(+ga[2]) ? null : gatesDef(+ga[1], ga[2] ? wrongOf(+ga[2]) : null); const di = /^dine([1-9]\d?)\.([a-zA-Z]{3,40})$/.exec(id); if (di) return dineDef(+di[1], di[2]);
   const sl = /^sail([1-9]\d?)$/.exec(id); if (sl) return sailDef(+sl[1]);
@@ -271,7 +271,7 @@ export function makeZone(id, seed, { tide = false, ch = {} } = {}) {
     dist = z.flood(spots.spawn.x, spots.spawn.y);
     z.area = dist.reduce((n, d) => n + (d >= 0), 0);
   } while (tries < 12 && !def.ring && !def.yard && !def.past && !def.fall && (z.area < (def.jar ? 700 : 850) || dist[(spots.boss.x | 0) + (spots.boss.y | 0) * z.w] < 25));
-  for (let i = 0; i < z.t.length; i++) if (z.t[i] === FLOOR && dist[i] < 0) z.t[i] = VOID;
+  if (def.yarn) nearer(z, spots, dist, rng); for (let i = 0; i < z.t.length; i++) if (z.t[i] === FLOOR && dist[i] < 0) z.t[i] = VOID;
   if (def.derby) { // the course stands in shallow water, with whatever washed up beside it
     for (let i = 0; i < z.t.length; i++) if (z.t[i] === VOID) z.t[i] = POOL; z.spawn = spots.spawn; z.bossAt = spots.boss; z.exit = null; z.finds = []; const T = trackOf(def.derby), kinds = PROPS[def.set].filter(k => k[1]); for (const q of [...T.pads, ...T.brine]) z.lights.push({ x: q.x, y: q.y, r: 4 });
     for (let i = 0; i < 400 && z.props.length < 46; i++) { const x = rng.range(3, z.w - 3), y = rng.range(3, z.h - 3), d = Math.sqrt(Math.min(...T.P.map(p => (p.x - x) ** 2 + (p.y - y) ** 2))); if (d > 4.3 && d < 10 && !z.props.some(p => Math.hypot(p.x - x, p.y - y) < 3)) z.props.push({ k: rng.pick(kinds)[0], x, y, v: rng.int(0, 3), solid: true }); } return z;
@@ -281,7 +281,7 @@ export function makeZone(id, seed, { tide = false, ch = {} } = {}) {
     let near = false; for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) if (z.at(x + i, y + j) === FLOOR) near = true;
     if (near || def.gen === 'streets' && x > 4 && y > 4 && x < z.w - 5 && y < z.h - 5) z.t[x + y * z.w] = WALL; // houses have roofs
   }
-  z.spawn = spots.spawn; z.bossAt = spots.boss; z.exit = def.next || def.deep || def.high || def.jar ? { x: spots.boss.x, y: spots.boss.y } : null;
+  z.spawn = spots.spawn; z.bossAt = spots.boss; z.exit = def.next || def.deep || def.high || def.jar || def.yarn ? { x: spots.boss.x, y: spots.boss.y } : null;
   if (def.yard) return dressYard(z, POOL);
   if (def.ring || def.past) { z.finds = []; for (let i = 0; i < 8; i++) { const q = (i + .5) / 8 * 6.283, x = MID + Math.cos(q) * 9.6, y = MID + Math.sin(q) * 9.6; if (i % 2) z.lights.push({ x, y, r: 4.4, k: 'candles' }); z.props.push({ k: i % 2 ? 'candles' : i % 4 ? 'crate' : 'anchor', x, y, v: i % 4, solid: true }); z.set(x, y, POOL); } return z; }
   const tiles = []; for (let i = 0; i < dist.length; i++) if (dist[i] > 0 && z.t[i] === FLOOR) tiles.push(i);

@@ -9,7 +9,8 @@ const near = (b, m, p, d, dt) => { const def = m.def; if (d <= def.range && b.w.
 export const OWN = {
   // points four ways at once, and then the four between. It is only being thorough
   rose(b, m, p, d, dt) {
-    if (!near(b, m, p, d, dt) || m.hop > 0) return; const w = b.w, def = m.def; m.hop = def.rest + 2.8; m.st = 2; m.t = def.wind + .7; m.act = null; m.turn = !m.turn;
+    if (!near(b, m, p, d, dt) || m.hop > 0) return; const w = b.w, def = m.def; if (w.time < (w.rosy || 0)) { m.hop = .3 + Math.random() * .6; return; } w.rosy = w.time + 1.9; m.hop = def.rest + 2.8; // one at a time, or the whole floor is red and nobody can read it
+    m.st = 2; m.t = def.wind + .7; m.act = null; m.turn = !m.turn;
     const a0 = Math.atan2(p.y - m.y, p.x - m.x); for (const [o, late] of [[0, 0], [.7854, 750]]) for (let i = 0; i < 4; i++) strip(w, m.x, m.y, a0 + o + i * 1.5708, def.range + .8, 1.2, 900 + late, m.dmg * .85, m.lvl, def.el);
   },
   // up it goes, and down it comes, where you were standing
@@ -52,7 +53,7 @@ export const PASSING = {
   // the sheet folds, just there, and then again beside it
   crease(w, p, x, y, dmg, lvl) { const a = Math.random() < .5 ? 0 : 1.5708, o = Math.random() < .5 ? 1 : -1; for (let i = 0; i < 3; i++) strip(w, p.x - C(a) * 9 - S(a) * o * i * 2.5, p.y - S(a) * 9 + C(a) * o * i * 2.5, a, 18, 1.7, 1300 + i * 420, dmg, lvl, 'phys'); },
   // one of the four winds, from the corner of the page
-  windy(w, p, x, y, dmg, lvl) { const a = (Math.random() * 4 | 0) * 1.5708 + .7854, gap = Math.random() * 4 | 0; for (let i = 0; i < 4; i++) if (i !== gap) strip(w, p.x - C(a) * 10 - S(a) * (i - 1) * 2.6, p.y - S(a) * 10 + C(a) * (i - 1) * 2.6, a, 20, 1.9, 1700, dmg, lvl, 'cold'); },
+  windy(w, p, x, y, dmg, lvl) { const a = (Math.random() * 4 | 0) * 1.5708 + .7854, gap = Math.random() * 4 | 0; for (let i = 0; i < 4; i++) if (i !== gap) strip(w, p.x - C(a) * 6.5 - S(a) * (i - 1) * 2.5, p.y - S(a) * 6.5 + C(a) * (i - 1) * 2.5, a, 13, 1.7, 1700, dmg, lvl, 'cold'); },
   // ink, off the end of a pen
   blot(w, p, x, y, dmg, lvl) { ring(w, p.x, p.y, 2.1, 1500, dmg * 1.2, lvl, 'storm'); const a = Math.random() * 6.283; for (let i = 0; i < 5; i++) ring(w, p.x + C(a + i * 1.2566) * (3.3 + i % 2), p.y + S(a + i * 1.2566) * (3.3 + i % 2), i % 2 ? .9 : 1.25, 1650 + i * 90, dmg, lvl, 'storm'); },
 };
