@@ -14,6 +14,7 @@ const sunk = (c, y, f) => { c.save(); c.beginPath(); c.rect(-60, -120, 120, 120 
 const weed = (c, x, y, h, col = '#4f8f5a', n = 3) => { for (let i = 0; i < n; i++) { const d = (i - (n - 1) / 2) * 4; L(c, [[x + d * .5, y], [x + d * 1.6 + 3, y - h * .5, x + d, y - h * (i % 2 ? .8 : 1)]], 2, col, 1.8); } };
 const barnacle = (c, x, y, r = 2.2) => { O(c, x, y, r, r * .8, '#d9d3c0', 1); O(c, x, y - r * .2, r * .4, r * .3, INK, 0); };
 const hull = (c, side, dark, inside, seat) => { under(c, 37, 9, 0, 2); const h = [[-35, -17], [-28, 2, -10, 8], [2, 11, 14, 7], [32, 1, 36, -20], [18, -9, 0, -8], [-20, -8, -35, -17]]; P(c, h, side); dim(c, h, -8); thin(c, [[-31, -11], [-14, 0, 0, 0], [18, -1, 33, -12]], dark); thin(c, [[-26, -4], [-12, 5, 0, 5], [16, 4, 28, -4]], dark); P(c, [[-35, -17], [-20, -8, 0, -8], [18, -9, 36, -20], [20, -23, 2, -22], [-18, -22, -35, -17]], inside); for (const x of [-14, 8]) P(c, [[x, -20], [x + 6, -20.5], [x + 7, -9.5], [x, -9]], seat, 1.2); };
+export { P, L, O, at, box, under };
 export const SCENERY = {
   boat(c, v) {
     if (v === 0) { hull(c, '#8a5a38', '#5f3b22', '#3b2517', '#b07f52'); L(c, [[-26, -25], [20, -5]], 2.4, '#c9a06a'); P(c, [[18, -8], [26, -7], [31, -1], [22, -2]], '#c9a06a', 1.4); return; }

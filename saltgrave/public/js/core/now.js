@@ -1,6 +1,6 @@
 // What now? Looks at a character and says what is worth doing next: things ready to be used, the story, whoever has it in
 // for you, and then whatever is open and has never been tried. The first line is always the best one.
-import { houseOpen } from './house.js';
+import { houseOpen } from './house.js'; import { playOpen } from './playhouse.js';
 import { sparksOpen } from './spark.js';
 import { KNOTS, KNOT_IDS, KNOT_LEVEL } from './knots.js';
 import { inSeason } from './season.js'; import { AFTER_FROM } from './after.js'; import { PATTERN_FROM } from './patterns.js';
@@ -71,6 +71,7 @@ export function whatNow(ch, { day = null, better = 0, keep = new Set() } = {}) {
   if (n >= BALL_AFTER && !ch.ball) fresh.push(it('ball', 'They are one short', 'Buoyball: three a side on the sand, first to five. The Harbour Reserves are not very good and know it.', ['show', 'ball']));
   if (quiltOpen(ch)) { const q = ch.quilt; if (!q) fresh.push(it('quilt', 'Sew yourself a place', 'The Patchwork: every boss leaves a patch, every patch is a room, and you decide which goes next to which. Three are waiting.', ['show', 'quilt'])); else if (ready(ch) && laid(quiltOf(ch).b) > 8) l.push(it('quilt', 'Your Patchwork is ready to walk into', `${laid(q.b)} rooms, all your own doing.`, ['show', 'quilt'])); else if (q.p > 2 && !q.d) l.push(it('quilt', `${q.p} patches to sew on`, 'The Patchwork is on the map, under Dares.', ['show', 'quilt'])); }
   if (bankOpen(ch) && !ch.bank?.n) fresh.push(it('bank', 'Everybody\'s savings are still in there', 'The Countinghouse: stay out of the lantern light, open what you can, and walk out of the door with it before the shutters come down. No fighting needed, if you are good.', ['show', 'map', 'dares']));
+  if (playOpen(ch) && !ch.play) fresh.push(it('stage', 'You are on tonight', 'The Drowned Playhouse. Three scenes and a finale, and the audience marks how it looks: variety, the spotlight and near misses. Alone or with friends.', ['show', 'map', 'dares']));
   if (houseOpen(ch) && !ch.house) fresh.push(it('nine', 'Dinner at Number Nine', 'A house whose rooms will not keep still. Turn the cranks, send whole rows of rooms along, and lead five lost guests to the table. Alone or with friends.', ['show', 'map', 'dares']));
   if (walkOpen(ch) && !ch.walks) fresh.push(it('walk', `${WHO[0].name} wants walking home`, 'See Them Home: it is dark, they are slow, and things in the hedge want the shopping. Stay near, and catch whatever runs off with it. Alone or with friends.', ['show', 'map', 'dares']));
   if (pikeOpen(ch) && !ch.pike) fresh.push(it('pike', 'Nobody is on the gate tonight', 'The Toll Road: they come up out of the sea along a winding road. Put machines beside it before they reach the gate. Alone or with friends.', ['show', 'map', 'dares']));
