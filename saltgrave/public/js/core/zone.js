@@ -14,7 +14,7 @@ import { ROOM, pastNpc, pastOpen, roomDef } from './past.js'; import { benchNpcs
 import { redDef } from './red.js';
 import { lineDef, makeLine } from './powder.js'; import { makePike, pikeDef } from './pike.js'; import { makeLane, walkDef } from './escort.js'; import { houseDef, makeHouse } from './house.js'; import { makePlay, playDef } from './playhouse.js'; import { mailDef, makeMail } from './nightmail.js';
 import { bankDef, makeBank } from './bank.js';
-import { makeQuilt, quiltDef } from './quilt.js';
+import { makeQuilt, quiltDef } from './quilt.js'; import { diveDef } from './dive.js';
 import { ballDef, makePitch } from './ball.js';
 import { carveDerby, derbyDef, trackOf } from './derby.js';
 import { raceDef } from './race.js';
@@ -54,7 +54,7 @@ export function zoneDef(id) {
     for (const k of q.mods) { const d = DEEP_MODS[k]; for (const x of ['hp', 'dmg', 'spd', 'packs', 'rares']) if (d[x]) eff[x] *= d[x]; if (d.dark) eff.dark = true; if (d.cursed) eff.cursed = true; } eff.bossHp = (q.mods.includes('grim') ? 1.25 : 1) * (1.06 - n * .035);
     return { ...src, base: q.zone, high: n, name: `${src.name}, High Water`, lvl, top: lvl + 1, mobs: q.mobs, with: q.with, mods: q.mods, eff, next: null, prev: 'quay', blurb: q.mods.map(k => DEEP_MODS[k].name).join('. ') + '.' };
   }
-  if (id === 'golf') return golfDef(id); if (id.startsWith('red.')) return redDef(id); if (id.startsWith('line.')) return lineDef(id); if (id.startsWith('pike.')) return pikeDef(id); if (id.startsWith('lane.')) return walkDef(id); if (id.startsWith('house.')) return houseDef(id); if (id.startsWith('play.')) return playDef(id); if (id.startsWith('mail.')) return mailDef(id); if (id.startsWith('bank')) return bankDef(id); if (id.startsWith('quilt.')) return quiltDef(id); if (id.startsWith('under.')) return underDef(id, zoneDef); if (id.startsWith('cellar.')) return cellarDef(id); if (id.startsWith('race')) return raceDef(id); if (id.startsWith('jar.')) return jarDef(id); if (id.startsWith('fall.')) return fallDef(id);
+  if (id === 'golf') return golfDef(id); if (id.startsWith('red.')) return redDef(id); if (id.startsWith('line.')) return lineDef(id); if (id.startsWith('pike.')) return pikeDef(id); if (id.startsWith('dive.')) return diveDef(id); if (id.startsWith('lane.')) return walkDef(id); if (id.startsWith('house.')) return houseDef(id); if (id.startsWith('play.')) return playDef(id); if (id.startsWith('mail.')) return mailDef(id); if (id.startsWith('bank')) return bankDef(id); if (id.startsWith('quilt.')) return quiltDef(id); if (id.startsWith('under.')) return underDef(id, zoneDef); if (id.startsWith('cellar.')) return cellarDef(id); if (id.startsWith('race')) return raceDef(id); if (id.startsWith('jar.')) return jarDef(id); if (id.startsWith('fall.')) return fallDef(id);
   const wh = /^whale([1-9]\d?)$/.exec(id); if (wh) return whaleDef(+wh[1]);
   const la = /^last([1-9]\d?)$/.exec(id); if (la) return lastDef(+la[1]); const so = /^slot([1-9]\d?)$/.exec(id); if (so) return slotDef(+so[1]); const ga = /^gate([1-9]\d?)(?:w([1-9]\d?))?$/.exec(id); if (ga) return ga[2] && !wrongOf(+ga[2]) ? null : gatesDef(+ga[1], ga[2] ? wrongOf(+ga[2]) : null); const di = /^dine([1-9]\d?)\.([a-zA-Z]{3,40})$/.exec(id); if (di) return dineDef(+di[1], di[2]);
   const sl = /^sail([1-9]\d?)$/.exec(id); if (sl) return sailDef(+sl[1]);
@@ -245,6 +245,7 @@ const PROPS = {
   luggage: [['casepile', 1], ['trolley', 1], ['lostcoats', 1], ['floorlabel', 0], ['bankerlamp', 1, 1], ['casepile', 1]], attic: [['sheeted', 1], ['teachest', 1], ['rockinghorse', 1], ['rag', 0], ['skylight', 1, 1], ['sheeted', 1]], well: [['mossrock', 1], ['coinheap', 0], ['ropecoil', 1], ['fernclump', 1], ['wishlight', 1, 1], ['coinheap', 0]],
   thatnight: [['nightlamp', 1, 1], ['handcart', 1], ['fishbarrels', 1], ['puddlelight', 0], ['potplants', 1], ['fishbarrels', 1]], flit: [['wardrobetop', 1], ['kitchenrange', 1], ['flitchair', 1], ['onespoon', 0], ['standardlamp', 1, 1], ['bundle', 1]], wentin: [['sunkpost', 1], ['weedlong', 1], ['lostboot', 0], ['shaft', 0, 1], ['oldanchor', 1], ['weedlong', 1]],
   halt: [['luggage', 1], ['ganglamp', 1, 1], ['churn', 1], ['ticket', 0], ['slats', 1], ['ganglamp', 1, 1]], fallow: [['birch', 1], ['stump', 1], ['leaves', 0], ['caps', 0, 1], ['birch', 1], ['leaves', 0]], house: [['bigcup', 1], ['spool', 1], ['button', 0], ['nightlight', 1, 1], ['bigbook', 1], ['button', 0]],
+  dive: [['kelp', 0], ['tubes', 1], ['starfish', 0], ['anchor', 1], ['kelp', 0], ['pearl', 0, 1], ['pillar', 1], ['boat', 1]],
   shelf: [['tubes', 1], ['kelp', 0], ['starfish', 0], ['anchor', 1], ['boat', 1], ['starfish', 0]], glass: [['shard', 1, 1], ['shard', 1], ['pearl', 0, 1], ['starfish', 0]], brink: [['bell', 1], ['kelp', 0], ['pillar', 1], ['pearl', 0, 1], ['tubes', 1]],
 };
 export function makeZone(id, seed, { tide = false, ch = {} } = {}) {
@@ -313,6 +314,7 @@ export function makeZone(id, seed, { tide = false, ch = {} } = {}) {
     for (let i = 0, k = rng.shuffle(Object.keys(SHRINES)); i < (def.chart?.includes('G') ? 200 : 60) && z.shrines.length < (def.chart?.includes('G') ? 5 : 3); i++) { const c = rng.pick(spots2), x = c % z.w, y = (c / z.w) | 0; if (far(x, y, z.spawn, 10) && far(x, y, z.bossAt, 8) && roomy(x, y) && [...z.shrines, ...z.chests].every(o => far(x, y, o, 9))) { z.shrines.push({ id: z.shrines.length, k: k[z.shrines.length], x: x + .5, y: y + .5 }); z.set(x, y, POOL); } }
     if (def.lvl > 2 && rng.chance(.35)) for (let i = 0; i < 40; i++) { const c = rng.pick(spots2), x = c % z.w + .5, y = ((c / z.w) | 0) + .5; if (z.open(x, y) && far(x, y, z.spawn, 15) && far(x, y, z.bossAt, 10)) { z.treasure = { x, y }; break; } }
   }
+  if (def.dive) { z.treasure = null; for (const c of z.chests) c.cursed = false; spawnMobs(z, def, rng, spots2, far); placeSmash(z, def, seed, spots2); giveHabits(z, def, seed); return z; } // nobody down here has the breath for a riddle
   spawnMobs(z, def, rng, spots2, far); placeFinds(z, def, seed, spots2); placeScenes(z, def, seed, spots2); placeSmash(z, def, seed, spots2); placeHatch(z, def, seed, spots2); placeSight(z, def, seed); placeSlate(z); giveHabits(z, def, seed); giveCallers(z, def, seed, t => MONSTERS[t]?.ai); placeQuick(z, def, seed); // last, so nothing is put down across a patrol
   return z;
 }
@@ -332,7 +334,7 @@ function spawnMobs(z, def, rng, tiles, far) {
     const p = z.nearestFree(x, y, MONSTERS[type].r), t = Math.min(1, Math.hypot(x - z.spawn.x, y - z.spawn.y) / maxD);
     z.mobs.push({ id: id++, type, x: p.x, y: p.y, rar, lvl: Math.round(def.lvl + (def.top - def.lvl) * t), ...extra });
   };
-  push(def.boss, z.bossAt.x, z.bossAt.y, 3); z.mobs[0].lvl = def.top; if (z.treasure) push('snail', z.treasure.x, z.treasure.y, 2, { nm: 'Runaway snail' });
+  if (def.boss) push(def.boss, z.bossAt.x, z.bossAt.y, 3); if (z.mobs[0]) z.mobs[0].lvl = def.top; if (z.treasure) push('snail', z.treasure.x, z.treasure.y, 2, { nm: 'Runaway snail' });
   const packs = Math.round(def.packs * eff.packs), centres = []; let met = 0;
   for (let i = 0, tries = 0; i < packs && tries < 900; tries++) {
     const c = rng.pick(tiles), x = c % z.w + .5, y = ((c / z.w) | 0) + .5;

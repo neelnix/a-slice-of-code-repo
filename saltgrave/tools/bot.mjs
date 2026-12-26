@@ -1,5 +1,5 @@
 // A simple player that can finish the game. Used by the co-op tests and the balance report.
-import * as H9 from '../public/js/core/house.js'; import * as PH from '../public/js/core/playhouse.js'; import * as NM from '../public/js/core/nightmail.js';
+import * as DV from '../public/js/core/dive.js'; import * as H9 from '../public/js/core/house.js'; import * as PH from '../public/js/core/playhouse.js'; import * as NM from '../public/js/core/nightmail.js';
 import { gauge } from '../public/js/core/steam.js';
 import { spread } from '../public/js/core/marks.js';
 import { WHEELS } from '../public/js/core/gates.js';
@@ -96,6 +96,13 @@ export class Bot {
       if (q.phase === 'ride' && (this.rush || !t || bd > 7)) { const n = q.near(); if (n) { if (!this.rush && q.wave > 0 && q.live.some(m => NM.carOf(m.y) === q.cut)) return; w.interact(n); return; } if (car <= q.cut) { this.dest = { x: NM.MIDX, y: NM.carAt(car + 1).b - 1.5 }; if (this.rush || !t) { if (!this.rush && q.woken === car && car && !(q.swept >> car & 1)) return; } else return; } else this.dest = NM.pinAt(q.cut + 1); }
     }
     if (w.drama && !t && w.drama.phase !== 'won') { const q = w.drama, n = q.near(); if (n) { w.interact(n); return; } this.dest = q.phase === 'choose' ? PH.STARS[q.turn % 2] : q.phase === 'scene' ? PH.MID : { x: PH.MID.x + 1, y: PH.MID.y + 3 }; }
+    if (w.dive && !w.dive.over) { // The Blue Hole: nearest thing worth having, a breath when there is one, and home while there is air for it
+      const q = w.dive, f = z.flood(me.x, me.y), at = p => { const n = z.nearestFree(p.x, p.y); const v = f[(n.x | 0) + (n.y | 0) * z.w]; return v < 0 ? 1e9 : v; }, pace = st.moveT * q.slow * .62, secs = n => n / pace * q.burn, home = secs(at(z.spawn)), left = q.air, go = p => { this.dest = p; }, vent = q.vents.filter(v => v.left > 6).sort((a, b) => at(a) - at(b))[0], n = q.near(), hit = t && bd < 2.2;
+      if (q.job) { me.mx = me.my = 0; return; } if (q.at && left < DV.AIR - 6) { if (hit) { w.cast(0, t.x, t.y); } return; }
+      if (q.boss?.awake && dist(q.boss, me) < 13) { if (left < 24 && vent) return go(vent); if (left < 12) return go(z.spawn); t = q.boss; bd = dist(t, me); }
+      else { if (n?.what === 'take' && !n.short) { w.interact(n); return; } if (n?.what === 'take' && !hit) return; const want = q.d < (this.want || 3) && q.down; if (n?.what === 'down' && want) { w.interact(n); return; } const l = q.things.filter(o => !q.took.has(o.i)).sort((a, b) => at(a) - at(b))[0], next = want ? z.bossAt : z.spawn;
+        if (hit) { /* get it off you */ } else if (vent && left < secs(at(vent)) + 16 && left > secs(at(vent)) + 2) return go(vent); else if (l && left > secs(at(l)) + home + 16) return go(l); else if (want && left > secs(at(z.bossAt)) + 14) return go(z.bossAt); else { if (n?.what === 'up') { w.interact(n); return; } return go(z.spawn); } void next; }
+    }
     if (w.house && w.house.phase !== 'won' && w.house.phase !== 'boss') { // Number Nine: finish the room, then work out the next crank worth turning and go there by the open doors
       const q = w.house; if (t && dist(t, me) > 6) t = null; if (!t) { if (q.cool > 0) return; const aim = this.crank(q); if (!aim) return; const m = H9.middle(aim[1]); if (aim[0] && dist(me, m) < 1) { const n = q.near(); if (n) { w.interact(n); this.planned = null; } return; } this.dest = m; }
     }

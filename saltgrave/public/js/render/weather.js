@@ -9,6 +9,7 @@ const W = {
   foundry: [{ as: 'glow', n: 26, v: [14, -58], sway: 16, col: '#ffab5c', a: .75, r: 1.8 }],
   throne: [{ as: 'bubble', n: 18, v: [3, -26], sway: 12, col: '#c3cbff', a: .42, r: 3.4 }],
   shelf: [{ as: 'line', n: 14, v: [170, 34], len: 14, col: '#f4efd2', a: .32, w: 1.5 }, { as: 'dot', n: 16, v: [92, 20], sway: 6, col: '#f4efd2', a: .45, r: 1.5 }],
+  dive: [{ as: 'dot', n: 26, v: [5, -20], sway: 11, col: '#d8fbff', a: .4, r: 2 }],
   glass: [{ as: 'spark', n: 22, v: [0, 6], col: '#fff0ff', a: .85, r: 5 }],
   brink: [{ as: 'dot', n: 40, v: [-8, 24], sway: 16, col: '#dff6ff', a: .5, r: 1.7 }],
   drain: [{ as: 'line', n: 12, v: [0, 540], len: 11, col: '#cfeee4', a: .5, w: 1.8 }, { as: 'ring', n: 7, col: '#cfeee4', a: .4, r: 8 }],
