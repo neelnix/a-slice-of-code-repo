@@ -86,8 +86,8 @@ export function useFind(w, { f, i }) {
   const ch = w.ch, fx = (...a) => w.fx.push(...a); if (f.k === 'hatch') return goDown(w, f);
   if (f.k === 'keep') { if (!takeKeep(ch, f.i)) return; f.done = true; fx({ t: 'pop', x: f.x, y: f.y, el: 'heal', r: .8 }, { t: 'sfx', k: 'quest' }, { t: 'save' }, { t: 'keep', i: f.i }); w.xp(16 * w.zone.def.lvl ** 1.5 + 20, w.zone.def.lvl); w.drop([{ k: 'item', item: makeItem({ lvl: Math.max(w.zone.def.lvl, ch.lvl), rar: 2 }) }, { k: 'salt', n: 30 + ch.lvl * 14 }], f.x, f.y); return; }
   if (f.k === 'cat') {
-    fx({ t: 'sfx', k: 'meow' }); if (f.home) { w.say(CATS[f.i].line, 'chat'); if (ch.pet === undefined) { ch.pet = f.i; w.zone.finds = homeCats(ch); fx({ t: 'save' }); w.say(`${CATS[f.i].name} comes along. The Logbook has the others`, 'good'); } return; }
-    ch.cats.push(f.i); f.done = true; const n = ch.cats.length; fx({ t: 'pop', x: f.x, y: f.y, el: 'heal', r: .8 }, { t: 'sfx', k: 'quest' }, { t: 'save' }); if (ch.pet === undefined) { ch.pet = f.i; w.say(`${CATS[f.i].name} comes along with you, and fetches salt and glass. ${n} of ${CATS.length} cats`, 'good'); } else w.say(`${CATS[f.i].name} trots off home to the harbour. ${n} of ${CATS.length} cats`, 'good');
+    fx({ t: 'sfx', k: 'meow' }); if (f.home) { w.say(CATS[f.i].line, 'chat'); if (ch.pet === undefined && !ch.sketch?.pet) { ch.pet = f.i; w.zone.finds = homeCats(ch); fx({ t: 'save' }); w.say(`${CATS[f.i].name} comes along. The Logbook has the others`, 'good'); } return; }
+    ch.cats.push(f.i); f.done = true; const n = ch.cats.length; fx({ t: 'pop', x: f.x, y: f.y, el: 'heal', r: .8 }, { t: 'sfx', k: 'quest' }, { t: 'save' }); if (ch.pet === undefined && !ch.sketch?.pet) { ch.pet = f.i; w.say(`${CATS[f.i].name} comes along with you, and fetches salt and glass. ${n} of ${CATS.length} cats`, 'good'); } else w.say(`${CATS[f.i].name} trots off home to the harbour. ${n} of ${CATS.length} cats`, 'good');
     w.xp(18 * w.zone.def.lvl ** 1.5 + 20, w.zone.def.lvl); if (n === 12 || n === CATS.length) w.drop([{ k: 'item', item: makeItem({ lvl: Math.max(20, ch.lvl), rar: 3, unique: 'ninelives' }) }], f.x, f.y); return;
   }
   if (f.k === 'dig') {

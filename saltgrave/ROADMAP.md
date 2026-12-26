@@ -407,3 +407,6 @@ Work through this from the top. Tick items when they are done, tested and pushed
 - [x] The Dead Man's Sale: an auction of seven lots, four bidders with habits you can read, friends may walk in (`core/sale.js`, `ui/sale.js`, `render/salepics.js`, `tools/sale.mjs`)
 - [x] Quiz Night: ten questions made out of the game's own creatures, places, labels and lines, three regulars, friends may walk in (`core/quiz.js`, `ui/quiz.js`)
 - [x] A second weapon on your back: change with a button or B, or just press a skill that needs it; the first attack after a change hits harder (`core/spare.js`)
+- [x] The sketchbook: draw a monster with a finger, choose its size, gait, three tricks and what it is made of, and it gets up and fights; friends can join in or fight the page you let out (`core/sketch.js`, `render/sketch.js`, `ui/sketch.js`)
+- [x] A drawing you have beaten can come along as a pet, and friends see it (`core/stray.js`)
+- [x] Two screens compared in every place: `node tools/twoscreens.mjs [seconds] [loss]`; anything that arrives is always reported to friends

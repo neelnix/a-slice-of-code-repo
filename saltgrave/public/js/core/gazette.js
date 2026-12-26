@@ -8,6 +8,7 @@ import { billToday, playOpen, titleOf } from './playhouse.js'; import { mailOpen
 export const STAND = { k: 'paper', name: 'The Quay Gazette', label: 'Read the paper', x: 14.6, y: 30.2 };
 // Newest last. Only ever add at the end: a paper remembers the number of the last one it told you about.
 export const NEWS = [
+  { head: 'Draw a monster', text: 'There is a sketchbook at the harbour. Whatever you draw in it gets up and has to be beaten.', act: ['show', 'sketch'] },
   { head: 'Two weapons, one back', text: 'Carry a second weapon. Press a skill the first cannot do, and you reach for it by yourself.', act: ['show', 'gear'] },
   { head: 'Quiz Night at the Anchor', text: 'Ten questions, new every time. The answers have never been checked.', act: ['show', 'quiz'] },
   { head: 'Dead man has no further use for it', text: 'Seven lots, three sales a day. Dot Marrable did his dusting. Watch her knitting.', act: ['show', 'sale'] },

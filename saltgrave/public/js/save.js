@@ -1,5 +1,5 @@
 // Characters live in this browser, and also in the page's own private storage when it is available.
-import { cleanName, loadCharacter } from './core/character.js';
+import { safeBeast, safeSketch } from './core/sketch.js'; import { cleanName, loadCharacter } from './core/character.js';
 import { myLines, safeLine, weekNow } from './core/race.js';
 import { gladFor, safeChalk } from './core/chalk.js';
 import { byGoals, safeSeasonLine, seasonAt, seasonLine } from './core/season.js';
@@ -148,6 +148,14 @@ export async function readDips(force) {
   return dips;
 }
 export async function postDip(v) { if (!db) return false; try { await db.doc('dives/' + uid).set({ k: v.k, v: v.v, d: v.d, n: v.n }); dips.denied = false; await readDips(true); return true; } catch (e) { console.warn('could not write on the dive board', e); dips.denied = true; return false; } }
+// ---------- the sketchbook: a page somebody lets others fight, and how they did against other people's ----------
+export const sheets = { rows: [], state: '', me: null }; let sheetAt = 0;
+export async function seeSheets(force) {
+  if (!db) { sheets.state = 'off'; return sheets; } if (!force && sheets.state === 'on' && Date.now() - sheetAt < 60000) return sheets; sheetAt = Date.now();
+  try { const snap = await db.collection('sheets').get(); sheets.rows = snap.docs.slice(0, 200).map(d => { const v = d.data(), b = safeBeast(v?.b), f = safeSketch({ p: [], n: 1, f: v?.f })?.f; return (b || f) && { id: d.id, b, f, n: cleanName(v.n) || 'Somebody' }; }).filter(Boolean); sheets.me = uid; sheets.state = 'on'; } catch (e) { console.warn('cannot see other pages', e); sheets.state = 'fail'; }
+  return sheets;
+}
+export async function postSheet(v) { if (!db) return false; try { if (v) await db.doc('sheets/' + uid).set(JSON.parse(JSON.stringify(v))); else await db.doc('sheets/' + uid).delete(); return true; } catch (e) { console.warn('could not leave the page out', e); return false; } }
 // ---------- Pot Luck: the lines somebody lets others meet ----------
 export const pots = { rows: [], state: '', me: null }; let potAt = 0;
 export async function readPots(force) {

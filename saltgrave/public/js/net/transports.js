@@ -2,6 +2,8 @@
 //   room.me, room.set(patch), room.peers() -> [{ id, me, data }], room.leave()
 const rid = () => Math.random().toString(36).slice(2, 10) + Math.random().toString(36).slice(2, 6);
 
+/** What you send is all of you: anything left out is gone, as in the live room. */
+const putAll = (mine, p) => { for (const k in mine) if (!(k in p)) delete mine[k]; Object.assign(mine, p); for (const k in mine) if (mine[k] === null || mine[k] === undefined) delete mine[k]; };
 export function soloRoom() {
   const me = rid(), data = {};
   return { kind: 'solo', me, set(p) { Object.assign(data, p); }, peers: () => [{ id: me, me: true, data }], leave() {}, ok: () => true };
@@ -15,7 +17,7 @@ export class MemoryHub {
     const me = rid(), mine = {}, late = []; let n = 0; room.set(me, {});
     return {
       kind: 'memory', me, ok: () => true,
-      set: p => { Object.assign(mine, p); for (const k in mine) if (mine[k] === null) delete mine[k]; if (!room.has(me)) return; n++; if (this.rng() >= this.loss) late.push({ at: n + Math.round((this.lag + this.rng() * this.wobble) * 15), d: JSON.stringify(mine) }); let now = null; while (late.length && late[0].at <= n) now = late.shift(); if (now) room.set(me, JSON.parse(now.d)); },
+      set: p => { putAll(mine, p); if (!room.has(me)) return; n++; if (this.rng() >= this.loss) late.push({ at: n + Math.round((this.lag + this.rng() * this.wobble) * 15), d: JSON.stringify(mine) }); let now = null; while (late.length && late[0].at <= n) now = late.shift(); if (now) room.set(me, JSON.parse(now.d)); },
       peers: () => [...room].map(([id, data]) => ({ id, me: id === me, data: id === me ? mine : data })),
       leave: () => room.delete(me),
     };
@@ -27,7 +29,7 @@ export function tabRoom(name) {
   ch.onmessage = e => { const { id, bye, data } = e.data || {}; if (!id) return; if (bye) others.delete(id); else others.set(id, { data, t: Date.now() }); };
   return {
     kind: 'tabs', me, ok: () => true,
-    set(p) { Object.assign(mine, p); for (const k in mine) if (mine[k] === null) delete mine[k]; ch.postMessage({ id: me, data: mine }); },
+    set(p) { putAll(mine, p); ch.postMessage({ id: me, data: mine }); },
     peers() { const now = Date.now(); for (const [k, v] of others) if (now - v.t > 6000) others.delete(k); return [{ id: me, me: true, data: mine }, ...[...others].map(([id, v]) => ({ id, me: false, data: v.data }))]; },
     leave() { ch.postMessage({ id: me, bye: true }); ch.close(); },
   };
@@ -38,7 +40,7 @@ export function socketRoom(url, name) {
     let me = null, mine = {}, others = new Map(), ws, closed = false, tries = 0, live = false;
     const api = {
       kind: 'server', get me() { return me; }, ok: () => live,
-      set(p) { Object.assign(mine, p); for (const k in mine) if (mine[k] === null) delete mine[k]; if (live && ws.bufferedAmount < 65536) ws.send(JSON.stringify({ t: 's', d: mine })); },
+      set(p) { putAll(mine, p); if (live && ws.bufferedAmount < 65536) ws.send(JSON.stringify({ t: 's', d: mine })); },
       peers: () => [{ id: me, me: true, data: mine }, ...[...others].map(([id, data]) => ({ id, me: false, data }))],
       leave() { closed = true; ws.close(); },
     };

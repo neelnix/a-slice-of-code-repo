@@ -19,7 +19,7 @@ const slope = (l, a, b, c, d) => Math.max(0, Math.min(1, (l - a) / (b - a), (d -
 export const bossMore = l => 1 + .5 * slope(l, 8, 15, 34, 48), hitMore = l => 1 + .22 * slope(l, 9, 16, 62, 74) + .34 * slope(l, 17, 44, 62, 78);
 import { callOut, flank, sidle } from './pack.js';
 export function makeMob(spec, eff) {
-  const def = MONSTERS[spec.type], mods = (spec.mods || []).map(k => RARE_MODS[k]);
+  const def = spec.def || MONSTERS[spec.type], mods = (spec.mods || []).map(k => RARE_MODS[k]);
   const f = k => mods.reduce((v, m) => v * (m[k] || 1), 1);
   return {
     id: spec.id, type: spec.type, def, lvl: spec.lvl, rar: spec.rar, mods: spec.mods || [], nm: spec.nm, x: spec.x, y: spec.y, hx: spec.x, hy: spec.y, tx: spec.x, ty: spec.y,
