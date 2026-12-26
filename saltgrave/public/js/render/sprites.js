@@ -4,7 +4,7 @@ import { redArt } from './red.js';
 import { BANKSET, bankArt, checkFloor } from './bank.js';
 import { QUILTSET, quiltArt, reelWall, weaveFloor } from './quilt.js';
 import { withinArt } from './within.js';
-import { gateArt } from './gates.js'; import { behindArt } from './escort.js'; import { HOUSESET, latchArt, papered, parquet } from './nine.js';
+import { gateArt } from './gates.js'; import { behindArt } from './escort.js'; import { SCENERY, fourfold } from './scenery.js'; import { HOUSESET, latchArt, papered, parquet } from './nine.js';
 import { HUES } from '../core/smash.js';
 import { readDye } from '../core/dyes.js';
 import { hatOf } from '../core/arcade.js';
@@ -451,4 +451,4 @@ const PD = { ...UP.props,
 // The same thing on the plan can look different where it stands: which it is never changes what it does.
 const LOCAL = { flats: { rock: ['halite', 'rock', 'halite', 'halite'], bones: ['bones', 'shells', 'starfish', 'shells'], salt: ['salt', 'pinksalt', 'salt', 'pinksalt'] }, wreck: { rope: ['fern', 'rope', 'fern', 'toadstool'], planks: ['planks', 'fern', 'toadstool', 'planks'] }, shelf: { anchor: ['anchor', 'fancoral', 'anchor', 'fancoral'], bones: ['shells', 'bones', 'starfish', 'fancoral'] } };
 export const propIn = (set, k, v = 0) => prop(LOCAL[set]?.[k]?.[v] || k, v);
-export function prop(k, v = 0) { const key = `p|${k}|${v}`, got = cache.get(key); if (got) return got; const cv = document.createElement('canvas'); cv.width = 90 * RES; cv.height = 126 * RES; const c = cv.getContext('2d'); c.scale(RES, RES); c.translate(45, 108); (PD[k] || PD.rock)(c, v); const s = { cv, w: 90, h: 126, ox: 45, oy: 108 }; cache.set(key, s); return s; }
+export function prop(k, v = 0) { const key = `p|${k}|${v}`, got = cache.get(key); if (got) return got; const cv = document.createElement('canvas'); cv.width = 90 * RES; cv.height = 126 * RES; const c = cv.getContext('2d'); c.scale(RES, RES); c.translate(45, 108); fourfold(k, v, c); (SCENERY[k] || PD[k] || SCENERY.rock)(c, v); const s = { cv, w: 90, h: 126, ox: 45, oy: 108 }; cache.set(key, s); return s; }
