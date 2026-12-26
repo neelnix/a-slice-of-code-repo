@@ -1,0 +1,8 @@
+// Packs the game for a slow connection: 340 files become three. The folder public/ stays the real thing and runs as it is; dist/ is what gets put online.
+//   node tools/pack.mjs [folder]
+import { build } from 'esbuild'; import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'; import path from 'node:path'; import { fileURLToPath } from 'node:url'; import { gzipSync } from 'node:zlib';
+const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), from = path.join(root, 'public'), to = path.resolve(process.argv[2] || path.join(root, 'dist')); await rm(to, { recursive: true, force: true }); await mkdir(path.join(to, 'js'), { recursive: true });
+const common = { bundle: true, minify: true, charset: 'utf8', legalComments: 'none', target: ['safari15', 'chrome100', 'firefox100'], logLevel: 'warning' };
+await build({ ...common, entryPoints: [path.join(from, 'js/main.js')], outfile: path.join(to, 'js/main.js'), format: 'esm' }); await build({ ...common, entryPoints: [path.join(from, 'style.css')], outfile: path.join(to, 'style.css'), external: ['*.png', '*.svg', 'data:*'] });
+const html = (await readFile(path.join(from, 'index.html'), 'utf8')).replace(/(<link rel="modulepreload"[^>]*>\n)+/, '<link rel="modulepreload" href="js/main.js">\n'); if ((html.match(/modulepreload" href/g) || []).length !== 1) throw new Error('the list of files in index.html is not where it was'); await writeFile(path.join(to, 'index.html'), html);
+for (const f of ['index.html', 'style.css', 'js/main.js']) { const b = await readFile(path.join(to, f)); console.log(f.padEnd(12), `${(b.length / 1024).toFixed(0)} KB, ${(gzipSync(b).length / 1024).toFixed(0)} KB on the wire`); }

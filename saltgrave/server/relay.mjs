@@ -1,6 +1,6 @@
 // Serves the game and passes players' updates to each other. It holds no game state of its own.
 import http from 'node:http'; import { readFile } from 'node:fs/promises'; import path from 'node:path'; import { fileURLToPath } from 'node:url'; import { WebSocketServer } from 'ws'; import { gzip } from 'node:zlib'; import { promisify } from 'node:util';
-const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'public'), port = +process.env.PORT || 8080, MAX = +process.env.MAX_PARTY || 12;
+const root = process.env.ROOT ? path.resolve(process.env.ROOT) : path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'public'), port = +process.env.PORT || 8080, MAX = +process.env.MAX_PARTY || 12;
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.svg': 'image/svg+xml' };
 const squeeze = promisify(gzip), small = /\.(html|js|css|svg)$/;
 const server = http.createServer(async (q, s) => {

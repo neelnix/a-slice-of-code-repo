@@ -17,8 +17,15 @@
     "test:solo": "node test/solo.mjs",
     "test:open": "node test/open.mjs",
     "test:thumbs": "node test/thumbs.mjs",
+    "test:packed": "node tools/pack.mjs && ROOT=dist node test/browser.mjs && ROOT=dist node test/thumbs.mjs",
+    "pack": "node tools/pack.mjs",
     "test:tour": "node test/tour.mjs",
     "balance": "node tools/balance.mjs"
   },
-  "dependencies": { "ws": "^8.18.0" }
+  "dependencies": {
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
 }

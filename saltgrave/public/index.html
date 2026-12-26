@@ -6,14 +6,14 @@
 <meta name="claude:search" content="Saltgrave is a 2D isometric action role-playing game in the style of Path of Exile and Diablo. Pick one of twelve classes, fight through a drained seabed, collect and craft gear, socket runes into skills and fill in a passive tree, alone or in a live party with friends. Dark painted look in deep teal, bone and coral; works with touch, or mouse and keyboard. Other names: ARPG, hack and slash, dungeon crawler, loot game.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <script>
-// While the files come down: one lamp for every tenth of them. If one gets lost on the way, ask again.
+// While the files come down: one lamp for every tenth of them, or one after another when the game is packed into a single file. If one gets lost on the way, ask again.
 (function () {
   var n = 0, bad = 0, tries = 0, t0 = Date.now(), el = function (q) { return document.querySelector(q); };
-  function draw() { var p = el('.waking'); if (!p) return; var all = document.querySelectorAll('link[rel=modulepreload]').length || 1, on = Math.min(10, Math.floor(n / all * 10)), l = p.querySelectorAll('i'); for (var i = 0; i < l.length; i++) l[i].className = i < on ? 'on' : ''; if (!bad && Date.now() - t0 > 9000) el('.waking span').textContent = 'Lighting the lamps. Slow water today, ' + Math.min(99, Math.round(n / all * 100)) + '%'; }
+  function draw() { var p = el('.waking'); if (!p) return; var all = document.querySelectorAll('link[rel=modulepreload]').length || 1, one = all < 2, on = one ? n ? 10 : Math.floor((Date.now() - t0) / 420) % 13 : Math.min(10, Math.floor(n / all * 10)), l = p.querySelectorAll('i'); for (var i = 0; i < l.length; i++) l[i].className = i < on ? 'on' : ''; if (!bad && Date.now() - t0 > 9000) el('.waking span').textContent = 'Lighting the lamps. Slow water today' + (one ? '' : ', ' + Math.min(99, Math.round(n / all * 100)) + '%'); }
   function lost() { if (!el('.waking')) return; if (tries++ < 4) { bad = 1; el('.waking span').textContent = 'One went out. Lighting it again'; setTimeout(function () { var s = document.createElement('script'); s.type = 'module'; s.src = 'js/main.js?again=' + tries; document.body.appendChild(s); }, 900 * tries); } else { el('.waking span').textContent = 'The connection keeps going out.'; var b = document.createElement('button'); b.className = 'btn main'; b.textContent = 'Try again'; b.onclick = function () { location.reload(); }; el('.waking').appendChild(b); } }
   document.addEventListener('load', function (e) { if (e.target.rel === 'modulepreload') { n++; draw(); } }, true);
   document.addEventListener('error', function (e) { if (e.target.tagName === 'SCRIPT' && /main\.js/.test(e.target.src)) lost(); }, true);
-  var iv = setInterval(function () { if (document.readyState !== 'loading' && !el('.waking')) return clearInterval(iv); draw(); }, 1000);
+  var iv = setInterval(function () { if (document.readyState !== 'loading' && !el('.waking')) return clearInterval(iv); draw(); }, 210);
 })();
 </script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700&family=Grenze:wght@500;700&display=swap">

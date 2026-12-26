@@ -393,3 +393,4 @@ Work through this from the top. Tick items when they are done, tested and pushed
 - [x] Tips that rest: a tip shows for nine seconds at most, then leaves you alone for a while
 - [x] Pot Luck: five creatures in five pots, ten coins a morning, and a fight every evening that needs no hand on it. 25 creatures, meets the lines of friends (`core/potluck.js`, `render/pots.js`, `ui/luck.js`, `tools/potluck.mjs`)
 - [x] The page of things to do no longer shows the same three untried things for ever: two of them change every day (`offer` in `core/now.js`)
+- [x] Packed for a slow connection: what goes online is three files and 1.3 MB in place of 342 files and 1.7 MB. `public/` still runs as it is (`npm run pack`, `npm run test:packed`)
