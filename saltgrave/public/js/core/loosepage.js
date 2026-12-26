@@ -16,7 +16,7 @@ const known = (w, k) => { const b = w.ch.sketch?.p.find(b => keyOf(b) === k); re
 /** Called for every one that joins, on every screen. */
 export function dressPage(w, m) { const q = readLoose(m.tag); if (!q) { m.dead = true; return; } const art = known(w, q.k), { base } = m; m.def = looseDef(q.how, m.nm, art); m.base = base; m.page = q.k; if (!art) (w.wants ||= new Map()).set(q.k, { m, t: 0 }); }
 export function stepPage(w, dt) {
-  if (w.wants) for (const [k, q] of w.wants) { const art = known(w, k); if (art || q.m.dead) { if (art) q.m.def = looseDef(readLoose(q.m.tag).how, q.m.nm, art); w.wants.delete(k); if (!w.wants.size) w.wants = null; } else if ((q.t -= dt) <= 0) { q.t = 1.6; w.send(['dw', '*', 'k?', k]); } }
+  if (w.wants) for (const [k, q] of w.wants) { const art = known(w, k); if (art || q.m.dead && ![...w.mobs.values()].some(m => m.page === k && !m.dead)) { if (art) for (const m of w.mobs.values()) if (m.page === k && !m.def.art?.l) m.def = looseDef(readLoose(m.tag).how, m.nm, art); w.wants.delete(k); if (!w.wants.size) w.wants = null; } else if ((q.t -= dt) <= 0) { q.t = 1.6; w.send(['dw', '*', 'k?', k]); } }
   if (w.looseAsked || !w.owner || w.time < w.enteredAt + 2.4 || w.me.dead) return; w.looseAsked = true; const l = w.ch.sketch?.p.filter(b => b.w && keyOf(b) !== w.ch.sketch.pet) || []; if (l.length && w.zone.def.lvl >= 3 && fits(w.zone.def) && !w.foe && Math.random() < LOOSE_ODDS) letOut(w, l[Math.random() * l.length | 0]);
 }
 /** Lets one out where it can be walked to, and not on top of anybody. */

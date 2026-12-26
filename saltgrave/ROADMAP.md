@@ -415,3 +415,5 @@ Work through this from the top. Tick items when they are done, tested and pushed
 - [x] A home-made skill earns a third twist after 300 kills, its weather falls as embers, hail or lightning, and a friend can start from a recipe they have seen in use
 - [x] A drawing you have beaten sometimes gets out of the book and turns up at large, on the map, in ordinary places; friends see the same drawing (`core/loosepage.js`)
 - [x] Find: type a word and it takes you to the person, place, game, skill, page or thing of yours, or says what the word means (`core/finder.js`, `ui/finder.js`, key `/`)
+- [x] The last few seconds: the game always keeps four of them, puts a boss falling (or you falling) by, and turns them into a looping picture to save (`render/lately.js`, `render/gif.js`, `ui/lately.js`)
+- [x] Out of a one-life fight you watch whoever is still in it, change to another with a tap, and cheer for a little life and mana (`core/onlook.js`)
