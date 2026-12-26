@@ -1,0 +1,13 @@
+// Three hired hands walk through a yarn while a machine tells it: node tools/teller.mjs <runs> [1|2 how far along] [mean|kind|idle]
+import { borrow } from '../public/js/core/lend.js'; import { World } from '../public/js/core/world.js'; import { soloRoom } from '../public/js/net/transports.js'; import { Shipmates, hail } from '../public/js/core/shipmates.js'; import { invent } from '../public/js/core/yarns.js'; import { yarnId, yarnKey } from '../public/js/core/yarn.js'; import { CARDS, markOf } from '../public/js/core/teller.js';
+const [runs = 3, far = 1, how = 'mean'] = process.argv.slice(2), all = [], FOLKS = ['breaker', 'harpooner', 'tidecaller', 'lamplighter', 'bellringer', 'longliner', 'dredger', 'selkie', 'sharp', 'fitter', 'rigger', 'kiter'];
+for (let r = 0; r < +runs; r++) {
+  const y = invent('Ada'), ch = await borrow('harpooner', 'Ada', +far), w = new World(ch, soloRoom()); w.enter('quay'); (w.yarns = new Map()).set(yarnKey(y), y); w.telling = { k: yarnKey(y), f: 0, d: 0 }; const s = new Shipmates(w, []), who = FOLKS.slice().sort(() => Math.random() - .5).slice(0, 3); s.match([], await hail(who, ch), { teller: true }); const said = []; let F = 0, D = 0;
+  for (let n = 0; n < y.p.length; n++) {
+    w.enter(yarnId(y, n, ch.lvl)); const T = w.yarn.teller; T.hold = 0; let t = 0, done = false, plays = {}; while (t < 480 && !done) {
+      const up = T.heroes().filter(q => !q.dead), h = up[0]; if (h) { const g = w.yarn.goal(), a = Math.atan2(g.y - h.y, g.x - h.x), tx = h.x + Math.cos(a) * 6, ty = h.y + Math.sin(a) * 6; w.me.mx = Math.max(-1, Math.min(1, tx - w.me.x)); w.me.my = Math.max(-1, Math.min(1, ty - w.me.y)); const weak = up.some(q => q.life < .3); if (how !== 'idle' && Math.random() < .03) { const k = weak && how === 'kind' ? 'kind' : how === 'mean' ? ['few', 'big', 'trap', 'dark'][Math.random() * 4 | 0] : ['few', 'big', 'trap', 'dark', 'shine'][Math.random() * 5 | 0]; if (T.use(CARDS.findIndex(c => c.k === k))) plays[k] = (plays[k] || 0) + 1; } }
+      w.tick(.05); s.step(.05); t += .05; for (const f of w.fx) if (f.t === 'yarn' && f.k === 'close') done = true; w.fx.length = 0; }
+    F += T.frights; D += T.falls; said.push(`${y.p[n].z}/${y.p[n].g} ${Math.round(t)}s f${T.frights} d${T.falls} ${Object.entries(plays).map(q => q.join('')).join(' ')}${done ? '' : ` NOT DONE ${w.yarn.line} heroes ${T.heroes().map(q => `${q.x | 0},${q.y | 0}${q.dead ? 'x' : ''}`)} goal ${w.yarn.goal().x | 0},${w.yarn.goal().y | 0}`}`); all.push(done); if (!done) break; }
+  console.log(who.join(' '), '|', said.join(' | '), '|', markOf(F, D)); s.leave();
+}
+console.log(all.length, 'parts, not done', all.filter(q => !q).length); process.exit(0);

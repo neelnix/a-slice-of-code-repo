@@ -549,3 +549,5 @@ body.touch:not(.golfing,.ballgame,.derby) #watch>:is(b,small){background:#0c1c24
 @media(max-width:480px){.yarnlist{grid-template-columns:1fr}.yarnsaid{padding:14px;gap:12px}.yarnsaid figure{width:84px}.yarnsaid canvas{width:80px;height:80px}.yarnsaid blockquote{font-size:18px}.yarntop,.yarnend{grid-template-columns:120px minmax(0,1fr);gap:14px}}
 @media(max-height:480px){.yarnhead{margin:0 0 6px}.yarnsaid{padding:8px 16px}.yarnsaid canvas{width:76px;height:76px}.yarnsaid blockquote{font-size:18px;line-height:1.32}.yarntodo{margin:8px 0}.yarnleaf>.row{margin-top:8px}}
 #panel .folks p+h3,#panel .yarns p+h3,#panel .folks ul+h3{margin-top:18px}
+.tellcard em{white-space:nowrap;position:absolute;left:50%;bottom:-3px;transform:translateX(-50%);padding:0 6px;border-radius:7px;background:#0b2026e6;color:#f7f1df;font-style:normal;font-size:12.5px;line-height:17px}
+.telling :is(.flask,#auto,#guide,#mate,#swap){display:none!important}.telling #v-mana{background:#22344a}

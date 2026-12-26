@@ -21,7 +21,7 @@ export const FOLK = {
   kiter: { dye: [17, 19], face: [0, 3, 4, 4, 0, 2, 0], hat: 8, n: 'Gusty', about: 'Follows the wind, and says it follows back.', say: { hi: ['Wind is with us!'], enter: ['Feel that? North by a bit.', 'No trees. Perfect.'], boss: ['Bigger than my big kite!'], won: ['Up, up and gone.'], down: ['The wind dropped me.'], lift: ['Catch the breeze. Up!'] } },
 };
 /** Where they will go. Ordinary places, and the big fights that want company. Anything against a clock or a rival is yours. */
-export const comes = w => { const d = w.zone.def; return !!d.town && !w.yard || !!d.tug || !!d.villain || !!(d.gates || d.last || d.watch || d.whale || d.high) && !w.duel || roams(w); };
+export const comes = w => { const d = w.zone.def; return !!d.town && !w.yard || !!d.tug || !!d.villain || !!d.yarn || !!(d.gates || d.last || d.watch || d.whale || d.high) && !w.duel || roams(w); };
 /** What they wear: their own colours and their own face, over whatever gear they were given. */
 export const dress = ch => { const f = FOLK[ch.cls]; ch.dye = [...f.dye]; ch.face = [...f.face]; ch.arcade = { p: 0, t: 0, day: '', toys: [], hats: [], best: 0, rung: 0, ...f.hat && { hat: f.hat } }; return ch; };
 export const picture = k => { const f = FOLK[k]; return `${CLASSES[k].weapon}.0.bodyA.0..0.....0..${f.dye.join('-')}.${f.hat || ''}..${f.face.map(v => v.toString(36)).join('')}`; };
@@ -38,7 +38,7 @@ export class Shipmates {
   part() { const go = this.all.filter(m => m.foe || m.hired); if (!go.length) return; for (const m of go) m.b.room.leave(); this.all = this.all.filter(m => !go.includes(m)); this.foes = null; this.a.receive(); }
   /** One of them at a time, so three cost a frame no more than one does. */
   step(dt) {
-    if (!this.ok) return false; const { all } = this; for (const m of all) { m.acc += dt; if (m.late > 0) m.late -= dt; } if (!all.length) return true; if (this.foes && this.a.zone.def.tug === undefined && !this.a.zone.def.villain && this.played) { this.part(); this.played = false; return true; } if (this.a.zone.def.tug || this.a.zone.def.villain) this.played = true;
+    if (!this.ok) return false; const { all } = this; for (const m of all) { m.acc += dt; if (m.late > 0) m.late -= dt; } if (!all.length) return true; if (this.foes && this.a.zone.def.tug === undefined && !this.a.zone.def.villain && this.played) { this.part(); this.played = false; return true; } if (this.foes?.teller && !this.a.yarn?.teller.me) { this.part(); return true; } if (this.a.zone.def.tug || this.a.zone.def.villain) this.played = true;
     const T = this.a.duel; if (T?.tug && this.foes && !T.sort) { T.sort = id => this.all.some(m => m.foe && m.b.id === id) ? 1 : 0; T.expect = all.length + 1; }
     this.trust(dt); let t = 0; for (let k = Math.ceil(all.length / 3); k > 0; k--) { const m = all[this.turn = (this.turn + 1) % all.length]; if (m.acc < .03) continue; t = Math.min(m.acc, .15); m.acc = 0; this.moment(m, t); } if (this.greet > 0 && (this.greet -= t) <= 0) this.say('hi', all.find(q => q.b.zone.id === this.a.zone.id), true); return true;
   }
@@ -47,9 +47,9 @@ export class Shipmates {
     if (b.zone.id !== z.id || b.zone.seed !== z.seed) { if (m.zone !== z) { m.zone = z; m.late = z.def.town ? .3 + m.i * .3 : .5 + m.i * .45; return; } if (m.late > 0) return; b.receive(); if (b.peers.get(a.id)?.zone !== z.id) return; this.enter(m); }
     if (a.duel?.tug) { const D = b.duel; if (D) D.power = m.power ?? .66; tugMind(b, dt, m.foe ? m.i : m.i + 1, m.wits ?? .15); b.tick(dt); this.keep(b); return; }
     if (a.villain) { me.mx = me.my = 0; if (a.owner) for (const q of b.mobs.values()) { const o = a.mobs.get(q.id); if (o && !o.dead && !q.dead) { q.x = q.tx = o.x; q.y = q.ty = o.y; } } if (!me.dead && a.villain.phase === 'fight') { b.own ||= { think: 0, shun: new Map(), fell: 0, at: null }; const all = b.marks, dull = wits(a.villain.n); for (const k of all) k.miss ??= Math.random() < dull; b.marks = all.filter(k => !k.miss); ownWay(b, dt); if (!b.marks.length) this.room4(m); b.marks = all; } b.tick(dt); this.keep(b); return; }
-    if (me.dead) { m.down += dt; if (m.down > DOWN && !a.me.dead) { this.rise(b); this.beside(m); a.fx.push({ t: 'ring', x: me.x, y: me.y, r: 1.4, el: 'heal' }); } } else if (m.down) m.down = 0;
+    if (me.dead) { m.down += dt; if (m.down > DOWN && !a.me.dead) { this.rise(b); if (!a.yarn?.teller.me) this.beside(m); a.fx.push({ t: 'ring', x: me.x, y: me.y, r: 1.4, el: 'heal' }); } } else if (m.down) m.down = 0;
     if (a.owner) for (const q of b.mobs.values()) { const o = a.mobs.get(q.id); if (o && !o.dead && !q.dead) { q.x = q.tx = o.x; q.y = q.ty = o.y; } }
-    me.mx = me.my = 0; if (!me.dead) { if (dist(me, a.me) > APART && !a.me.dead) { if ((m.far += dt) > .8) { this.beside(m); m.far = 0; } } else m.far = 0; this.drive(m, dt); }
+    me.mx = me.my = 0; if (!me.dead) { if (dist(me, a.me) > APART && !a.me.dead && !a.yarn?.teller.me) { if ((m.far += dt) > .8) { this.beside(m); m.far = 0; } } else m.far = 0; this.drive(m, dt); }
     b.tick(dt); this.talk(m); this.keep(b);
   }
   keep(b) { b.fx.length = 0; b.ground.length = 0; b.ch.bag.length = 0; b.ch.salt = 0; }
@@ -64,6 +64,7 @@ export class Shipmates {
     for (const k of near) { const t = k.who === b.id ? null : b.whereIs(k.who); if (k.k === 'share' && t && dist(t, me) > 1) return toward(b, o, t); if (k.k === 'part') { const far = t || a.me, d = dist(far, me); if (d < 3.6) { steer(me, me.x - far.x || .5, me.y - far.y || .3); return; } } }
     const g = b.last?.gates ? b.last : null; if (g?.wheels?.length && !flinch(b)) { const free = g.wheels.filter(i => H(WHEELS[i][0] - a.me.x, WHEELS[i][1] - a.me.y) > 2.2), up = this.all.filter(q => !q.b.me.dead), k = up.indexOf(m); if (free.length > k) { const [x, y] = WHEELS[free[k]]; if (H(x - me.x, y - me.y) > .9) toward(b, o, { x, y }); else { const t = [...b.mobs.values()].find(q => !q.dead && dist(q, me) < 5); if (t) b.cast(0, t.x, t.y); } return; } }
     if (a.me.dead && !a.ch.fallen && dist(me, a.me) < 1.7) { if ((m.up += dt) > LIFT) { m.up = 0; b.interact({ k: 'revive', p: lead }); this.say('lift', m, true); } return; } m.up = 0;
+    const T = a.yarn?.teller; if (T?.me) { if (T.hold > 0) return; const all = b.marks, miss = T.dark > 0 ? .8 : .45; for (const k of all) k.miss ??= Math.random() < miss; b.marks = all.filter(k => !k.miss); ownWay(b, dt); if (!b.marks.length) this.room4(m); b.marks = all; return; } // nobody dodges everything, and least of all in the dark
     ownWay(b, dt); if (!b.marks.length && !a.me.dead) this.room4(m);
   }
   // Not on your toes, and not on each other's.
