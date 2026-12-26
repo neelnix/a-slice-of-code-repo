@@ -82,7 +82,7 @@ const works = d => !d.fall && !d.race && !d.ring;
 export const mealStats = w => { const m = w.ch.meal; if (!m || !w.zone || !works(w.zone.def)) return []; const k = 1 + m.g * SHARE; return [{ stats: Object.fromEntries(Object.entries(mealOf(m.id).stats).map(([s, v]) => [s, Math.round(v * k * 10) / 10])) }]; };
 export function stepMeal(w, dt) { const m = w.ch.meal; if (!m || w.zone.def.town || !works(w.zone.def) || w.me.dead) return; m.left -= dt; if (m.left > 0) return; delete w.ch.meal; w.refresh(); w.say(`${mealOf(m.id).name} has worn off`); }
 // ---------- mugs ----------
-export function mug(ch, p, what) { if (!p?.name || !CLASSES[p.cls]) return; const l = ch.mugs ||= []; let m = l.find(o => o.n === p.name && o.c === p.cls); if (!m) { m = { n: p.name, c: p.cls, b: 0, m: 0, u: 0 }; if (l.length >= MUGS) l.splice(l.reduce((a, o, i) => o.b + o.m + o.u < l[a].b + l[a].m + l[a].u ? i : a, 0), 1); l.push(m); } m[what] = Math.min(9999, m[what] + 1); }
+export function mug(ch, p, what) { if (!p?.name || p.sc || !CLASSES[p.cls]) return; const l = ch.mugs ||= []; let m = l.find(o => o.n === p.name && o.c === p.cls); if (!m) { m = { n: p.name, c: p.cls, b: 0, m: 0, u: 0 }; if (l.length >= MUGS) l.splice(l.reduce((a, o, i) => o.b + o.m + o.u < l[a].b + l[a].m + l[a].u ? i : a, 0), 1); l.push(m); } m[what] = Math.min(9999, m[what] + 1); }
 export const shared = ch => (ch.mugs || []).reduce((n, m) => n + m.m, 0);
 // ---------- the room ----------
 export const SEATED = [

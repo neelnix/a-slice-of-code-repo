@@ -426,3 +426,16 @@ svg.deed.deed.deed{width:100%;height:100%;display:block;border-radius:inherit}.s
 .more[open]>summary::before{content:'\2212'}
 .hole-day{margin:18px 0;padding:12px 14px;background:var(--deep);border-radius:8px}
 .hole-day h3{margin-top:0}
+@media(max-height:480px){
+body.touch:is(:not(.lefty),.ballgame) nav>div{position:fixed;left:calc(env(safe-area-inset-left) + 10px);top:calc(env(safe-area-inset-top) + 84px)}
+body.touch:not(.lefty) #quest{left:calc(env(safe-area-inset-left) + 212px);right:auto;top:86px;text-align:left;max-width:min(230px,26vw)}
+body.touch:not(.lefty) #party{top:136px}
+body.touch #feed{width:min(30vw,300px)}
+body.touch:not(.derby) #use{left:48%}
+body.touch #plan{position:absolute;left:calc(12px - 34vw);top:126px;width:200px;margin:0}
+body.touch:not(.lefty) #watch #boons{margin-left:-58px}
+body.touch:not(.golfing,.ballgame,.derby) #watch>:is(b,small){background:#0c1c24b8;border-radius:6px;padding:1px 9px;width:max-content;max-width:100%;margin-inline:auto}
+#title h1{font-size:44px}
+#title header p{margin-top:2px;font-size:15px}
+}
+.crewed .classes{margin:10px 0}.crewed .members .face{width:52px;height:52px;flex:none}.crewed .members li{gap:10px}.crewed .members span{flex:1}

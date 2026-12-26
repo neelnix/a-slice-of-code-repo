@@ -375,3 +375,7 @@ Work through this from the top. Tick items when they are done, tested and pushed
 - [x] The dares page: pictures to choose from instead of nine screens of text, each opening where it stands, 'Pick one for me', and What now? and the Gazette open the right one (`ui/dares.js`)
 - [x] Shorter pages: Feats went from 18 phone screens to 2 (nearest ones first, names as buttons, the rest folded), the Logbook's creatures and uniques are portraits that open where they stand (`ui/ui.js`)
 - [x] The dive of the day: one hole the same for everybody, a new one each day, the first net up pays double, and a board of who brought up the most (`core/dive.js`, `save.js`, papers at `dives/uid`)
+- [x] A scratch crew: when nobody is about, up to three of twelve helpers come out with you as full heroes, through the same code as real friends: they follow, fight, dodge, hold wheels, set off elements with you and get you up (`core/shipmates.js`, `ui/scratch.js`)
+- [x] Look closer: pinch or mouse wheel brings the camera nearer or further, and it stays that way (`render/renderer.js`, `ui/input.js`)
+- [x] A phone held sideways: nothing covers anything, and `npm run test:places` now checks that on six phone shapes for both hands
+- [x] Tips that rest: a tip shows for nine seconds at most, then leaves you alone for a while

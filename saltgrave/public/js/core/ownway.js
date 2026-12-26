@@ -9,23 +9,23 @@ export function roams(w) { const d = w.zone.def, id = w.zone.id; return !d.town 
 // First sight of anywhere is yours: they only go alone where you have beaten what lives there, and no deeper than you have been.
 export const beaten = (ch, d) => !!d && !d.town && (d.deep ? d.deep < (ch.deep || 0) : history(ch, d.boss).w > 0 || !d.base && QUESTS.some(q => q.boss === d.boss && ch.quests.includes(q.id)));
 // The friend they keep to: the nearest one who is really there. Two who are both on their own do not trail after each other.
-export function leaderOf(w) { let best = null, bd = 1e9; for (const p of w.inZone()) { if (!p.fresh || p.lost || p.al) continue; const d = dist(p, w.me) - (w.own?.led === p.id ? 6 : 0); if (d < bd) { bd = d; best = p; } } return best; }
+export function leaderOf(w) { if (w.along) { const p = w.peers.get(w.along); return p && p.zone === w.zone.id ? p : null; } let best = null, bd = 1e9; for (const p of w.inZone()) { if (!p.fresh || p.lost || p.al || p.sc) continue; const d = dist(p, w.me) - (w.own?.led === p.id ? 6 : 0); if (d < bd) { bd = d; best = p; } } return best; }
 // Whoever they were with went on through the way out.
 const trail = w => w.own?.led && w.exitOpen() && [...w.peers.values()].some(p => p.id === w.own.led && p.fresh && p.zone === w.zone.def.next);
 export const mayRoam = w => roams(w) && (beaten(w.ch, w.zone.def) || !!leaderOf(w) || !!trail(w));
 export const WHY = { fell: 'Drowned three times here. They would rather wait for you', full: 'Boss beaten, bag full. They have sat down', end: 'That was the last place you have beaten. The next is yours', 'nothing left': 'All done here. They are waiting for you', 'not here': 'This one is yours. They go alone only where you have beaten the boss', one: 'With one life, every step is yours' };
 // Which way to jump out of what is about to land here, or nothing.
 export function flinch(w) {
-  const me = w.me; let best = null; for (const k of w.marks) {
+  const me = w.me; let best = null; for (const k of w.marks) { if (w.along && k.k !== 'flood' && (k.slow ??= Math.random() < .16)) continue; // nobody is perfect
     if (k.k === 'flood') { const s = k.spots.reduce((a, b) => dist(b, me) < dist(a, me) ? b : a, k.spots[0]); if (s) return dist(s, me) > 1 ? { x: s.x - me.x, y: s.y - me.y, far: false } : { x: 0, y: 0 }; continue; } const left = k.dur - k.t;
     if (k.k === 'whirl') { if (dist(k, me) < k.core + 1.6 && k.t > .3) return { x: me.x - k.x || .5, y: me.y - k.y || .5, far: left < 1 }; continue; } if (!k.foe || left > .75) continue;
     if (k.k === 'circle' && dist(k, me) < k.r + .35) { const o = { x: me.x - k.x || .4, y: me.y - k.y || .3, far: k.r > 2, left }; if (!best || left < best.left) best = o; }
     if (k.k === 'strip') { const dx = me.x - k.x, dy = me.y - k.y, s = -dx * Math.sin(k.a) + dy * Math.cos(k.a), f = dx * Math.cos(k.a) + dy * Math.sin(k.a); if (f > -.5 && f < k.len + .5 && Math.abs(s) < k.w / 2 + .4) { const q = s >= 0 ? 1 : -1, o = { x: -Math.sin(k.a) * q, y: Math.cos(k.a) * q, far: k.w > 3, left }; if (!best || left < best.left) best = o; } }
   } return best;
 }
-const steer = (me, x, y) => { const l = H(x, y); if (l < .001) me.mx = me.my = 0; else { me.mx = x / l; me.my = y / l; } };
+export const steer = (me, x, y) => { const l = H(x, y); if (l < .001) me.mx = me.my = 0; else { me.mx = x / l; me.my = y / l; } };
 // One step along the shortest way there.
-function toward(w, o, t) {
+export function toward(w, o, t) {
   const z = w.zone, me = w.me; if (dist(me, t) < 7 && z.clear(me.x, me.y, t.x, t.y, .3)) return steer(me, t.x - me.x, t.y - me.y);
   const key = (t.x | 0) + (t.y | 0) * z.w; if (o.key !== key || o.fz !== z) { o.key = key; o.fz = z; o.f = around(z, t.x, t.y); } let x = me.x | 0, y = me.y | 0, v = o.f[x + y * z.w], gx = t.x, gy = t.y, found = false; if (v < 0) v = 1e4;
   for (let i = 0; i < 9; i++) { let b = null; for (const [p, q] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = o.f[x + p + (y + q) * z.w]; if (k >= 0 && k < v) { v = k; b = [x + p, y + q]; } } if (!b) break; [x, y] = b; if (!found || z.clear(me.x, me.y, x + .5, y + .5, .3)) { gx = x + .5; gy = y + .5; found = true; } else break; } steer(me, gx - me.x, gy - me.y);
@@ -53,11 +53,11 @@ function choose(w, o, lead) {
 export function ownWay(w, dt) {
   const me = w.me, z = w.zone, o = w.own ||= { think: 0, shun: new Map(), fell: 0, at: null }; if (o.zone !== z) { o.zone = z; o.shun = new Map(); o.to = null; if (o.at !== z.id) { o.fell = 0; o.at = z.id; } o.since = 0; }
   w.ownAt = w.time; w.leaves ||= g => w.time - w.ownAt < .3 && g.k === 'item' && !wants(w, g);
-  if (me.dead) { if (!o.down) { o.down = 1e-6; o.fell++; } if (o.fell >= ENOUGH) return { stop: 'fell' }; o.down += dt; const lead = leaderOf(w); if (o.down > (lead && !lead.dead ? 9 : 3.5)) w.respawn(); return null; } o.down = 0; if (!(w.ownFree ? roams(w) : mayRoam(w))) return { stop: w.ch.one ? 'one' : 'not here' };
+  if (me.dead) { if (!o.down) { o.down = 1e-6; o.fell++; } if (o.fell >= ENOUGH) return { stop: 'fell' }; o.down += dt; const lead = leaderOf(w); if (o.down > (lead && !lead.dead ? 9 : 3.5)) w.respawn(); return null; } o.down = 0; if (!w.along && !(w.ownFree ? roams(w) : mayRoam(w))) return { stop: w.ch.one ? 'one' : 'not here' };
   const lead = leaderOf(w); if (lead) o.led = lead.id; sips(w, 'all'); const out = flinch(w); if (out) { steer(me, out.x, out.y); if (out.far) w.cast(4, me.x + me.mx * 5, me.y + me.my * 5); return null; } if (me.dash) return null;
   if ((o.think -= dt) <= 0) { o.think = .22; const was = o.to?.t; o.to = choose(w, o, lead); if (o.to?.t !== was) { o.since = 0; o.best = 1e9; } } const to = o.to; if (!to) { me.mx = me.my = 0; if (o.think < .2) return null; return (o.idle = (o.idle || 0) + 1) > 5 ? { stop: w.ch.bag.length >= FULL ? 'full' : w.exitOpen() ? 'end' : 'nothing left' } : null; } o.idle = 0;
   const t = to.t, d = dist(t, me), foe = to.k === 'foe' || to.k === 'far'; if (foe && t.dead || t.taken || t.open || t.used) { o.to = null; o.think = 0; return null; }
-  if (to.k === 'friend') { if (!w.peers.has(t.id)) { o.to = null; return null; } if (t.dead && d < 1.6) { me.mx = me.my = 0; const n = w.nearby(); o.think = .5; return n?.k === 'revive' ? { use: n } : null; } if (!t.dead && d < 2.4) { me.mx = me.my = 0; return null; } toward(w, o, t); return null; }
+  if (to.k === 'friend') { if (!w.peers.has(t.id)) { o.to = null; return null; } if (t.dead && d < 1.6) { me.mx = me.my = 0; const n = w.nearby(); o.think = .5; return n?.k === 'revive' ? { use: n } : null; } if (w.along && !t.dead && d < 5) { const a = (t.face || 0) + 2.1 + w.berth * 1.05, x = t.x + Math.cos(a) * 1.9, y = t.y + Math.sin(a) * 1.9; if (z.free(x, y, .3) && z.clear(t.x, t.y, x, y, .3)) { const e = H(x - me.x, y - me.y); if (e < (t.moving ? .3 : 1.1)) me.mx = me.my = 0; else toward(w, o, { x, y }); return null; } } /* a place of their own behind you */ if (!t.dead && d < 2.4) { me.mx = me.my = 0; return null; } toward(w, o, t); return null; }
   if (d < o.best - .4) { o.best = d; o.since = 0; } else if (!(foe && d < 6) && (o.since += dt) > (to.k === 'loot' ? 5 : 12)) { o.shun.set(t, w.time + 40); o.to = null; o.think = 0; return null; } // cannot get there, or not worth it
   if (foe) {
     const main = w.body.bar[0], r = main ? Math.min(6, reachOf(w, main)) : 2, near = r < 3.2, big = w.body.bar[5]; if (big && !(me.cds[big] > 0) && d < 5 && t.awake && (t.def.boss && t.hp > .3 || w.near(me.x, me.y, 5).length > 7) && w.cast(5, t.x, t.y)) return null; const q = oneThumb(w, 'all', { x: 0, y: 0, l: 0 });
