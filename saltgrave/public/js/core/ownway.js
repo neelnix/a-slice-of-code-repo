@@ -5,7 +5,7 @@ import { QUESTS, ZONES } from './data.js'; import { history } from './rematch.js
 export const REST = 1.1, ENOUGH = 3; // how long after you let go they carry on; how many drownings they put up with
 const H = Math.hypot, dist = (a, b) => H(a.x - b.x, a.y - b.y), at = (f, z, q) => f[(q.x | 0) + (q.y | 0) * z.w];
 // Ordinary places only. Anything with a clock, a rule or a rival is yours to play.
-export function roams(w) { const d = w.zone.def, id = w.zone.id; return !d.town && !w.ch.one && !(w.race || w.voyage || w.watch || w.whale || w.bank || w.fall || w.last || w.duel || w.derby || w.ball || w.snow || w.yard || w.quilt || w.powder || w.pike || w.lane || w.house || w.drama || w.past?.g || w.red || d.jar || d.cellar || d.slot || d.ring) && (!!ZONES[id] || !!d.base || !!d.deep); }
+export function roams(w) { const d = w.zone.def, id = w.zone.id; return !d.town && !w.ch.one && !(w.race || w.voyage || w.watch || w.whale || w.bank || w.fall || w.last || w.duel || w.derby || w.ball || w.snow || w.yard || w.quilt || w.powder || w.pike || w.lane || w.house || w.drama || w.train || w.past?.g || w.red || d.jar || d.cellar || d.slot || d.ring) && (!!ZONES[id] || !!d.base || !!d.deep); }
 // First sight of anywhere is yours: they only go alone where you have beaten what lives there, and no deeper than you have been.
 export const beaten = (ch, d) => !!d && !d.town && (d.deep ? d.deep < (ch.deep || 0) : history(ch, d.boss).w > 0 || !d.base && QUESTS.some(q => q.boss === d.boss && ch.quests.includes(q.id)));
 // The friend they keep to: the nearest one who is really there. Two who are both on their own do not trail after each other.
