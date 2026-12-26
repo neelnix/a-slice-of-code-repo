@@ -681,6 +681,7 @@ export const MONSTERS = {
 for (const [k, v] of Object.entries({
   whaleFin: { name: 'Fin', part: true, hp: 7, dmg: 1, spd: 0, r: 1.05, range: 0, wind: 0, rest: 0, res: { cold: .2 }, body: 'whale', col: ['#4f7486', '#2b4757', '#c9d3c6'] },
   whaleBack: { name: 'Barnacled back', part: true, hp: 9, dmg: 1, spd: 0, r: 1.75, range: 0, wind: 0, rest: 0, res: { phys: .2 }, body: 'whale', col: ['#d8cfb4', '#8d8468', '#fff6dc'] },
+  loosepage: { name: 'Loose page', secret: true, ai: 'melee', hp: 1.6, dmg: 1, spd: 2.1, r: .5, range: 1.2, wind: .55, rest: .8, body: 'sketch', big: 1.1, col: ['#22313a', '#22313a', '#f6f1e2'] }, // a drawing at large: core/loosepage.js
   sketch: { name: 'Something somebody drew', secret: true, boss: true, hp: 42, dmg: 1.35, spd: 2.2, r: .85, range: 2.4, wind: .55, rest: .62, body: 'sketch', big: 1.6, col: ['#22313a', '#22313a', '#f6f1e2'], moves: ['slam', 'fan', 'leap'] }, // drawn by hand: core/sketch.js
   drip: { name: 'A drop of it', secret: true, ai: 'melee', hp: .5, dmg: .8, spd: 3.9, r: .3, range: 1.1, wind: .35, rest: .6, el: 'fire', fly: true, body: 'jelly', big: .72, col: ['#ff6a7a', '#a3203b', '#ffe3e6'] },
   redcoat: { name: 'Somebody in red', secret: true, hunter: true, ai: 'lunger', hp: 1.7, dmg: 1.35, spd: 3.5, r: .4, range: 6, wind: .6, rest: .7, res: { fire: .3 }, body: 'redcoat', big: 1.18, col: ['#d9384e', '#8f1b38', '#ffd98a'] },

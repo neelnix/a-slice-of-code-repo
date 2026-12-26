@@ -413,3 +413,4 @@ Work through this from the top. Tick items when they are done, tested and pushed
 - [x] A skill of your own from level 10: eight shapes, four elements, ten twists (two at a time), up to three kept; the id is the recipe, so friends see it (`core/ownskill.js`, `ui/ownskill.js`, `render/ownpic.js`)
 - [x] Rubbish from a broken or hostile player harms nobody: `node tools/nonsense.mjs [seconds] [place,…] [seed]`
 - [x] A home-made skill earns a third twist after 300 kills, its weather falls as embers, hail or lightning, and a friend can start from a recipe they have seen in use
+- [x] A drawing you have beaten sometimes gets out of the book and turns up at large, on the map, in ordinary places; friends see the same drawing (`core/loosepage.js`)
