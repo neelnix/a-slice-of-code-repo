@@ -9,11 +9,13 @@ const num = (v, a, b) => Number.isFinite(v) ? Math.max(a, Math.min(b, v)) : a, R
 export const gainAt = n => Math.max(.12, GAIN - n * .0125);
 export const reach = n => Math.min(MOST, LEAST + n * .17);
 /** Everything in a place that somebody may want to put a hand on, so that nothing is laid on top of it. */
+// A viewpoint's button reaches further than anybody else's, so nothing else stands inside it.
+export const viewed = (z, x, y) => !!z.vista && Math.hypot(z.vista.x - x, z.vista.y - y) < 6.4;
 export const taken = z => { const sc = z.scenes || [], at = (x, y) => sc.filter(s => s[x]).map(s => ({ x: s[x], y: s[y] })); return [...z.chests, ...z.shrines, ...(z.finds || []), ...sc, ...at('gx', 'gy'), ...at('bx', 'by'), ...(z.treasure ? [z.treasure] : []), ...(z.exit ? [z.exit] : []), ...(z.vista ? [z.vista] : []), ...(z.npcs || [])]; };
 /** Where it is in this place, by its own dice, so that nothing else moves: open floor, away from the way in and from the boss. */
 export function seepSpot(z) {
   const rng = new Rng(`seep:${z.id}:${z.seed}`); const sure = !!z.def?.chart?.includes('W'); if (rng.next() > ODDS && !sure) return null; const f = z.flood(z.spawn.x, z.spawn.y), busy = taken(z); let best = null, most = 0;
-  for (let i = 0; i < 240; i++) { const x = rng.int(4, z.w - 5) + .5, y = rng.int(4, z.h - 5) + .5; if (z.at(x, y) !== 1 || f[(x | 0) + (y | 0) * z.w] < 16 || dist(x, y, z.bossAt.x, z.bossAt.y) < 15 || busy.some(o => dist(o.x, o.y, x, y) < 3.5)) continue; let n = 0; for (let b = -6; b <= 6; b += 2) for (let a = -6; a <= 6; a += 2) if (z.at(x + a, y + b) === 1) n++; if (n > most) { most = n; best = { x, y }; } }
+  for (let i = 0; i < 240; i++) { const x = rng.int(4, z.w - 5) + .5, y = rng.int(4, z.h - 5) + .5; if (z.at(x, y) !== 1 || f[(x | 0) + (y | 0) * z.w] < 16 || dist(x, y, z.bossAt.x, z.bossAt.y) < 15 || busy.some(o => dist(o.x, o.y, x, y) < 3.5) || viewed(z, x, y)) continue; let n = 0; for (let b = -6; b <= 6; b += 2) for (let a = -6; a <= 6; a += 2) if (z.at(x + a, y + b) === 1) n++; if (n > most) { most = n; best = { x, y }; } }
   return most >= (sure ? 11 : 20) ? best : null;
 }
 export const seepHere = w => { const d = w.zone.def; if (!plain(w) || d.lvl < FROM || !w.zone.bossAt) return null; const p = seepSpot(w.zone); return p && new Seep(w, p); };

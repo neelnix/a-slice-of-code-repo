@@ -453,3 +453,5 @@ Work through this from the top. Tick items when they are done, tested and pushed
 - [x] From the drowned screen, "See it again, slowly": the last four seconds at half speed, with what did it
 - [x] Somebody in the salt: in about half of places from level 5, somebody stands in a pillar of it. You see who, their tricks and the very thing they hold before you break them out. Rub salt in, up to three times, and they come out worse with one more line of it as good as it gets (`core/pillar.js`)
 - [x] A stronger Kitewright: with the same gear they drowned more than anybody else and did a third of the harm; now they are in the middle of the pack
+- [x] Every ready-made plan measured with the same gear: a sturdier Lamplighter and Dredger, and the Cardsharp's "Call it" plan now deals with its main attack, so there is a hand to call
+- [x] Viewpoints no longer hide the button of a ring of candles, a puddle or a pillar beside them

@@ -1,13 +1,13 @@
 // A wake. Three rings of candles in one place, put out for people nobody buried. Light one and whoever you have killed round about gets
 // up again, and at the next ring they come too, with more. Stay inside the ring till they are all lying down. They leave their regards,
 // and after each ring there is a cloth on the ground with things on it, which nothing but regards will buy. One can be kept back for the next wake.
-import { Rng, dist } from './rng.js'; import { makeItem, safeItem } from './items.js'; import { MONSTERS, mobXp } from './data.js'; import { plain } from './ownway.js'; import { charted } from './chart.js'; import { seepSpot, taken } from './seep.js';
+import { Rng, dist } from './rng.js'; import { makeItem, safeItem } from './items.js'; import { MONSTERS, mobXp } from './data.js'; import { plain } from './ownway.js'; import { charted } from './chart.js'; import { seepSpot, taken, viewed } from './seep.js';
 export const FROM = 12, ODDS = .5, RING = 5.4, REACH = 10, RISE = [16, 24, 32], LEASE = 4, LAST = 100, WORTH = [2, 5, 20], AGAIN = 12, LAYS = 3;
 const num = (v, a, b) => Number.isFinite(v) ? Math.max(a, Math.min(b, v)) : a, R = v => Math.round(v * 100) / 100;
 /** Three spots, by their own dice: room to stand, well apart, near where people already are. Never in a place that has a wet patch. */
 export function wakeSpots(z) {
   const rng = new Rng(`wake:${z.id}:${z.seed}`); const sure = !!z.def?.chart?.includes('C'), wet = seepSpot(z), apart = sure ? 10 : 12; if ((rng.next() > ODDS || wet) && !sure) return null; const f = z.flood(z.spawn.x, z.spawn.y), busy = taken(z), fits = [];
-  for (let i = 0; i < 260; i++) { const x = rng.int(4, z.w - 5) + .5, y = rng.int(4, z.h - 5) + .5; if (z.at(x, y) !== 1 || f[(x | 0) + (y | 0) * z.w] < 14 || dist(x, y, z.bossAt.x, z.bossAt.y) < 13 || busy.some(o => dist(o.x, o.y, x, y) < 3.4)) continue; let n = 0; for (let b = -4; b <= 4; b += 2) for (let a = -4; a <= 4; a += 2) if (z.at(x + a, y + b) === 1) n++; if (n >= (sure ? 11 : 15) && !(wet && dist(wet.x, wet.y, x, y) < 9)) fits.push({ x, y, s: n * .5 + Math.min(12, z.mobs.filter(m => dist(m.x, m.y, x, y) < REACH).length) }); }
+  for (let i = 0; i < 260; i++) { const x = rng.int(4, z.w - 5) + .5, y = rng.int(4, z.h - 5) + .5; if (z.at(x, y) !== 1 || f[(x | 0) + (y | 0) * z.w] < 14 || dist(x, y, z.bossAt.x, z.bossAt.y) < 13 || busy.some(o => dist(o.x, o.y, x, y) < 3.4) || viewed(z, x, y)) continue; let n = 0; for (let b = -4; b <= 4; b += 2) for (let a = -4; a <= 4; a += 2) if (z.at(x + a, y + b) === 1) n++; if (n >= (sure ? 11 : 15) && !(wet && dist(wet.x, wet.y, x, y) < 9)) fits.push({ x, y, s: n * .5 + Math.min(12, z.mobs.filter(m => dist(m.x, m.y, x, y) < REACH).length) }); }
   fits.sort((a, b) => b.s - a.s); const out = []; for (const p of fits) if (out.length < 3 && out.every(o => dist(o.x, o.y, p.x, p.y) > apart)) out.push({ x: p.x, y: p.y }); return out.length === 3 ? out : null;
 }
 export const wakeHere = w => { const d = w.zone.def; if (!plain(w) || d.lvl < FROM || !w.zone.bossAt) return null; const l = wakeSpots(w.zone); return l && new Wake(w, l); };
