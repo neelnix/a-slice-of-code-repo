@@ -16,6 +16,8 @@ export class Duel {
   others() { return this.w.inZone().filter(p => p.fresh); }
   /** Whoever is losing hits a little harder: a tenth more for every round behind. */
   get behind() { const l = Object.entries(this.wins).filter(q => q[0] !== this.w.id).map(q => q[1]); return 1 + .1 * Math.max(0, Math.max(0, ...l) - (this.wins[this.w.id] || 0)); }
+  /** A moment on the scales, while there is time for it, and then what they said. */
+  scales(ms) { const g = this.weigh; if (!g) return; if (!g.done) g.step(this.w.scratch ? Math.min(ms, 2) : ms); if (g.ref) this.ref = g.ref; }
   life(p) { return p.dh && p.dh[0] === this.n ? p.dh[1] : null; } // null: has not heard of this round yet
   get state() { return [this.phase, this.n, Math.round(this.t * 10) / 10, this.winner, this.wins]; }
   // Everyone in the ring but you is something your skills can find and hit.
@@ -35,7 +37,7 @@ export class Duel {
   }
   name(id) { return id === this.w.id ? this.w.ch.name : this.w.peers.get(id)?.name || 'Somebody'; }
   step(dt) {
-    const w = this.w, here = this.others(); if (this.weigh) { if (!this.weigh.done) this.weigh.step(this.phase === 'fight' ? 1 : 4); if (this.weigh.ref) this.ref = this.weigh.ref; } this.t = Math.max(0, this.t - dt); this.pool = Math.min(REFILL, this.pool + dt * REFILL); this.rivals(); w.me.mana = Math.min(w.st.maxMana, w.me.mana + w.st.maxMana * .03 * dt);
+    const w = this.w, here = this.others(); this.scales(this.phase === 'fight' ? 1 : 4); this.t = Math.max(0, this.t - dt); this.pool = Math.min(REFILL, this.pool + dt * REFILL); this.rivals(); w.me.mana = Math.min(w.st.maxMana, w.me.mana + w.st.maxMana * .03 * dt);
     if ((this.sendT -= dt) <= 0) { this.sendT = .1; for (const [id, q] of this.sends) w.send(['dh', id, Math.round(q.v * 1e4) / 1e4, Math.round(q.x * 100) / 100, Math.round(q.y * 100) / 100, this.n]); this.sends.clear(); }
     if (!w.owner) return; const n = here.length + 1;
     if (n < 2) { if (this.phase !== 'wait') this.go('wait', this.n, 0, '', {}); return; }

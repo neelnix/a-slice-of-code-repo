@@ -432,3 +432,4 @@ Work through this from the top. Tick items when they are done, tested and pushed
 - [x] Monsters you have met can be looked up in Find, and what a boss says no longer hides behind the phone's map
 - [x] Likenesses: send your hero as a text and they fight a friend in the Salt Ring, the way you are built (`core/likeness.js`, `core/ringmind.js`). Twelve of the usual people step in too, and so can your own likeness
 - [x] The Salt Ring weighs everybody by what really lands instead of what a skill promises (`core/ringweigh.js`). Before, a Sharp won every round and a Harpooner none; now most classes win between a third and two thirds
+- [x] The Tug weighs people the same fair way; its ladder is as steep as it was

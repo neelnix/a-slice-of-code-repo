@@ -1,4 +1,4 @@
-// Weighing in. What a skill promises on paper is no use in the ring: some of it is only true of a crowd. So before the first round your own hero,
+// Weighing in. What a skill promises on paper is no use in the ring: people walk out of the rain, and a good hand of cards does far more than the page says. So before the first round your own hero,
 // in a world of their own, fights a dummy that will not stand still, and what really lands is what a hit is measured against.
 // Anybody, built any way, then takes about SECONDS to put down somebody who only walks round them.
 import { World } from './world.js'; import { soloRoom } from '../net/transports.js'; import { Shipmates } from './shipmates.js'; import { ringMind } from './ringmind.js'; import { heroOf, likeness } from './likeness.js'; import { CAP, REFILL, SECONDS } from './duel.js'; import { hash } from './rng.js';

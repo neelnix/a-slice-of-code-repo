@@ -58,12 +58,12 @@ export class Tug extends Duel {
   whole() { const w = this.w, m = w.me; this.hp = 1; this.pool = .3; this.calm = 9; m.cds = {}; m.mana = w.st.maxMana; m.life = w.st.maxLife; }
   go(phase, n, t, winner = '') {
     const w = this.w, fresh = phase !== this.phase || n !== this.n; this.t = t; this.winner = winner; if (!fresh) return; this.phase = phase; this.n = n;
-    if (phase === 'count') { this.hpN = n; this.at = this.shown = .5; this.card = {}; this.done = false; this.won = null; this.lives.clear(); this.ref = Math.max(1, ...w.ch.bar.slice(0, 5).filter(Boolean).map(s => w.num(s).dps || 0)); this.whole(); this.place(); w.me.buffs = []; w.minions = []; w.shots = []; w.marks = []; w.fields = []; w.lamps = []; w.traps = []; w.hooks = []; w.refresh(); w.fx.push({ t: 'sfx', k: 'toll1' }); }
+    if (phase === 'count') { this.hpN = n; this.at = this.shown = .5; this.card = {}; this.done = false; this.won = null; this.lives.clear(); this.ref = this.weigh?.now || Math.max(1, ...w.ch.bar.slice(0, 5).filter(Boolean).map(s => w.num(s).dps || 0)); this.whole(); this.place(); w.me.buffs = []; w.minions = []; w.shots = []; w.marks = []; w.fields = []; w.lamps = []; w.traps = []; w.hooks = []; w.refresh(); w.fx.push({ t: 'sfx', k: 'toll1' }); }
     if (phase === 'fight') { this.hpN = n; if (this.hp <= 0) this.whole(); w.say('Heave!', 'good'); w.fx.push({ t: 'sfx', k: 'peal' }); } if (phase === 'wait') this.hp = 0; if (phase === 'end') this.settle();
   }
   // ---------- every moment ----------
   step(dt) {
-    const w = this.w, me = w.me, here = this.others(); this.t = Math.max(0, this.t - dt); this.pool = Math.min(.3, this.pool + dt * .3); this.shown += (this.at - this.shown) * Math.min(1, dt * 9); this.rivals(); me.mana = Math.min(w.st.maxMana, me.mana + w.st.maxMana * .05 * dt); me.life = w.st.maxLife; me.dead = false;
+    const w = this.w, me = w.me, here = this.others(); this.t = Math.max(0, this.t - dt); this.pool = Math.min(.3, this.pool + dt * .3); this.shown += (this.at - this.shown) * Math.min(1, dt * 9); this.rivals(); this.scales(this.phase === 'fight' ? 1 : 4); me.mana = Math.min(w.st.maxMana, me.mana + w.st.maxMana * .05 * dt); me.life = w.st.maxLife; me.dead = false;
     if ((this.sendT -= dt) <= 0) { this.sendT = .1; for (const [id, q] of this.sends) w.send(['dh', id, Math.round(q.v * 1e4) / 1e4, R(q.x), R(q.y), this.n]); this.sends.clear(); }
     for (const p of here) { const v = this.life(p); if (v === null) continue; if (v <= 0 && this.lives.get(p.id) > 0) this.row(p.id).down++; this.lives.set(p.id, v); }
     if (this.phase === 'fight') {
