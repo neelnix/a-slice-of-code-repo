@@ -6,10 +6,17 @@ const whose = ui => ui.sgWho || ui.ch, book = ui => pages(whose(ui));
 export function sagaCard(ui) { const n = unread(ui.ch); return `<button class="btn" data-do="saga">Your book${n ? `, ${n} new` : ''}</button>`; }
 /** Opens at the first page you have not read, or the last one. */
 export function openBook(ui, who = null) { ui.sgWho = who; const b = book(ui); let n = 0, at = b.length - 1; if (!who) { const r = ui.ch.saga?.r || 0; for (let i = 0; i < b.length; i++) { n += b[i].items.length; if (n > r) { at = i; break; } } } ui.sgAt = Math.max(0, at); ui.show('saga'); }
+/** One page of it, whoever is asking. */
+const leaf = (ch, p, i, n, mine) => { let last = ''; const rows = p.items.map(t => { const d = day(t.at), head = d === last ? '' : `<b>${d}</b>`; last = d; return `<div class="sgrow"><div class="sgdate">${head}<span>Level ${t.lvl}</span></div><p>${esc(t.text)}</p></div>`; }).join(''); return `<article class="sgleaf"><p class="sgof">${mine ? 'The harbour register, in the hand of Constable Tench' : `${esc(ch.name)}, ${esc(CLASSES[ch.cls].name)}`}</p><h3>${esc(p.title)}</h3><canvas id="sgart" width="960" height="510" role="img" aria-label="${esc(says(p.top, ch))}"></canvas>${rows}${i === n - 1 ? `<p class="sgnow">${esc(standing(ch))}</p>` : ''}</article>`; };
+/** Somebody who is gone, read on the title page. at: which page. turn(by) and shut() are what the buttons do. */
+export function wakeBook(el, ch, at, turn, shut) {
+  const b = pages(ch), n = b.length, i = Math.max(0, Math.min(n - 1, at)); el.innerHTML = n ? `<h2>${esc(ch.name)}'s book</h2>${leaf(ch, b[i], i, n, false)}<div class="sgturn" role="group" aria-label="Pages"><button class="btn" data-by="-1" ${i ? '' : 'disabled'}>Back a page</button><span>${i + 1} of ${n}</span><button class="btn${i < n - 1 ? ' main' : ''}" data-by="1" ${i < n - 1 ? '' : 'disabled'}>Next page</button></div><button class="btn" id="back">Close the book</button>` : ''; if (!n) return shut();
+  paintPage(el.querySelector('#sgart'), b[i].top, ch); for (const q of el.querySelectorAll('[data-by]')) q.onclick = () => { sfx('click'); turn(i + +q.dataset.by); }; el.querySelector('#back').onclick = () => { sfx('click'); shut(); };
+}
+export const hasBook = ch => !!ch.saga?.l?.length;
 export function sagaPage(ui) {
   const ch = whose(ui), b = book(ui), n = b.length, i = ui.sgAt = Math.max(0, Math.min(n - 1, ui.sgAt ?? n - 1)), p = b[i], mine = ch === ui.ch, others = pals(ui).filter(q => q.fresh && !nameHid(q.name)); if (!p) return ['Your book', '<p>Nothing is written in it yet.</p>'];
-  let last = ''; const rows = p.items.map(t => { const d = day(t.at), head = d === last ? '' : `<b>${d}</b>`; last = d; return `<div class="sgrow"><div class="sgdate">${head}<span>Level ${t.lvl}</span></div><p>${esc(t.text)}</p></div>`; }).join('');
-  return [mine ? 'Your book' : `${esc(ch.name)}'s book`, `<article class="sgleaf"><p class="sgof">${mine ? 'The harbour register, in the hand of Constable Tench' : `${esc(ch.name)}, ${esc(CLASSES[ch.cls].name)}`}</p><h3>${esc(p.title)}</h3><canvas id="sgart" width="960" height="510" role="img" aria-label="${esc(says(p.top, ch))}"></canvas>${rows}${i === n - 1 ? `<p class="sgnow">${esc(standing(ch))}</p>` : ''}</article>
+  return [mine ? 'Your book' : `${esc(ch.name)}'s book`, `${leaf(ch, p, i, n, mine)}
     <div class="sgturn" role="group" aria-label="Pages"><button class="btn" data-do="sagaturn" data-by="-1" ${i ? '' : 'disabled'}>Back a page</button><span>${i + 1} of ${n}</span><button class="btn${i < n - 1 ? ' main' : ''}" data-do="sagaturn" data-by="1" ${i < n - 1 ? '' : 'disabled'}>Next page</button></div>
     ${mine ? parcelBtn('b') : '<button class="btn" data-do="saga">Back to your own</button>'}${others.length ? `<h3>Read a friend's</h3><div class="row">${others.map(q => `<button class="btn" data-do="sagaask" data-id="${esc(q.id)}">${esc(q.name)}</button>`).join('')}</div>` : ''}`];
 }

@@ -427,3 +427,6 @@ Work through this from the top. Tick items when they are done, tested and pushed
 - [x] Choose your own keys: every job on any key, busy keys trade places, and every hint names the key you chose, as it is printed on your keyboard (`core/keys.js`)
 - [x] Parcels: stories, monsters, skills, cellars, coats and books as a text for any chat, so friends who are not invited to play live can still swap things (`core/parcel.js`)
 - [x] Shove Off: a board game with rules of its own, against five people at the harbour, live with a friend, or by text message a move at a time (`core/shove.js`). Fair to both sides and better play wins, measured with bots
+- [x] A problem a day for Shove Off: win in two, one right answer, 420 of them graded Monday to Sunday (`core/shoveday.js`)
+- [x] The books of one-life heroes who are gone, to read on the title page, with a last page of their own
+- [x] Monsters you have met can be looked up in Find, and what a boss says no longer hides behind the phone's map

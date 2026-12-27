@@ -41,7 +41,7 @@ export const FOLK = [
 ];
 export const PAY = [60, 90, 140, 200, 320];
 const day = (now = new Date()) => `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`;
-export function safeShove(v) { if (!v || typeof v !== 'object') return undefined; const n = x => Math.max(0, Math.min(99999, Math.floor(+x) || 0)), w = {}; for (const f of FOLK) if (n(v.w?.[f.k])) w[f.k] = n(v.w[f.k]); return { n: n(v.n), w, f: n(v.f), g: n(v.g), d: typeof v.d === 'string' ? v.d.slice(0, 10) : '', paid: (Array.isArray(v.paid) ? v.paid : []).filter(k => FOLK.some(f => f.k === k)).slice(0, FOLK.length) }; }
+export function safeShove(v) { if (!v || typeof v !== 'object') return undefined; const n = x => Math.max(0, Math.min(99999, Math.floor(+x) || 0)), w = {}; for (const f of FOLK) if (n(v.w?.[f.k])) w[f.k] = n(v.w[f.k]); return { n: n(v.n), w, f: n(v.f), g: n(v.g), d: typeof v.d === 'string' ? v.d.slice(0, 10) : '', paid: (Array.isArray(v.paid) ? v.paid : []).filter(k => FOLK.some(f => f.k === k)).slice(0, FOLK.length), ...(n(v.p) ? { p: n(v.p) } : {}), ...(n(v.pd) ? { pd: n(v.pd) } : {}) }; }
 /** A game with one of them is over. Says what it paid: well the first time, and a little once a day after that. */
 export function settle(ch, k, won, lvl = ch.lvl) { const q = ch.shove ||= safeShove({}), i = FOLK.findIndex(f => f.k === k); q.n++; if (i < 0) { q.g++; if (won) q.f++; return 0; } if (!won) return 0; const first = !q.w[k], t = day(); q.w[k] = (q.w[k] || 0) + 1; if (q.d !== t) { q.d = t; q.paid = []; } if (q.paid.includes(k)) return 0; q.paid.push(k); return Math.round(PAY[i] * (first ? 4 : 1) * (1 + lvl / 25)); }
 // ---------- by post ----------
