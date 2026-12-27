@@ -425,3 +425,5 @@ Work through this from the top. Tick items when they are done, tested and pushed
 - [x] Somebody who may only look: the shelf, companies, lines and sheets say so instead of pretending, their hero is kept in their own browser, and joining a party without an invitation says what is missing (`may` in `save.js`)
 - [x] The Book of You: Constable Tench keeps a page on every hero (`core/saga.js`), with a drawing for each chapter (`render/saga.js`), and friends in the same party can read each other's
 - [x] Choose your own keys: every job on any key, busy keys trade places, and every hint names the key you chose, as it is printed on your keyboard (`core/keys.js`)
+- [x] Parcels: stories, monsters, skills, cellars, coats and books as a text for any chat, so friends who are not invited to play live can still swap things (`core/parcel.js`)
+- [x] Shove Off: a board game with rules of its own, against five people at the harbour, live with a friend, or by text message a move at a time (`core/shove.js`). Fair to both sides and better play wins, measured with bots

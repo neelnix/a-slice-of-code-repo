@@ -28,6 +28,8 @@ export function afterCoats(ui) {
   const was = coats.state + JSON.stringify(coats.rows); readCoats().then(() => { if (ui.open === 'coats' && coats.state + JSON.stringify(coats.rows) !== was) again(ui); });
 }
 const again = ui => { const y = ui.body.scrollTop; ui.render(); ui.body.scrollTop = y; };
+/** Put one on that came as a text. Nobody is paid for it, because nobody can be. */
+export function wear(ui, c) { const { ch, w } = ui; if (!w.zone.def.town) return false; ui.g.coatHome(); if (!take(ch, { ...c, by: 'left', id: '' })) return false; w.mate = null; w.after(.8, () => w.mate?.bark('hired', true)); sfx('quest'); ui.g.persist(); return true; }
 export async function coatDo(ui, k, d) {
   const { ch, w } = ui; if (k === 'coattake' || k === 'coatback') { if (!w.zone.def.town) return; ui.g.coatHome(); if (k === 'coattake') { const c = ui.coatList?.[+d.i]; if (!c || !take(ch, c)) return; w.after(.8, () => w.mate?.bark('hired', true)); sfx('quest'); } else { hangBack(ch); sfx('equip'); } w.mate = null; ui.g.persist(); return again(ui); }
   if (ui.coatBusy) return; ui.coatBusy = true; again(ui); const did = await hangCoat(k === 'coatlend' ? coatRow(ch, lookCode(ch)) : null); ui.coatBusy = false; if (did) { sfx(k === 'coatlend' ? 'quest' : 'equip'); w.say(k === 'coatlend' ? 'Your coat is on the rack' : 'You have your coat back', 'good'); } if (ui.open === 'coats') again(ui);

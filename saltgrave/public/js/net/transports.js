@@ -65,7 +65,7 @@ export function socketRoom(url, name) {
 export async function claudeRoom(name) {
   const c = typeof window !== 'undefined' && window.claude;
   if (!c?.use) throw new Error('Live play is not available here.');
-  const room = await c.use('room'); if (!room) throw new Error('Playing live needs an invitation: whoever shared this page can invite you by email, and then you sign in. Until then you can play here by yourself.');
+  const room = await c.use('room'); if (!room) throw new Error('Playing live needs an invitation: whoever shared this page can invite you by email, and then you sign in. Until then you can play here by yourself, and send each other parcels: see the menu.');
   let me = null, gone = false; const sent = new Set();
   for (let i = 0; i < 50 && !me; i++) { me = room.peers().find(p => p.sameTab)?.peer; if (!me || !room.connected()) { me = null; await new Promise(r => setTimeout(r, 100)); } }
   if (!me) throw new Error('Could not connect to the party. Try again in a moment.');
