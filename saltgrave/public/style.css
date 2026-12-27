@@ -585,3 +585,11 @@ body.touch:not(.golfing,.ballgame,.derby) #watch>:is(b,small){background:#0c1c24
 #dead-see{margin-top:10px}@media(max-height:480px){#dead-see{margin-top:4px;min-height:40px;padding:4px 14px}}
 .pillar li.best{color:var(--sand)}.pillar li.best small{color:var(--bone);opacity:.8;margin-left:4px}.pillar .ninthcard{margin-bottom:12px}
 .pillar>.row{position:sticky;bottom:-16px;background:linear-gradient(#0000,var(--panel) 14px);padding:16px 0 12px;z-index:1}.pillar .ninthing :is(svg,canvas,img){max-height:76px}
+
+.slips .slip{background:var(--deep);border-radius:8px;margin:0 0 8px;border:2px solid transparent}.slips .slip.want{border-color:#ffb27a}.slips .slip.full{border-color:var(--sand)}
+.slip>summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:44px 1fr auto;gap:10px;align-items:center;padding:8px 10px;min-height:56px}.slip>summary::-webkit-details-marker{display:none}
+#panel .sicon svg,#panel .sicon canvas{width:40px;height:40px}.slip>summary b{display:block;line-height:1.15}.slip>summary small{opacity:.8}
+.slip>ul{margin:0;padding:0 12px 4px 30px}.slip>.flav{padding:0 12px;margin:4px 0}.slip>.row{padding:6px 10px 10px;flex-wrap:wrap}
+.stubs{display:flex;gap:3px}.stubs i{width:9px;height:16px;border-radius:2px;border:1.5px solid #ffb27a;opacity:.5}.stubs i.on{background:#ffb27a;opacity:1}
+.slips .cnt{margin-left:10px}
+.slipbtn{display:flex;width:100%;justify-content:space-between;align-items:center;gap:12px;text-align:left;margin:0 0 14px}.slipbtn small{text-align:right}
