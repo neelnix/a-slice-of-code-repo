@@ -438,3 +438,6 @@ Work through this from the top. Tick items when they are done, tested and pushed
 - [x] An item in your bag, in the shop or in the locker is tried on: under "If you wear it" it says what your main attack really does with it, unique effects included
 - [x] The Salt Cup: a knock-out of eight in the ring, a new draw every day, with up to three likenesses friends sent you in it. The others fight it out among themselves (`core/cup.js`)
 - [x] Race a friend: a run of a minute or two on the same map with the same boss, each at your own level, sent as a text of about 1,300 characters. Their ghost runs beside you with their name over it. One run a day is the same for everybody (`core/chase.js`)
+- [x] Unpick a unique at the workbench and keep one odd thing it did, then sew that on any rare from level 30: 38 of them, a little weaker than they were, one working at a time. Each was measured on all twelve classes and the ones that did too much were turned down (`core/stitch.js`)
+- [x] After a boss with friends, a small card says who did how much, with one line for each of you (`core/whodid.js`)
+- [x] The Selkie is as tough as the other two who fight up close: about 5 drownings in a whole story with bots, where it was 12

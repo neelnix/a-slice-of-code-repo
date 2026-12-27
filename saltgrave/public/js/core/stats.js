@@ -1,4 +1,4 @@
-import { bondStats } from './bonds.js'; import { townStats } from './harbour.js';
+import { sewnStats } from './stitch.js'; import { bondStats } from './bonds.js'; import { townStats } from './harbour.js';
 import { pastStats } from './past.js';
 import { tubStats } from './tub.js';
 import { seasonStats } from './season.js'; import { marksStats } from './marks.js';
@@ -18,7 +18,7 @@ export function computeStats(ch, buffs = []) {
   const add = o => { for (const k in o) s[k] = (s[k] || 0) + o[k]; };
   add(c.innate);
   for (const slot in ch.gear) if (ch.gear[slot]) add(itemStats(ch.gear[slot]));
-  for (const b of setStats(ch.gear)) add(b);
+  add(sewnStats(ch.gear)); for (const b of setStats(ch.gear)) add(b);
   for (const st of treeStats(ch)) add(st);
   if (ch.one) add({ rarity: 25, xpInc: 10 }); // see ONE_LIFE in character.js
   for (const p of callingStats(ch)) add(p); add({ rarity: stars(ch) * STAR_RARITY }); if (ch.keep) add(bondStats(ch)); add(townStats(ch)); add(pastStats(ch)); if (ch.tub) add(tubStats(ch)); if (ch.marks) add(marksStats(ch)); if (ch.season) add(seasonStats(ch));

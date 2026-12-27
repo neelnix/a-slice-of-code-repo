@@ -1,4 +1,4 @@
-import { safeSea, seaGift, swollen } from './ninth.js';
+import { safeSew } from './stitch.js'; import { safeSea, seaGift, swollen } from './ninth.js';
 import { faceCode } from './face.js';
 import { dyeCode } from './dyes.js';
 import { dressed } from './looks.js';
@@ -127,7 +127,7 @@ export function safeItem(raw) {
   if (!raw || typeof raw !== 'object' || !BASES.some(b => b.id === raw.base)) return null;
   const n = (v, a, b) => typeof v === 'number' && isFinite(v) ? Math.min(b, Math.max(a, v)) : a, it = { id: Math.random().toString(36).slice(2, 11), base: raw.base, lvl: Math.round(n(raw.lvl, 1, 200)), rar: Math.round(n(raw.rar, 0, 3)), mods: [] };
   if (it.rar === 3) { if (!uniqueById[raw.u] || uniqueById[raw.u].base !== raw.base) return null; it.u = raw.u; if (raw.q !== undefined) it.q = n(raw.q, 50, 150); }
-  if (raw.t) it.t = Math.round(n(raw.t, 0, 10)); { const s = safeSea(raw.sea, it); if (s) it.sea = s; }
+  if (raw.t) it.t = Math.round(n(raw.t, 0, 10)); { const s = safeSea(raw.sea, it); if (s) it.sea = s; } if (raw.sew && it.rar < 3) { const s = safeSew(raw.sew); if (s) it.sew = s; }
   for (const m of Array.isArray(raw.mods) ? raw.mods.slice(0, 6) : []) { const a = AFFIXES.find(x => x.id === m?.a); if (a && typeof m.v === 'number' && isFinite(m.v)) it.mods.push({ ...Object.fromEntries(Object.entries(m).filter(([, v]) => typeof v === 'number')), a: a.id, v: Math.min(m.v, a.hi * (a.wm || 1) * 1.5) }); }
   if (it.rar === 2) it.nm = typeof raw.nm === 'string' && raw.nm ? raw.nm.slice(0, 24) : 'Nameless find'; return it;
 }
