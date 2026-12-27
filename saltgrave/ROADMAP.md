@@ -441,3 +441,4 @@ Work through this from the top. Tick items when they are done, tested and pushed
 - [x] Unpick a unique at the workbench and keep one odd thing it did, then sew that on any rare from level 30: 38 of them, a little weaker than they were, one working at a time. Each was measured on all twelve classes and the ones that did too much were turned down (`core/stitch.js`)
 - [x] After a boss with friends, a small card says who did how much, with one line for each of you (`core/whodid.js`)
 - [x] The Selkie is as tough as the other two who fight up close: about 5 drownings in a whole story with bots, where it was 12
+- [x] A wet patch: in about half of all places from level 7 there is a puddle that moves with no wind. Touch it and a piece of the sea comes back with everybody in it; every one you send home keeps it open and lets it spread, and it pulls harder the longer it goes on. Bots send home from 10 to 100 in 20 to 45 seconds (`core/seep.js`)
