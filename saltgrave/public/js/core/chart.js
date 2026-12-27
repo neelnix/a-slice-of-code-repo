@@ -1,5 +1,5 @@
 // The chart table: bend the Soundings toward what you like. One mark for each tier you open past the first, fourteen
-// at most, and twenty places to put them. Marks with a letter change the place itself, and the letter travels in its
+// at most, and twenty-five places to put them. Marks with a letter change the place itself, and the letter travels in its
 // id, so friends who come along stand in the same Sounding. The rest are yours alone.
 export const CHART_MAX = 14;
 export const CHART = [
@@ -27,6 +27,12 @@ export const CHART = [
     { id: 'deeper', z: 'D', name: 'Heavier water', text: 'Everything is two levels higher, and so is what it drops.' },
     { id: 'skip', name: 'Free fall', text: 'Beating your deepest tier opens two more, not one.' },
     { id: 'twin', z: 'T', name: 'Two crowns', text: 'A second boss comes when the first is half dead. It pays in full.' }] },
+  { id: 'water', name: 'Old Water', icon: 'tide', marks: [
+    { id: 'damp', z: 'W', name: 'Rising damp', text: 'There is always a puddle that moves.' },
+    { id: 'under', z: 'U', name: 'Undertow', text: 'What you send home holds the sea open for a third longer.' },
+    { id: 'candle', z: 'C', name: 'Candle money', text: 'There are always three rings of candles.' },
+    { id: 'kind', name: 'Kind words', text: 'The dead leave you half as many regards again.' },
+    { id: 'wax', name: 'Salt and wax', text: 'What stayed down there always drops a unique, and there is always one on the cloth.' }] },
 ];
 const ALL = CHART.flatMap(b => b.marks);
 export const chartPoints = ch => Math.max(0, Math.min(CHART_MAX, (ch.deep || 0) - 1));

@@ -1,7 +1,7 @@
 // A wet patch. Here and there a bit of the sea never went: a puddle that moves when there is no wind. Put a hand in and it comes back,
 // as far as it can reach, with everybody who used to live in it. Every one you send home holds it open a little longer and lets it
 // spread; stand about and it drains away, and takes whoever is left with it. Whoever runs the monsters runs the water.
-import { Rng, dist } from './rng.js'; import { rollLoot } from './items.js'; import { mobXp } from './data.js'; import { plain } from './ownway.js';
+import { Rng, dist } from './rng.js'; import { makeItem, rollLoot } from './items.js'; import { mobXp } from './data.js'; import { plain } from './ownway.js'; import { charted } from './chart.js';
 export const FROM = 7, ODDS = .45, LEAST = 3.4, MOST = 8.6, HOLD = 13, GAIN = .9, LONGEST = 60, BIG = 30, STEPS = [10, 25, 45];
 export const SEA = ['crab', 'eel', 'jelly', 'urchin', 'shellback', 'angler', 'siren', 'ray', 'leech', 'swell', 'spoutfish'], FROMLVL = { crab: 1, eel: 1, urchin: 1, jelly: 12, shellback: 14, leech: 16, angler: 18, siren: 24, ray: 28, swell: 30, spoutfish: 34 };
 const num = (v, a, b) => Number.isFinite(v) ? Math.max(a, Math.min(b, v)) : a, R = v => Math.round(v * 100) / 100;
@@ -12,9 +12,9 @@ export const reach = n => Math.min(MOST, LEAST + n * .17);
 export const taken = z => { const sc = z.scenes || [], at = (x, y) => sc.filter(s => s[x]).map(s => ({ x: s[x], y: s[y] })); return [...z.chests, ...z.shrines, ...(z.finds || []), ...sc, ...at('gx', 'gy'), ...at('bx', 'by'), ...(z.treasure ? [z.treasure] : []), ...(z.exit ? [z.exit] : []), ...(z.vista ? [z.vista] : []), ...(z.npcs || [])]; };
 /** Where it is in this place, by its own dice, so that nothing else moves: open floor, away from the way in and from the boss. */
 export function seepSpot(z) {
-  const rng = new Rng(`seep:${z.id}:${z.seed}`); if (rng.next() > ODDS) return null; const f = z.flood(z.spawn.x, z.spawn.y), busy = taken(z); let best = null, most = 0;
+  const rng = new Rng(`seep:${z.id}:${z.seed}`); const sure = !!z.def?.chart?.includes('W'); if (rng.next() > ODDS && !sure) return null; const f = z.flood(z.spawn.x, z.spawn.y), busy = taken(z); let best = null, most = 0;
   for (let i = 0; i < 240; i++) { const x = rng.int(4, z.w - 5) + .5, y = rng.int(4, z.h - 5) + .5; if (z.at(x, y) !== 1 || f[(x | 0) + (y | 0) * z.w] < 16 || dist(x, y, z.bossAt.x, z.bossAt.y) < 15 || busy.some(o => dist(o.x, o.y, x, y) < 3.5)) continue; let n = 0; for (let b = -6; b <= 6; b += 2) for (let a = -6; a <= 6; a += 2) if (z.at(x + a, y + b) === 1) n++; if (n > most) { most = n; best = { x, y }; } }
-  return most >= 20 ? best : null;
+  return most >= (sure ? 11 : 20) ? best : null;
 }
 export const seepHere = w => { const d = w.zone.def; if (!plain(w) || d.lvl < FROM || !w.zone.bossAt) return null; const p = seepSpot(w.zone); return p && new Seep(w, p); };
 export class Seep {
@@ -29,12 +29,12 @@ export class Seep {
   }
   /** One of theirs: somebody it brought, still near it. */
   brought(m) { return m.add && !m.def.boss && SEA.includes(m.type) && dist(m.x, m.y, this.x, this.y) < this.r + 7; }
-  fell(m) { if (!this.on || !this.brought(m) || !this.w.owner) return; this.n++; this.t = Math.min(HOLD, this.t + gainAt(this.n)); if (m.id === this.bigId) this.big = 2; if (STEPS.includes(this.n)) this.send(); }
+  fell(m) { if (!this.on || !this.brought(m) || !this.w.owner) return; this.n++; this.t = Math.min(HOLD, this.t + gainAt(this.n) * (this.w.zone.def.chart?.includes('U') ? 1.33 : 1)); if (m.id === this.bigId) this.big = 2; if (STEPS.includes(this.n)) this.send(); }
   close() {
     if (this.done) return; const { w, x, y } = this, was = this.on; this.on = false; this.done = true; this.gone = w.time; if (w.owner) w.send(['sp', 2, this.n, this.big]); if (!was) return; for (const m of w.mobs.values()) if (!m.dead && this.brought(m)) { m.dead = m.gone = true; m.hp = 0; w.fx.push({ t: 'pop', x: m.x, y: m.y, el: 'cold', r: 1 }); }
     w.fx.push({ t: 'ring', x, y, r: this.r, el: 'cold', heavy: true }, { t: 'sfx', k: 'plunk' }); if (this.mine < 3 || w.me.dead) { w.say('It drains away'); return; }
     const lvl = w.mobs.get(0)?.lvl || w.zone.def.lvl, n = STEPS.filter(s => this.n >= s).length, bonus = 40 + (w.zone.def.eff?.bonus || 0); w.say(n === 3 ? 'That was nearly all of it. Look what it left' : n ? 'It drains away, and leaves something behind' : 'It drains away. It was hardly here', n ? 'good' : undefined);
-    const p = w.zone.nearestFree(x, y, .4); w.xp(mobXp(lvl) * .3 * Math.min(90, this.n), lvl); w.drop([{ k: 'salt', n: 10 + lvl * 3 * (n + 1) }], p.x, p.y); for (const rank of [[], [1], [2, 1], [2, 2, 1]][n]) w.drop(rollLoot({ lvl, rank, rarity: w.st.rarity, bonus }), p.x, p.y); if (this.big === 2) w.drop(rollLoot({ lvl, rank: 3, rarity: w.st.rarity, bonus }), p.x, p.y);
+    const p = w.zone.nearestFree(x, y, .4); w.xp(mobXp(lvl) * .3 * Math.min(90, this.n), lvl); w.drop([{ k: 'salt', n: 10 + lvl * 3 * (n + 1) }], p.x, p.y); for (const rank of [[], [1], [2, 1], [2, 2, 1]][n]) w.drop(rollLoot({ lvl, rank, rarity: w.st.rarity, bonus }), p.x, p.y); if (this.big === 2) w.drop(rollLoot({ lvl, rank: 3, rarity: w.st.rarity, bonus }), p.x, p.y); if (this.big === 2 && charted(w, 'wax')) w.drop([{ k: 'item', item: makeItem({ lvl, rar: 3 }) }], p.x, p.y);
     const s = w.ch.seep ||= { n: 0, b: 0 }; s.n++; if (this.n > s.b) { s.b = this.n; if (s.n > 1) w.say(`${this.n} sent home. Your best yet`, 'good'); } if (n) w.fx.push({ t: 'sfx', k: n === 3 ? 'unique' : 'quest' }); w.fx.push({ t: 'save' });
   }
   step(dt) {
