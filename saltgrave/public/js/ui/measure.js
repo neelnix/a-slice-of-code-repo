@@ -1,5 +1,5 @@
 // The two figures on a skill's page that were measured rather than worked out, and what a mastery would do to them. A few milliseconds at a time, while you look.
-import { Measure, beside, change, counts, near } from '../core/measure.js'; import { FORKS } from '../core/hands.js'; import { RUNES } from '../core/data.js'; import { runeFits, runeSlots } from '../core/stats.js'; 
+import { Measure, beside, change, counts, near } from '../core/measure.js'; import { FORKS } from '../core/hands.js'; import { RUNES, SKILLS } from '../core/data.js'; import { runeFits, runeSlots } from '../core/stats.js'; 
 const fmt = n => n >= 1e6 ? (n / 1e6).toFixed(1) + 'm' : n >= 1e4 ? (n / 1e3).toFixed(0) + 'k' : String(Math.round(n));
 let job = 0;
 /** The rows, empty until they are known. */
@@ -28,4 +28,13 @@ export function tryRunes(ui, sid) {
     else { const best = i => list.reduce((a, b) => got[b][i] > got[a][i] ? b : a), a = best(0), b = best(1), good = (k, i) => got[k][i] > base.out[i] && !near(got[k][i], base.out[i]), A = good(a, 0), B = good(b, 1); const btn = ui.body.querySelector('[data-do=tryrunes]'); T.over = true; if (btn) btn.textContent = 'All tried'; return tell(!A && !B ? 'None of them adds much damage here. Pick for what else they do.' : A && B && a === b ? `${RUNES[a].name} adds the most.` : `${A ? `${RUNES[a].name} adds the most on one.` : ''}${B ? ` ${RUNES[b].name} adds the most on five.` : ''}`.trim()); }
     setTimeout(go, 20);
   }; go();
+}
+// ---------- something you are thinking of wearing ----------
+/** The line under an item, and what it is about. sid is null when the weapon would not do your main attack. */
+export function wearLine(ui, it, slot, sid) { ui.trying = null; if (!sid || !counts(sid)) return ''; ui.trying = { it, slot, sid }; return `<p class="worntry" id="itried">${SKILLS[sid].name}, tried with it on: <b>...</b></p>`; }
+let wearing = 0;
+export function wearGo(ui) {
+  const mine = ++wearing, T = ui.trying, at = () => ui.body.querySelector('#itried b'); if (!T || !at()) return; const { ch } = ui, a = new Measure(ch, T.sid), b = new Measure({ ...ch, gear: { ...ch.gear, [T.slot]: T.it } }, T.sid);
+  const go = () => { if (mine !== wearing || !at()) return; if (!document.hidden && !a.step(6)) return void setTimeout(go, 24); if (!document.hidden && b.step(6)) { const t = change(a.out, b.out); at().textContent = t.replace(/^./, c => c.toLowerCase()); at().className = /up/.test(t) ? /down/.test(t) ? '' : 'up' : /down/.test(t) ? 'dn' : ''; return; } setTimeout(go, 24); };
+  if (b.done) go(); else setTimeout(go, 220);
 }

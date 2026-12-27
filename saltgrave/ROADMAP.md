@@ -435,3 +435,4 @@ Work through this from the top. Tick items when they are done, tested and pushed
 - [x] The Tug weighs people the same fair way; its ladder is as steep as it was
 - [x] A skill's page says what it really takes from one enemy and from five, measured with your own hero while you look, and what each mastery would change (`core/measure.js`). The figure worked out on paper missed anything that hits more than once
 - [x] Try every rune: the Skills page puts each rune you own into the slot, fires away with your own hero and says what it changes, on one and on five (`ui/measure.js`)
+- [x] An item in your bag, in the shop or in the locker is tried on: under "If you wear it" it says what your main attack really does with it, unique effects included
