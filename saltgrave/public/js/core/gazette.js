@@ -8,6 +8,7 @@ import { billToday, playOpen, titleOf } from './playhouse.js'; import { mailOpen
 export const STAND = { k: 'paper', name: 'The Quay Gazette', label: 'Read the paper', x: 14.6, y: 30.2 };
 // Newest last. Only ever add at the end: a paper remembers the number of the last one it told you about.
 export const NEWS = [
+  { head: 'Two great skills at once', text: 'Use yours just after a friend uses theirs, and the two become one bigger thing. Fifteen to find. The scratch crew can too.', act: ['show', 'skills'] },
   { head: 'Wick and Marn have a plan', text: 'Two ways to build your hero, whatever you play: a steady one and a bold one. Follow either on your passive tree.', act: ['show', 'plans'] },
   { head: 'Build it the way they did', text: 'Send how your hero is built as a text. A friend of the same class sees it on their tree, and follows it point by point.', act: ['show', 'plans'] },
   { head: 'A fifth line on the chart table', text: 'Old Water: puddles and candles in every Sounding, and more from both. Fourteen marks still, so choose.', act: ['show', 'map'] },

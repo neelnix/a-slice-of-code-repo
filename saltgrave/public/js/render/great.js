@@ -5,7 +5,7 @@ export const GREAT = new Set(['ship', 'wreck', 'lance', 'surf', 'dawn', 'greatbe
 const front = f => f.t / f.dur * (f.len + f.back) - f.back;
 export const surfAt = f => { const q = front(f); return f.x + Math.cos(f.a) * q + f.y + Math.sin(f.a) * q + .3; };
 const poly = (c, p, col, w = 0) => { c.beginPath(); p.forEach((q, i) => q.length > 2 ? c.quadraticCurveTo(...q) : i ? c.lineTo(...q) : c.moveTo(...q)); c.closePath(); c.fillStyle = col; c.fill(); if (w) { c.strokeStyle = INK; c.lineWidth = w; c.lineJoin = 'round'; c.stroke(); } };
-function hull(c, X, Y, tilt, a) {
+export function hull(c, X, Y, tilt, a) {
   c.save(); c.translate(X, Y); c.rotate(tilt); c.globalAlpha = a;
   poly(c, [[-9, -150], [-4, -150], [0, -78], [-13, -78]], '#4a3222', 3); poly(c, [[-52, -138], [40, -146], [41, -140], [-51, -132]], '#5b4030', 2.5); poly(c, [[-46, -132], [-40, -100, -50, -86], [-22, -96, -12, -84], [-8, -112, -10, -136]], '#cfc4ad', 2.5); poly(c, [[2, -138], [6, -108, 0, -88], [20, -100, 34, -90], [30, -116, 36, -142]], '#b9ae98', 2.5);
   poly(c, [[-138, -84], [-60, -66, 0, -66], [70, -68, 146, -100], [130, -30, 86, -4], [0, 12, -84, -4], [-124, -30, -138, -84]], '#6b4530', 4); poly(c, [[-133, -66], [-60, -48, 0, -48], [70, -50, 138, -78], [134, -64], [70, -36, 0, -34], [-60, -34, -129, -52]], '#8a5a3c'); poly(c, [[-122, -38], [-60, -18, 0, -16], [70, -18, 122, -46], [112, -28], [60, -4, 0, -2], [-60, -4, -110, -20]], '#4f3222');
