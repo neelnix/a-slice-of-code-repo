@@ -70,7 +70,7 @@ export const SPIKE = 2.4, SPIT = 1.8, HOLD = .55, GONE = 3.6;
 export const spikeAt = (i, t) => { const u = (t + (i % CW + (i / CW | 0)) % 2 * SPIKE / 2) % SPIKE; return u < 1 ? 2 : u > SPIKE - .45 ? 1 : 0; }; // 2 up, 1 about to be
 // ---------- where somebody walked ----------
 const p2 = v => Math.max(0, Math.min(1295, Math.round(v * 10))).toString(36).padStart(2, '0'), STEP = .2, LONG = 90;
-export const trailAt = (g, t) => { const n = Math.floor(g.length / 4), i = Math.floor(t / STEP); if (!n || i >= n - 1) return n ? { x: parseInt(g.slice(-4, -2), 36) / 10, y: parseInt(g.slice(-2), 36) / 10, moving: false, over: true } : null; const at = j => [parseInt(g.slice(j * 4, j * 4 + 2), 36) / 10, parseInt(g.slice(j * 4 + 2, j * 4 + 4), 36) / 10], a = at(i), b = at(i + 1), k = t / STEP - i, dx = b[0] - a[0], dy = b[1] - a[1]; return { x: a[0] + dx * k, y: a[1] + dy * k, moving: Math.hypot(dx, dy) > .05, dx, dy }; };
+export const trailAt = (g, t, step = STEP) => { const n = Math.floor(g.length / 4), i = Math.floor(t / step); if (!n || i >= n - 1) return n ? { x: parseInt(g.slice(-4, -2), 36) / 10, y: parseInt(g.slice(-2), 36) / 10, moving: false, over: true } : null; const at = j => [parseInt(g.slice(j * 4, j * 4 + 2), 36) / 10, parseInt(g.slice(j * 4 + 2, j * 4 + 4), 36) / 10], a = at(i), b = at(i + 1), k = t / step - i, dx = b[0] - a[0], dy = b[1] - a[1]; return { x: a[0] + dx * k, y: a[1] + dy * k, moving: Math.hypot(dx, dy) > .05, dx, dy }; };
 export const clock = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 // ---------- playing it ----------
 export class Cellar {

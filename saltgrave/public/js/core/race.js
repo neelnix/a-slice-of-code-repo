@@ -22,7 +22,7 @@ export function raceDef(id) {
 const weigh = m => m.add || m.def.boss || m.def.treasure ? 0 : [1, 1.5, 4][m.rar] || 0;
 // Seconds for gold, silver and bronze, from how much there is to kill and how far there is to walk.
 export function pars(z) {
-  const d = DEPTHS[z.def.race - 1]; let w = 0; for (const m of z.mobs) if (!MONSTERS[m.type].boss) w += MONSTERS[m.type].hp * [1, 1.9, 4.5][m.rar] * (m.mods || []).reduce((v, k) => v * (RARE_MODS[k].hp || 1), 1); const walk = Math.hypot(z.bossAt.x - z.spawn.x, z.bossAt.y - z.spawn.y);
+  const d = DEPTHS[z.def.race - 1] || { boss: 1, slow: 1 }; let w = 0; for (const m of z.mobs) if (!MONSTERS[m.type].boss) w += MONSTERS[m.type].hp * [1, 1.9, 4.5][m.rar] * (m.mods || []).reduce((v, k) => v * (RARE_MODS[k].hp || 1), 1); const walk = Math.hypot(z.bossAt.x - z.spawn.x, z.bossAt.y - z.spawn.y);
   const gold = Math.round((d.boss * MONSTERS[z.def.boss].hp * (z.def.eff.bossHp || 1) / (d.soft || 1) + w * SHARE * .5 * z.def.eff.hp * d.slow + walk * 1.1) / 5) * 5; return [gold, Math.round(gold * .3) * 5, Math.round(gold * .44) * 5];
 }
 export const medalFor = (t, p) => t <= p[0] ? 3 : t <= p[1] ? 2 : t <= p[2] ? 1 : 0;

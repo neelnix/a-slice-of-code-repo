@@ -437,3 +437,4 @@ Work through this from the top. Tick items when they are done, tested and pushed
 - [x] Try every rune: the Skills page puts each rune you own into the slot, fires away with your own hero and says what it changes, on one and on five (`ui/measure.js`)
 - [x] An item in your bag, in the shop or in the locker is tried on: under "If you wear it" it says what your main attack really does with it, unique effects included
 - [x] The Salt Cup: a knock-out of eight in the ring, a new draw every day, with up to three likenesses friends sent you in it. The others fight it out among themselves (`core/cup.js`)
+- [x] Race a friend: a run of a minute or two on the same map with the same boss, each at your own level, sent as a text of about 1,300 characters. Their ghost runs beside you with their name over it. One run a day is the same for everybody (`core/chase.js`)
