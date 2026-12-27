@@ -11,8 +11,8 @@ export const FROM = 9, ODDS = .6, STOPS = 3, PACE = 4.3, HOLD = 15, MORE = 1.3, 
 const num = (v, a, b) => { v = +v; return v >= a ? Math.min(b, v) : a; }, R = v => Math.round(v * 10) / 10;
 /** Which way it goes: four spots, and the line between each and the next. The same for everybody, and it moves nothing else about. */
 export function riftPath(z) {
-  const rng = new Rng(`rift:${z.id}:${z.seed}`); if (rng.next() > ODDS || seepSpot(z) || wakeSpots(z)) return null; const f = z.flood(z.spawn.x, z.spawn.y), busy = [...taken(z), ...(pillarSpots(z) || [])], W = z.w, boss = z.bossAt;
-  const room = (x, y) => { let n = 0; for (let b = -3; b <= 3; b++) for (let a = -3; a <= 3; a++) if (z.at(x + a, y + b) === 1) n++; return n; }, fits = (x, y) => dist(x, y, boss.x, boss.y) > 12 && !busy.some(o => dist(o.x, o.y, x, y) < 3) && !viewed(z, x, y) && !(z.scenes || []).some(o => dist(o.x, o.y, x, y) < 5.5) && room(x, y) > 30;
+  const rng = new Rng(`rift:${z.id}:${z.seed}`); if (rng.next() > ODDS || wakeSpots(z)) return null; const wet = seepSpot(z), f = z.flood(z.spawn.x, z.spawn.y), busy = [...taken(z), ...(pillarSpots(z) || [])], W = z.w, boss = z.bossAt;
+  const room = (x, y) => { let n = 0; for (let b = -3; b <= 3; b++) for (let a = -3; a <= 3; a++) if (z.at(x + a, y + b) === 1) n++; return n; }, fits = (x, y) => dist(x, y, boss.x, boss.y) > 12 && !busy.some(o => dist(o.x, o.y, x, y) < 3) && !viewed(z, x, y) && !(z.scenes || []).some(o => dist(o.x, o.y, x, y) < 5.5) && !(wet && dist(wet.x, wet.y, x, y) < 9) && room(x, y) > 30;
   for (let t = 0; t < 26; t++) {
     const x = rng.int(3, z.w - 4) + .5, y = rng.int(3, z.h - 4) + .5; if (!z.free(x, y, .3) || f[(x | 0) + (y | 0) * W] < 12 || !fits(x, y)) continue; const pits = [{ x, y }], ways = [];
     while (pits.length <= STOPS) { const l = onward(z, pits, rng, fits); if (!l) break; ways.push(l); pits.push(l[l.length - 1]); } if (pits.length > STOPS) return { pits, ways: ways.map(l => jag(z, l, rng)) };
