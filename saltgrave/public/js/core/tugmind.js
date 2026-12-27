@@ -21,7 +21,7 @@ export function tugMind(w, dt, berth = 0, wits = .15) {
   if (t && far >= 3.2 && d < 2.4 && db < NEAR) { const q = Math.atan2(me.y - t.y, me.x - t.x) + .6; if (w.zone.free(me.x + C(q) * .5, me.y + S(q) * .5)) return steer(me, C(q), S(q)); }
   if (db > NEAR - .6) { if (db > 12 && Math.random() < dt * .7) w.cast(4, b.x, b.y); return toward(w, o, w.zone.free(post.x, post.y) ? post : b); }
 }
-function hit(w, o, t, dt, wits) {
+export function hit(w, o, t, dt, wits) {
   const me = w.me, bar = w.body.bar; if (me.act || (o.hand = (o.hand || 0) - dt) > 0) return; const d = Math.max(0, dist(t.x, t.y, me.x, me.y) - t.r);
   const ok = i => bar[i] && !SKILLS[bar[i]].tags.includes('travel') && !(me.cds[bar[i]] > 0) && w.num(bar[i]).sk.exec && d < reachOf(w, bar[i]); const l = [5, 1, 2, 3].filter(i => ok(i) && me.mana > w.num(bar[i]).mana && timely(w, bar[i], t)).sort((p, q) => worthOf(w, bar[q]) - worthOf(w, bar[p]));
   for (const i of [...l, ...ok(0) ? [0] : []]) if (w.cast(i, t.x, t.y)) { o.hand = wits * (.5 + Math.random()); return; }

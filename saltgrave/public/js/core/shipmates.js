@@ -2,7 +2,7 @@
 // joined to yours through memory, so they fight, fall, get up and hold wheels exactly as a friend would. They follow you, and they own nothing:
 // what you find is yours, and nobody's name goes in a book for having been about.
 import { STORY, earn, stepFavour } from './bonds.js'; import { MemoryHub, soloRoom } from '../net/transports.js'; import { World } from './world.js'; import { wits } from './villain.js'; import { fit, guestHero } from './second.js';
-import { flinch, ownWay, roams, steer, toward } from './ownway.js'; import { sips } from './onethumb.js'; import { WHEELS } from './gates.js'; import { tugMind } from './tugmind.js'; import { ORDER, rivalsOf } from './tug.js'; import { safeFace } from './face.js'; import { CLASSES } from './data.js';
+import { flinch, ownWay, roams, steer, toward } from './ownway.js'; import { sips } from './onethumb.js'; import { WHEELS } from './gates.js'; import { tugMind } from './tugmind.js'; import { ringMind } from './ringmind.js'; import { ORDER, rivalsOf } from './tug.js'; import { safeFace } from './face.js'; import { CLASSES } from './data.js';
 export const MOST = 3, FROM = 1, DOWN = 9, APART = 19, LIFT = 1.1, QUIET = 24;
 const H = Math.hypot, dist = (a, b) => H(a.x - b.x, a.y - b.y), one = l => l[Math.random() * l.length | 0];
 // Everything they say has to fit in a small bubble.
@@ -35,16 +35,17 @@ export class Shipmates {
   take(ch, more = {}) { const { a } = this, i = more.i ?? this.all.length, b = new World(ch, this.hub.join('here')); b.id2 = 1; b.scratch = true; b.along = a.id; b.berth = i; b.ownFree = true; b.leaves = () => true; const m = { b, i, cls: ch.cls, acc: 0, late: .1 + i * .5, down: 0, up: 0, far: 0, out: false, ...more }; this.all.push(m); return m; }
   /** The people on the other side, and anybody standing in on yours: only for as long as the match lasts. */
   match(foes, extra, q) { extra.forEach(ch => this.take(ch, { hired: true })); foes.forEach((ch, i) => this.take(ch, { foe: true, i, wits: q.wits, power: q.power })); this.foes = q; }
-  part() { const go = this.all.filter(m => m.foe || m.hired); if (!go.length) return; for (const m of go) m.b.room.leave(); this.all = this.all.filter(m => !go.includes(m)); this.foes = null; this.a.receive(); }
+  part() { const go = this.all.filter(m => m.foe || m.hired); if (!go.length) return; if (this.foes?.ring) this.a.partedT = this.a.time; for (const m of go) m.b.room.leave(); this.all = this.all.filter(m => !go.includes(m)); this.foes = null; this.a.receive(); }
   /** One of them at a time, so three cost a frame no more than one does. */
   step(dt) {
-    if (!this.ok) return false; const { all } = this; for (const m of all) { m.acc += dt; if (m.late > 0) m.late -= dt; } if (!all.length) return true; if (this.foes && this.a.zone.def.tug === undefined && !this.a.zone.def.villain && this.played) { this.part(); this.played = false; return true; } if (this.foes?.teller && !this.a.yarn?.teller.me) { this.part(); return true; } if (this.a.zone.def.tug || this.a.zone.def.villain) this.played = true;
+    if (!this.ok) return false; const { all } = this; for (const m of all) { m.acc += dt; if (m.late > 0) m.late -= dt; } if (!all.length) return true; const ring = !!this.foes?.ring && !!this.a.zone.def.ring; if (ring && this.a.duel) this.a.duel.alone = true; if (this.foes && this.a.zone.def.tug === undefined && !this.a.zone.def.villain && !ring && this.played) { this.part(); this.played = false; return true; } if (this.foes?.teller && !this.a.yarn?.teller.me) { this.part(); return true; } if (this.a.zone.def.tug || this.a.zone.def.villain || ring) this.played = true;
     const T = this.a.duel; if (T?.tug && this.foes && !T.sort) { T.sort = id => this.all.some(m => m.foe && m.b.id === id) ? 1 : 0; T.expect = all.length + 1; }
     this.trust(dt); let t = 0; for (let k = Math.ceil(all.length / 3); k > 0; k--) { const m = all[this.turn = (this.turn + 1) % all.length]; if (m.acc < .03) continue; t = Math.min(m.acc, .15); m.acc = 0; this.moment(m, t); } if (this.greet > 0 && (this.greet -= t) <= 0) this.say('hi', all.find(q => q.b.zone.id === this.a.zone.id), true); return true;
   }
   moment(m, dt) {
-    const { a } = this, { b } = m, me = b.me, z = a.zone, out = !comes(a); if (out !== m.out) { m.out = out; b.hidden = out; b.publish(); a.receive(); } if (out) { b.time += dt; b.fx.length = 0; return; }
+    const { a } = this, { b } = m, me = b.me, z = a.zone, bout = m.foe && z.def.ring && this.foes?.ring, out = !bout && !comes(a); if (out !== m.out) { m.out = out; b.hidden = out; b.publish(); a.receive(); } if (out) { b.time += dt; b.fx.length = 0; return; }
     if (b.zone.id !== z.id || b.zone.seed !== z.seed) { if (m.zone !== z) { m.zone = z; m.late = z.def.town ? .3 + m.i * .3 : .5 + m.i * .45; return; } if (m.late > 0) return; b.receive(); if (b.peers.get(a.id)?.zone !== z.id) return; this.enter(m); }
+    if (bout) { if (b.duel) b.duel.power = m.power ?? .8; ringMind(b, dt, m.wits ?? .3); b.tick(dt); this.keep(b); return; }
     if (a.duel?.tug) { const D = b.duel; if (D) D.power = m.power ?? .66; tugMind(b, dt, m.foe ? m.i : m.i + 1, m.wits ?? .15); b.tick(dt); this.keep(b); return; }
     if (a.villain) { me.mx = me.my = 0; if (a.owner) for (const q of b.mobs.values()) { const o = a.mobs.get(q.id); if (o && !o.dead && !q.dead) { q.x = q.tx = o.x; q.y = q.ty = o.y; } } if (!me.dead && a.villain.phase === 'fight') { b.own ||= { think: 0, shun: new Map(), fell: 0, at: null }; const all = b.marks, dull = wits(a.villain.n); for (const k of all) k.miss ??= Math.random() < dull; b.marks = all.filter(k => !k.miss); ownWay(b, dt); if (!b.marks.length) this.room4(m); b.marks = all; } b.tick(dt); this.keep(b); return; }
     if (me.dead) { m.down += dt; if (m.down > DOWN && !a.me.dead) { this.rise(b); if (!a.yarn?.teller.me) this.beside(m); a.fx.push({ t: 'ring', x: me.x, y: me.y, r: 1.4, el: 'heal' }); } } else if (m.down) m.down = 0;
@@ -54,7 +55,7 @@ export class Shipmates {
   }
   keep(b) { b.fx.length = 0; b.ground.length = 0; b.ch.bag.length = 0; b.ch.salt = 0; }
   enter(m) {
-    const { a } = this, { b } = m; if (b.ch.lvl !== a.ch.lvl) { fit(b.ch, a.ch); b.refresh(); } b.ch.quests = [...a.ch.quests]; if (b.me.dead) this.rise(b); b.enter(a.zone.id, { near: a.me }); if (a.duel?.tug) return; if (a.villain) return void b.villain?.ready(); this.beside(m); if (b.own) b.own.to = null;
+    const { a } = this, { b } = m; if (b.ch.lvl !== a.ch.lvl && !this.foes?.ring) { fit(b.ch, a.ch); b.refresh(); } b.ch.quests = [...a.ch.quests]; if (b.me.dead) this.rise(b); b.enter(a.zone.id, { near: a.me }); if (a.duel) return; if (a.villain) return void b.villain?.ready(); this.beside(m); if (b.own) b.own.to = null;
     b.me.life = b.st.maxLife; b.me.mana = b.st.maxMana; b.me.flask = [3, 3]; if (m.i === this.all.length - 1 && !a.zone.def.town) this.say('enter', m);
   }
   drive(m, dt) {

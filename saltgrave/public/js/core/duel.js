@@ -1,19 +1,21 @@
 // The salt ring: party members fight each other, last one standing takes the round, first to three takes the match.
 // Nothing is lost. Everyone has the same life there, and a hit is worth what it is worth beside your own best skill, so
-// gear and levels hardly matter. Each player keeps their own life; whoever owns the ring counts the rounds.
+// gear and levels hardly matter (ringweigh.js). Each player keeps their own life; whoever owns the ring counts the rounds.
 import { clamp, dist } from './rng.js';
 export const RING = { name: 'The Salt Ring', ring: true, seed: 1, lvl: 1, top: 1, set: 'flats', gen: 'ring', size: 30, packs: 0, mobs: [], boss: null, next: null, prev: 'quay', blurb: 'First to three. Nobody dies.', eff: null };
-export const FIRST_TO = 3, SECONDS = 10, MID = 15; // SECONDS of your best skill, all of it landing, to empty somebody
+export const FIRST_TO = 3, SECONDS = 10, MID = 15, CAP = .22, REFILL = .3; // SECONDS of your best skill, all of it landing, to empty somebody
 export function carveRing(z, disc, VOID) {
   disc(z, MID, MID, 10.5); for (const [x, y] of [[-4.5, -4.5], [4.5, 4.5], [-4.5, 4.5], [4.5, -4.5]]) for (const [i, j] of [[0, 0], [-1, 0], [0, -1], [-1, -1]]) z.t[(MID + x + i | 0) + (MID + y + j | 0) * z.w] = VOID;
   return { spawn: { x: MID, y: MID + 7.5 }, boss: { x: MID, y: MID - 7.5 } };
 }
 const DEF = { name: 'Rival', hp: 1, dmg: 0, spd: 0, r: .34, body: 'human', moves: [], col: ['#fff', '#fff', '#fff'] };
 export class Duel {
-  constructor(w) { this.w = w; this.phase = 'wait'; this.n = 0; this.t = 0; this.wins = {}; this.winner = ''; this.hp = 0; this.hpN = 0; this.ref = 1; this.pool = .3; this.sends = new Map(); this.sendT = 0; this.last = ''; }
+  constructor(w) { this.w = w; this.phase = 'wait'; this.n = 0; this.t = 0; this.wins = {}; this.winner = ''; this.hp = 0; this.hpN = 0; this.ref = 1; this.pool = .3; this.sends = new Map(); this.sendT = 0; this.last = ''; this.power = 1; if (!w.weighing) import('./ringweigh.js').then(q => { this.weigh = new q.Weigh(w.ch); }, () => {}); }
   get fighting() { return this.phase === 'fight' && this.hp > 0; }
   get me() { return this.w.id; }
   others() { return this.w.inZone().filter(p => p.fresh); }
+  /** Whoever is losing hits a little harder: a tenth more for every round behind. */
+  get behind() { const l = Object.entries(this.wins).filter(q => q[0] !== this.w.id).map(q => q[1]); return 1 + .1 * Math.max(0, Math.max(0, ...l) - (this.wins[this.w.id] || 0)); }
   life(p) { return p.dh && p.dh[0] === this.n ? p.dh[1] : null; } // null: has not heard of this round yet
   get state() { return [this.phase, this.n, Math.round(this.t * 10) / 10, this.winner, this.wins]; }
   // Everyone in the ring but you is something your skills can find and hit.
@@ -26,14 +28,14 @@ export class Duel {
   }
   go(phase, n, t, winner = '', wins = this.wins) {
     const w = this.w, fresh = phase !== this.phase || n !== this.n; this.t = t; this.winner = winner; this.wins = wins; if (!fresh) return; this.phase = phase; const renew = n !== this.n; this.n = n;
-    if (phase === 'count' || phase === 'fight' && renew) { this.hp = 1; this.hpN = n; this.pool = .3; this.ref = Math.max(1, ...w.ch.bar.filter(Boolean).map(s => w.num(s).dps || 0)); const all = [w.id, ...this.others().map(p => p.id)].sort(), a = all.indexOf(w.id) / all.length * 6.283 + Math.PI / 4 * 2, q = w.zone.nearestFree(MID + Math.cos(a) * 7.5, MID + Math.sin(a) * 7.5), m = w.me; m.x = q.x; m.y = q.y; m.face = a + Math.PI; m.act = m.dash = null; m.cds = {}; m.buffs = []; m.mana = w.st.maxMana; m.life = w.st.maxLife; w.minions = []; w.shots = []; w.marks = []; w.fields = []; w.lamps = []; w.traps = []; w.refresh(); if (phase === 'count') w.fx.push({ t: 'sfx', k: 'toll1' }); }
+    if (phase === 'count' || phase === 'fight' && renew) { this.hp = 1; this.hpN = n; this.pool = .3; this.ref = this.weigh?.now || Math.max(1, ...w.ch.bar.filter(Boolean).map(s => w.num(s).dps || 0)); const all = [w.id, ...this.others().map(p => p.id)].sort(), a = all.indexOf(w.id) / all.length * 6.283 + Math.PI / 4 * 2, q = w.zone.nearestFree(MID + Math.cos(a) * 7.5, MID + Math.sin(a) * 7.5), m = w.me; m.x = q.x; m.y = q.y; m.face = a + Math.PI; m.act = m.dash = null; m.cds = {}; m.buffs = []; m.mana = w.st.maxMana; m.life = w.st.maxLife; w.minions = []; w.shots = []; w.marks = []; w.fields = []; w.lamps = []; w.traps = []; w.refresh(); if (phase === 'count') w.fx.push({ t: 'sfx', k: 'toll1' }); }
     if (phase === 'fight') { w.say('Fight', 'good'); w.fx.push({ t: 'sfx', k: 'peal' }); } if (phase === 'wait') this.hp = 0;
     if (phase === 'over') { w.say(!winner ? 'Nobody is left standing' : winner === w.id ? 'Your round' : `${this.name(winner)} takes the round`, winner === w.id ? 'good' : ''); w.fx.push({ t: 'sfx', k: winner === w.id ? 'level' : 'nova' }); }
-    if (phase === 'end') { if (winner === w.id) { w.ch.duels = Math.min(99999, (w.ch.duels || 0) + 1); w.fx.push({ t: 'save' }); } w.say(winner === w.id ? 'The ring is yours' : `The ring is ${this.name(winner)}'s`, 'good'); w.fx.push({ t: 'sfx', k: 'unique' }); }
+    if (phase === 'end') { w.fx.push({ t: 'ringend', won: winner === w.id, wins: { ...wins } }); if (winner === w.id && !this.alone) { w.ch.duels = Math.min(99999, (w.ch.duels || 0) + 1); w.fx.push({ t: 'save' }); } w.say(winner === w.id ? 'The ring is yours' : `The ring is ${this.name(winner)}'s`, 'good'); w.fx.push({ t: 'sfx', k: 'unique' }); }
   }
   name(id) { return id === this.w.id ? this.w.ch.name : this.w.peers.get(id)?.name || 'Somebody'; }
   step(dt) {
-    const w = this.w, here = this.others(); this.t = Math.max(0, this.t - dt); this.pool = Math.min(.3, this.pool + dt * .3); this.rivals(); w.me.mana = Math.min(w.st.maxMana, w.me.mana + w.st.maxMana * .03 * dt);
+    const w = this.w, here = this.others(); if (this.weigh) { if (!this.weigh.done) this.weigh.step(this.phase === 'fight' ? 1 : 4); if (this.weigh.ref) this.ref = this.weigh.ref; } this.t = Math.max(0, this.t - dt); this.pool = Math.min(REFILL, this.pool + dt * REFILL); this.rivals(); w.me.mana = Math.min(w.st.maxMana, w.me.mana + w.st.maxMana * .03 * dt);
     if ((this.sendT -= dt) <= 0) { this.sendT = .1; for (const [id, q] of this.sends) w.send(['dh', id, Math.round(q.v * 1e4) / 1e4, Math.round(q.x * 100) / 100, Math.round(q.y * 100) / 100, this.n]); this.sends.clear(); }
     if (!w.owner) return; const n = here.length + 1;
     if (n < 2) { if (this.phase !== 'wait') this.go('wait', this.n, 0, '', {}); return; }
@@ -46,7 +48,7 @@ export class Duel {
     else if (this.phase === 'end' && this.t <= 0) this.go('count', this.n + 1, 4, '', {});
   }
   strike(m, v, px, py, crit, el) { // one of your hits landed on somebody
-    if (!this.fighting || m.dead) return; const share = Math.min(this.pool, v / this.ref / SECONDS, .22); if (share < .0005) return; this.pool -= share; m.flash = .12; const q = this.sends.get(m.who) || { v: 0, x: 0, y: 0 }; q.v += share; q.x += px; q.y += py; this.sends.set(m.who, q); if (share >= .005) this.w.fx.push({ t: 'num', x: m.x, y: m.y, v: Math.round(share * 100) || 1, crit, el, id: m.id });
+    if (!this.fighting || m.dead) return; const share = Math.min(this.pool, v / this.ref / SECONDS, CAP) * this.power * this.behind; if (share < .0005) return; this.pool -= share; m.flash = .12; const q = this.sends.get(m.who) || { v: 0, x: 0, y: 0 }; q.v += share; q.x += px; q.y += py; this.sends.set(m.who, q); if (share >= .005) this.w.fx.push({ t: 'num', x: m.x, y: m.y, v: Math.round(share * 100) || 1, crit, el, id: m.id });
   }
   struck(p, v, px, py, n) { // somebody says they hit you
     const w = this.w, me = w.me; if (n !== this.n || !this.fighting || me.safe > 0) return; v = clamp(v, 0, .35); this.hp = Math.max(0, this.hp - v); me.hurt = .2; if (px || py) w.zone.move(me, clamp(px, -2.5, 2.5), clamp(py, -2.5, 2.5), .28); w.fx.push({ t: 'sfx', k: 'hurt' });

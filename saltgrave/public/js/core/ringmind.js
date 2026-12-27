@@ -1,0 +1,12 @@
+// How somebody who is not a person fights in the ring: keep the distance their best skill likes, never stand still, and roll now and then.
+import { dist } from './rng.js'; import { reachOf } from './onethumb.js'; import { steer } from './ownway.js'; import { hit } from './tugmind.js'; import { MID } from './duel.js';
+const C = Math.cos, S = Math.sin;
+export function ringMind(w, dt, wits = .3) {
+  const D = w.duel, me = w.me, o = w.own ||= { think: 0, shun: new Map() }; me.mx = me.my = 0; if (!D?.fighting) { o.side = 0; return; }
+  if ((o.think -= dt) <= 0) { o.think = wits * (.6 + Math.random() * .8); let t = null, bv = 1e9; for (const m of w.mobs.values()) { if (!m.duel || m.dead) continue; const d = dist(m.x, m.y, me.x, me.y); if (d < bv) { bv = d; t = m; } } o.foe = t; if (!o.side || Math.random() < .3) o.side = Math.random() < .5 ? 1 : -1; if (D.hp < (o.felt ?? 1) - .03 && Math.random() < .55 - wits * .4) o.roll = true; o.felt = D.hp; }
+  const t = o.foe; if (!t || t.dead) return; const main = w.body.bar[0], far = main ? Math.min(6.5, reachOf(w, main)) : 2, near = far < 3.2, want = near ? Math.max(.8, far * .7) : far * .72, d = dist(t.x, t.y, me.x, me.y), a = Math.atan2(t.y - me.y, t.x - me.x), see = w.zone.sight(me.x, me.y, t.x, t.y);
+  const e = o.seen && o.seen.t === t && w.time > o.seen.at ? o.seen : null; if (!o.seen || w.time - o.seen.at > .12) { const k = e ? w.time - e.at : 0; o.vx = k ? (t.x - e.x) / k : 0; o.vy = k ? (t.y - e.y) / k : 0; o.seen = { t, x: t.x, y: t.y, at: w.time }; }
+  const lead = near ? 0 : Math.min(.45, d * .055); if (see) hit(w, o, lead ? { id: t.id, def: t.def, r: t.r, hp: t.hp, x: t.x + (o.vx || 0) * lead, y: t.y + (o.vy || 0) * lead, chill: t.chill, ign: t.ign, shock: t.shock } : t, dt, wits); if (o.roll) { o.roll = false; const q = a + o.side * 1.4; w.cast(4, me.x + C(q) * 4, me.y + S(q) * 4); } else if (near && d > 5 && Math.random() < dt * (.9 - wits)) w.cast(4, t.x, t.y);
+  // Round them, in or out as it suits, and back towards the middle when the edge is close.
+  const gap = d - want, k = !see || gap > 1.2 ? .25 : gap < -.8 ? 2.5 : 1.35, q = a + o.side * k; let x = C(q), y = S(q); const out = dist(me.x, me.y, MID, MID); if (out > 8) { x += (MID - me.x) / out * 1.2; y += (MID - me.y) / out * 1.2; } if (!w.zone.free(me.x + x * .6, me.y + y * .6)) { o.side = -o.side; const p = a + o.side * k; x = C(p); y = S(p); } steer(me, x, y);
+}

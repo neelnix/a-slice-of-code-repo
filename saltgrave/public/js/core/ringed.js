@@ -1,0 +1,6 @@
+// Matches in the Salt Ring against people who are not people: who you have beaten, and what it paid.
+export const RUNGS = ['bellringer', 'longliner', 'fitter', 'lamplighter', 'dredger', 'tidecaller', 'sharp', 'breaker', 'kiter', 'harpooner', 'rigger', 'selkie'];
+const day = (now = new Date()) => `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`;
+export function safeRing(v) { if (!v || typeof v !== 'object') return undefined; const n = x => Math.max(0, Math.min(99999, Math.floor(+x) || 0)), w = {}; for (const k of RUNGS) if (n(v.w?.[k])) w[k] = n(v.w[k]); return { n: n(v.n), w, l: n(v.l), d: typeof v.d === 'string' ? v.d.slice(0, 10) : '', paid: (Array.isArray(v.paid) ? v.paid : []).filter(k => RUNGS.includes(k)).slice(0, RUNGS.length) }; }
+/** A match with one of them is over. Pays the first time, and a little once a day after that. */
+export function ringOver(ch, k, won) { const q = ch.ringed ||= safeRing({}), i = RUNGS.indexOf(k); q.n++; if (!won) return 0; if (i < 0) { q.l++; return 0; } const first = !q.w[k], t = day(); q.w[k] = (q.w[k] || 0) + 1; if (q.d !== t) { q.d = t; q.paid = []; } if (q.paid.includes(k)) return 0; q.paid.push(k); return Math.round((50 + i * 25) * (first ? 4 : 1) * (1 + ch.lvl / 25)); }
