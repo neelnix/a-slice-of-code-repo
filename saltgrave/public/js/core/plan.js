@@ -20,6 +20,6 @@ export function planNext(ch, p = ch.plan) {
 }
 /** What their skills and runes would change here, and what is still missing for it. set() is told what to put where. */
 export function planFit(ch, p = ch.plan, put = null) {
-  const out = { skills: [], runes: [], want: [], later: [] }, slots = runeSlots(ch.lvl); p.bar.forEach((s, i) => { if (!s) return; if (ch.lvl < SKILLS[s].lvl) { out.later.push(s); return; } if (i < 5 && !SKILLS[s].great && ch.bar[i] !== s) { out.skills.push([i, s]); put?.skill(i, s); }
+  const out = { skills: [], runes: [], want: [], later: [] }, slots = runeSlots(ch.lvl); p.bar.forEach((s, i) => { if (!s) return; if (ch.lvl < SKILLS[s].lvl) { out.later.push(s); return; } if (i < 5 && !SKILLS[s].great && ch.bar[i] !== s && !(ch.bar[0] === s && !ch.bar[i])) { out.skills.push([i, s]); put?.skill(i, s); }
     (p.on[s] || []).forEach((r, j) => { if (!ch.runes[r]) { if (!out.want.includes(r)) out.want.push(r); } else if (j < slots && !(ch.sockets[s] || []).slice(0, slots).includes(r)) { out.runes.push([s, j, r]); put?.rune(s, j, r); } }); }); return out;
 }

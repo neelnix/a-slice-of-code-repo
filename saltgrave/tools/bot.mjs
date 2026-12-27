@@ -1,5 +1,5 @@
 // A simple player that can finish the game. Used by the co-op tests and the balance report.
-import * as DV from '../public/js/core/dive.js'; import * as H9 from '../public/js/core/house.js'; import * as PH from '../public/js/core/playhouse.js'; import * as NM from '../public/js/core/nightmail.js';
+import { planFit, planNext } from '../public/js/core/plan.js'; import * as DV from '../public/js/core/dive.js'; import * as H9 from '../public/js/core/house.js'; import * as PH from '../public/js/core/playhouse.js'; import * as NM from '../public/js/core/nightmail.js';
 import { gauge } from '../public/js/core/steam.js';
 import { spread } from '../public/js/core/marks.js';
 import { WHEELS } from '../public/js/core/gates.js';
@@ -47,11 +47,13 @@ export class Bot {
     if (ch.glass?.have.length) { // put each piece where it does most, walking to a setting if there are points for it
       for (let go = true; go;) { go = false; let best = null; const now = this.power(ch); for (const at of SETTINGS) { const path = pathTo(ch.tree, startOf(ch), at, eyesOf(ch)); if (!path || path.length > passivePoints(ch)) continue; ch.glass.have.forEach((g, i) => { if (g.k === 'fish') return; const v = (this.power({ ...ch, tree: [...ch.tree, ...path], glass: { ...ch.glass, in: { ...ch.glass.in, [at]: g } } }) / now - 1) / (1 + path.length * .5); if (v > .004 && (!best || v > best.v)) best = { v, at, i, path }; }); } if (best && best.path.every(id => takeNode(ch, id)) && setGlass(ch, best.at, best.i, looseFrom(ch))) go = !!ch.glass.have.length; this.set = (this.set || 0) + (best ? 1 : 0); if (this.set > 60) break; }
     }
+    if (ch.plan) for (let i; passivePoints(ch) > 0 && (i = planNext(ch)) !== null && takeNode(ch, i);); // somebody else's plan, where there is one
     while (passivePoints(ch) > 0) { let best = null; for (const n of TREE) { if (n.kind === 'small' || n.kind === 'start' || n.kind === 'keystone' || n.kind === 'setting' || ch.tree.includes(n.id)) continue; const p = pathTo(ch.tree, startOf(ch), n.id, eyesOf(ch)); if (!p) continue; const gain = this.power({ ...ch, tree: [...ch.tree, ...p] }) / this.power(ch); const v = (gain - 1) / p.length; if (!best || v > best.v) best = { v, p }; } if (!best || !takeNode(ch, best.p[0])) break; }
     if (this.calling && callingPoints(ch) > 0) { chooseCalling(ch, this.calling); for (let i = 0; i < 5; i++) takePerk(ch, i); }
     const s = computeStats(ch), opts = Object.keys(SKILLS).filter(k => ch.lvl >= SKILLS[k].lvl && usable(k, s) && SKILLS[k].exec !== 'buff' && !SKILLS[k].great && !SKILLS[k].tags.includes('travel') && ownSkill(ch.cls, k)).sort((a, b) => this.worth(b) - this.worth(a));
     ch.bar = [ch.bar[0], null, null, null, ch.bar[4], ch.bar[5]]; let i = 1; for (const o of opts) if (i < 4 && o !== ch.bar[0]) setSkill(ch, i++, o);
     for (const k of ch.bar) if (k) { let j = 0; for (const r of ['brute', 'gale', 'reach', 'volley', 'ember', 'static', 'rime', 'leeching', 'keen']) if (ch.runes[r] && runeFits(r, k) && j < runeSlots(ch.lvl)) socket(ch, k, j++, r); }
+    if (ch.plan) { const f = { skill: (i, k) => setSkill(ch, i, k), rune: (k, i, r) => socket(ch, k, i, r) }; planFit(ch, ch.plan, f); planFit(ch, ch.plan, f); for (const k in ch.plan.way) if (waiting(ch).includes(k)) takeWay(ch, k, ch.plan.way[k]); }
     for (const k of waiting(ch)) takeWay(ch, k, 1 + (Math.random() * 2 | 0)); this.w.nums = {}; this.w.refresh();
   }
   reach(k) { const s = this.w.num(k).sk; return s.exec === 'proj' ? s.speed * s.life * .9 : ['nova', 'spin', 'arc', 'hours', 'hush', 'clout', 'valve', 'knockoff', 'ropesend', 'boom', 'rigging', 'looper', 'bigkite'].includes(s.exec) ? s.r * .9 : s.exec === 'strafe' ? s.speed * s.life * .8 : s.exec === 'moths' ? 6 : s.great ? s.exec === 'dawn' || s.exec === 'great' ? s.r * .8 : 8 : s.exec === 'slam' ? s.reach + s.r * .7 : s.range || 99; }
