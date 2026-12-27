@@ -1,0 +1,6 @@
+// However a leap over water is cut short, you end up somewhere you can walk from.
+import test from 'node:test'; import assert from 'node:assert/strict'; import { World } from '../public/js/core/world.js'; import { soloRoom } from '../public/js/net/transports.js'; import { newCharacter } from '../public/js/core/character.js';
+const wet = () => { for (let i = 0; i < 40; i++) { const w = new World(newCharacter('A', 'selkie'), soloRoom()); w.enter('drain'); const z = w.zone; for (let y = 2; y < z.h - 2; y++) for (let x = 2; x < z.w - 2; x++) if (z.at(x, y) === 3 && z.at(x + 1, y) === 3 && z.at(x, y + 1) === 3) { w.me.x = x + .9; w.me.y = y + .9; return w; } } throw new Error('no water'); };
+test('cut short over water, on the bank a moment later', () => { const w = wet(); w.me.safe = 9; assert.ok(!w.zone.free(w.me.x, w.me.y, .06)); for (let i = 0; i < 10; i++) w.tick(.05); assert.ok(w.zone.free(w.me.x, w.me.y, .2)); });
+test('not while still in the air', () => { const w = wet(); w.me.dash = { t: 0, dur: 2, sx: w.me.x, sy: w.me.y, tx: w.me.x, ty: w.me.y }; const x = w.me.x; w.dryLand(1); assert.equal(w.me.x, x); });
+test('drowned over water, and a friend can still reach you', () => { const w = wet(); w.me.safe = 0; w.die('a test'); assert.ok(w.me.dead); assert.ok(w.zone.free(w.me.x, w.me.y, .2)); });
