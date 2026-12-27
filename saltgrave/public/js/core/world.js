@@ -125,6 +125,8 @@ function surge(w) {
 const z0 = w => w.zone.def.jar;
 // A word like 'constructor' finds something in any list it is looked up in. No honest message holds one outside of chat.
 const builtin = v => typeof v === 'string' && v in Object.prototype;
+/** What one of the crew adds to a creature's life, beside what a friend adds. */
+export const HELPER = .4;
 export class World {
   constructor(ch, room) {
     this.ch = ch; this.room = room; this.time = 0; this.fx = []; this.scribe = null; this.netT = 0; this.hidden = false;
@@ -187,7 +189,8 @@ export class World {
   // summoned helpers, everyone's: monsters may go for these instead of you
   decoys() { const out = [...this.minions, ...(this.doubles || [])]; if (this.mate?.up) out.push(this.mate); if (this.watch?.phase === 'fight') out.push(this.watch); for (const p of this.inZone()) if (p.fresh) out.push(...p.minions); return out; }
   /** How many are in it besides one. Whoever is telling a yarn is not in it. */
-  get others() { let n = 0; for (const p of this.inZone()) if (!p.tl) n++; return this.yarn?.teller.me ? Math.max(0, n - 1) : n; }
+  /** How many more than one hero the creatures have to reckon with. A helper from the crew counts for less than a friend, and everybody's world must come to the same sum. */
+  get others() { const here = this.inZone(); if (this.villain || this.yarn && (this.yarn.teller.me || here.some(p => p.tl))) { const n = here.filter(p => !p.tl).length; return this.yarn?.teller.me ? Math.max(0, n - 1) : n; } let n = this.scratch ? HELPER - 1 : 0; for (const p of here) n += p.sc ? HELPER : 1; return Math.max(0, n); }
   mobMax(m) { return m.base * (1 + .8 * this.others) * (this.villain?.thick ?? 1) * (this.giant ? THICK : 1); }
   // High Water breathes: 0 at low tide, 1 at high. Only for looks and your own mana, so it need not match your friends'.
   get tide() { return this.zone.def.high ? Math.max(0, Math.min(1, .5 - Math.cos(this.time * Math.PI / 19) * .75)) : 0; }
