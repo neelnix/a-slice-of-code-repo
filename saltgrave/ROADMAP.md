@@ -456,4 +456,4 @@ Work through this from the top. Tick items when they are done, tested and pushed
 - [x] Every ready-made plan measured with the same gear: a sturdier Lamplighter and Dredger, and the Cardsharp's "Call it" plan now deals with its main attack, so there is a hand to call
 - [x] Viewpoints no longer hide the button of a ring of candles, a puddle or a pillar beside them
 - [x] The Crack: from level 9 a split in the floor that runs when you stand on it. Keep up, see to what climbs out before it closes, and it runs on, three times, paying more at each stop (`core/rift.js`)
-- [x] Pawn slips: a way to go after one unique in particular. 106 of them were pawned, a few in each place of the story; choose one to look out for, find its slips there, and collect it. Friends see what each other are after and can hand slips over (`core/pawn.js`)
+- [x] Pawn slips: a way to go after one unique in particular. 106 of them were pawned, a few in each place of the story; choose one to look out for, find its slips there, and collect it. Friends see what each other are after and can hand slips over. A collected one comes with every line at its highest (`core/pawn.js`)

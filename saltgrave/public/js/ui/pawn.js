@@ -1,8 +1,8 @@
 // Pawn slips: what you have, what you are looking out for, and what was pawned where.
 import { save } from '../save.js';
-import { PLACE_OF, SHELF, lookOut, needs, placeFor, ready, redeem, slipsOf } from '../core/pawn.js'; import { ZONES } from '../core/data.js'; import { baseName, describe, makeItem, uniqueById } from '../core/items.js'; import { BAG } from '../core/character.js'; import { uniqueIcon } from './goods.js'; import { sfx } from '../audio.js';
+import { KEPT, PLACE_OF, SHELF, lookOut, needs, placeFor, ready, redeem, slipsOf } from '../core/pawn.js'; import { ZONES } from '../core/data.js'; import { baseName, describe, makeItem, uniqueById } from '../core/items.js'; import { BAG } from '../core/character.js'; import { uniqueIcon } from './goods.js'; import { sfx } from '../audio.js';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
-const shown = (ch, id) => { const u = uniqueById[id]; return makeItem({ lvl: Math.max(u.lvl, Math.min(100, ch.lvl)), rar: 3, unique: id, seed: 7 }); };
+const shown = (ch, id) => { const u = uniqueById[id]; return { ...makeItem({ lvl: Math.max(u.lvl, Math.min(100, ch.lvl)), rar: 3, unique: id, seed: 7 }), q: KEPT }; };
 const stubs = (n, of) => `<i class="stubs" role="img" aria-label="${n} of ${of} slips">${Array.from({ length: of }, (_, i) => `<i${i < n ? ' class="on"' : ''}></i>`).join('')}</i>`;
 const friends = ui => [...ui.w.peers.values()].filter(p => p.fresh && !p.sc).slice(0, 4);
 function card(ui, id, wide) {
@@ -13,7 +13,7 @@ function card(ui, id, wide) {
 }
 export function pawnPage(ui) {
   const { ch } = ui, p = ch.pawn, done = ready(ch), have = Object.keys(p?.s || {}).filter(id => !done.includes(id) && id !== p.p).sort((a, b) => slipsOf(ch, b) / needs(b) - slipsOf(ch, a) / needs(a)), want = p?.p, z = want && ZONES[PLACE_OF[want]], seen = Object.keys(SHELF).filter(k => ch.open.includes(k)), here = ui.w.zone.def.base || ui.w.zone.id;
-  return ['Pawn slips', `<div class="talk slips"><p>Before the sea went, people who were short left their best thing at the pawnshop. The shop is gone. The slips are still good.</p>
+  return ['Pawn slips', `<div class="talk slips"><p>Before the sea went, people who were short left their best thing at the pawnshop. The shop is gone, but the slips are good, and nothing has been worn since: every line comes as high as it goes.</p>
     ${done.length ? `<h3>Ready to collect</h3>${done.map(id => card(ui, id, true)).join('')}` : ''}
     ${friends(ui).filter(p => p.pw).length ? `<h3>Your friends are after</h3>${friends(ui).filter(p => p.pw).map(p => `<div class="fslip"><i class="sicon">${uniqueIcon(uniqueById[p.pw])}</i><span><b>${esc(uniqueById[p.pw].name)}</b><small>${esc(p.name)}. You have ${slipsOf(ch, p.pw) || 'none'}</small></span>${slipsOf(ch, p.pw) ? `<button class="btn small" data-do="pawngive" data-k="${p.pw}" data-p="${esc(p.id)}">Give one</button>` : ''}</div>`).join('')}` : ''}
     <h3>Looking out for</h3>${want && !done.includes(want) ? `${card(ui, want, true)}<p class="dim">In ${esc(z.name)} every slip you find will be for this. In the Soundings, about half.</p>` : `<p class="dim">${want ? 'You have all of those you need.' : 'Nothing yet. Open one below and choose it, and its place will give you no other kind.'}</p>`}

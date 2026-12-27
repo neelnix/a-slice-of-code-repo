@@ -4,7 +4,7 @@
 import { UNIQUES, ZONES, ZONE_ORDER } from './data.js';
 import { makeItem, uniqueById } from './items.js';
 import { plain } from './ownway.js';
-export const FROM = 3, NEAR = 12, EACH = 4, KEEN = .45, ODDS = [.0012, .01, .055, .55];
+export const FROM = 3, NEAR = 12, EACH = 4, KEEN = .45, KEPT = 110, ODDS = [.0012, .01, .055, .55];
 const num = (v, a, b) => { v = +v; return v >= a ? Math.min(b, v) : a; };
 /** What can be pawned: anything that is not somebody's, or part of something, or from one place only. */
 export const PAWNED = UNIQUES.filter(u => !(u.only || u.made || u.cat || u.high || u.from || u.set));
@@ -27,8 +27,8 @@ export const pawnable = id => typeof id === 'string' && !!PLACE_OF[id];
 /** One fewer: it is going to a friend. */
 export function dropSlip(ch, id) { if (!slipsOf(ch, id)) return false; if (--ch.pawn.s[id] < 1) delete ch.pawn.s[id]; return true; }
 export function gainSlip(ch, id) { if (!pawnable(id)) return 0; const p = ch.pawn ||= { s: {}, n: 0 }; return p.s[id] = Math.min(99, (p.s[id] || 0) + 1); }
-/** The thing itself, as good as you are. Takes the slips. */
-export function redeem(ch, id) { const n = needs(id); if (slipsOf(ch, id) < n || !PLACE_OF[id]) return null; const p = ch.pawn; if ((p.s[id] -= n) < 1) delete p.s[id]; p.n++; if (p.p === id) delete p.p; return makeItem({ lvl: Math.max(uniqueById[id].lvl, Math.min(100, ch.lvl)), rar: 3, unique: id }); }
+/** The thing itself, at your level and as good as they come: nobody has worn it since. Takes the slips. */
+export function redeem(ch, id) { const n = needs(id); if (slipsOf(ch, id) < n || !PLACE_OF[id]) return null; const p = ch.pawn; if ((p.s[id] -= n) < 1) delete p.s[id]; p.n++; if (p.p === id) delete p.p; return { ...makeItem({ lvl: Math.max(uniqueById[id].lvl, Math.min(100, ch.lvl)), rar: 3, unique: id }), q: KEPT }; }
 export function lookOut(ch, id) { const p = ch.pawn ||= { s: {}, n: 0 }; if (id && PLACE_OF[id] && p.p !== id) p.p = id; else delete p.p; return p.p; }
 /** Its place, at a level where the creatures there still have some. */
 export const placeFor = (ch, id) => { const z = PLACE_OF[id], l = Math.min(99, ch.lvl); return l > ZONES[z].lvl + 4 ? `${z}+${l}` : z; };
