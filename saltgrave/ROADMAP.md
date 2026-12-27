@@ -455,3 +455,4 @@ Work through this from the top. Tick items when they are done, tested and pushed
 - [x] A stronger Kitewright: with the same gear they drowned more than anybody else and did a third of the harm; now they are in the middle of the pack
 - [x] Every ready-made plan measured with the same gear: a sturdier Lamplighter and Dredger, and the Cardsharp's "Call it" plan now deals with its main attack, so there is a hand to call
 - [x] Viewpoints no longer hide the button of a ring of candles, a puddle or a pillar beside them
+- [x] The Crack: from level 9 a split in the floor that runs when you stand on it. Keep up, see to what climbs out before it closes, and it runs on, three times, paying more at each stop (`core/rift.js`)

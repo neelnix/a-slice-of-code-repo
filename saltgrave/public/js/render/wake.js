@@ -15,7 +15,7 @@ export function drawWake(r, c, w) {
 }
 const LOW = new Set('crab eel urchin snail star rat frog apple hare goat grabber teapot trunk castle cone fox toadstool leafheap hedgehog dustbunny slippers paperboat bearing paperweight loopworm rubber oddsock housekeys rollpenny strayboat teaset coldcreep bootfull wishseed imp parcel gear moth wasp'.split(' '));
 /** Somebody who has got up at a wake, or come back in with the sea: up out of the floor first, and then a light over them, or water round their feet. */
-export const risesOut = (w, m) => !m.dead && m.add && (w.wake?.at >= 0 && w.wake.risen(m) ? 1 : w.seep?.on && w.seep.brought(m) ? 2 : 0);
+export const risesOut = (w, m) => !m.dead && m.add && (w.wake?.at >= 0 && w.wake.risen(m) ? 1 : w.seep?.on && w.seep.brought(m) ? 2 : w.rift?.st === 2 && w.rift.theirs(m) ? 3 : 0);
 export function riseUp(r, c, w, m, k) {
   m.cameUp ??= w.time; const a = Math.min(1, (w.time - m.cameUp) / .55), [X, Y] = iso(m.x, m.y), big = (m.def.big || 1) * (m.rar === 2 ? 1.22 : 1); m.upping = true;
   if (k === 1 && !r.lite) { c.fillStyle = 'rgba(255,190,92,.20)'; c.beginPath(); c.ellipse(X, Y, 26 * big, 13 * big, 0, 0, 7); c.fill(); } else if (k === 2) { const q = r.calm ? .5 : (r.t * .9 + m.id * .37) % 1; c.globalAlpha = .55 * (1 - q); c.strokeStyle = '#dffaf4'; c.lineWidth = 1.8; c.beginPath(); c.ellipse(X, Y, (12 + q * 14) * big, (6 + q * 7) * big, 0, 0, 7); c.stroke(); c.globalAlpha = 1; }
