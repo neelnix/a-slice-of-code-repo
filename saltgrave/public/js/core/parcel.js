@@ -1,6 +1,6 @@
 // Parcels: something you made, turned into a text you can send in any chat. A friend pastes it into their own copy of the game and
 // there it is. Nobody has to be online, or invited, or allowed to write anything. Whatever comes in is checked like anything else from outside.
-import { safeLikeness, whoIs } from './likeness.js'; import { pipe, sum } from './code.js'; import { words, safeYarn } from './yarn.js'; import { safeBeast } from './sketch.js'; import { readOwn } from './ownskill.js'; import { nameOf, unpack, wrong } from './cellar.js'; import { safeSaga } from './saga.js'; import { safeGame } from './shove.js'; import { safeCoat } from './coats.js'; import { CLASSES } from './data.js'; import { placeOf, safeRun } from './chase.js'; import { clock } from './race.js'; import { hash } from './rng.js';
+import { planName, safePlan } from './plan.js'; import { safeLikeness, whoIs } from './likeness.js'; import { pipe, sum } from './code.js'; import { words, safeYarn } from './yarn.js'; import { safeBeast } from './sketch.js'; import { readOwn } from './ownskill.js'; import { nameOf, unpack, wrong } from './cellar.js'; import { safeSaga } from './saga.js'; import { safeGame } from './shove.js'; import { safeCoat } from './coats.js'; import { CLASSES } from './data.js'; import { placeOf, safeRun } from './chase.js'; import { clock } from './race.js'; import { hash } from './rng.js';
 export const HEAD = 'SALTP', LIMIT = 24000, MOST = 8;
 /** What each kind is called, what must be true of it, and what it goes by. */
 export const KINDS = {
@@ -12,6 +12,7 @@ export const KINDS = {
   g: { a: 'their move in Shove Off', ok: safeGame, name: d => d.m.length > 2 ? `Move ${d.m.length / 2}` : 'A new game' },
   h: { a: 'their likeness, to fight', ok: safeLikeness, name: whoIs },
   r: { a: 'a run to beat', ok: safeRun, name: d => `${placeOf(d.s)} in ${clock(d.t)}` },
+  p: { a: 'a plan to build a hero by', ok: safePlan, name: planName },
   w: { a: 'a coat', ok: d => { const c = safeCoat(d); return c && { n: c.n, c: c.c, l: c.l, k: c.k, o: c.o }; }, name: d => `${d.n}'s coat` },
 };
 export function safeParcel(v) { if (!v || typeof v !== 'object' || typeof v.k !== 'string' || !Object.hasOwn(KINDS, v.k)) return null; let d = null; try { d = KINDS[v.k].ok(v.d); } catch { /* not a thing we know */ } return d ? { k: v.k, n: words(v.n, 16) || 'Somebody', d } : null; }

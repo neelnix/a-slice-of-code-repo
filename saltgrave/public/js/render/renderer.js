@@ -1,4 +1,4 @@
-import { drawWake } from './wake.js'; import { drawSeep } from './seep.js'; import { drawDark, drawQuill } from './teller.js'; import { drawThing } from './yarn.js'; import { onlook } from '../core/onlook.js'; import { drawFall } from './ownpic.js'; import { drawPole } from './flag.js'; import { BIG } from '../core/giant.js'; import { poleSpot } from '../core/company.js';
+import { drawWake, riseUp, risesOut } from './wake.js'; import { drawSeep } from './seep.js'; import { drawDark, drawQuill } from './teller.js'; import { drawThing } from './yarn.js'; import { onlook } from '../core/onlook.js'; import { drawFall } from './ownpic.js'; import { drawPole } from './flag.js'; import { BIG } from '../core/giant.js'; import { poleSpot } from '../core/company.js';
 import { SOFT, quieter } from './quieter.js'; import { dizzy, hornUp, listening, pennant } from './pack.js'; import { calling } from '../core/pack.js'; import { goes, lasts, wayOut } from './goes.js'; import { drawBlaze, drawQuick } from './quick.js';
 import { lampPools } from './lamplit.js'; import { THIN, clearOf, covers, ease, findMe } from './findme.js';
 import { embers, hang } from './within.js';
@@ -289,6 +289,7 @@ export class Renderer {
     c.restore();
   }
   mob(c, m, w) {
+    if (m.add && !m.upping) { const k = risesOut(w, m); if (k) return riseUp(this, c, w, m, k); }
     if (m.def.part || m.def.whale || m.def.sail) return; if (hidden(m)) return mound(c, ...iso(m.x, m.y), m, this.calm ? 0 : this.t, SETS[w.zone.def.set]);
     const l = look(m), big = (m.def.big || 1) * (m.rar === 2 ? 1.22 : 1) * (m.grow || 1) * swell(m), fly = m.def.fly || m.type === 'gull'; let f = m.st === 1 ? Math.floor(m.walk * 1.5 * 4) % 8 : fly || m.def.body === 'eel' ? Math.floor(this.t * 7 + m.id) % 8 : 0; if (m.swing) f = 8 + (m.def.body === 'human' && !m.def.boss ? m.def.range > 3 ? m.def.el && m.def.el !== 'phys' ? 18 : 12 : (m.swing.n ??= m.nth = (m.nth || 0) + 1) % 2 * 6 : 0) + Math.min(5, Math.floor(m.swing.t / m.swing.dur * 5)); else if (m.st === 2) f = 9 + Math.floor(this.t * 6) % 3;
     const tint = m.flash > 0 ? 'hit' : m.chill > 0 ? 'cold' : m.ign > 0 ? 'fire' : m.def.crew || m.def.guise ? null : m.rar === 2 ? 'rare' : m.rar === 1 ? 'champ' : null; if (m.rar === 2 || m.def.boss) { const [X, Y] = iso(m.x, m.y); c.globalAlpha = .55; c.strokeStyle = m.def.boss ? '#ff6a55' : '#ffd65a'; c.lineWidth = 2; c.beginPath(); c.ellipse(X, Y, 18 * big, 9 * big, 0, 0, 7); c.stroke(); c.globalAlpha = 1; }
