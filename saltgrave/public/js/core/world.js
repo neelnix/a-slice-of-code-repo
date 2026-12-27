@@ -205,12 +205,11 @@ export class World {
     if (this.watch?.phase === 'rest' && dist(me.x, me.y, this.watch.x, this.watch.y) < 3.2) return { k: 'lamp', label: this.watch.choice ? 'Choose some help' : 'Light the next wave' };
     for (const c of zone.shrines) if (!c.used && dist(me.x, me.y, c.x, c.y) < 1.8) return { k: 'shrine', c, label: SHRINES[c.k].name };
     if (zone.exit && this.exitOpen() && dist(me.x, me.y, zone.exit.x, zone.exit.y) < 1.8) { const d = zone.def; return { k: 'exit', label: d.yarn ? d.yarn.i + 1 < d.yarn.n ? 'Turn the page' : 'The last page' : d.deep || d.base || d.watch || d.whale || d.sail || d.last || d.race || d.ring ? d.slot ? 'Climb out' : 'Return to Lantern Quay' : d.next && zoneDef(d.next) ? `Go to ${zoneDef(d.next).name}` : 'Return to Lantern Quay' }; }
-    { const q = this.seep?.near() || this.wake?.near(); if (q) return q; }
     const found = this.under?.near() || this.snow?.near() || findNear(this) || looseNear(this) || sceneNear(this); if (found) return found;
     if (this.fall?.clear && chooser(this).cards) return { k: 'cards', label: 'Choose a power' };
     if (this.shellAsk) return { k: 'shellask', label: `Play shells with ${this.shellAsk.name}` };
     if (this.asked) return { k: 'trade', label: `Trade with ${this.asked.name}` };
-    return sightNear(this);
+    return sightNear(this) || this.seep?.near() || this.wake?.near() || null;
   }
   unwrap(at) {
     const ch = this.ch, n = openGift(ch, this.today); if (!n) return; this.zone.npcs = this.zone.npcs.filter(q => q !== at); const lvl = Math.max(2, ch.lvl), list = [{ k: 'salt', n: 40 + lvl * 25 }, { k: 'cur', id: ['turning', 'making', 'chaos'][n % 3], n: 3 }];
