@@ -1,4 +1,4 @@
-import test from 'node:test'; import assert from 'node:assert/strict';
+import { CLASSES } from '../public/js/core/data.js'; import test from 'node:test'; import assert from 'node:assert/strict';
 import { World } from '../public/js/core/world.js'; import { soloRoom } from '../public/js/net/transports.js'; import { newCharacter, gainXp } from '../public/js/core/character.js';
 const go = (id, one) => { const ch = newCharacter('T', 'breaker'); gainXp(ch, 3e4); if (one) ch.one = true; const w = new World(ch, soloRoom()); w.enter(id); if (w.mobs.get(0)) w.mobs.get(0).awake = true; return w; };
 const blow = w => { let v = 0; for (let i = 0; i < 300; i++) { w.me.life = w.st.maxLife = 1e6; w.me.ward = 0; w.me.safe = 0; w.hurt(100, 'phys', 5); v += 1e6 - w.me.life; } return v; };
@@ -7,6 +7,6 @@ test('not for another boss, one-life characters, or places with a score', () => 
 test('close-up fighters take less with enemies around them, and a boss counts as three', () => {
   const at = (cls, foes) => { const w = new World(newCharacter('T', cls), soloRoom()); w.enter('flats'); w.me.safe = 0; w.st.maxLife = w.me.life = 1e7; const ms = [...w.mobs.values()]; for (const m of ms) { m.x = 9e3; m.y = 9e3; } for (const m of foes(ms)) { m.x = w.me.x + .5; m.y = w.me.y; } const r = Math.random; Math.random = () => .5; try { const l = w.me.life + w.me.ward; w.hurt(1000, 'fire', 1, false); return l - w.me.life - w.me.ward; } finally { Math.random = r; } };
   const none = () => [], pack = ms => ms.filter(m => !m.def.boss).slice(0, 4), boss = ms => ms.filter(m => m.def.boss).slice(0, 1), all = ms => ms.slice(0, 12);
-  for (const cls of ['breaker', 'bellringer']) { const n = at(cls, none); assert.ok(Math.abs(at(cls, pack) / n - .76) < .01); assert.ok(Math.abs(at(cls, boss) / n - .82) < .01); assert.ok(Math.abs(at(cls, all) / n - .7) < .01); }
+  for (const cls of ['breaker', 'bellringer']) { const n = at(cls, none), t = CLASSES[cls].innate.thick / 100; assert.ok(t > .05 && t < .12); assert.ok(Math.abs(at(cls, pack) / n - (1 - 4 * t)) < .01); assert.ok(Math.abs(at(cls, boss) / n - (1 - 3 * t)) < .01); assert.ok(Math.abs(at(cls, all) / n - (1 - 5 * t)) < .01); }
   assert.equal(at('harpooner', pack), at('harpooner', none));
 });
