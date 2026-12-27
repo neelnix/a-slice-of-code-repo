@@ -1,7 +1,7 @@
 // A scratch crew: up to three people who come out with you when there is nobody else to ask. Each is a whole hero in a world of their own,
 // joined to yours through memory, so they fight, fall, get up and hold wheels exactly as a friend would. They follow you, and they own nothing:
 // what you find is yours, and nobody's name goes in a book for having been about.
-import { STORY, earn, stepFavour } from './bonds.js'; import { MemoryHub, soloRoom } from '../net/transports.js'; import { World } from './world.js'; import { wits } from './villain.js'; import { fit, guestHero } from './second.js';
+import { linesOf } from './oldlines.js'; import { STORY, earn, stepFavour } from './bonds.js'; import { MemoryHub, soloRoom } from '../net/transports.js'; import { World } from './world.js'; import { wits } from './villain.js'; import { fit, guestHero } from './second.js';
 import { flinch, ownWay, roams, steer, toward } from './ownway.js'; import { sips } from './onethumb.js'; import { WHEELS } from './gates.js'; import { tugMind } from './tugmind.js'; import { ringMind } from './ringmind.js'; import { ORDER, rivalsOf } from './tug.js'; import { safeFace } from './face.js'; import { CLASSES } from './data.js';
 export const MOST = 3, FROM = 1, DOWN = 9, APART = 19, LIFT = 1.1, QUIET = 24;
 const H = Math.hypot, dist = (a, b) => H(a.x - b.x, a.y - b.y), one = l => l[Math.random() * l.length | 0];
@@ -32,7 +32,7 @@ export class Shipmates {
     this.all = []; for (const ch of heroes) this.take(ch); this.greet = heroes.length ? 1.6 : 0;
   }
   get ok() { return this.a.room === this.room; }
-  take(ch, more = {}) { const { a } = this, i = more.i ?? this.all.length, b = new World(ch, this.hub.join('here')); b.id2 = 1; b.scratch = true; b.along = a.id; b.berth = i; b.ownFree = true; b.leaves = () => true; const m = { b, i, cls: ch.cls, acc: 0, late: .1 + i * .5, down: 0, up: 0, far: 0, out: false, ...more }; this.all.push(m); return m; }
+  take(ch, more = {}) { const { a } = this, { pal } = ch; if (pal) { delete ch.pal; more = { ...more, pal }; } const i = more.i ?? this.all.length, b = new World(ch, this.hub.join('here')); b.id2 = 1; b.scratch = true; b.along = a.id; b.berth = i; b.ownFree = true; b.leaves = () => true; const m = { b, i, cls: ch.cls, acc: 0, late: .1 + i * .5, down: 0, up: 0, far: 0, out: false, ...more }; this.all.push(m); return m; }
   /** The people on the other side, and anybody standing in on yours: only for as long as the match lasts. */
   match(foes, extra, q) { extra.forEach(ch => this.take(ch, { hired: true })); foes.forEach((ch, i) => this.take(ch, { foe: true, i, wits: q.wits, power: q.power })); this.foes = q; }
   part() { const go = this.all.filter(m => m.foe || m.hired); if (!go.length) return; if (this.foes?.ring) this.a.partedT = this.a.time; for (const m of go) m.b.room.leave(); this.all = this.all.filter(m => !go.includes(m)); this.foes = null; this.a.receive(); }
@@ -74,17 +74,18 @@ export class Shipmates {
     for (const q of [a.me, ...this.all.filter(q => q !== m && !q.b.me.dead && q.b.zone.id === b.zone.id).map(q => q.b.me)]) { const d = dist(q, me); if (d < 1) { x += (me.x - q.x || (m.i - 1) * .1 + .05) * (1 - d); y += (me.y - q.y || .05) * (1 - d); } }
     if (x || y) { const l = H(x, y), k = H(me.mx, me.my) ? .8 : .6, u = me.mx + x / l * k, v = me.my + y / l * k, n = Math.max(1, H(u, v)); if (b.zone.free(me.x + x / l * .4, me.y + y / l * .4)) { me.mx = u / n; me.my = v / n; } }
   }
-  /** Every few seconds: what you have beaten with them about, and whether the thing they asked you for is here. */
+  /** Every few seconds: what you have beaten with them about, what your friends' heroes did, and whether the thing they asked you for is here. */
   trust(dt) {
-    const { a } = this, ch = a.ch, f = a.favour; if (f?.over && !f.told) { f.told = true; const m = this.all.find(m => m.cls === f.k); if (m) a.bubble(m.b.id, 'That was it. The very one.'); a.say(`${FOLK[f.k].n} wants a word with you`, 'good'); a.fx.push({ t: 'sfx', k: 'quest' }, { t: 'save' }); }
-    if ((this.trustT = (this.trustT ?? 0) - dt) > 0) return; this.trustT = 2; const with_ = this.all.filter(m => !m.foe && !m.hired && !m.out && m.b.zone.id === a.zone.id), n = Math.min(60, ch.kills - (this.k0 ?? ch.kills)); this.k0 = ch.kills;
+    const { a } = this, ch = a.ch, f = a.favour; if (f?.over && !f.told) { f.told = true; const m = this.all.find(m => m.cls === f.k && !m.pal); if (m) a.bubble(m.b.id, 'That was it. The very one.'); a.say(`${FOLK[f.k].n} wants a word with you`, 'good'); a.fx.push({ t: 'sfx', k: 'quest' }, { t: 'save' }); }
+    if ((this.trustT = (this.trustT ?? 0) - dt) > 0) return; this.trustT = 2; const about = this.all.filter(m => !m.foe && !m.hired && !m.out && m.b.zone.id === a.zone.id), n = Math.min(60, ch.kills - (this.k0 ?? ch.kills)); this.k0 = ch.kills; const with_ = about.filter(m => !m.pal);
+    for (const m of about) if (m.pal?.rec) { const k = m.b.ch.kills, did = Math.min(200, k - (m.k0 ?? k)); m.k0 = k; if (did > 0) { m.pal.rec.e = Math.min(5000, (m.pal.rec.e || 0) + did); this.owe = true; } } // paid for what they do themselves
     if (n > 0) for (const m of with_) if (earn(ch, m.cls, n)) { a.say(`${FOLK[m.cls].n} has something to tell you`, 'good'); a.bubble(m.b.id, 'Have you got a minute?'); a.fx.push({ t: 'sfx', k: 'quest' }); }
     const k = stepFavour(a, with_.map(m => m.cls)); if (k) { a.say(`${STORY[k].foe.n} is here somewhere`, 'bad'); a.bubble(with_.find(m => m.cls === k).b.id, 'This is the place. Careful.'); a.fx.push({ t: 'sfx', k: 'curse' }); }
   }
   /** Whoever is along counts double for what they gave you. */
-  known() { const { a } = this, l = this.ok ? this.all.filter(m => !m.foe && !m.hired).map(m => m.cls) : []; if (l.length) a.ch.beside = l; else delete a.ch.beside; if (a.ch.keep) a.refresh(); }
-  talk(m) { const { a } = this, { b } = m, q = a.mobs.get(0); if (b.me.dead && !m.fell) { m.fell = true; this.say('down', m, true); } if (!b.me.dead) m.fell = false; if (q?.def.boss) { if (q.awake && !q.dead && this.met !== q) { this.met = q; this.say('boss', one(this.all), true); } if (q.dead && this.met === q && this.won !== q) { this.won = q; this.say('won', one(this.all), true); } } }
-  say(k, m, sure) { const { a } = this; if (!m || m.b.zone.id !== a.zone.id || !sure && a.time - this.saidAt < QUIET || sure && a.time - this.saidAt < 2) return; this.saidAt = a.time; a.bubble(m.b.id, one(FOLK[m.cls].say[k])); }
+  known() { const { a } = this, l = this.ok ? this.all.filter(m => !m.foe && !m.hired && !m.pal).map(m => m.cls) : []; if (l.length) a.ch.beside = l; else delete a.ch.beside; if (a.ch.keep) a.refresh(); }
+  talk(m) { const { a } = this, { b } = m, q = a.mobs.get(0); if (b.me.dead && !m.fell) { m.fell = true; this.say('down', m, true); } if (!b.me.dead) m.fell = false; if (q?.def.boss) { if (q.awake && !q.dead && this.met !== q) { this.met = q; this.say('boss', one(this.all), true); } if (q.dead && this.met === q && this.won !== q) { this.won = q; for (const o of this.all) if (o.pal?.rec && !o.out && o.b.zone.id === a.zone.id) { o.pal.rec.b = Math.min(50, (o.pal.rec.b || 0) + 1); this.owe = true; } this.say('won', one(this.all), true); } } }
+  say(k, m, sure) { const { a } = this; if (!m || m.b.zone.id !== a.zone.id || !sure && a.time - this.saidAt < QUIET || sure && a.time - this.saidAt < 2) return; this.saidAt = a.time; a.bubble(m.b.id, one((m.pal ? linesOf(m.pal) : FOLK[m.cls].say)[k])); }
   beside(m) { const { a } = this, { b } = m, t = 2.1 * (m.i + 1), at = a.zone.nearestFree(a.me.x + Math.cos(t) * 1.3, a.me.y + Math.sin(t) * 1.3), ok = a.zone.sight(a.me.x, a.me.y, at.x, at.y); Object.assign(b.me, ok ? { x: at.x, y: at.y } : { x: a.me.x, y: a.me.y }); b.me.dash = b.me.act = null; b.me.safe = Math.max(b.me.safe, 1); }
   rise(b) { Object.assign(b.me, { dead: false, life: b.st.maxLife * .6, mana: b.st.maxMana * .6, safe: 2, heal: 0 }); }
   leave() { const { a } = this; for (const m of this.all) m.b.room.leave(); if (!this.ok) return; const own = a.owner || a.zone.def.town; a.receive(); a.room = soloRoom(); this.known(); a.peers.clear(); a.inbox.clear(); a.claims.clear(); if (own) a.owner = true; else if (!a.owner) a.takeOver(true); }

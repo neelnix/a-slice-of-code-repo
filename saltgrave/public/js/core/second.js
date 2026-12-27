@@ -1,16 +1,18 @@
 // Somebody else on the same screen. They are a whole hero with a world of their own, joined to yours through memory instead of the net,
 // so everything that works between friends works here, without the wait. What they carry is made for your level each time you go somewhere.
-import { MemoryHub, soloRoom } from '../net/transports.js'; import { World } from './world.js'; import { borrow } from './lend.js'; import { SKILLS, SLOTS } from './data.js'; import { itemReq, makeItem } from './items.js';
+import { MemoryHub, soloRoom } from '../net/transports.js'; import { World } from './world.js'; import { borrow } from './lend.js'; import { SKILLS, SLOTS } from './data.js'; import { itemReq, makeItem, uniqueById } from './items.js';
 import { passivePoints } from './character.js'; import { strength } from './advise.js'; import { oneThumb, sips } from './onethumb.js';
 export const TOWED = .55, APART = .9, BACKUP = 7, HOLD = 1.3; // seconds out of the picture before they are fetched; seconds on the floor; how long it takes to get you up
 const H = Math.hypot, dist = (a, b) => H(a.x - b.x, a.y - b.y);
 // A borrowed hero cut to size: as many levels and points as you have, and gear to match.
 export async function guestHero(cls, name, host) { const ch = await borrow(cls, name, host.lvl > 32 ? 2 : 1); if (!ch) return null; ch.full = { tree: ch.tree, bar: ch.bar, gear: ch.gear }; ch.calling0 = ch.calling; return fit(ch, host); }
+/** Somebody who came with things of their own keeps what they could wear at this level. A unique grows with them. */
+export function asWorn(it, L) { if (it.rar === 3 && it.u) { const u = uniqueById[it.u]; if (!u || u.lvl > L) return null; const q = { ...it, lvl: Math.max(u.lvl, L) }; return itemReq(q) <= L ? q : null; } return itemReq(it) <= L && it.lvl <= L + 3 && it.lvl >= L - 8 ? it : null; }
 export function fit(ch, host) {
   const L = host.lvl; ch.lvl = L; ch.xp = 0; ch.quests = [...host.quests]; ch.open = [...host.open]; ch.salt = 0; ch.bag = []; ch.deep = host.deep; ch.mate = { now: null, hired: [] }; ch.one = false; if (L < 15) ch.calling = null; else ch.calling = ch.calling0;
   ch.tree = ch.full.tree.slice(0, Math.max(0, passivePoints({ ...host, tree: [] }))); const own = Object.keys(SKILLS).filter(k => ch.full.bar.includes(k)), spare = ['swing', 'harpoon', 'brine'];
   ch.bar = ch.full.bar.map(k => k && SKILLS[k].lvl <= L ? k : null); if (!ch.bar[0]) ch.bar[0] = own.find(k => SKILLS[k].lvl <= L && !SKILLS[k].tags.includes('travel') && !SKILLS[k].tags.includes('buff')) || spare[0]; ch.gear = {};
-  for (const s of SLOTS) { const was = ch.full.gear[s]; if (!was || L < 3 && s !== 'weapon') continue; const rar = L < 6 ? 1 : 2; let best = null, bv = -1; for (let i = 0; i < 5; i++) { const it = makeItem({ lvl: L, rar, base: was.base, seed: L * 131 + i * 7 + s.length * 1009 + s.charCodeAt(0) }); if (itemReq(it) > L) continue; ch.gear[s] = it; const v = strength(ch); if (v > bv) { bv = v; best = it; } } if (best) ch.gear[s] = best; else delete ch.gear[s]; } return ch;
+  for (const s of SLOTS) { const was = ch.full.gear[s]; if (!was || L < 3 && s !== 'weapon') continue; const own = ch.full.worn && asWorn(was, L); if (own) { ch.gear[s] = own; continue; } const rar = L < 6 ? 1 : 2; let best = null, bv = -1; for (let i = 0; i < 5; i++) { const it = makeItem({ lvl: L, rar, base: was.base, seed: L * 131 + i * 7 + s.length * 1009 + s.charCodeAt(0) }); if (itemReq(it) > L) continue; ch.gear[s] = it; const v = strength(ch); if (v > bv) { bv = v; best = it; } } if (best) ch.gear[s] = best; else delete ch.gear[s]; } return ch;
 }
 // Places for one: they put their feet up until you are back.
 export const alone = d => !!(d.past || d.yard || d.cellar || d.loft || d.galley || d.arcade || d.under || d.tug !== undefined || d.villain || d.hide || d.leak || d.chase);
