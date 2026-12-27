@@ -141,6 +141,10 @@ try {
     await press(a, '.skill.k5'); for (const t of both) await wait(t, () => saltgrave.world.ch.duets?.n === 1 && saltgrave.world.ch.duets.k[0] === 'heavy.crowd'); await wait(a, () => document.querySelector('#duet').hidden); await fed(d, 'The whole fleet, with Asha');
     await press(a, '#b-skills'); if (process.env.SHOT) { await W(a, () => saltgrave.ui.act('duets', {})); await a.waitForTimeout(600); await a.locator('.duets').scrollIntoViewIfNeeded(); await a.screenshot({ path: process.env.SHOT + '/duet_list.png' }); } await close(a); await town();
   });
+  await step('a pawn slip for a friend', async () => {
+    await town(); await W(d, () => { saltgrave.world.ch.pawn = { s: {}, n: 0, p: 'whale' }; }); await W(a, () => { saltgrave.world.ch.pawn = { s: { whale: 2 }, n: 0 }; }); await wait(a, () => [...saltgrave.world.peers.values()].some(p => p.pw === 'whale'));
+    await W(a, () => saltgrave.ui.show('pawn')); await wait(a, () => !!document.querySelector('.fslip [data-do=pawngive]')); if (process.env.SHOT) await a.screenshot({ path: process.env.SHOT + '/pw_friend.png' }); await press(a, '.fslip [data-do=pawngive]'); await wait(d, () => saltgrave.world.ch.pawn.s.whale === 1); await wait(a, () => saltgrave.world.ch.pawn.s.whale === 1 && !saltgrave.world.gifts.size); for (const t of both) await W(t, () => { delete saltgrave.world.ch.pawn; saltgrave.ui.close(); });
+  });
   await step('leave', async () => { await town(); await menu(a); await press(a, '[data-do=leave]'); await wait(d, () => saltgrave.world.peers.size === 0); await close(a); });
   assert.deepEqual(errs, []); console.log('pair check passed');
 } catch (e) { console.log('pair check FAILED at', at + ':', e.message, errs); process.exitCode = 1; } finally { await b?.close(); srv.kill(); }

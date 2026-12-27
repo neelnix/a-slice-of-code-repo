@@ -593,3 +593,4 @@ body.touch:not(.golfing,.ballgame,.derby) #watch>:is(b,small){background:#0c1c24
 .stubs{display:flex;gap:3px}.stubs i{width:9px;height:16px;border-radius:2px;border:1.5px solid #ffb27a;opacity:.5}.stubs i.on{background:#ffb27a;opacity:1}
 .slips .cnt{margin-left:10px}
 .slipbtn{display:flex;width:100%;justify-content:space-between;align-items:center;gap:12px;text-align:left;margin:0 0 14px}.slipbtn small{text-align:right}
+.fslip{display:grid;grid-template-columns:44px 1fr auto;gap:10px;align-items:center;background:var(--deep);border-radius:8px;padding:6px 10px;margin:0 0 8px;min-height:56px}.fslip b,.fslip small{display:block}

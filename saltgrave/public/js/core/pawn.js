@@ -23,7 +23,10 @@ export function slipFor(ch, base, lvl, rnd = Math.random) {
 export function rollSlip(w, m, rnd = Math.random) {
   const { ch } = w, d = w.zone.def; if (!plain(w) || m.add || m.def.part || m.lvl < FROM || m.lvl < Math.min(ch.lvl, 68) - NEAR || rnd() > ODDS[m.def.boss ? 3 : m.rar] * (1 + (w.st.rarity || 0) / 400)) return null; return slipFor(ch, d.deep ? '' : d.base || w.zone.id, m.lvl, rnd);
 }
-export function gainSlip(ch, id) { if (!PLACE_OF[id]) return 0; const p = ch.pawn ||= { s: {}, n: 0 }; return p.s[id] = Math.min(99, (p.s[id] || 0) + 1); }
+export const pawnable = id => typeof id === 'string' && !!PLACE_OF[id];
+/** One fewer: it is going to a friend. */
+export function dropSlip(ch, id) { if (!slipsOf(ch, id)) return false; if (--ch.pawn.s[id] < 1) delete ch.pawn.s[id]; return true; }
+export function gainSlip(ch, id) { if (!pawnable(id)) return 0; const p = ch.pawn ||= { s: {}, n: 0 }; return p.s[id] = Math.min(99, (p.s[id] || 0) + 1); }
 /** The thing itself, as good as you are. Takes the slips. */
 export function redeem(ch, id) { const n = needs(id); if (slipsOf(ch, id) < n || !PLACE_OF[id]) return null; const p = ch.pawn; if ((p.s[id] -= n) < 1) delete p.s[id]; p.n++; if (p.p === id) delete p.p; return makeItem({ lvl: Math.max(uniqueById[id].lvl, Math.min(100, ch.lvl)), rar: 3, unique: id }); }
 export function lookOut(ch, id) { const p = ch.pawn ||= { s: {}, n: 0 }; if (id && PLACE_OF[id] && p.p !== id) p.p = id; else delete p.p; return p.p; }

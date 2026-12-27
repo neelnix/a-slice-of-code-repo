@@ -27,4 +27,4 @@ export class Trade {
     w.trade = null; w.say(`Traded with ${this.name}`, 'good'); w.fx.push({ t: 'sfx', k: 'quest' }, { t: 'party' }, { t: 'save' }); return true;
   }
 }
-export const giftName = g => g.salt ? `${g.salt.toLocaleString('en')} salt` : itemName(g.item);
+export const giftName = g => g.slip ? 'pawn slip' : g.salt ? `${g.salt.toLocaleString('en')} salt` : itemName(g.item);
