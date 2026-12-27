@@ -433,3 +433,5 @@ Work through this from the top. Tick items when they are done, tested and pushed
 - [x] Likenesses: send your hero as a text and they fight a friend in the Salt Ring, the way you are built (`core/likeness.js`, `core/ringmind.js`). Twelve of the usual people step in too, and so can your own likeness
 - [x] The Salt Ring weighs everybody by what really lands instead of what a skill promises (`core/ringweigh.js`). Before, a Sharp won every round and a Harpooner none; now most classes win between a third and two thirds
 - [x] The Tug weighs people the same fair way; its ladder is as steep as it was
+- [x] A skill's page says what it really takes from one enemy and from five, measured with your own hero while you look, and what each mastery would change (`core/measure.js`). The figure worked out on paper missed anything that hits more than once
+- [x] Try every rune: the Skills page puts each rune you own into the slot, fires away with your own hero and says what it changes, on one and on five (`ui/measure.js`)

@@ -572,3 +572,4 @@ body.touch:not(.golfing,.ballgame,.derby) #watch>:is(b,small){background:#0c1c24
 #panel .shv label{display:block;margin-top:14px}
 .lkp .lkface{width:52px;height:52px;flex:none;border-radius:8px;background:var(--deep)}.lkp .sitters li{gap:12px}.lkp .sitters li>span{flex:1}.lkdo{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;max-width:210px}#panel .lkp ul+h3,#panel .lkp .row+h3{margin-top:18px}#panel .lkp .row+.sitters{margin-top:12px}
 @media(max-width:520px){.lkp .sitters li:has(.lkdo){flex-wrap:wrap}.lkp .sitters li:has(.lkdo) span{flex:1 1 60%}.lkdo{max-width:none;flex:1 1 100%;justify-content:flex-start}}
+.rtry{margin:8px 0}.rtry .btn{width:100%}#panel .rtry p{margin:6px 0 0;font-size:15px;line-height:1.25}.rune em{display:block;margin-top:3px;font-style:normal;color:var(--sand)}.rune em:empty{display:none}
