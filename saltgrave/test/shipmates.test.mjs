@@ -33,3 +33,9 @@ test('what a friend casts is marked as theirs, now and later, and what you cast 
   for (let i = 0; i < 5; i++) { m.me.cds = {}; m.me.mana = 9999; m.cast(i, m.me.x + 3, m.me.y); for (let t = 0; t < .6; t += .025) { w.tick(.025); c.step(.025); look(); w.fx.length = 0; } } assert.ok(seen > 3, `${seen}`);
   c.leave(); pass(p, 4); w.fields.length = w.marks.length = w.shots.length = 0; for (let i = 0; i < 5; i++) { w.me.cds = {}; w.me.mana = 9999; w.cast(i, w.me.x + 3, w.me.y); for (let t = 0; t < .6; t += .025) { w.tick(.025); for (const k of ['fx', 'fields', 'marks', 'shots']) for (const q of w[k]) { assert.ok(!q.pal, q.k || q.t); mine++; } w.fx.length = 0; } } assert.ok(mine > 3);
 });
+test('low, with one of them near, a flask is thrown to you: not at full life, not in town, not from the ground, and only now and then', async () => {
+  const p = await lead('flats'), { w, c } = p, still = () => { w.mobs.clear(); for (const m of c.all) m.b.mobs.clear(); }; let n = 0; const go = s => { for (let t = 0; t < s; t += .025) { still(); w.me.mx = w.me.my = 0; w.tick(.025); c.step(.025); n += w.fx.filter(f => f.t === 'lob').length; w.fx.length = 0; } }, low = () => { w.me.heal = 0; w.me.life = w.st.maxLife * .1; };
+  still(); go(3); w.me.life = w.st.maxLife; go(1); assert.equal(n, 0); low(); go(.2); assert.equal(n, 1); assert.ok(w.me.heal > 0 || w.me.life > w.st.maxLife * .1); low(); go(2); assert.equal(n, 1);
+  for (let i = 0; i < 30; i++) { low(); go(.5); } assert.ok(n >= 2 && n <= 4, `${n}`);
+  for (const m of c.all) m.flask = 0; c.gaveAt = -99; const was = n; w.me.dead = true; go(.2); assert.equal(n, was); w.me.dead = false; w.enter('quay'); go(3); c.gaveAt = -99; for (const m of c.all) m.flask = 0; low(); go(.5); assert.equal(n, was);
+});

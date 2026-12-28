@@ -3,9 +3,10 @@
 // what you find is yours, and nobody's name goes in a book for having been about.
 import { linesOf } from './oldlines.js'; import { STORY, earn, stepFavour } from './bonds.js'; import { MemoryHub, soloRoom } from '../net/transports.js'; import { World } from './world.js'; import { wits } from './villain.js'; import { fit, guestHero } from './second.js';
 import { flinch, ownWay, roams, steer, toward } from './ownway.js'; import { sips } from './onethumb.js'; import { WHEELS } from './gates.js'; import { tugMind } from './tugmind.js'; import { ringMind } from './ringmind.js'; import { ORDER, rivalsOf } from './tug.js'; import { safeFace } from './face.js'; import { CLASSES } from './data.js';
-export const MOST = 3, FROM = 1, DOWN = 9, APART = 19, LIFT = 1.1, QUIET = 24;
+export const MOST = 3, FROM = 1, DOWN = 9, APART = 19, LIFT = 1.1, QUIET = 24, SPARE = { at: .4, gives: .45, wait: 22, between: 5, reach: 11 };
 const H = Math.hypot, dist = (a, b) => H(a.x - b.x, a.y - b.y), one = l => l[Math.random() * l.length | 0];
 // Everything they say has to fit in a small bubble.
+const HERE = ['Drink this!', 'Here! Catch!', 'You look awful. Drink.', 'Take mine!'];
 export const FOLK = {
   breaker: { dye: [0, 3], face: [3, 8, 2, 1, 0, 2, 1], hat: 0, n: 'Big Ines', about: 'Goes in first. Has never once asked what is in there.', say: { hi: ['Right. Who is it?'], enter: ['After me, then.', 'I will knock.'], boss: ['Mine. Well. Ours.', 'Oh, he is a big lad.'], won: ['Did you see that? Did you?'], down: ['Just resting.'], lift: ['Up. Come on. Up.'] } },
   harpooner: { dye: [9, 6], face: [1, 7, 4, 2, 0, 1, 0], hat: 2, n: 'Tamsin Flint', about: 'Stands at the back and does not miss.', say: { hi: ['I brought my own string.'], enter: ['I count nine. No, ten.', 'Duck when I say duck.'], boss: ['Hold it still, somebody.'], won: ['That last one was me.'], down: ['Ow. Who aimed that?'], lift: ['You owe me a harpoon.'] } },
@@ -50,8 +51,13 @@ export class Shipmates {
     if (a.villain) { me.mx = me.my = 0; if (a.owner) for (const q of b.mobs.values()) { const o = a.mobs.get(q.id); if (o && !o.dead && !q.dead) { q.x = q.tx = o.x; q.y = q.ty = o.y; } } if (!me.dead && a.villain.phase === 'fight') { b.own ||= { think: 0, shun: new Map(), fell: 0, at: null }; const all = b.marks, dull = wits(a.villain.n); for (const k of all) k.miss ??= Math.random() < dull; b.marks = all.filter(k => !k.miss); ownWay(b, dt); if (!b.marks.length) this.room4(m); b.marks = all; } b.tick(dt); this.keep(b); return; }
     if (me.dead) { m.down += dt; if (m.down > DOWN && !a.me.dead) { this.rise(b); if (!a.yarn?.teller.me) this.beside(m); a.fx.push({ t: 'ring', x: me.x, y: me.y, r: 1.4, el: 'heal' }); } } else if (m.down) m.down = 0;
     if (a.owner) for (const q of b.mobs.values()) { const o = a.mobs.get(q.id); if (o && !o.dead && !q.dead) { q.x = q.tx = o.x; q.y = q.ty = o.y; } }
-    me.mx = me.my = 0; if (!me.dead) { if (dist(me, a.me) > APART && !a.me.dead && !a.yarn?.teller.me) { if ((m.far += dt) > .8) { this.beside(m); m.far = 0; } } else m.far = 0; this.drive(m, dt); }
+    me.mx = me.my = 0; if (!me.dead) { if (dist(me, a.me) > APART && !a.me.dead && !a.yarn?.teller.me) { if ((m.far += dt) > .8) { this.beside(m); m.far = 0; } } else m.far = 0; this.drive(m, dt); this.share(m, dt); }
     b.tick(dt); this.talk(m); this.keep(b);
+  }
+  /** You are nearly done for, and somebody close by still has a flask. Each of them only now and then. */
+  share(m, dt) {
+    const { a } = this, h = a.me; if ((m.flask = (m.flask ?? 0) - dt) > 0 || h.dead || h.heal > 0 || a.zone.def.town || h.life > a.st.maxLife * SPARE.at || a.time - (this.gaveAt ?? -99) < SPARE.between || dist(m.b.me, h) > SPARE.reach || !a.zone.sight(m.b.me.x, m.b.me.y, h.x, h.y)) return;
+    m.flask = SPARE.wait; this.gaveAt = a.time; h.heal = a.st.maxLife * SPARE.gives; m.b.me.face = Math.atan2(h.y - m.b.me.y, h.x - m.b.me.x); a.fx.push({ t: 'ring', x: h.x, y: h.y, r: 1.3, el: 'heal' }, { t: 'sfx', k: 'drink' }, { t: 'lob', x: m.b.me.x, y: m.b.me.y, tx: h.x, ty: h.y }); a.bubble(m.b.id, one(HERE)); if (!a.ch.tips.shared) { a.ch.tips.shared = 1; a.say(`${m.b.ch.name} threw you a flask. They will, when you are low and they are near`, 'good'); }
   }
   keep(b) { b.fx.length = 0; b.ground.length = 0; b.ch.bag.length = 0; b.ch.salt = 0; }
   enter(m) {
